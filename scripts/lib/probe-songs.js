@@ -28,12 +28,15 @@ const SONGS = {
   tx: { name: '晴天', singer: '周杰伦', album: '叶惠美', duration: 271000, interval: 271, songmid: '004Z8Ihr0JIu5s', id: '004Z8Ihr0JIu5s' },
   mg: { name: '晴天', singer: '周杰伦', album: '叶惠美', duration: 271000, interval: 271, songmid: '228908', id: '228908' },
   kg: { name: '晴天', singer: '周杰伦', album: '叶惠美', duration: 271000, interval: 271, hash: '228908', songmid: '228908' },
+  // R80：Audius 只有 mp3，QJpGKw（YAN MI - HELLO，192s）为实测可流式曲；
+  // qRgvP 实测 is_streamable=false（/stream 404），不可当探针。songmid 与 id 同值，供 audiusGetUrl 读取。
+  au: { name: 'HELLO', singer: 'YAN MI', album: '', duration: 192000, interval: 192, songmid: 'QJpGKw', id: 'QJpGKw' },
 };
 
 /** 默认期望时长（秒）—— 未单独声明的平台用它 */
 const EXPECT_SEC = 271;
 
-/** 取某平台的期望时长（秒）；wy 是《海阔天空》326s，其余为《晴天》271s */
+/** 取某平台的期望时长（秒）；wy 是《海阔天空》326s，au 是 HELLO 192s，其余为《晴天》271s */
 function expectSecOf(platform) {
   const s = SONGS[platform];
   return s && typeof s.interval === 'number' ? s.interval : EXPECT_SEC;

@@ -43,3 +43,20 @@
 {"date":"2026-11-23","src":"suyinKuwo","plat":"kg","ok":true,"code":"OK","playable":"206 audio/x-flac","ms":298,"msg":""}
 {"date":"2026-11-23","src":"wyOuter","plat":"wy","ok":false,"code":"NOT_FOUND","playable":"","ms":2554,"msg":"NOT_FOUND: 网易云该歌曲不可试听(可能需VIP)，跳过"}
 {"date":"2026-11-23","src":"xinghaiBackend","plat":"kw","ok":true,"code":"OK","playable":"206 audio/mpeg","ms":1204,"msg":""}
+{"date":"2026-12-05","src":"audius","plat":"au","ok":true,"code":"OK","playable":"307 ","ms":2144,"msg":""}
+{"date":"2026-12-05","src":"changqingVip","plat":"kw","ok":true,"code":"OK","playable":"206 audio/mpeg","ms":214,"msg":""}
+{"date":"2026-12-05","src":"helloworldKw","plat":"kw","ok":true,"code":"OK","playable":"206 audio/mpeg","ms":130,"msg":""}
+{"date":"2026-12-05","src":"ikun","plat":"kw","ok":false,"code":"LINK_EXPIRED","playable":"","ms":147,"msg":"LINK_EXPIRED: 链接已过期(HTTP 410)"}
+{"date":"2026-12-05","src":"ikun","plat":"wy","ok":false,"code":"LINK_EXPIRED","playable":"","ms":107,"msg":"LINK_EXPIRED: 链接已过期(HTTP 410)"}
+{"date":"2026-12-05","src":"juheTx","plat":"tx","ok":false,"code":"RATE_LIMIT","playable":"","ms":1131,"msg":"RATE_LIMIT: 被限流"}
+{"date":"2026-12-05","src":"kuwoOfficial","plat":"kw","ok":true,"code":"OK","playable":"206 audio/mpeg","ms":356,"msg":""}
+{"date":"2026-12-05","src":"luoyueTx","plat":"tx","ok":true,"code":"OK","playable":"206 audio/mpeg","ms":249,"msg":""}
+{"date":"2026-12-05","src":"qingliangTx","plat":"tx","ok":false,"code":"NETWORK_TIMEOUT","playable":"","ms":18214,"msg":"NETWORK_TIMEOUT: timeout"}
+{"date":"2026-12-05","src":"suyin163","plat":"wy","ok":true,"code":"OK","playable":"206 application/octet-stream;charset=UTF-8","ms":109,"msg":""}
+{"date":"2026-12-05","src":"suyinKuwo","plat":"kw","ok":true,"code":"OK","playable":"206 audio/x-flac","ms":169,"msg":""}
+{"date":"2026-12-05","src":"suyinKuwo","plat":"wy","ok":false,"code":"NOT_FOUND","playable":"","ms":75,"msg":"NOT_FOUND: 溯音酷我未找到链接"}
+{"date":"2026-12-05","src":"suyinKuwo","plat":"tx","ok":true,"code":"OK","playable":"206 audio/x-flac","ms":54,"msg":""}
+{"date":"2026-12-05","src":"suyinKuwo","plat":"mg","ok":true,"code":"OK","playable":"206 audio/x-flac","ms":54,"msg":""}
+{"date":"2026-12-05","src":"suyinKuwo","plat":"kg","ok":true,"code":"OK","playable":"206 audio/x-flac","ms":56,"msg":""}
+{"date":"2026-12-05","src":"wyOuter","plat":"wy","ok":true,"code":"OK","playable":"206 audio/mpeg","ms":274,"msg":""}
+{"date":"2026-12-05","src":"xinghaiBackend","plat":"kw","ok":true,"code":"OK","playable":"206 audio/mpeg","ms":450,"msg":""}

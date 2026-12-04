@@ -66,17 +66,31 @@ const LOCAL_SOURCES = (() => {
 
 function fetchJson(url, timeoutMs = 15000) {
   return new Promise((resolve, reject) => {
+    let settled = false;
+    let hardTimer;
+    const done = (fn, arg) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(hardTimer);
+      fn(arg);
+    };
     const req = https.get(url, { headers: { 'User-Agent': 'backend-api-ecosystem-scan' } }, (res) => {
-      if (res.statusCode !== 200) { res.resume(); return reject(new Error(`HTTP ${res.statusCode} 抓取失败: ${url}`)); }
+      if (res.statusCode !== 200) { res.resume(); return done(reject, new Error(`HTTP ${res.statusCode} 抓取失败: ${url}`)); }
       let data = '';
       res.setEncoding('utf8');
       res.on('data', (c) => { data += c; });
       res.on('end', () => {
-        try { resolve(JSON.parse(data)); } catch (e) { reject(new Error(`JSON 解析失败: ${e.message}`)); }
+        try { done(resolve, JSON.parse(data)); } catch (e) { done(reject, new Error(`JSON 解析失败: ${e.message}`)); }
       });
     });
-    req.on('error', (e) => reject(e));
-    req.setTimeout(timeoutMs, () => { req.destroy(new Error(`抓取超时(${timeoutMs}ms): ${url}`)); });
+    // 2026-12-05：硬超时必须覆盖 DNS 阶段——`req.setTimeout` 只在 socket 建立后计时，
+    // DNS 卡住时永远不触发（2026-12-03 ecosystem job 因此挂满 6h 被 job 超时杀掉）。
+    hardTimer = setTimeout(() => {
+      const e = new Error(`抓取超时(${timeoutMs}ms，含 DNS): ${url}`);
+      req.destroy(e);
+      done(reject, e);
+    }, timeoutMs);
+    req.on('error', (e) => done(reject, e));
   });
 }
 
@@ -157,7 +171,14 @@ async function main() {
 
 // 只有直接运行才联网抓 pdone；被 require 时保持沉默（模块加载只读导出面）。
 if (require.main === module) {
-  main().catch((e) => {
+  main().then(() => {
+    // 2026-12-05：产物写完**显式退出**——加载 lx-source.js 会留下持有事件循环的句柄
+    // （2026-12-03 实测：JSON 已写完后进程仍不退出，ecosystem job 挂满 6h 被 job 超时杀掉）。
+    // 与 probe.js 同法：先排空 stdout 再退，留 1.5s 兜底，避免管道里的输出被截断。
+    if (process.stdout.writableLength === 0) process.exit(0);
+    process.stdout.once('drain', () => process.exit(0));
+    setTimeout(() => process.exit(0), 1500).unref();
+  }).catch((e) => {
     process.stderr.write(`生态扫描失败: ${e && e.message ? e.message : String(e)}\n`);
     process.exit(1);
   });

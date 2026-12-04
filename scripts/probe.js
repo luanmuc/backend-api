@@ -329,11 +329,16 @@ const PAYLOAD_CHECKS = [
   { key: 'oiapi.net/api/Kuwo', src: 'suyinKuwo', plat: 'kw' },
   { key: 'oiapi.net/api/Music_163', src: 'suyin163', plat: 'wy' },
   { key: 'c.wwwweb.top', src: 'ikun', plat: 'kw' },
+  // R79：星海主备双域各一条——主域 yy1 与备域 yy 都必须有真实取链校验，
+  // 否则 registry 声明 kind=payload 会被下面的 fail-closed 断言拦下（2026-11-24 起连续红的直接原因）。
+  { key: 'yy1.zddyr.top/lx/api', src: 'xinghaiBackend', plat: 'kw' },
   { key: 'yy.zddyr.top/lx/api', src: 'xinghaiBackend', plat: 'kw' },
   { key: 'api.xcvts.cn/api/music/migu', src: 'suyinMigu', plat: 'mg' },
   { key: 'lxmusicapi.onrender.com', src: 'huibq', plat: 'kw' },
   { key: 'oiapi.net/api/QQ_Music', src: 'suyinQQ', plat: 'tx' },
   { key: 'api.music.lerd.dpdns.org', src: 'juheTx', plat: 'tx' },
+  // R80：Audius 元数据端点（payload）。key 带 `QJpGKw?`，避免把相邻的 `/stream`（kind=endpoint）也当成取链型。
+  { key: 'api.audius.co/v1/tracks/QJpGKw?', src: 'audius', plat: 'au' },
 ];
 
 async function runPayloadCheck(endpointUrl, liveMod) {
@@ -458,7 +463,15 @@ if (require.main === module) (async () => {
     const miss = p.endpointKeys.filter(k => !endpoints.some(u => u.includes(k)));
     if (miss.length) console.warn(`⚠️ PLATFORM_MAP「${p.name}」有 ${miss.length} 个关键词在登记表里找不到端点：${miss.join(', ')}`);
   }
-  const unregistered = extractEndpoints(src).filter(u => !registryByUrl().has(u));
+  // 2026-12-05：源码里的“构造基址”（如 `https://api.audius.co/v1`，实际请求由它拼 /tracks/...）
+  // 只要其下已有登记端点，就算已覆盖——否则每天一条“未登记端点”噪声（2026-11-24 起
+  // audius 基址连续 10 天被误报）。真正的新域名/新路径仍会命中，漂移校验不丢。
+  const isRegisteredUrl = (u) => {
+    if (registryByUrl().has(u)) return true;
+    const prefix = u.endsWith('/') ? u : `${u}/`;
+    return endpoints.some(r => r === u || r.startsWith(prefix) || r.startsWith(`${u}?`));
+  };
+  const unregistered = extractEndpoints(src).filter(u => !isRegisteredUrl(u));
   if (unregistered.length) {
     console.warn(`⚠️ 发现 ${unregistered.length} 个源码中未登记的端点（请补进 scripts/endpoint-registry.js）：`);
     for (const u of unregistered) console.warn(`   ${u.slice(0, 100)}`);

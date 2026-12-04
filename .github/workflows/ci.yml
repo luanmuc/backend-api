@@ -360,9 +360,12 @@ jobs:
             echo "⚠️ 存在连续 ≥7 天未恢复项，已打 escalated 标签"
           fi
 
-  # ---------- v7.0：每周生态扫描（pdone 健康表交叉，产出新候选/失效清单）----------
+  # ---------- v7.0：每日生态扫描（pdone 健康表交叉，产出新候选/失效清单）----------
   ecosystem:
     runs-on: ubuntu-latest
+    # 2026-12-05：脚本已加硬超时（fetchJson 覆盖 DNS 阶段）并显式 exit；此处再加 job 级兜底，
+    # 即便将来又出现持住事件循环的回归，也只会红 10 分钟，不再挂满 GitHub 默认的 6 小时。
+    timeout-minutes: 10
     # v8.10.4 更正：原注释写「每周一跑一次」，但 if 只判断 event_name、没有按星期过滤，
     # 实际每次 schedule（即每天）都会跑。行为保留（每天交叉扫描成本低、能更早发现失效），注释改为事实描述
     if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}

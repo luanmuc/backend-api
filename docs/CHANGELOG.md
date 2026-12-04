@@ -1,5 +1,20 @@
 # 版本历史（CHANGELOG）
 
+## 2026-12-05 · 工具链（不改产物）：巡检静态门禁修复 + 生态扫描硬超时（R84）
+
+**背景**：源仓每日 schedule 从 **2026-11-24 起连续 11 次全红**（最后一次成功 11-22），但红在 probe 的**静态自检**、不是端点挂了：`endpoint-registry` 在 R79（星海主域 `yy1`）/ R80（Audius）新增了两条 `kind=payload` 端点，`PAYLOAD_CHECKS` 没有同步补，probe 按 v8.10.9 的 fail-closed 契约直接 `exit 1`，一个真实请求都没发；后续「真机摘要 / 出链抽样 / 健康日报 / 健康表写回 / 滚动 Issue 告警」全部被跳过。健康表因此停在 `2026-11-23T00:38Z`（276h），又连带把 `audit-b` 的 `f-repo` W2（`docs-audit --dry-run`）打红。另一条并行红是 `ecosystem` job：脚本把 JSON 写完后进程仍不退出（加载 `lx-source.js` 留下的句柄），每天挂满 GitHub 默认 6h 才被 job 超时杀掉。
+
+| # | 改动 | 落点 | 判据/证据 |
+|---|---|---|---|
+| 1 | **补齐 payload 校验** | `scripts/probe.js` 的 `PAYLOAD_CHECKS` 加 `yy1.zddyr.top/lx/api`（`xinghaiBackend`/kw）与 `api.audius.co/v1/tracks/QJpGKw?`（`audius`/au）；键带 `QJpGKw?` 避免把相邻 `/stream`（kind=endpoint）误当取链型 | 本地 `probe --reps=3 --assert-samples` exit 0；`yy1`、`yy`、audius 元数据均 ✅ 206 |
+| 2 | **补 au 探测歌** | `scripts/lib/probe-songs.js` 加 `au`：`QJpGKw / HELLO / 192s`（与 `src/core/17-health-check.js` 的 `buildProbeConfig` 同一首；`qRgvP` 实测 `is_streamable=false`，不可用） | audius payload 真实取链 + Range 通过 |
+| 3 | **基址漂移降噪** | `probe.js` 的未登记端点判定：源码里的构造基址（如 `https://api.audius.co/v1`）只要其下已有登记端点就算覆盖；真正的新域名/新路径仍会告警 | 修前每天 1 条“未登记端点”，修后 0 条 |
+| 4 | **生态扫描硬超时 + 显式退出** | `scripts/ecosystem-scan.js`：`fetchJson` 加覆盖 DNS 阶段的硬计时器（`req.setTimeout` 在 DNS 卡住时不触发）；`main()` 成功后按 probe 同法排空 stdout 再 `exit 0`；`ci.yml` 的 `ecosystem` job 加 `timeout-minutes: 10` 兜底 | 修前 job `6h0m15s` 超时；修后本地 `--json` **0.32s** 正常退出 |
+
+**行为**：只动 `scripts/**` 与 `ci.yml`，`src/**` 与 `lx-source.js` 产物零改动，`@version 9.3.3` / 400561 bytes 不变，**不升版本号**。
+**巡检首跑（2026-12-05，本地出口）**：23 端点 / 8 param / 参与判定 15，可用 **11/15**；audius 两条、`yy1`/`yy` 全绿；`ikun` `c.wwwweb.top` 判 `PAYLOAD_LINK_EXPIRED`、`juheTx` 429、`suyinQQ` 404、`huibq` 超时（后三者均为关闭/观察源）。日报「需处理 0」，出链抽样 12/17。
+**验证**：`f-repo` **57/0**（修前 56/1）、`docs-audit --dry-run` 待处理 0 / 硬失败 0、`v9-gate[fast]` 通过、`self-check` 通过、`npm test` 全量通过（V 组 133/0）。
+
 ## 2026-11-23 · v9.3.3：复核日滚动窗口 + 引擎能力自检（R83）
 
 **背景**：①`docs/KNOWN_ISSUES.md` **K43** 指出 15 个登记项（13 provider + 2 覆盖缺口）的 `reviewAt` 全是 `2026-11-23`，统一 14 天宽限 → **2026-12-07 集体过期**，到期前无人动、到期后整仓红；②R81/R82 证明「本地 Node 绿 ≠ 真机可用」，`wrapper-android` 一旦升级引入新的 Proxy invariant，音源会在初始化那一刻直接死掉，且当前没有任何启动期观测。
