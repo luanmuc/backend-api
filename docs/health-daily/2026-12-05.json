@@ -3,7 +3,7 @@
   "chainSample": {
     "date": "2026-12-05",
     "total": 17,
-    "ok": 12,
+    "ok": 10,
     "rows": [
       {
         "date": "2026-12-05",
@@ -12,7 +12,7 @@
         "ok": true,
         "code": "OK",
         "playable": "307 ",
-        "ms": 2144,
+        "ms": 301,
         "msg": ""
       },
       {
@@ -22,18 +22,18 @@
         "ok": true,
         "code": "OK",
         "playable": "206 audio/mpeg",
-        "ms": 214,
+        "ms": 1316,
         "msg": ""
       },
       {
         "date": "2026-12-05",
         "src": "helloworldKw",
         "plat": "kw",
-        "ok": true,
-        "code": "OK",
-        "playable": "206 audio/mpeg",
-        "ms": 130,
-        "msg": ""
+        "ok": false,
+        "code": "NOT_FOUND",
+        "playable": "",
+        "ms": 1736,
+        "msg": "NOT_FOUND: helloworld convert_url未返回有效链接"
       },
       {
         "date": "2026-12-05",
@@ -42,7 +42,7 @@
         "ok": false,
         "code": "LINK_EXPIRED",
         "playable": "",
-        "ms": 147,
+        "ms": 2293,
         "msg": "LINK_EXPIRED: 链接已过期(HTTP 410)"
       },
       {
@@ -52,7 +52,7 @@
         "ok": false,
         "code": "LINK_EXPIRED",
         "playable": "",
-        "ms": 107,
+        "ms": 1332,
         "msg": "LINK_EXPIRED: 链接已过期(HTTP 410)"
       },
       {
@@ -62,7 +62,7 @@
         "ok": false,
         "code": "RATE_LIMIT",
         "playable": "",
-        "ms": 1131,
+        "ms": 37,
         "msg": "RATE_LIMIT: 被限流"
       },
       {
@@ -72,7 +72,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 audio/mpeg",
-        "ms": 356,
+        "ms": 3020,
         "msg": ""
       },
       {
@@ -82,7 +82,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 audio/mpeg",
-        "ms": 249,
+        "ms": 1278,
         "msg": ""
       },
       {
@@ -92,7 +92,7 @@
         "ok": false,
         "code": "NETWORK_TIMEOUT",
         "playable": "",
-        "ms": 18214,
+        "ms": 18213,
         "msg": "NETWORK_TIMEOUT: timeout"
       },
       {
@@ -102,7 +102,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 application/octet-stream;charset=UTF-8",
-        "ms": 109,
+        "ms": 3076,
         "msg": ""
       },
       {
@@ -112,7 +112,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 audio/x-flac",
-        "ms": 169,
+        "ms": 794,
         "msg": ""
       },
       {
@@ -122,7 +122,7 @@
         "ok": false,
         "code": "NOT_FOUND",
         "playable": "",
-        "ms": 75,
+        "ms": 504,
         "msg": "NOT_FOUND: 溯音酷我未找到链接"
       },
       {
@@ -132,7 +132,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 audio/x-flac",
-        "ms": 54,
+        "ms": 260,
         "msg": ""
       },
       {
@@ -142,7 +142,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 audio/x-flac",
-        "ms": 54,
+        "ms": 262,
         "msg": ""
       },
       {
@@ -152,18 +152,18 @@
         "ok": true,
         "code": "OK",
         "playable": "206 audio/x-flac",
-        "ms": 56,
+        "ms": 262,
         "msg": ""
       },
       {
         "date": "2026-12-05",
         "src": "wyOuter",
         "plat": "wy",
-        "ok": true,
-        "code": "OK",
-        "playable": "206 audio/mpeg",
-        "ms": 274,
-        "msg": ""
+        "ok": false,
+        "code": "NOT_FOUND",
+        "playable": "",
+        "ms": 3021,
+        "msg": "NOT_FOUND: 网易云该歌曲不可试听(可能需VIP)，跳过"
       },
       {
         "date": "2026-12-05",
@@ -172,7 +172,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 audio/mpeg",
-        "ms": 450,
+        "ms": 1206,
         "msg": ""
       }
     ]
@@ -210,52 +210,16 @@
   "handle": [],
   "watch": [
     {
-      "label": "suyinKuwo",
-      "url": "https://oiapi.net/api/Kuwo",
-      "rate": 100,
-      "total": 3
-    },
-    {
       "label": "juheTx",
       "url": "https://api.music.lerd.dpdns.org",
       "rate": 0,
-      "total": 3
-    },
-    {
-      "label": "audius",
-      "url": "https://api.audius.co/v1/tracks/QJpGKw?app_name=LxSource",
-      "rate": 100,
-      "total": 3
-    },
-    {
-      "label": "audius",
-      "url": "https://api.audius.co/v1/tracks/QJpGKw/stream?app_name=LxSource",
-      "rate": 100,
-      "total": 3
-    },
-    {
-      "label": "xinghaiBackend",
-      "url": "https://yy1.zddyr.top/lx/api/",
-      "rate": 100,
-      "total": 3
-    },
-    {
-      "label": "xinghaiBackend",
-      "url": "https://yy.zddyr.top/lx/api/",
-      "rate": 100,
-      "total": 3
-    },
-    {
-      "label": "kuwoOfficial",
-      "url": "http://antiserver.kuwo.cn/anti.s",
-      "rate": 100,
-      "total": 3
+      "total": 6
     },
     {
       "label": "ikun",
       "url": "https://c.wwwweb.top",
       "rate": 0,
-      "total": 3
+      "total": 6
     }
   ],
   "limited": [
@@ -266,7 +230,7 @@
         "suyin163"
       ],
       "rate": 100,
-      "total": 3
+      "total": 6
     }
   ],
   "fragment": [],
