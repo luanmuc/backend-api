@@ -40,7 +40,7 @@ https://ghproxy.net/raw.githubusercontent.com/luanmuc/backend-api/master/lx-sour
 
 | 平台 | 可用音质 | 主路子源 | 交叉验证 |
 |---|---|---|---|
-| 网易云 wy | 128k / 320k / flac | 溯音163 / wyOuter | oiapi.net ✅；music.163.com ✅ |
+| 网易云 wy | 128k / 320k / flac | 溯音163 / wyOuter | oiapi.net ❌ PAYLOAD_DEAD；music.163.com ✅ |
 | 酷我 kw | 128k / 320k / flac | 溯音酷我 + 星海后端（双源） | oiapi.net ✅；yy1.zddyr.top ✅；search.kuwo.cn ✅；antiserver.kuwo.cn ✅；nmobi.kuwo.cn ❌ HTTP 404 |
 | QQ tx | 128k（走溯音酷我兜底） | 溯音QQ（观察态）/ 聚合 tx | oiapi.net ❌ HTTP 404 |
 | 酷狗 kg | 128k（走溯音酷我兜底） | — | —（无独立源，走 kw 兜底） |
