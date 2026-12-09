@@ -1,0 +1,287 @@
+{
+  "date": "2026-12-09",
+  "chainSample": {
+    "date": "2026-12-09",
+    "total": 17,
+    "ok": 8,
+    "rows": [
+      {
+        "date": "2026-12-09",
+        "src": "audius",
+        "plat": "au",
+        "ok": true,
+        "code": "OK",
+        "playable": "307 ",
+        "ms": 260,
+        "msg": ""
+      },
+      {
+        "date": "2026-12-09",
+        "src": "changqingVip",
+        "plat": "kw",
+        "ok": true,
+        "code": "OK",
+        "playable": "206 audio/mpeg",
+        "ms": 1487,
+        "msg": ""
+      },
+      {
+        "date": "2026-12-09",
+        "src": "helloworldKw",
+        "plat": "kw",
+        "ok": false,
+        "code": "NETWORK_ERROR",
+        "playable": "",
+        "ms": 3527,
+        "msg": "NETWORK_ERROR: "
+      },
+      {
+        "date": "2026-12-09",
+        "src": "ikun",
+        "plat": "kw",
+        "ok": false,
+        "code": "NOT_FOUND",
+        "playable": "",
+        "ms": 1420,
+        "msg": "NOT_FOUND: 资源不存在(HTTP 404)"
+      },
+      {
+        "date": "2026-12-09",
+        "src": "ikun",
+        "plat": "wy",
+        "ok": false,
+        "code": "NOT_FOUND",
+        "playable": "",
+        "ms": 2083,
+        "msg": "NOT_FOUND: 资源不存在(HTTP 404)"
+      },
+      {
+        "date": "2026-12-09",
+        "src": "juheTx",
+        "plat": "tx",
+        "ok": false,
+        "code": "NOT_FOUND",
+        "playable": "",
+        "ms": 269,
+        "msg": "NOT_FOUND: Juhe重定向校验失败"
+      },
+      {
+        "date": "2026-12-09",
+        "src": "kuwoOfficial",
+        "plat": "kw",
+        "ok": false,
+        "code": "NETWORK_ERROR",
+        "playable": "",
+        "ms": 1337,
+        "msg": "NETWORK_ERROR: "
+      },
+      {
+        "date": "2026-12-09",
+        "src": "luoyueTx",
+        "plat": "tx",
+        "ok": true,
+        "code": "OK",
+        "playable": "206 audio/mpeg",
+        "ms": 1236,
+        "msg": ""
+      },
+      {
+        "date": "2026-12-09",
+        "src": "qingliangTx",
+        "plat": "tx",
+        "ok": false,
+        "code": "NETWORK_TIMEOUT",
+        "playable": "",
+        "ms": 18390,
+        "msg": "NETWORK_TIMEOUT: timeout"
+      },
+      {
+        "date": "2026-12-09",
+        "src": "suyin163",
+        "plat": "wy",
+        "ok": true,
+        "code": "OK",
+        "playable": "403 text/html",
+        "ms": 3265,
+        "msg": ""
+      },
+      {
+        "date": "2026-12-09",
+        "src": "suyinKuwo",
+        "plat": "kw",
+        "ok": true,
+        "code": "OK",
+        "playable": "206 audio/x-flac",
+        "ms": 1472,
+        "msg": ""
+      },
+      {
+        "date": "2026-12-09",
+        "src": "suyinKuwo",
+        "plat": "wy",
+        "ok": false,
+        "code": "LINK_EXPIRED",
+        "playable": "",
+        "ms": 605,
+        "msg": "LINK_EXPIRED: 溯音酷我签名URL已过期(CDN 410)，不可播"
+      },
+      {
+        "date": "2026-12-09",
+        "src": "suyinKuwo",
+        "plat": "tx",
+        "ok": true,
+        "code": "OK",
+        "playable": "206 audio/x-flac",
+        "ms": 307,
+        "msg": ""
+      },
+      {
+        "date": "2026-12-09",
+        "src": "suyinKuwo",
+        "plat": "mg",
+        "ok": true,
+        "code": "OK",
+        "playable": "206 audio/x-flac",
+        "ms": 314,
+        "msg": ""
+      },
+      {
+        "date": "2026-12-09",
+        "src": "suyinKuwo",
+        "plat": "kg",
+        "ok": true,
+        "code": "OK",
+        "playable": "206 audio/x-flac",
+        "ms": 311,
+        "msg": ""
+      },
+      {
+        "date": "2026-12-09",
+        "src": "wyOuter",
+        "plat": "wy",
+        "ok": false,
+        "code": "NOT_FOUND",
+        "playable": "",
+        "ms": 3185,
+        "msg": "NOT_FOUND: 网易云该歌曲不可试听(可能需VIP)，跳过"
+      },
+      {
+        "date": "2026-12-09",
+        "src": "xinghaiBackend",
+        "plat": "kw",
+        "ok": false,
+        "code": "NETWORK_ERROR",
+        "playable": "",
+        "ms": 502,
+        "msg": "NETWORK_ERROR: getaddrinfo ENOTFOUND yy.zddyr.top"
+      }
+    ]
+  },
+  "deviceDigest": null,
+  "prevDate": "2026-12-08",
+  "prevDateMode": "uniform",
+  "prevDates": {
+    "https://oiapi.net/api/QQ_Music": "2026-12-08",
+    "https://oiapi.net/api/Music_163": "2026-12-08",
+    "https://oiapi.net/api/Kuwo": "2026-12-08",
+    "https://api.xcvts.cn/api/music/migu": "2026-12-08",
+    "https://lxmusicapi.onrender.com": "2026-12-08",
+    "https://api.music.lerd.dpdns.org": "2026-12-08",
+    "https://music.lzmhhh.com/api/music/url": "2026-12-08",
+    "https://api.vkeys.cn/music/tencent/song/link": "2026-12-08",
+    "https://api.audius.co/v1/tracks/QJpGKw?app_name=LxSource": "2026-12-08",
+    "https://api.audius.co/v1/tracks/QJpGKw/stream?app_name=LxSource": "2026-12-08",
+    "https://yy1.zddyr.top/lx/api/": "2026-12-08",
+    "https://yy.zddyr.top/lx/api/": "2026-12-08",
+    "http://antiserver.kuwo.cn/anti.s": "2026-12-08",
+    "https://c.wwwweb.top": "2026-12-08",
+    "http://nmobi.kuwo.cn/mobi.s": "2026-12-08",
+    "https://musicserver.haitangw.cc/v1/music/resolve-url": "2026-12-08",
+    "https://musicapi.haitangw.net/music/kw.php?type=mp3&id={id}&level={level}": "2026-12-08",
+    "https://music.163.com/song/media/outer/url?id={id}.mp3": "2026-12-08",
+    "https://music.163.com/api/song/lyric": "2026-12-08",
+    "https://music.163.com/api/song/detail": "2026-12-08",
+    "http://search.kuwo.cn/r.s": "2026-12-08",
+    "https://c.y.qq.com/soso/fcgi-bin/client_search_cp": "2026-12-08",
+    "https://music.163.com/api/search/get/web": "2026-12-08"
+  },
+  "registered": 23,
+  "judged": 12,
+  "handle": [
+    {
+      "label": "suyin163",
+      "sources": [
+        "suyin163"
+      ],
+      "url": "https://oiapi.net/api/Music_163",
+      "kind": "payload",
+      "rate": 28.6,
+      "rateRaw": 28.6,
+      "total": 21,
+      "consecutiveFail": 4,
+      "consecutiveFailAll": 4,
+      "reason": "PAYLOAD_DEAD"
+    },
+    {
+      "label": "juheTx",
+      "sources": [
+        "juheTx"
+      ],
+      "url": "https://api.music.lerd.dpdns.org",
+      "kind": "payload",
+      "rate": 28.6,
+      "rateRaw": 28.6,
+      "total": 21,
+      "consecutiveFail": 2,
+      "consecutiveFailAll": 2,
+      "reason": "PAYLOAD_NOT_FOUND"
+    },
+    {
+      "label": "kuwoOfficial",
+      "sources": [
+        "kuwoOfficial"
+      ],
+      "url": "http://antiserver.kuwo.cn/anti.s",
+      "kind": "payload",
+      "rate": 57.1,
+      "rateRaw": 57.1,
+      "total": 21,
+      "consecutiveFail": 3,
+      "consecutiveFailAll": 3,
+      "reason": "ETIMEDOUT"
+    },
+    {
+      "label": "ikun",
+      "sources": [
+        "ikun"
+      ],
+      "url": "https://c.wwwweb.top",
+      "kind": "payload",
+      "rate": 0,
+      "rateRaw": 0,
+      "total": 21,
+      "consecutiveFail": 5,
+      "consecutiveFailAll": 5,
+      "reason": "PAYLOAD_NOT_FOUND"
+    }
+  ],
+  "watch": [
+    {
+      "label": "xinghaiBackend",
+      "url": "https://yy1.zddyr.top/lx/api/",
+      "rate": 71.4,
+      "total": 21
+    },
+    {
+      "label": "xinghaiBackend",
+      "url": "https://yy.zddyr.top/lx/api/",
+      "rate": 71.4,
+      "total": 21
+    }
+  ],
+  "limited": [],
+  "fragment": [],
+  "changes": [
+    "🔴 **kuwoSearch 酷我搜索接口**：2026-12-08 可用 → 2026-12-09 **失败**（ETIMEDOUT）"
+  ]
+}
