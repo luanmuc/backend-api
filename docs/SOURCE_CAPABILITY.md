@@ -1,6 +1,6 @@
 # 音源能力矩阵与适配要求
 
-> 实测日期：2026-11-21（R79 增量 2026-11-23；R80 增量 2026-11-23；R85 星海域名增量 2026-12-10）　基线：`lx-source.js` v9.4.0（15 登记源 / 13 上链 / 2 观察）
+> 实测日期：2026-11-21（R79 增量 2026-11-23；R80 增量 2026-11-23；R85 星海域名增量 2026-12-10；R86 ikun 关源 2026-12-10）　基线：`lx-source.js` v9.5.0（15 登记源 / 13 上链 / 2 观察；`ikun` 默认关闭，下表能力为 11-21 关源前实测存档，复活后按同表复核）
 > 方法：mock `lx` 宿主后逐个源调用 `SOURCE_HANDLERS[id].fn`，对返回 URL 发 `Range: bytes=0-1023` 验真
 > 出口网络：本机直连（`yy.kxwa.top` 本机直连正常；旧 yy.zddyr.top 已被注册局 serverHold，不可解析）
 
@@ -24,7 +24,7 @@
 | `qingliangTx` | 晴亮(tx) | tx | 128k·320k | active | tx:2 |
 | `luoyueTx` | 落月(tx) | tx | 128k·320k·flac | active | tx:3 |
 | `audius` | Audius | au | 128k·320k（同文件） | active | au:1 |
-| `ikun` | ikun | kw/wy | 128k·320k·flac | active | kw:7 / wy:5 |
+| `ikun` | ikun | kw/wy | 128k·320k·flac | active（默认关，2026-12-10 关源） | kw:7 / wy:5 |
 | `suyinQQ` | 溯音QQ | tx | 128k·320k·flac | probation | — |
 | `suyinMigu` | 溯音咪咕 | mg | 128k·320k·flac | probation | — |
 

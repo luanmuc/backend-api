@@ -21,7 +21,12 @@ const SOURCE_TOGGLES = {
   qingliangTx: true,    // 晴亮(tx)：tx 主用第二源（2026-11-15 实测 5/5 全曲 320k），3 天复核
   luoyueTx: true,       // 落月(tx)：tx 第三源（R79 实测 128k/320k/flac 三档真音频，flac 55.39MB fLaC），3 天复核
   audius: true,         // Audius：第 6 平台 au（R80 实测 is_streamable 校验 + /stream 302→206 audio/mpeg），au 只有 mp3 128k/320k
-  ikun: true,           // ikun：kw/wy 链尾兜底（公益版免卡密）
+  ikun: false,          // ikun：【保留，默认关闭】2026-12-10（R86）关闭——上游已于 2026-12-05 归档本音源
+                        // （pdone/lx-music-source commit a7bead4「chore: 归档失效音源 ikun 与 sixyin」），
+                        // 主端点 POST https://c.wwwweb.top/music/url 返回 HTTP 404 + {"code":404,"message":"接口不存在"}
+                        //（GET 同 404；12-08/12-09 巡检连续 3 reps 全失败）；备域 api.ikunshare.com /
+                        // www.ikunshare.com / ikunshare.com 均 NXDOMAIN（无 A/AAAA 记录）→ 端点级下线，非歌级 404。
+                        // 保留 handler 与链位次便于上游复活；复活时改回 true 即可，无需改其它文件
   suyinQQ: false,       // 观察源 suyinQQ(tx)：【已退役端点，保留函数】
                         // 2026-11-11 实测 HTTP 403；2026-11-21 复测升级结论：oiapi.net/api/QQ_Music
                         // 返回 HTTP 404 + code -13001「接口不存在或已下线」，br=4/5/7 三档响应完全一致

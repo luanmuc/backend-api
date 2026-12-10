@@ -28,7 +28,7 @@
 | 8 | `huibq` | Huibq | active | kw/wy | kw8, wy8 | huibq | none | 320k | 唯一 `coldStart`；取链超时由 `resolveColdStartTimeout(coldStartTimeoutMs, raceBudgetMs)` 决定，无独立 provider timeout。**2026-11-20 实测：服务已死**——`HTTP 503 + 「This service has been suspended by its owner.」`，根路径同 503，0.8s 即返回；probe-history 显示 **11-16 起连续 5 天全 503**（此前 11-04~11-15 连续 12 天全 200） |
 | 9 | `juheTx` | Juhe聚合(tx) | active | tx | tx3 | juhe | none | 320k | 复核 `2026-11-23`，窗口 60 天（R83 `reviewEveryDays`）。**R78：上游全域 HTTP 429**（`/tx`、`/kw`、根路径均 429 + HTML 维护页，CF 层限流），当前 0% 可用。**R79：接入落月后降为 tx 第四源；tx 风险档由 high 降 medium（可用源 2 个）** |
 | 10 | `qingliangTx` | 晴亮(tx) | active | tx | tx2 | qingliang-tx | none | 320k | 2026-11-15 实测 5/5 全曲 320k（206 + audio/mpeg）；第三方单点，复核 `2026-11-23`，窗口 60 天（R83）。**R78 复核：`200 code=1` 出 `aqqmusic.tc.qq.com` 直链（768ms），是 tx 链上当前唯一可用源。**R79：落月 tx 接入后转为 tx 第二源，flac 档由落月覆盖（实测 55.39MB 真 fLaC）** |
-| 11 | `ikun` | ikun | active | kw/wy | kw7, wy5 | ikun | optional | flac | 公益版免卡密，卡密可选 |
+| 11 | `ikun` | ikun | active（默认关） | kw/wy | kw7, wy5 | ikun | optional | flac | 公益版免卡密，卡密可选。**2026-12-10 关源**：上游 `pdone` 2026-12-05 commit `a7bead4` 归档本源（目录已删）；`POST c.wwwweb.top/music/url` → `HTTP 404` + `code 404`，`api.ikunshare.com` / `www.ikunshare.com` / `ikunshare.com` 均 `NXDOMAIN`。`SOURCE_TOGGLES.ikun=false`，保留 handler 与链位次，复活改回 `true` |
 | 12 | `suyinQQ` | 溯音QQ | probation | tx | 无 | oiapi-qq | none | flac | 2026-11-11 实测 403；复核 `2026-11-23`。**R78：`404 code -13001`「接口不存在或已下线」（路由已移除，非 403）** |
 | 13 | `suyinMigu` | 溯音咪咕 | probation | mg | 无 | xcvts-migu | none | flac | 2026-11-11 实测上游 502；复核 `2026-11-23`。**R78：`200 code=1` 能出直链（911ms），mg 平台当前唯一可用候选** |
 | 14 | `luoyueTx` | 落月(tx) | active | tx | tx3 | vkeys-luoyue | none | flac | R79（2026-11-23 实测）：`api.vkeys.cn/music/tencent/song/link` 128k 4.31MB / 320k 10.79MB / flac 55.39MB（真 `fLaC`），三档均落 QQ 官方 CDN `ws.stream.qqmusic.qq.com`（M500/M800/F000 前缀）。**只接 v3 `song/link`**——同站 `/v2/music/tencent/geturl` 只给 960KB 试听片段。第三方单点，复核 `2026-11-23`，窗口 60 天（R83） |
@@ -38,8 +38,8 @@
 
 | 平台 | 链（128k） | 源数 |
 |---|---|---:|
-| kw | suyinKuwo → xinghaiBackend → helloworldKw → kuwoOfficial → changqingVip → ikun → huibq | 7 |
-| wy | suyin163 → wyOuter → ikun → suyinKuwo → huibq | 5 |
+| kw | suyinKuwo → xinghaiBackend → helloworldKw → kuwoOfficial → changqingVip → ikun（默认关） → huibq（默认关） | 7 |
+| wy | suyin163 → wyOuter → ikun（默认关） → suyinKuwo → huibq（默认关） | 5 |
 | tx | suyinKuwo → qingliangTx → luoyueTx → juheTx | 4 |
 | mg | suyinKuwo | 1（R78 实测该单源已下线 → 零可用） |
 | kg | suyinKuwo | 1（R78 实测该单源已下线 → 零可用） |
@@ -83,8 +83,8 @@
 
 | 状态 | 源 |
 |---|---|
-| 默认开启（12） | `suyinKuwo` `wyOuter` `kuwoOfficial` `suyin163` `xinghaiBackend` `helloworldKw` `changqingVip` `juheTx` `qingliangTx` `luoyueTx` `ikun` `audius` |
-| 默认关闭（3） | `suyinQQ` `suyinMigu`（观察）；`huibq`（**2026-11-20 关闭**：11-16 起上游 owner 暂停服务） |
+| 默认开启（11） | `suyinKuwo` `wyOuter` `kuwoOfficial` `suyin163` `xinghaiBackend` `helloworldKw` `changqingVip` `juheTx` `qingliangTx` `luoyueTx` `audius` |
+| 默认关闭（4） | `suyinQQ` `suyinMigu`（观察）；`huibq`（**2026-11-20 关闭**：11-16 起上游 owner 暂停服务）；`ikun`（**2026-12-10 关闭**：上游 12-05 归档、端点 404） |
 
 ## 退役源（不在册、不探测）
 

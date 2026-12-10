@@ -127,6 +127,7 @@ check('S10 生产探测配置只保留 handler 目标，不携带旧 URL 字段'
 check('S11 twoSong 标记全覆盖、跨轮轮换歌曲、多目标源单轮不同歌', () => {
   const m = fresh()
   m.runtimeToggles.huibq = true // 2026-11-20：关闭的源不进探测配置，本组按 13 源全开口径验证
+  m.runtimeToggles.ikun = true  // 2026-12-10（R86）：ikun 上游归档关源，同样按全开口径验证
   const cfg0 = m.buildProbeConfig()
   const ids = Object.keys(cfg0)
   assert(ids.length === 15, `探测配置源数 ${ids.length}`)

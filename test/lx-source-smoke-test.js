@@ -893,8 +893,8 @@ async function test(name, fn) {
   assert.ok(fRes.message && (fRes.message.includes('NOT_FOUND') || fRes.message.includes('FAIL')), `应返回结构化错误码，实际 ${fRes.message}`);
   assert.ok(Array.isArray(fRes.detail) && fRes.detail.length > 0, `失败明细应存在，实际 ${JSON.stringify(fRes.detail)}`);
 
-  console.log('[T36] v8.3 ikun 默认开启：kw 链尾兜底 + 仅它可用时交付真链');
-  // 重载模块（默认状态：SOURCE_TOGGLES.ikun=true，无需 toggle）
+  console.log('[T36] R86 ikun 默认关闭（上游 2026-12-05 归档）：默认不进链 + 手动开启后仍能交付真链');
+  // 重载模块（默认状态：SOURCE_TOGGLES.ikun=false）
   if (require.cache[require.resolve(SRC)]) delete require.cache[require.resolve(SRC)];
   requestHandler = null;
   const savedConsole36 = globalThis.console;
@@ -903,7 +903,12 @@ async function test(name, fn) {
   const modV36 = require(SRC);
   resetMock();
   const chainKw36 = (modV36.buildSourceChain ? modV36.buildSourceChain('kw', '128k').map(h => h.id) : []);
-  assert.ok(chainKw36.includes('ikun'), `kw 128k 链默认应含 ikun（默认开启），实际 ${chainKw36.join('>')}`);
+  assert.ok(!chainKw36.includes('ikun'), `kw 128k 链默认不应含 ikun（R86 已关源），实际 ${chainKw36.join('>')}`);
+  assert.strictEqual(modV36.SOURCE_TOGGLES.ikun, false, 'ikun 默认开关必须为 false（上游归档）');
+  // 复活路径：手动开启后仍应回到链尾，且仅它可用时交付真链
+  modV36.runtimeToggles.ikun = true;
+  const chainKw36b = (modV36.buildSourceChain ? modV36.buildSourceChain('kw', '128k').map(h => h.id) : []);
+  assert.ok(chainKw36b.includes('ikun'), `手动开启后 kw 128k 链应含 ikun，实际 ${chainKw36b.join('>')}`);
   // 只有 ikun 可用：其他源全失败，c.wwwweb.top 返回 code200 + 链（mock）
   mockRoute = (u) => {
     if (u.includes('c.wwwweb.top')) return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: 200, message: '成功', quality: '128k', url: 'https://example.com/ikun.flac' }) };
@@ -911,7 +916,7 @@ async function test(name, fn) {
     return { error: 'ECONNREFUSED' };
   };
   const ikunRes36 = await requestUrl('kw', '128k', { name: '晴天', singer: '周杰伦', duration: 271000, songmid: '228908', hash: '228908' });
-  assert.ok(ikunRes36 && ikunRes36.subSource === 'ikun', `应由 ikun 交付（默认开启），实际 ${JSON.stringify(ikunRes36)}`);
+  assert.ok(ikunRes36 && ikunRes36.subSource === 'ikun', `手动开启后应由 ikun 交付，实际 ${JSON.stringify(ikunRes36)}`);
   assert.ok(ikunRes36.url.includes('example.com/ikun.flac'), `URL 应为 ikun 返回链，实际 ${ikunRes36.url}`);
 
   console.log('[T37] v8.5 监控口径回归：suyinKuwo br=9 / xinghaiBackend 无 X-Token / huibq 探针');

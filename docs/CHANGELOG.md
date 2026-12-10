@@ -1,5 +1,28 @@
 # 版本历史（CHANGELOG）
 
+## 2026-12-10 · v9.5.0：ikun 关源（上游归档 / 端点 404 / 备域 NXDOMAIN）（R86）
+
+**背景**：巡检自 2026-12-05 起对 `ikun` 连续报端点失败，12-08/12-09 各 3 reps 全败。本源不是本仓代码问题，是上游整体下线。
+
+**上游出处（三方交叉）**：
+
+1. **上游仓库归档**：`pdone/lx-music-source` commit `a7bead48314d004cdebaf1ef8dd867a14c1af377`（2026-12-05T09:20:51Z）「chore: 归档失效音源 ikun 与 sixyin」，该目录 `ikun/` 已从仓库删除（`contents/ikun` → `404 Not Found`），完整提交历史只剩归档这一条与两条历史 Update。
+2. **主端点**：`POST https://c.wwwweb.top/music/url`（`content-type: application/json`，body 含 `source/id/type`）→ **`HTTP 404` + `{"code":404,"message":"接口不存在"}`**；同址 `GET ?id=…&type=wy` 同样 **404**。`c.wwwweb.top` 本身解析正常（`2408:8740:d4fc:338::1b`），所以是**应用层下线**，不是 DNS 或机房故障。
+3. **备域**：`api.ikunshare.com` / `www.ikunshare.com` / `ikunshare.com` 三个历史域名 **均无 A/AAAA 记录**（`getent hosts` 空），即 NXDOMAIN。
+
+结论：**端点级下线**（接口不存在），不是歌级 404，也不是限流。上游已放弃维护，本仓没有可绕的路径。
+
+| # | 改动 | 落点 | 判据/证据 |
+|---|---|---|---|
+| 1 | **默认关源** | `src/core/35-source-switch.js`：`ikun: true → false`，注释记录归档 commit、404 体、三备域 NXDOMAIN、复活方式 | `SOURCE_TOGGLES.ikun === false`；`buildSourceChain('kw','128k')` 默认不含 `ikun`；`runtimeToggles.ikun = true` 后链位次恢复（复活只需改回 `true`） |
+| 2 | **保留 handler 与链位次** | 不改 `src/providers/ikun.js`（`kw:7 / wy:5`）、不改 `ikunGetUrl` | 契约仍 15 登记 / 13 上链 / 2 观察；`verify:bundle` B3/B4 通过；B7 退役 8 源列表不含 ikun（它只是默认关，不是退役） |
+| 3 | **巡检与健康表剔除** | `scripts/endpoint-registry.js` 保留 `c.wwwweb.top` 一条（便于上游复活时自动发现），但 `probe.js` / `health-daily.js` 既有「关闭源跳过真实取链 + 不计入失败分母」逻辑自动生效 | `probe` 对该端点只做端存活、`payloadSkipped: 'disabled'`；健康日报把它记作「源已关闭（`SOURCE_TOGGLES=false`），静默不告警」，不再污染可用率 |
+| 4 | **回归** | `test/lx-source-smoke-test.js` T36 改为「默认不进链 + 手动开启后仍能交付真链」；`test/audit/health-snapshot-eta.js` S11 补 `runtimeToggles.ikun = true`（全开口径校验） | `npm test` 全绿；T36 两段正反断言均通过 |
+
+**产物**：`@version 9.5.0`，**402230 bytes / 7730 行**（v9.4.0 为 401023 bytes / 7725 行，+1207 bytes 主要是关源注释与说明）。
+
+**为什么不是删除源**：与 `huibq` / `suyinQQ` / `suyinMigu` 同一处理口径——登记在册、默认关闭、保留函数与链位次。删源要动契约预算、chain-golden、Provider Contract 白名单与 8 处断言，而上游一旦复活还得全部反向改一遍；留 false 开关的复活成本是 1 行。
+
 ## 2026-12-10 · v9.4.0：星海后端迁移到官方新域 yy.kxwa.top（R85）
 
 **背景**：星海后端（`xinghaiBackend`，kw 第二源）从 2026-12-08 起在巡检里连续 `ENOTFOUND`。根因不在本仓代码：双域 `yy1.zddyr.top` / `yy.zddyr.top` 被注册局 **serverHold**（RDAP `last changed=2026-12-09T07:09:39Z`；阿里 DoH：`yy1`→`127.0.0.2` 沉洞、`yy`→NXDOMAIN），上游 v3.2.22 的中间层 `zrcdy.dpdns.org/lx/versionh2.php` 公告 **v3.2.23**「旧域名已被注册局封禁（原因不详，暂未收到邮件通知），必须更新到本版才能继续使用」。

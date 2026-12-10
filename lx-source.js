@@ -1,7 +1,7 @@
 /*!
  * @name 豆包定制[聚合音源]
- * @description v9.4.0 R85 星海域名迁移版（上游 v3.2.23（2026-12-07）公告：旧域名已被注册局封禁、必须升级，primary/middle/backup 三域统一为 yy.kxwa.top；本仓 XINGHAI_BACKEND_APIS 改单域新址、保留有序候选结构且末位给完整重试，巡检端点表 / PAYLOAD_CHECKS / probe-identity 同步；2026-12-10 实测旧 yy1/yy ENOTFOUND（RDAP serverHold），新域 kw 128k/320k/flac 均 code200、Range 206 audio/x-flac 55397039B，连续 10 次调用 0 个 429）；上一版 v9.3.3 R83 治理版（①Provider Contract 复核日改按源滚动窗口：每项声明 reviewEveryDays 7~365 天，到期日由原来全员 2026-12-07 摊到 12-23/01-22/02-21，上链源只要登记了 reviewAt 也纳入校验；②启动期引擎能力自检 probeEngineCapabilities：量 Date.now/new Date/Date["parse"] 可读性/Object.freeze/Proxy，结果只写日志不扩 digest schema，wrapper 升级引入新 invariant 时能第一时间在日志看到；行为变化仅治理面）；上一版 v9.3.1 R81 真机 Proxy 兼容修复版（复核日校验里的 Date.parse 换成纯算术 parseYmdToMs：真机 QuickJS 2024 把 Date 包成 Proxy、宿主 preload 冻结了 Date.parse，读取即抛 proxy: inconsistent get 导致整个音源初始化失败；V8/Node/旧版 QuickJS 不校验该 invariant，所以本地门禁全绿真机必挂。src 内 Date.parse 调用归零）；上一版 v9.3.0 R80 Audius 新平台版（接入 Audius 作为第 6 个平台 au：GET /v1/tracks/{id} 校验 is_streamable（false 的曲 /stream 实测 404），通过后返回 /stream 链，跟随 302 → creatornode.audius.co 得 206 audio/mpeg；au 只有 mp3，128k/320k 两档同文件，不参与 tx/wy/kw 跨平台兜底；预算 15 登记源 / 13 上链 / 2 观察）；上一版 v9.2.0 R79 新源与主备双域版（接入落月 tx 第三源——v3 song/link 实测 128k/320k/flac 三档真音频，flac 55.39MB 真 fLaC；xinghaiBackend 改主备双域 yy1 主 + yy 备，仅网络·超时·5xx 切换，4xx 不切；统计口径 14 登记源 / 12 上链 / 2 观察）；上一版 v9.1.7 R77 全量通读修复版（restore 携带 playDead.quality / FLAC 小端与 ID3v2.2 标签 / 快照只读化 / 时长字段 interval 回退 / G9 缓存 key 含时长 / 复核日期新鲜度门禁）；上一版 v9.1.6 源级能力备档版（K03）：能力备档从「平台+歌曲」下沉到「平台+源+歌曲」，buildSourceChain(platform, quality, songInfo) 按源级备档把「已证明给不到该档的源」剔出候选，不再由平台级备档一刀降低整条链的起点档（旧实现等于一个源给过 128k 就让同平台能给 flac 的源再没机会被请求到）；平台级表保留供健康快照统计；新增 QP13 回归；上一版 v9.1.5 为失效源退役标记版（suyinQQ 端点下线 / suyinMigu 上游 IP 被限 / huibq 保留待复活）（13 登记源 / 11 上链 / 2 观察；v9.1：URL/跨平台缓存命中前必须探测可用性，探不过清缓存再走链路，避免死链被长期复用。v9.0.0 阶段为13 登记源 / 11 上链 / 2 观察；v9.0：6272 行单文件拆为 33 个 src/core 模块，legacy 只留装配与 3 个启动期求值定义；发布包支持 ed25519 签名校验，App 侧内置公钥验签后才采用；健康快照按版本区间判定；上一版 v8.16.4 为播放摘除档位归因版）
- * @version 9.4.0 R85 星海域名迁移（yy.kxwa.top；15 登记 / 13 上链 / 2 观察）
+ * @description v9.5.0 R86 ikun 关源版（上游 pdone 于 2026-12-05 commit a7bead4「chore: 归档失效音源 ikun 与 sixyin」归档本源；2026-12-10 复测 POST https://c.wwwweb.top/music/url 返回 HTTP 404 + code 404「接口不存在」，备域 api.ikunshare.com / www.ikunshare.com / ikunshare.com 均 NXDOMAIN，判定端点级下线而非歌级 404；本仓 SOURCE_TOGGLES.ikun 置 false、保留 handler 与链位次便于复活，巡检端点保留但按「已关源」跳过真实取链，健康表不再把它计入失败分母）；v9.4.0 R85 星海域名迁移版（上游 v3.2.23（2026-12-07）公告：旧域名已被注册局封禁、必须升级，primary/middle/backup 三域统一为 yy.kxwa.top；本仓 XINGHAI_BACKEND_APIS 改单域新址、保留有序候选结构且末位给完整重试，巡检端点表 / PAYLOAD_CHECKS / probe-identity 同步；2026-12-10 实测旧 yy1/yy ENOTFOUND（RDAP serverHold），新域 kw 128k/320k/flac 均 code200、Range 206 audio/x-flac 55397039B，连续 10 次调用 0 个 429）；上一版 v9.3.3 R83 治理版（①Provider Contract 复核日改按源滚动窗口：每项声明 reviewEveryDays 7~365 天，到期日由原来全员 2026-12-07 摊到 12-23/01-22/02-21，上链源只要登记了 reviewAt 也纳入校验；②启动期引擎能力自检 probeEngineCapabilities：量 Date.now/new Date/Date["parse"] 可读性/Object.freeze/Proxy，结果只写日志不扩 digest schema，wrapper 升级引入新 invariant 时能第一时间在日志看到；行为变化仅治理面）；上一版 v9.3.1 R81 真机 Proxy 兼容修复版（复核日校验里的 Date.parse 换成纯算术 parseYmdToMs：真机 QuickJS 2024 把 Date 包成 Proxy、宿主 preload 冻结了 Date.parse，读取即抛 proxy: inconsistent get 导致整个音源初始化失败；V8/Node/旧版 QuickJS 不校验该 invariant，所以本地门禁全绿真机必挂。src 内 Date.parse 调用归零）；上一版 v9.3.0 R80 Audius 新平台版（接入 Audius 作为第 6 个平台 au：GET /v1/tracks/{id} 校验 is_streamable（false 的曲 /stream 实测 404），通过后返回 /stream 链，跟随 302 → creatornode.audius.co 得 206 audio/mpeg；au 只有 mp3，128k/320k 两档同文件，不参与 tx/wy/kw 跨平台兜底；预算 15 登记源 / 13 上链 / 2 观察）；上一版 v9.2.0 R79 新源与主备双域版（接入落月 tx 第三源——v3 song/link 实测 128k/320k/flac 三档真音频，flac 55.39MB 真 fLaC；xinghaiBackend 改主备双域 yy1 主 + yy 备，仅网络·超时·5xx 切换，4xx 不切；统计口径 14 登记源 / 12 上链 / 2 观察）；上一版 v9.1.7 R77 全量通读修复版（restore 携带 playDead.quality / FLAC 小端与 ID3v2.2 标签 / 快照只读化 / 时长字段 interval 回退 / G9 缓存 key 含时长 / 复核日期新鲜度门禁）；上一版 v9.1.6 源级能力备档版（K03）：能力备档从「平台+歌曲」下沉到「平台+源+歌曲」，buildSourceChain(platform, quality, songInfo) 按源级备档把「已证明给不到该档的源」剔出候选，不再由平台级备档一刀降低整条链的起点档（旧实现等于一个源给过 128k 就让同平台能给 flac 的源再没机会被请求到）；平台级表保留供健康快照统计；新增 QP13 回归；上一版 v9.1.5 为失效源退役标记版（suyinQQ 端点下线 / suyinMigu 上游 IP 被限 / huibq 保留待复活）（13 登记源 / 11 上链 / 2 观察；v9.1：URL/跨平台缓存命中前必须探测可用性，探不过清缓存再走链路，避免死链被长期复用。v9.0.0 阶段为13 登记源 / 11 上链 / 2 观察；v9.0：6272 行单文件拆为 33 个 src/core 模块，legacy 只留装配与 3 个启动期求值定义；发布包支持 ed25519 签名校验，App 侧内置公钥验签后才采用；健康快照按版本区间判定；上一版 v8.16.4 为播放摘除档位归因版）
+ * @version 9.5.0 R86 ikun 关源（上游归档 / 接口 404；15 登记 / 13 上链 / 2 观察，ikun 默认关闭）
  * @author 豆包定制
  */
 var __lxSourceBundle = (() => {
@@ -78,8 +78,13 @@ var __lxSourceBundle = (() => {
         // 落月(tx)：tx 第三源（R79 实测 128k/320k/flac 三档真音频，flac 55.39MB fLaC），3 天复核
         audius: true,
         // Audius：第 6 平台 au（R80 实测 is_streamable 校验 + /stream 302→206 audio/mpeg），au 只有 mp3 128k/320k
-        ikun: true,
-        // ikun：kw/wy 链尾兜底（公益版免卡密）
+        ikun: false,
+        // ikun：【保留，默认关闭】2026-12-10（R86）关闭——上游已于 2026-12-05 归档本音源
+        // （pdone/lx-music-source commit a7bead4「chore: 归档失效音源 ikun 与 sixyin」），
+        // 主端点 POST https://c.wwwweb.top/music/url 返回 HTTP 404 + {"code":404,"message":"接口不存在"}
+        //（GET 同 404；12-08/12-09 巡检连续 3 reps 全失败）；备域 api.ikunshare.com /
+        // www.ikunshare.com / ikunshare.com 均 NXDOMAIN（无 A/AAAA 记录）→ 端点级下线，非歌级 404。
+        // 保留 handler 与链位次便于上游复活；复活时改回 true 即可，无需改其它文件
         suyinQQ: false,
         // 观察源 suyinQQ(tx)：【已退役端点，保留函数】
         // 2026-11-11 实测 HTTP 403；2026-11-21 复测升级结论：oiapi.net/api/QQ_Music
@@ -500,7 +505,7 @@ var __lxSourceBundle = (() => {
   // src/core/02-config.js
   var require_config = __commonJS({
     "src/core/02-config.js"(exports, module) {
-      var SOURCE_VERSION = true ? "9.4.0" : "8.16.4";
+      var SOURCE_VERSION = true ? "9.5.0" : "8.16.4";
       var DEFAULT_PROBE_SONG_POOL = ["\u6674\u5929", "\u6D77\u9614\u5929\u7A7A", "\u7A3B\u9999", "\u9752\u82B1\u74F7", "\u4E03\u91CC\u9999", "\u591C\u66F2", "\u540E\u6765", "\u5149\u5E74\u4E4B\u5916", "\u6F14\u5458", "\u5E73\u51E1\u4E4B\u8DEF", "\u6210\u90FD", "\u5C0F\u5E78\u8FD0"];
       function normalizeProbeSongPool(value) {
         if (!Array.isArray(value)) return null;
@@ -7079,7 +7084,7 @@ var __lxSourceBundle = (() => {
         mediaEnvelope: 2,
         sources: sourceConfig
       });
-      logInfo(`\u8C46\u5305\u5B9A\u5236\u805A\u5408\u97F3\u6E90 v9.4.0 \u5DF2\u52A0\u8F7D\uFF0815 \u767B\u8BB0 / 13 \u4E0A\u94FE / 2 \u89C2\u5BDF\uFF1BProvider Contract + \u751F\u547D\u5468\u671F\u6CBB\u7406 + \u771F\u53D6\u6D88\uFF1B\u5355\u6587\u4EF6\u6784\u5EFA\uFF09\uFF0C\u4E0A\u62A5 ${Object.keys(sourceConfig).length} \u4E2A\u97F3\u6E90\uFF08\u5386\u53F2\u7248\u672C\u89C1 docs/CHANGELOG.md\uFF09`);
+      logInfo(`\u8C46\u5305\u5B9A\u5236\u805A\u5408\u97F3\u6E90 v9.5.0 \u5DF2\u52A0\u8F7D\uFF0815 \u767B\u8BB0 / 13 \u4E0A\u94FE / 2 \u89C2\u5BDF\uFF0Cikun \u9ED8\u8BA4\u5173\u95ED\uFF1BProvider Contract + \u751F\u547D\u5468\u671F\u6CBB\u7406 + \u771F\u53D6\u6D88\uFF1B\u5355\u6587\u4EF6\u6784\u5EFA\uFF09\uFF0C\u4E0A\u62A5 ${Object.keys(sourceConfig).length} \u4E2A\u97F3\u6E90\uFF08\u5386\u53F2\u7248\u672C\u89C1 docs/CHANGELOG.md\uFF09`);
       startHealthCheck();
       if (typeof module !== "undefined" && module.exports) {
         module.exports = {

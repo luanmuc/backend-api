@@ -8,10 +8,10 @@
 
 > 最近一次巡检：**2026-11-06**（v8.4 修复后）；**2026-11-07 未巡检**——v8.10.3 只改了链路逻辑（状态机收口/缓存槽/预算/探针），不改变任何上游端点，且沙箱出口 IP 被三平台风控（L4 不可达），故本基线不回填。真实网络下请跑 `node scripts/source-audit.js` 后对照。
 
-## 〇、v9.2.0 当前口径（14 登记 / 12 上链 / 2 观察）
+## 〇、v9.5.0 当前口径（15 登记 / 13 上链 / 2 观察，默认开启 11）
 
-- 登记源：**15 个登记源**；上链源：**11**；观察源：**2**（`suyinQQ` / `suyinMigu`，默认关闭、只探测、不进链）。
-- 巡检默认只跑 11 个上链源；观察源用 `node scripts/source-audit.js --include-probation` 单独取证。
+- 登记源：**15 个登记源**；上链源：**13**（其中 `huibq`、`ikun` 默认关闭）；观察源：**2**（`suyinQQ` / `suyinMigu`，默认关闭、只探测、不进链）。
+- 默认开启 11 个：巡检只跑这 11 个；观察源与两个默认关源用 `node scripts/source-audit.js --include-probation` 单独取证。
 - 平台结构：kw 7 源 / wy 5 源 / tx 3 源（`suyinKuwo` → `qingliangTx` → `juheTx`） / mg 1 源（高风险单源） / kg 1 源（高风险单源）。
 - 单源缺口与复核日期见 `docs/SOURCE_REGISTRY.md` 与 `KNOWN_COVERAGE_GAPS`；本文件下方的 21/35 是 v8.4 历史时点基线，不代表 v8.13 源表。
 
@@ -37,7 +37,7 @@ node scripts/source-audit.js --json     # 机器可读，供对比基线
 | xinghaiBackend 星海后端 | ✅ | — | — | — | — | v8.4 修复：去无效 X-Token 改匿名调用（受总 QPS 限，429 需退避） |
 | juheKw / juheTx / juheMg | ✅ | — | ✅ | ✅ | — | 服务端可用；wy/kg 受限（见不可修清单） |
 | suyin163 溯音163 | — | ✅ | — | — | — | 稳定 |
-| ikun | ✅ | ✅ | — | — | — | v8.3 默认开启；实测 kw/wy 全音质（flac/320k/128k 均 206） |
+| ikun | ❌ | ❌ | — | — | — | **2026-12-10 关源**：上游 12-05 commit `a7bead4` 归档本源；`POST c.wwwweb.top/music/url` → `HTTP 404` + `code 404`；三备域均 `NXDOMAIN`。此前 v8.3 起默认开启、kw/wy 全音质 206 |
 | helloworldKw | ✅ | — | — | — | — | convert_url_with_sign 主通道 |
 | kuwoOfficial 酷我官方 | ✅ | — | — | — | — | 自研搜索→convert_url |
 | changqingVip 长青 / nianxinVip 念心 | ✅ | — | — | — | — | kw 128k |

@@ -12,7 +12,7 @@
 
 | 事项 | 说明 |
 |---|---|
-| 当前版本 | **v9.4.0** R85 星海域名迁移版：上游 v3.2.23（2026-12-07）公告「旧域名已被注册局封禁（原因不详），必须更新到本版才能继续使用」，官方把 primary/middle/backup 三域统一为 **yy.kxwa.top**；本仓 `XINGHAI_BACKEND_APIS` 改新址、保留有序候选结构（末位完整重试），巡检端点表 / PAYLOAD_CHECKS / probe-identity 同步。2026-12-10 实测：旧 yy1/yy.zddyr.top `ENOTFOUND`（RDAP `serverHold`，last changed 12-09 07:09Z）；新域 kw 128k/320k/flac 均 `code 200`，链 `Range 206 audio/x-flac 55397039B`，连续 10 次 0 个 429。产物 **401023 bytes** / 7725 行，`@version 9.4.0` | 上一版 **v9.3.3** R83 治理版（Provider Contract 复核日按源滚动窗口 + 启动期引擎能力自检，产物 400561 bytes / 7725 行）；此前 **v9.3.1** R81 真机 Proxy 兼容修复版（396999 bytes）；**v9.3.0** R80 Audius 第 6 平台 `au`（15 登记 / 13 上链 / 2 观察）；**v9.2.0** R79 落月 tx + 星海主备双域（392277 bytes） |
+| 当前版本 | **v9.5.0** R86 ikun 关源版：上游 pdone 于 **2026-12-05** 以 commit `a7bead4`「chore: 归档失效音源 ikun 与 sixyin」归档本源；2026-12-10 复测主端点 `POST https://c.wwwweb.top/music/url` 返回 **HTTP 404 + `{"code":404,"message":"接口不存在"}`**（GET 同 404），备域 `api.ikunshare.com` / `www.ikunshare.com` / `ikunshare.com` 均 **NXDOMAIN** → 端点级下线，非歌级 404。本仓 `SOURCE_TOGGLES.ikun` 置 **false**、保留 handler 与链位次（复活只需改回 true），巡检端点保留但按「已关源」跳过真实取链，健康表不再把 ikun 计入失败分母。产物 **402230 bytes** / 7730 行，`@version 9.5.0` |
 | 支持平台 | 网易云(wy) / QQ(tx) / 酷我(kw) / 酷狗(kg) / 咪咕(mg) / Audius(au) |
 | 音质能力 | flac / 320k / 128k（按真实来源能力裁剪上报） |
 | 集成方式 | App CI 用 GitHub Contents API 拉 `luanmuc/backend-api/contents/lx-source.js` |
@@ -57,7 +57,8 @@ https://ghproxy.net/raw.githubusercontent.com/luanmuc/backend-api/master/lx-sour
 
 | 版本 | 核心功能 |
 |---|---|
-| **v9.4.0**（当前，2026-12-10，R85） | **星海域名迁移** | 上游 v3.2.23 公告旧域被注册局封禁；`XINGHAI_BACKEND_APIS` 由 `yy1/yy.zddyr.top` 改为 `yy.kxwa.top`（单域新址、保留有序候选结构、末位完整重试）；endpoint-registry 22 条（−1 死端点）、PAYLOAD_CHECKS / probe-identity 同步；真实取链 kw 三档 206、flac 55397039B。产物 401023 bytes / 7725 行 |
+| **v9.5.0**（当前，2026-12-10，R86） | **ikun 关源** | 上游 `pdone/lx-music-source` 2026-12-05 commit `a7bead4` 归档 ikun（关联 issue #19）；端点 `POST c.wwwweb.top/music/url` → `HTTP 404` + `code 404`，备域三域 `NXDOMAIN`；`SOURCE_TOGGLES.ikun: true → false`（保留 handler/链位次，复活改回 true）；巡检按「已关源」跳过取链、健康表分母剔除。契约仍 15 登记 / 13 上链 / 2 观察（ikun 与 huibq 同为「登记但默认关」）。产物 402230 bytes / 7730 行 |
+| **v9.4.0**（2026-12-10，R85） | **星海域名迁移** | 上游 v3.2.23 公告旧域被注册局封禁；`XINGHAI_BACKEND_APIS` 由 `yy1/yy.zddyr.top` 改为 `yy.kxwa.top`（单域新址、保留有序候选结构、末位完整重试）；endpoint-registry 22 条（−1 死端点）、PAYLOAD_CHECKS / probe-identity 同步；真实取链 kw 三档 206、flac 55397039B。产物 401023 bytes / 7725 行 |
 | **v9.3.3**（2026-11-23，R83） | **复核窗口与引擎自检** | `checkFresh` 改接 `reviewEveryDays`（7~365，未声明回落 14 天），15 个登记项到期日不再集中在 2026-12-07；`provider()` 透传字段并同步 `specs` 与 Y16 白名单；`probeEngineCapabilities` 启动期自检 Date-Proxy / freeze / Proxy 能力，只进日志。产物 400561 bytes / 7725 行 |
 | **v9.3.2**（2026-11-23，R82） | **注释订正** | `src/core/35-source-switch.js` 的「runtimeToggles Proxy 是 R80 真机根因」旧注释改为 K41/K42 实证结论（`Date` 被包成 Proxy + 宿主 preload 冻结 `Date.parse`）；同版补 `KNOWN_ISSUES` K43（reviewAt 到期提醒）。运行行为零改动，`@version 9.3.2`，产物 397273 bytes / 7654 行 |
 | **v9.3.1**（2026-11-23，R81） | **真机 QuickJS Proxy 兼容** | 真机 v9.2.0/v9.3.0 一进初始化就弹 `proxy: inconsistent get`（栈 `checkFresh` → `validateProviderContracts` → `legacy.js`），根因是复核日校验用了 `Date.parse`：真机引擎（`wrapper-android 2.4.0` 内嵌 QuickJS 2024-02-14，so 里带 `proxy: inconsistent get` 消息）把 `Date` 包成 Proxy，宿主 `freezeObjectProperty(globalThis)` 又把 `Date.parse` 冻成 non-configurable/non-writable，读它必撞 Proxy invariant；V8/Node/旧版 QuickJS 不校验这条，本地永远绿。改为纯算术 `parseYmdToMs`（Howard Hinnant days_from_civil，不碰任何 Date 静态方法），12 例（闰年/跨纪元/非法输入）与 `Date.parse` 逐例等价；新增 `r81-proxy-compat` 6 条守卫（产物去注释后 `Date.parse`/`new Proxy` 必须为 0）。`@version 9.3.1`，产物 396999 bytes / 7654 行 |
@@ -141,6 +142,6 @@ https://ghproxy.net/raw.githubusercontent.com/luanmuc/backend-api/master/lx-sour
 | 星海备 | 关闭 | 域名不可解析 |
 | Huibq | **关闭**（2026-11-20 上游暂停） | 2026-11-16 起 onrender 服务被 owner 主动暂停（`503 Service Suspended`，根路径同 503，0.8s 即返回）；11-04~11-15 曾连续 12 天全 200 正常。属服务暂停而非冷启动，关闭开关、保留函数便于复活 |
 | 聆川 | 关闭 | 未配置密钥（`USER_CONFIG.lingchuanApiKey`）；v13.1 巡检：域名 api.lingchuan.com 不可解析 |
-| ikun | **开启**（v8.3 起，`SOURCE_TOGGLES.ikun = true`） | 公益版免卡密，kw/wy 链尾兜底 + 自动探测自愈；域名已迁至 `c.wwwweb.top`（`api.ikunshare.com` 停用）。填 `USER_CONFIG.ikunApiKey` 可切付费版 |
+| ikun | **关闭**（2026-12-10 上游归档） | 上游 `pdone/lx-music-source` 2026-12-05 commit `a7bead4`「chore: 归档失效音源 ikun 与 sixyin」已删除本源；2026-12-10 实测 `POST https://c.wwwweb.top/music/url` → `HTTP 404` + `{"code":404,"message":"接口不存在"}`，`api.ikunshare.com` / `www.ikunshare.com` / `ikunshare.com` 均 `NXDOMAIN`。`SOURCE_TOGGLES.ikun = false`、保留函数与链位次，上游复活改回 `true` 即可 |
 
 > 健康探测会自动启用/停用可用源，以上为静态默认值。
