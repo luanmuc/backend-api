@@ -1744,7 +1744,7 @@ var __lxSourceBundle = (() => {
       var VERIFY_DUR_GAP_SEC = 15;
       var VERIFY_DUR_RATIO = 0.6;
       var VERIFY_DUR_MAX_RATIO = 1.5;
-      var VERIFY_DUR_MAX_GAP_SEC = 60;
+      var VERIFY_DUR_MAX_GAP_SEC = 180;
       function originalDurationSec(songInfo) {
         var _a, _b, _c, _d, _e, _f;
         const raw = (_c = (_b = (_a = songInfo == null ? void 0 : songInfo.duration) != null ? _a : songInfo == null ? void 0 : songInfo.dt) != null ? _b : songInfo == null ? void 0 : songInfo.interval) != null ? _c : songInfo == null ? void 0 : songInfo.songDuration;

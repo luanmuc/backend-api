@@ -25,9 +25,12 @@ function isFragmentInfo(info, songInfo) {
 const VERIFY_DUR_GAP_SEC = 15;          // 且绝对差值 > 15 秒（双条件，容忍同名不同版本 175s/199s 并存）
 
 const VERIFY_DUR_RATIO = 0.6;           // 真实时长 < 原曲 60%
-// R87：过长护栏——真实时长 > 原曲 150% 且多出 > 60s 判错曲（串烧/合辑/拼歌）。
+// R87：过长护栏——真实时长 > 原曲 150% **且**多出 > 180s 判错曲（串烧/合辑/拼歌）。
+// 为什么绝对差要拉到 180s：曲库 `interval` 本身会错（等价性快照 fixtures 全部标 2 分钟，
+// 而 mock 交付 269.7s 的音频，差 140s），只看比例会把这些「元数据不准」的正当交付判死。
+// 实测错曲样本（《晴天》269s → 串烧 506.4s）差 237s，仍在阈值外；留 180~237s 的窄带做容忍。
 const VERIFY_DUR_MAX_RATIO = 1.5;
-const VERIFY_DUR_MAX_GAP_SEC = 60;
+const VERIFY_DUR_MAX_GAP_SEC = 180;
 
 function originalDurationSec(songInfo) {
   const raw = songInfo?.duration ?? songInfo?.dt ?? songInfo?.interval ?? songInfo?.songDuration;

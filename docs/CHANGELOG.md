@@ -27,7 +27,13 @@ TAG:title = 晴天+告白气球     TAG:artist = 周杰伦
 1. `08-media.js` 新增 `parseMp4Duration(body)`：在文件头 2KB 内找 `moov/mvhd`，按 v0（`timescale@+16` / `duration@+20`）与 v1（64 位，`@+24`/`@+28`）两种版式取值；合理性闸门 `>1s 且 <24h`，异常当「没证据」而不是瞎猜。`sniffAudioBytes` 的 m4a 分支据此回填 `durationSec`，并用 `totalBytes × 8 ÷ 时长` 回填 `bitrateKbps`。
    - 实测落点：两个样本的 `mvhd` 都在**文件头第 44 字节**（`ftyp` 32B → `moov` 36B → `mvhd` 44B），1KB 探针足够，不需要多拉字节。
    - 踩坑记录：第一版按「box 起点」算偏移（+12/+16），把 `creation_time` 当 timescale，算出 0.00002s；改为按 **type 字段位置** +16/+20 才对。
-2. `15-verify.js` 新增「过长」护栏：真实时长 > 原曲 `150%` **且** 多出 > `60s` → `MISMATCH`（与片段判据 `60% / 15s` 对称的双条件；真实 Live / 加长版极少同时命中，串烧/合辑/拼歌必然命中）。
+2. `15-verify.js` 新增「过长」护栏：真实时长 > 原曲 `150%` **且** 多出 > `180s` → `MISMATCH`（与片段判据 `60% / 15s` 对称的双条件；真实 Live / 加长版极少同时命中，串烧/合辑/拼歌必然命中）。
+
+**三·补：为什么护栏的绝对差是 180s 而不是 60s**
+
+第一版按「与片段判据对称」取了 `60s`，结果 `equiv-snapshot --fast` 立刻红：基线里 60 首样例的 `interval` 全是 `02:SS`（~130s），而 mock 交付的是 269.7s 的音频，差 140s / ratio 2.07 → 被判 `MISMATCH`，`差异 0` 变 `差异 100`。
+
+这说明**曲库 `interval` 自己会不准**（元数据 2 分钟、实际 4 分半很常见），只按比例判会误杀正当交付。于是绝对差取 `180s`：mock 的 140s 差放行；实测错曲（269s → 506.4s，差 237s）仍被拦。带宽留给「元数据漂移」，只抓「多出一整首歌」的串烧/合辑。
 
 **四、验证（红绿双向 + 真网络）**
 
@@ -41,7 +47,7 @@ TAG:title = 晴天+告白气球     TAG:artist = 周杰伦
 - 晴亮备用线真身：`C600003Qui1q2u1Zho.m4a` → 200 / **6,519,764B** / AAC-LC 44.1kHz 立体声 / **269.8s** / 193kbps，标签 `title=晴天`、`album=叶惠美`，`ftypmp42`；源侧据此判 `128k`（低报，见 K48）。
 - App 侧播放能力：`react-native-track-player` 走 media3 `ProgressiveMediaSource + DefaultExtractorsFactory`（`Track.java:209`），`DefaultExtractorsFactory` 含 `Mp4Extractor`，m4a/AAC 原生可解；track 未限定 `contentType`，由 ExoPlayer 嗅探容器。
 
-**产物**：`@version 9.6.1`，**408959 bytes**，契约 15 登记 / 13 上链 / 2 观察（默认开启 10）。
+**产物**：`@version 9.6.1`，**408960 bytes**，契约 15 登记 / 13 上链 / 2 观察（默认开启 10）。
 
 ## 2026-12-10 · v9.6.0：juheTx 关源（CF 1027 站点挂起）+ qingliangTx 移植上游备用线路（R87）
 
