@@ -1,5 +1,48 @@
 # 版本历史（CHANGELOG）
 
+## 2026-12-10 · v9.6.1：m4a 真时长 + 「过长 = 错曲」护栏（R88）
+
+**一、怎么发现的（真网络，非构造）**
+
+为回答「晴亮备用线路返回的 m4a 真机能不能播」，顺手把整条 tx 链在真网络上跑了一遍（`getUrlWithFallback('tx', {name:'晴天',songmid:'0039MnYb0qxYhV',interval:'04:29'}, '320k')`）。结果交付的**不是**晴亮的链，而是链首 `suyinKuwo` 的：
+
+```
+https://kw-er.kuwo.cn/…/C2000045bwUx2bQm9Q.m4a?bitrate$48&format$aac&…
+HTTP 200 · 3,085,464 bytes · audio/mp4
+ffprobe: aac HE-AAC · 44.1kHz · 2ch · 47,988 bps · duration 506.380767
+TAG:title = 晴天+告白气球     TAG:artist = 周杰伦
+```
+
+即：点《晴天》（269s），交付的是**《晴天+告白气球》串烧 8 分 26 秒**，还是 48kbps HE-AAC。文件自带标签已经把「串烧」写明了。
+
+**二、为什么两道判据都没拦住**
+
+| 判据 | 旧行为 | 结果 |
+|---|---|---|
+| 交付身份（`checkDeliveryIdentity`） | 只认 ID3 / FLAC VORBIS 标签，m4a 的 iTunes `©nam/©ART` 不解析 → `tagTitle` 为空 | 「无标签」被当成「没有证据」，放行 |
+| 时长比例（`verifyDelivery`） | m4a 分支只给 `kind/format`，`durationSec` 恒 `null` → 比例分支整条跳过；即便有时长，判据也只挡「更短」 | ratio 1.88、gap **+237s** 一路放行 |
+
+**三、改法**
+
+1. `08-media.js` 新增 `parseMp4Duration(body)`：在文件头 2KB 内找 `moov/mvhd`，按 v0（`timescale@+16` / `duration@+20`）与 v1（64 位，`@+24`/`@+28`）两种版式取值；合理性闸门 `>1s 且 <24h`，异常当「没证据」而不是瞎猜。`sniffAudioBytes` 的 m4a 分支据此回填 `durationSec`，并用 `totalBytes × 8 ÷ 时长` 回填 `bitrateKbps`。
+   - 实测落点：两个样本的 `mvhd` 都在**文件头第 44 字节**（`ftyp` 32B → `moov` 36B → `mvhd` 44B），1KB 探针足够，不需要多拉字节。
+   - 踩坑记录：第一版按「box 起点」算偏移（+12/+16），把 `creation_time` 当 timescale，算出 0.00002s；改为按 **type 字段位置** +16/+20 才对。
+2. `15-verify.js` 新增「过长」护栏：真实时长 > 原曲 `150%` **且** 多出 > `60s` → `MISMATCH`（与片段判据 `60% / 15s` 对称的双条件；真实 Live / 加长版极少同时命中，串烧/合辑/拼歌必然命中）。
+
+**四、验证（红绿双向 + 真网络）**
+
+- 新增回归 `R87a`（506.4s / 3,085,464B → `MISMATCH`）、`R87b`（269.8s / 6,519,764B / 193kbps → 放行，`format=m4a`、`quality=128k`、`confidence=exact`），均在 `test/audit/r-admission.js`；R 组 24→26 条。
+- 反向验证：把 `VERIFY_DUR_MAX_RATIO` 改 99 → `R87a` 立刻红；把 m4a 的 `durationSec` 置 null → `R87a`/`R87b` 同时红；还原后全绿。
+- 真网络复测：同一请求连跑两次，交付改由 `luoyueTx` 出 `M800003Qui1q2u1Zho.mp3`（320k），不再串烧。
+- 全量：`npm test` RC=0（724 断言）、`self-check` 通过、`docs-audit --dry-run` 硬失败 0。
+
+**五、同时确认的事实（回答「m4a 能不能播」）**
+
+- 晴亮备用线真身：`C600003Qui1q2u1Zho.m4a` → 200 / **6,519,764B** / AAC-LC 44.1kHz 立体声 / **269.8s** / 193kbps，标签 `title=晴天`、`album=叶惠美`，`ftypmp42`；源侧据此判 `128k`（低报，见 K48）。
+- App 侧播放能力：`react-native-track-player` 走 media3 `ProgressiveMediaSource + DefaultExtractorsFactory`（`Track.java:209`），`DefaultExtractorsFactory` 含 `Mp4Extractor`，m4a/AAC 原生可解；track 未限定 `contentType`，由 ExoPlayer 嗅探容器。
+
+**产物**：`@version 9.6.1`，**408959 bytes**，契约 15 登记 / 13 上链 / 2 观察（默认开启 10）。
+
 ## 2026-12-10 · v9.6.0：juheTx 关源（CF 1027 站点挂起）+ qingliangTx 移植上游备用线路（R87）
 
 **一、juheTx 关源**

@@ -201,6 +201,36 @@ function parseAudioTags(buf) {
   return null;
 }
 
+// R87（2026-12-10 m4a 真机取证）：m4a 解析出**真实时长**。
+// 此前 m4a 分支只给 kind/format，`durationSec` 恒 null —— 于是「时长判据」对 m4a 整条失效：
+// 实测 `suyinKuwo` 把《晴天+告白气球》串烧（506.4s / 3,085,464B / HE-AAC 48kbps）当《晴天》（269s）交付，
+// 交付验真既没有标签也没有时长，任何一条都拦不住，用户点《晴天》听到的是 8 分半串烧。
+// m4a 的 moov/mvhd 就在文件头（实测 ftyp 32B → moov 36B → mvhd 44B），1KB 探针足够读到。
+function parseMp4Duration(buf) {
+  const n = buf.length || 0;
+  const limit = Math.min(n, 2048);
+  for (let i = 0; i + 24 < limit; i++) {
+    if (!asciiAt(buf, i, "mvhd")) continue;
+    const ver = bAt(buf, i + 4);
+    let timescale = 0, duration = 0;
+    // `i` 指向 box type「mvhd」本身，所以版本在 i+4，creation/modification 各占 4，
+    // v0 的 timescale/duration 落在 i+16 / i+20；v1 两个 64 位字段 → i+24 / i+28。
+    // （第一版误按 box 起点 +12/+16 读，把 creation 当 timescale，算出来 0.00002s。）
+    if (ver === 1 && i + 36 < n) {
+      timescale = u32At(buf, i + 24);
+      duration = u32At(buf, i + 28) * 4294967296 + u32At(buf, i + 32);
+    } else {
+      timescale = u32At(buf, i + 16);
+      duration = u32At(buf, i + 20);
+    }
+    if (!timescale || !duration) return null;
+    const sec = duration / timescale;
+    // 合理性闸门：>1 秒且 <24 小时；异常值当「没有证据」而不是瞎猜
+    return sec > 1 && sec < 86400 ? +sec.toFixed(1) : null;
+  }
+  return null;
+}
+
 function parseMp3Info(buf) {
   let off = 0;
   if ((buf.length || 0) >= 10 && asciiAt(buf, 0, "ID3")) {
@@ -273,7 +303,12 @@ function sniffAudioBytes(body, headers, totalBytes, fullBody = false) {
     return out;
   }
   if (asciiAt(body, 0, "OggS")) { out.kind = "audio"; out.format = "ogg"; return out; }
-  if (asciiAt(body, 4, "ftyp")) { out.kind = "audio"; out.format = "m4a"; return out; }
+  if (asciiAt(body, 4, "ftyp")) {
+    out.kind = "audio"; out.format = "m4a";
+    out.durationSec = parseMp4Duration(body);
+    if (out.durationSec && totalBytes) out.bitrateKbps = Math.round((totalBytes * 8) / out.durationSec / 1000);
+    return out;
+  }
   if (asciiAt(body, 0, "RIFF")) { out.kind = "audio"; out.format = "wav"; return out; }
 
   // 3. MP3（含 ID3v2 包裹）

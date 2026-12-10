@@ -12,7 +12,7 @@
 
 | 事项 | 说明 |
 |---|---|
-| 当前版本 | **v9.6.0** R87 失效源清理版：①`juheTx` 关源——`api.music.lerd.dpdns.org` 全域（`/tx`、`/kw`、`/init.conf`、根路径、`/v1/tx`）一律 `HTTP 429` + `error code: 1027`（Cloudflare「website has been suspended」，站点层挂起，不是限流：限流不会连根路径与 init.conf 一起 429）；上游 juhe 仅此一个域名、目录最后更新 2025-11-12（v3），无备用线路 → `SOURCE_TOGGLES.juheTx=false`、保留 handler 与 tx:3 链位次。②`qingliangTx` 主线路 `music.lzmhhh.com/api/music/url` 自 12-05 起恒 `401 {"code":-1,"error":"NEED_PASS"}`，按上游 v2.1.0 的 `qq-dedicated` 线路移植备用（`api.xunhuisi.store/API/QQMusic/Song.php`），实测 `code 200` + `music_url` → `Range 206 audio/mp4 6.5MB`，主线路失败才切。契约仍 15 登记 / 13 上链 / 2 观察（默认开启 10）。产物 **406019 bytes** / 7769 行，`@version 9.6.0` |
+| 当前版本 | **v9.6.1** R88 m4a 真时长与过长护栏版：2026-12-10 真网络取证发现点《晴天》（269s，tx）时 `suyinKuwo` 交付的是**《晴天+告白气球》串烧**——506.4s / 3,085,464B / HE-AAC 48kbps（文件标签 `title=晴天+告白气球`）。旧实现两处失守：①m4a 分支不解析时长（`durationSec` 恒 null），时长比例判据对 m4a 整条失效；②比例判据只看「更短」，ratio 1.88 / gap +237s 一路放行。现补：①`parseMp4Duration` 读 `moov/mvhd`（实测 m4a 的 mvhd 落在文件头 44 字节处，1KB 探针足够；支持 v0/v1 版式），m4a 由此拿到真实时长与按字节算的码率；②`verifyDelivery` 增「过长」护栏——真实时长 > 原曲 150% **且**多出 > 60s 判 `MISMATCH`（与片段判据对称的双条件，Live/加长版不会中）。红绿双向：关掉护栏或去掉时长解析，R87a/R87b 立刻红；真网络复测同一请求已改由 `luoyueTx` 交付 M800 320k。另登记 K48（m4a 码率→音质档映射只有 256k 一条线）。契约仍 15 登记 / 13 上链 / 2 观察（默认开启 10）。产物 **408959 bytes**，`@version 9.6.1` |
 | 支持平台 | 网易云(wy) / QQ(tx) / 酷我(kw) / 酷狗(kg) / 咪咕(mg) / Audius(au) |
 | 音质能力 | flac / 320k / 128k（按真实来源能力裁剪上报） |
 | 集成方式 | App CI 用 GitHub Contents API 拉 `luanmuc/backend-api/contents/lx-source.js` |
@@ -57,6 +57,7 @@ https://ghproxy.net/raw.githubusercontent.com/luanmuc/backend-api/master/lx-sour
 
 | 版本 | 核心功能 |
 |---|---|
+| **v9.6.1**（当前，2026-12-10，R88） | **m4a 真时长 + 过长护栏** | 真网络取证：`suyinKuwo` 把《晴天+告白气球》串烧（506.4s / 3,085,464B / HE-AAC 48kbps，标签已写明）当《晴天》269s 交付，`m4a` 不解析时长 + 判据只看更短，两处同时放行。修：`parseMp4Duration` 读 `mvhd`（1KB 探针够用；v0/v1），`sniffAudioBytes` 给 m4a 回填时长与码率；`verifyDelivery` 增过长护栏（>150% 且 +60s → `MISMATCH`）。回归 R87a/R87b 双向红绿；真网络复测改由 `luoyueTx` 交付 320k。另登记 K48（m4a 码率分档）。产物 408959 bytes |
 | **v9.6.0**（当前，2026-12-10，R87） | **juheTx 关源 + 晴亮备用线路** | `juheTx`：CF 1027 站点挂起（全域 429，含 `/init.conf` 与根路径），上游 v3 仅单域名 → 默认关闭，tx 链改 `suyinKuwo → qingliangTx → luoyueTx`；`qingliangTx`：主线路 `NEED_PASS`，移植上游 `qq-dedicated`（`api.xunhuisi.store`）为备用线路，实测 m4a 206 6.5MB，主失败才切、取消/超时上抛。另修 `docs-audit` W2 竞态（新鲜度阈值 28h→48h，容忍错过一个日更周期；34h/60h 红绿双向实测）。产物 406019 bytes / 7769 行 |
 | **v9.5.0**（2026-12-10，R86） | **ikun 关源** | 上游 `pdone/lx-music-source` 2026-12-05 commit `a7bead4` 归档 ikun（关联 issue #19）；端点 `POST c.wwwweb.top/music/url` → `HTTP 404` + `code 404`，备域三域 `NXDOMAIN`；`SOURCE_TOGGLES.ikun: true → false`（保留 handler/链位次，复活改回 true）；巡检按「已关源」跳过取链、健康表分母剔除。契约仍 15 登记 / 13 上链 / 2 观察（ikun 与 huibq 同为「登记但默认关」）。产物 402230 bytes / 7730 行 |
 | **v9.4.0**（2026-12-10，R85） | **星海域名迁移** | 上游 v3.2.23 公告旧域被注册局封禁；`XINGHAI_BACKEND_APIS` 由 `yy1/yy.zddyr.top` 改为 `yy.kxwa.top`（单域新址、保留有序候选结构、末位完整重试）；endpoint-registry 22 条（−1 死端点）、PAYLOAD_CHECKS / probe-identity 同步；真实取链 kw 三档 206、flac 55397039B。产物 401023 bytes / 7725 行 |

@@ -169,6 +169,51 @@ need('A3d', '真实生产者：晴亮返回 RS0 试听链 / freeTrialInfo → �
     `RS0→${rs0.code || 'PASS'} 标记→${trial.code || 'PASS'} 全曲→${full.ok ? 'PASS' : full.code}`);
 });
 
+// ── R87：m4a 真时长（mvhd）与「过长 = 错曲」护栏 ─────────────────────────
+// 2026-12-10 真网络取证：点《晴天》(269s, tx) 时 `suyinKuwo` 交付的是
+// 《晴天+告白气球》串烧 —— 506.4s / 3,085,464B / HE-AAC 48kbps（标签 title=晴天+告白气球）。
+// 旧实现两处都拦不住：① m4a 不解析时长（durationSec 恒 null），比例判据整条失效；
+// ② 比例判据只看「更短」，ratio 1.88 / gap +237s 一路放行。以下两条锁死新契约。
+function makeM4a(durationSec, timescale) {
+  const ts = timescale || 90000;
+  const ftyp = Buffer.alloc(32);
+  ftyp.writeUInt32BE(32, 0); ftyp.write('ftyp', 4, 'ascii');
+  ftyp.write('mp42', 8, 'ascii'); ftyp.write('M4A ', 16, 'ascii'); ftyp.write('mp42isom', 20, 'ascii');
+  const mvhd = Buffer.alloc(108);
+  mvhd.writeUInt32BE(108, 0); mvhd.write('mvhd', 4, 'ascii');
+  mvhd[8] = 0; // version 0
+  mvhd.writeUInt32BE(ts, 20);                        // timescale（type+4+4+4+4）
+  mvhd.writeUInt32BE(Math.round(durationSec * ts), 24); // duration
+  const moov = Buffer.alloc(116);
+  moov.writeUInt32BE(116, 0); moov.write('moov', 4, 'ascii');
+  mvhd.copy(moov, 8);
+  return Buffer.concat([ftyp, moov]);
+}
+async function verifyWithM4a(bytes, totalBytes, song) {
+  globalThis.__probeStub = () => ({
+    statusCode: 206,
+    headers: { 'content-type': 'audio/mp4', 'content-range': `bytes 0-${bytes.length - 1}/${totalBytes}` },
+    body: bytes,
+    url: 'https://isure6.stream.qqmusic.qq.com/C600003Qui1q2u1Zho.m4a',
+  });
+  try { return await dbg.verifyDelivery('https://isure6.stream.qqmusic.qq.com/C600003Qui1q2u1Zho.m4a', { songInfo: song, quality: '128k' }); }
+  finally { globalThis.__probeStub = null; }
+}
+need('R87a', 'm4a 串烧（506.4s vs 原曲 269s）必须判 MISMATCH，不能当《晴天》交付', async () => {
+  const song = { name: '晴天', singer: '周杰伦', duration: 269, songmid: '0039MnYb0qxYhV' };
+  const r = await verifyWithM4a(makeM4a(506.4), 3085464, song);
+  rec('R87a', 'm4a 串烧（506.4s vs 原曲 269s）必须判 MISMATCH，不能当《晴天》交付',
+    !!r && r.ok === false && r.code === EC.MISMATCH,
+    r ? `code=${r.code} reason=${String(r.reason || '').slice(0, 48)}` : 'verifyDelivery 无返回');
+});
+need('R87b', 'm4a 真身（269.8s / 6,519,764B / 193kbps）必须放行且按实判 128k 档', async () => {
+  const song = { name: '晴天', singer: '周杰伦', duration: 269, songmid: '0039MnYb0qxYhV' };
+  const r = await verifyWithM4a(makeM4a(269.8), 6519764, song);
+  rec('R87b', 'm4a 真身（269.8s / 6,519,764B / 193kbps）必须放行且按实判 128k 档',
+    !!r && r.ok === true && r.format === 'm4a' && r.quality === '128k' && r.qualityConfidence === 'exact',
+    r ? `ok=${r.ok} fmt=${r.format} q=${r.quality}/${r.qualityConfidence}` : 'verifyDelivery 无返回');
+});
+
 // ── A4：代表码优先级——交付类码不被 NOT_FOUND 覆盖 ─────────────────────
 need('A4', 'strong NOT_AUDIO 与 NOT_FOUND 同档 → 代表码取 NOT_AUDIO 且 TTL≤60s', () => {
   const out = dbg.admit ? dbg.admit({

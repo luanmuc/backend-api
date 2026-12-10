@@ -25,6 +25,9 @@ function isFragmentInfo(info, songInfo) {
 const VERIFY_DUR_GAP_SEC = 15;          // 且绝对差值 > 15 秒（双条件，容忍同名不同版本 175s/199s 并存）
 
 const VERIFY_DUR_RATIO = 0.6;           // 真实时长 < 原曲 60%
+// R87：过长护栏——真实时长 > 原曲 150% 且多出 > 60s 判错曲（串烧/合辑/拼歌）。
+const VERIFY_DUR_MAX_RATIO = 1.5;
+const VERIFY_DUR_MAX_GAP_SEC = 60;
 
 function originalDurationSec(songInfo) {
   const raw = songInfo?.duration ?? songInfo?.dt ?? songInfo?.interval ?? songInfo?.songDuration;
@@ -131,6 +134,18 @@ async function verifyDelivery(audioUrl, ctx = {}, cancelToken = null) {
     if (ratio < cfg("verifyDurRatio", VERIFY_DUR_RATIO) && gap > cfg("verifyDurGapSec", VERIFY_DUR_GAP_SEC)) {
       // 即便是片段也带出真实格式——全档兜底时标签要写真话（实测 flac 档给的是 128kbps mp3）
       return { ok: false, code: ERROR_CODES.PREVIEW_FRAGMENT, reason: `仅 ${realDur}s，原曲 ${origDur}s`, quality: qualityFromDelivery(probe.info, ctx.quality, originalDurationSec(ctx.songInfo)), qualityConfidence: qualityConfidenceOf(probe.info, originalDurationSec(ctx.songInfo)), evidence: probe.evidence || "strong" };
+    }
+  }
+  // R87（2026-12-10 m4a 取证）：**过长的**同样是错曲，之前完全没人管。
+  // 实测：点《晴天》（269s）→ `suyinKuwo` 给《晴天+告白气球》串烧 506.4s（HE-AAC 48kbps），
+  // 旧判据只看「更短」，ratio 1.88、gap +237s 一路放行，交付的是 8 分半串烧。
+  // 阈值取 1.5 倍**且**多出 60s（双条件，与片段判据对称）：真实 Live / 加长版极少同时满足，
+  // 串烧、合辑、错曲（前后拼了别的歌）必然满足。
+  if (realDur && origDur && origDur >= cfg("verifyMinOriginalSec", VERIFY_MIN_ORIGINAL_SEC)) {
+    const overRatio = realDur / origDur;
+    const overGap = realDur - origDur;
+    if (overRatio > cfg("verifyDurMaxRatio", VERIFY_DUR_MAX_RATIO) && overGap > cfg("verifyDurMaxGapSec", VERIFY_DUR_MAX_GAP_SEC)) {
+      return { ok: false, code: ERROR_CODES.MISMATCH, reason: `交付音频 ${realDur}s，比原曲 ${origDur}s 长出 ${Math.round(overGap)}s（疑似串烧/合辑/错曲）`, quality: qualityFromDelivery(probe.info, ctx.quality, originalDurationSec(ctx.songInfo)), qualityConfidence: qualityConfidenceOf(probe.info, originalDurationSec(ctx.songInfo)), evidence: probe.evidence || "strong" };
     }
   }
   // medium 证据（无字节、只有体积）：按 3KB/s 下界估「明显短于目标曲目」的试听片段。

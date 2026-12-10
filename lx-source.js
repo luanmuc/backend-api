@@ -1,7 +1,7 @@
 /*!
  * @name 豆包定制[聚合音源]
- * @description v9.6.0 R87 juheTx 关源版（api.music.lerd.dpdns.org 全域被 Cloudflare 挂起：/tx、/kw、/init.conf、根路径、/v1/tx 一律 HTTP 429 + error code: 1027「website has been suspended」——限流不会连根路径与 /init.conf 一起 429，域名仍解析到 CF 节点，属站点层封禁而非限流；上游 juhe 目录最后更新 2025-11-12（v3）、仅此一个域名无备用线路；本仓 SOURCE_TOGGLES.juheTx 置 false、保留 handler 与 tx:3 链位次便于复活，tx 链现为 suyinKuwo → qingliangTx → luoyueTx）；qingliangTx 主线路 music.lzmhhh.com/api/music/url 自 12-05 起恒 401 {"code":-1,"error":"NEED_PASS"}（GET/POST、带不带 Referer、换 UA 均同），按上游 v2.1.0 的 qq-dedicated 线路移植备用：api.xunhuisi.store/API/QQMusic/Song.php 实测 mid 出 code200 + music_url（isure6.stream.qqmusic.qq.com m4a，Range 206 audio/mp4 6.5MB），主线路结构化失败才切、取消/超时原样上抛）；v9.5.0 R86 ikun 关源版（上游 pdone 于 2026-12-05 commit a7bead4「chore: 归档失效音源 ikun 与 sixyin」归档本源；2026-12-10 复测 POST https://c.wwwweb.top/music/url 返回 HTTP 404 + code 404「接口不存在」，备域 api.ikunshare.com / www.ikunshare.com / ikunshare.com 均 NXDOMAIN，判定端点级下线而非歌级 404；本仓 SOURCE_TOGGLES.ikun 置 false、保留 handler 与链位次便于复活，巡检端点保留但按「已关源」跳过真实取链，健康表不再把它计入失败分母）；v9.4.0 R85 星海域名迁移版（上游 v3.2.23（2026-12-07）公告：旧域名已被注册局封禁、必须升级，primary/middle/backup 三域统一为 yy.kxwa.top；本仓 XINGHAI_BACKEND_APIS 改单域新址、保留有序候选结构且末位给完整重试，巡检端点表 / PAYLOAD_CHECKS / probe-identity 同步；2026-12-10 实测旧 yy1/yy ENOTFOUND（RDAP serverHold），新域 kw 128k/320k/flac 均 code200、Range 206 audio/x-flac 55397039B，连续 10 次调用 0 个 429）；上一版 v9.3.3 R83 治理版（①Provider Contract 复核日改按源滚动窗口：每项声明 reviewEveryDays 7~365 天，到期日由原来全员 2026-12-07 摊到 12-23/01-22/02-21，上链源只要登记了 reviewAt 也纳入校验；②启动期引擎能力自检 probeEngineCapabilities：量 Date.now/new Date/Date["parse"] 可读性/Object.freeze/Proxy，结果只写日志不扩 digest schema，wrapper 升级引入新 invariant 时能第一时间在日志看到；行为变化仅治理面）；上一版 v9.3.1 R81 真机 Proxy 兼容修复版（复核日校验里的 Date.parse 换成纯算术 parseYmdToMs：真机 QuickJS 2024 把 Date 包成 Proxy、宿主 preload 冻结了 Date.parse，读取即抛 proxy: inconsistent get 导致整个音源初始化失败；V8/Node/旧版 QuickJS 不校验该 invariant，所以本地门禁全绿真机必挂。src 内 Date.parse 调用归零）；上一版 v9.3.0 R80 Audius 新平台版（接入 Audius 作为第 6 个平台 au：GET /v1/tracks/{id} 校验 is_streamable（false 的曲 /stream 实测 404），通过后返回 /stream 链，跟随 302 → creatornode.audius.co 得 206 audio/mpeg；au 只有 mp3，128k/320k 两档同文件，不参与 tx/wy/kw 跨平台兜底；预算 15 登记源 / 13 上链 / 2 观察）；上一版 v9.2.0 R79 新源与主备双域版（接入落月 tx 第三源——v3 song/link 实测 128k/320k/flac 三档真音频，flac 55.39MB 真 fLaC；xinghaiBackend 改主备双域 yy1 主 + yy 备，仅网络·超时·5xx 切换，4xx 不切；统计口径 14 登记源 / 12 上链 / 2 观察）；上一版 v9.1.7 R77 全量通读修复版（restore 携带 playDead.quality / FLAC 小端与 ID3v2.2 标签 / 快照只读化 / 时长字段 interval 回退 / G9 缓存 key 含时长 / 复核日期新鲜度门禁）；上一版 v9.1.6 源级能力备档版（K03）：能力备档从「平台+歌曲」下沉到「平台+源+歌曲」，buildSourceChain(platform, quality, songInfo) 按源级备档把「已证明给不到该档的源」剔出候选，不再由平台级备档一刀降低整条链的起点档（旧实现等于一个源给过 128k 就让同平台能给 flac 的源再没机会被请求到）；平台级表保留供健康快照统计；新增 QP13 回归；上一版 v9.1.5 为失效源退役标记版（suyinQQ 端点下线 / suyinMigu 上游 IP 被限 / huibq 保留待复活）（13 登记源 / 11 上链 / 2 观察；v9.1：URL/跨平台缓存命中前必须探测可用性，探不过清缓存再走链路，避免死链被长期复用。v9.0.0 阶段为13 登记源 / 11 上链 / 2 观察；v9.0：6272 行单文件拆为 33 个 src/core 模块，legacy 只留装配与 3 个启动期求值定义；发布包支持 ed25519 签名校验，App 侧内置公钥验签后才采用；健康快照按版本区间判定；上一版 v8.16.4 为播放摘除档位归因版）
- * @version 9.6.0 R87 juheTx 关源 + qingliangTx 备用线路（CF 1027 全域挂起；晴亮主线路 401 NEED_PASS 后移植上游 qq-dedicated；15 登记 / 13 上链 / 2 观察，ikun+juheTx 默认关闭）
+ * @description v9.6.1 R88 m4a 真时长与过长护栏版（2026-12-10 真网络取证：点《晴天》(269s/tx) 时 suyinKuwo 交付的是《晴天+告白气球》串烧 506.4s / 3,085,464B / HE-AAC 48kbps，标签 title 已写明串烧；旧实现两处失守——①m4a 分支不解析时长，durationSec 恒 null，比例判据整条失效；②比例判据只看「更短」，ratio 1.88 / gap +237s 一路放行。现补 ①parseMp4Duration 读 moov/mvhd（实测 m4a 的 mvhd 在文件头 44 字节处，1KB 探针足够；v0/v1 两种版式），m4a 由此拿到真实时长与按字节算的码率；②verifyDelivery 增「过长」护栏：真实时长 > 原曲 150% 且多出 > 60s 判 MISMATCH（与片段判据对称，双条件，Live/加长版不会中）。红绿双向：关掉护栏或去掉时长解析，R87a/R87b 立刻红。另登记 K48：m4a 码率→音质档映射只有 256k 一条线，193kbps AAC 记 128k（低报）、48kbps HE-AAC 也记 128k（高报），待定分档口径。产物 407852 bytes）；v9.6.0 R87 juheTx 关源版（api.music.lerd.dpdns.org 全域被 Cloudflare 挂起：/tx、/kw、/init.conf、根路径、/v1/tx 一律 HTTP 429 + error code: 1027「website has been suspended」——限流不会连根路径与 /init.conf 一起 429，域名仍解析到 CF 节点，属站点层封禁而非限流；上游 juhe 目录最后更新 2025-11-12（v3）、仅此一个域名无备用线路；本仓 SOURCE_TOGGLES.juheTx 置 false、保留 handler 与 tx:3 链位次便于复活，tx 链现为 suyinKuwo → qingliangTx → luoyueTx）；qingliangTx 主线路 music.lzmhhh.com/api/music/url 自 12-05 起恒 401 {"code":-1,"error":"NEED_PASS"}（GET/POST、带不带 Referer、换 UA 均同），按上游 v2.1.0 的 qq-dedicated 线路移植备用：api.xunhuisi.store/API/QQMusic/Song.php 实测 mid 出 code200 + music_url（isure6.stream.qqmusic.qq.com m4a，Range 206 audio/mp4 6.5MB），主线路结构化失败才切、取消/超时原样上抛）；v9.5.0 R86 ikun 关源版（上游 pdone 于 2026-12-05 commit a7bead4「chore: 归档失效音源 ikun 与 sixyin」归档本源；2026-12-10 复测 POST https://c.wwwweb.top/music/url 返回 HTTP 404 + code 404「接口不存在」，备域 api.ikunshare.com / www.ikunshare.com / ikunshare.com 均 NXDOMAIN，判定端点级下线而非歌级 404；本仓 SOURCE_TOGGLES.ikun 置 false、保留 handler 与链位次便于复活，巡检端点保留但按「已关源」跳过真实取链，健康表不再把它计入失败分母）；v9.4.0 R85 星海域名迁移版（上游 v3.2.23（2026-12-07）公告：旧域名已被注册局封禁、必须升级，primary/middle/backup 三域统一为 yy.kxwa.top；本仓 XINGHAI_BACKEND_APIS 改单域新址、保留有序候选结构且末位给完整重试，巡检端点表 / PAYLOAD_CHECKS / probe-identity 同步；2026-12-10 实测旧 yy1/yy ENOTFOUND（RDAP serverHold），新域 kw 128k/320k/flac 均 code200、Range 206 audio/x-flac 55397039B，连续 10 次调用 0 个 429）；上一版 v9.3.3 R83 治理版（①Provider Contract 复核日改按源滚动窗口：每项声明 reviewEveryDays 7~365 天，到期日由原来全员 2026-12-07 摊到 12-23/01-22/02-21，上链源只要登记了 reviewAt 也纳入校验；②启动期引擎能力自检 probeEngineCapabilities：量 Date.now/new Date/Date["parse"] 可读性/Object.freeze/Proxy，结果只写日志不扩 digest schema，wrapper 升级引入新 invariant 时能第一时间在日志看到；行为变化仅治理面）；上一版 v9.3.1 R81 真机 Proxy 兼容修复版（复核日校验里的 Date.parse 换成纯算术 parseYmdToMs：真机 QuickJS 2024 把 Date 包成 Proxy、宿主 preload 冻结了 Date.parse，读取即抛 proxy: inconsistent get 导致整个音源初始化失败；V8/Node/旧版 QuickJS 不校验该 invariant，所以本地门禁全绿真机必挂。src 内 Date.parse 调用归零）；上一版 v9.3.0 R80 Audius 新平台版（接入 Audius 作为第 6 个平台 au：GET /v1/tracks/{id} 校验 is_streamable（false 的曲 /stream 实测 404），通过后返回 /stream 链，跟随 302 → creatornode.audius.co 得 206 audio/mpeg；au 只有 mp3，128k/320k 两档同文件，不参与 tx/wy/kw 跨平台兜底；预算 15 登记源 / 13 上链 / 2 观察）；上一版 v9.2.0 R79 新源与主备双域版（接入落月 tx 第三源——v3 song/link 实测 128k/320k/flac 三档真音频，flac 55.39MB 真 fLaC；xinghaiBackend 改主备双域 yy1 主 + yy 备，仅网络·超时·5xx 切换，4xx 不切；统计口径 14 登记源 / 12 上链 / 2 观察）；上一版 v9.1.7 R77 全量通读修复版（restore 携带 playDead.quality / FLAC 小端与 ID3v2.2 标签 / 快照只读化 / 时长字段 interval 回退 / G9 缓存 key 含时长 / 复核日期新鲜度门禁）；上一版 v9.1.6 源级能力备档版（K03）：能力备档从「平台+歌曲」下沉到「平台+源+歌曲」，buildSourceChain(platform, quality, songInfo) 按源级备档把「已证明给不到该档的源」剔出候选，不再由平台级备档一刀降低整条链的起点档（旧实现等于一个源给过 128k 就让同平台能给 flac 的源再没机会被请求到）；平台级表保留供健康快照统计；新增 QP13 回归；上一版 v9.1.5 为失效源退役标记版（suyinQQ 端点下线 / suyinMigu 上游 IP 被限 / huibq 保留待复活）（13 登记源 / 11 上链 / 2 观察；v9.1：URL/跨平台缓存命中前必须探测可用性，探不过清缓存再走链路，避免死链被长期复用。v9.0.0 阶段为13 登记源 / 11 上链 / 2 观察；v9.0：6272 行单文件拆为 33 个 src/core 模块，legacy 只留装配与 3 个启动期求值定义；发布包支持 ed25519 签名校验，App 侧内置公钥验签后才采用；健康快照按版本区间判定；上一版 v8.16.4 为播放摘除档位归因版）
+ * @version 9.6.1 R88 m4a 真时长 + 过长护栏（mvhd 解析；506s 串烧不再当《晴天》交付；15/13/2，ikun+juheTx 默认关闭）（CF 1027 全域挂起；晴亮主线路 401 NEED_PASS 后移植上游 qq-dedicated；15 登记 / 13 上链 / 2 观察，ikun+juheTx 默认关闭）
  * @author 豆包定制
  */
 var __lxSourceBundle = (() => {
@@ -510,7 +510,7 @@ var __lxSourceBundle = (() => {
   // src/core/02-config.js
   var require_config = __commonJS({
     "src/core/02-config.js"(exports, module) {
-      var SOURCE_VERSION = true ? "9.6.0" : "8.16.4";
+      var SOURCE_VERSION = true ? "9.6.1" : "8.16.4";
       var DEFAULT_PROBE_SONG_POOL = ["\u6674\u5929", "\u6D77\u9614\u5929\u7A7A", "\u7A3B\u9999", "\u9752\u82B1\u74F7", "\u4E03\u91CC\u9999", "\u591C\u66F2", "\u540E\u6765", "\u5149\u5E74\u4E4B\u5916", "\u6F14\u5458", "\u5E73\u51E1\u4E4B\u8DEF", "\u6210\u90FD", "\u5C0F\u5E78\u8FD0"];
       function normalizeProbeSongPool(value) {
         if (!Array.isArray(value)) return null;
@@ -1408,6 +1408,26 @@ var __lxSourceBundle = (() => {
         if (flac && (flac.title || flac.artist)) return flac;
         return null;
       }
+      function parseMp4Duration(buf) {
+        const n = buf.length || 0;
+        const limit = Math.min(n, 2048);
+        for (let i = 0; i + 24 < limit; i++) {
+          if (!asciiAt(buf, i, "mvhd")) continue;
+          const ver = bAt(buf, i + 4);
+          let timescale = 0, duration = 0;
+          if (ver === 1 && i + 36 < n) {
+            timescale = u32At(buf, i + 24);
+            duration = u32At(buf, i + 28) * 4294967296 + u32At(buf, i + 32);
+          } else {
+            timescale = u32At(buf, i + 16);
+            duration = u32At(buf, i + 20);
+          }
+          if (!timescale || !duration) return null;
+          const sec = duration / timescale;
+          return sec > 1 && sec < 86400 ? +sec.toFixed(1) : null;
+        }
+        return null;
+      }
       function parseMp3Info(buf) {
         let off = 0;
         if ((buf.length || 0) >= 10 && asciiAt(buf, 0, "ID3")) {
@@ -1483,6 +1503,8 @@ var __lxSourceBundle = (() => {
         if (asciiAt(body, 4, "ftyp")) {
           out.kind = "audio";
           out.format = "m4a";
+          out.durationSec = parseMp4Duration(body);
+          if (out.durationSec && totalBytes) out.bitrateKbps = Math.round(totalBytes * 8 / out.durationSec / 1e3);
           return out;
         }
         if (asciiAt(body, 0, "RIFF")) {
@@ -1721,6 +1743,8 @@ var __lxSourceBundle = (() => {
       }
       var VERIFY_DUR_GAP_SEC = 15;
       var VERIFY_DUR_RATIO = 0.6;
+      var VERIFY_DUR_MAX_RATIO = 1.5;
+      var VERIFY_DUR_MAX_GAP_SEC = 60;
       function originalDurationSec(songInfo) {
         var _a, _b, _c, _d, _e, _f;
         const raw = (_c = (_b = (_a = songInfo == null ? void 0 : songInfo.duration) != null ? _a : songInfo == null ? void 0 : songInfo.dt) != null ? _b : songInfo == null ? void 0 : songInfo.interval) != null ? _c : songInfo == null ? void 0 : songInfo.songDuration;
@@ -1797,6 +1821,13 @@ var __lxSourceBundle = (() => {
           const gap = origDur - realDur;
           if (ratio < cfg("verifyDurRatio", VERIFY_DUR_RATIO) && gap > cfg("verifyDurGapSec", VERIFY_DUR_GAP_SEC)) {
             return { ok: false, code: ERROR_CODES.PREVIEW_FRAGMENT, reason: `\u4EC5 ${realDur}s\uFF0C\u539F\u66F2 ${origDur}s`, quality: qualityFromDelivery(probe.info, ctx.quality, originalDurationSec(ctx.songInfo)), qualityConfidence: qualityConfidenceOf(probe.info, originalDurationSec(ctx.songInfo)), evidence: probe.evidence || "strong" };
+          }
+        }
+        if (realDur && origDur && origDur >= cfg("verifyMinOriginalSec", VERIFY_MIN_ORIGINAL_SEC)) {
+          const overRatio = realDur / origDur;
+          const overGap = realDur - origDur;
+          if (overRatio > cfg("verifyDurMaxRatio", VERIFY_DUR_MAX_RATIO) && overGap > cfg("verifyDurMaxGapSec", VERIFY_DUR_MAX_GAP_SEC)) {
+            return { ok: false, code: ERROR_CODES.MISMATCH, reason: `\u4EA4\u4ED8\u97F3\u9891 ${realDur}s\uFF0C\u6BD4\u539F\u66F2 ${origDur}s \u957F\u51FA ${Math.round(overGap)}s\uFF08\u7591\u4F3C\u4E32\u70E7/\u5408\u8F91/\u9519\u66F2\uFF09`, quality: qualityFromDelivery(probe.info, ctx.quality, originalDurationSec(ctx.songInfo)), qualityConfidence: qualityConfidenceOf(probe.info, originalDurationSec(ctx.songInfo)), evidence: probe.evidence || "strong" };
           }
         }
         if (!realDur && origDur && origDur >= cfg("verifyMinOriginalSec", VERIFY_MIN_ORIGINAL_SEC) && probe.totalBytes) {
@@ -7123,7 +7154,7 @@ var __lxSourceBundle = (() => {
         mediaEnvelope: 2,
         sources: sourceConfig
       });
-      logInfo(`\u8C46\u5305\u5B9A\u5236\u805A\u5408\u97F3\u6E90 v9.6.0 \u5DF2\u52A0\u8F7D\uFF0815 \u767B\u8BB0 / 13 \u4E0A\u94FE / 2 \u89C2\u5BDF\uFF0Cikun+juheTx \u9ED8\u8BA4\u5173\u95ED\uFF1BProvider Contract + \u751F\u547D\u5468\u671F\u6CBB\u7406 + \u771F\u53D6\u6D88\uFF1B\u5355\u6587\u4EF6\u6784\u5EFA\uFF09\uFF0C\u4E0A\u62A5 ${Object.keys(sourceConfig).length} \u4E2A\u97F3\u6E90\uFF08\u5386\u53F2\u7248\u672C\u89C1 docs/CHANGELOG.md\uFF09`);
+      logInfo(`\u8C46\u5305\u5B9A\u5236\u805A\u5408\u97F3\u6E90 v9.6.1 \u5DF2\u52A0\u8F7D\uFF0815 \u767B\u8BB0 / 13 \u4E0A\u94FE / 2 \u89C2\u5BDF\uFF0Cikun+juheTx \u9ED8\u8BA4\u5173\u95ED\uFF1BProvider Contract + \u751F\u547D\u5468\u671F\u6CBB\u7406 + \u771F\u53D6\u6D88\uFF1B\u5355\u6587\u4EF6\u6784\u5EFA\uFF09\uFF0C\u4E0A\u62A5 ${Object.keys(sourceConfig).length} \u4E2A\u97F3\u6E90\uFF08\u5386\u53F2\u7248\u672C\u89C1 docs/CHANGELOG.md\uFF09`);
       startHealthCheck();
       if (typeof module !== "undefined" && module.exports) {
         module.exports = {
