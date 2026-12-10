@@ -109,7 +109,7 @@ function buildRoutes(mode) {
   const json = (body) => ({ statusCode: 200, headers: { 'content-type': 'application/json' }, body });
   const map = {
     success: {
-      'zddyr.top': json({ code: 200, url: 'https://example.com/xh.flac' }),               // 星海后端
+      'kxwa.top': json({ code: 200, url: 'https://example.com/xh.flac' }),               // 星海后端
       'oiapi.net/api/Kuwo': json({ data: { url: 'https://example.com/kw.flac' } }),        // 溯音酷我
       'search.kuwo.cn': { statusCode: 200, headers: {}, body: "{'MP3RID':'MP3_123','NAME':'晴天','ARTIST':'周杰伦','DURATION':271}" }, // 酷我搜索
       'antiserver.kuwo.cn': { statusCode: 200, headers: { 'content-type': 'text/plain' }, body: 'https://example.com/kuwo.mp3' },   // 酷我转换
@@ -119,7 +119,7 @@ function buildRoutes(mode) {
       'oiapi.net/api/Music_163': json({ code: 0, data: [{ url: 'https://example.com/163.mp3' }] }),                                  // 溯音163
     },
     notfound: { // 404：歌不存在
-      'zddyr.top': json({ code: 404, msg: '歌曲不存在' }),
+      'kxwa.top': json({ code: 404, msg: '歌曲不存在' }),
       'oiapi.net/api/Kuwo': json({ message: '未找到' }),
     },
     expired: { // 410：签名死链
@@ -195,7 +195,7 @@ async function test(name, fn) {
   const newCalls = Object.values(counts).reduce((s, v) => s + v, 0) - Object.values(countsAfter).reduce((s, v) => s + v, 0);
   // v8.11：缓存命中也要验真（P4）——允许至多 1 次音频 Range 校验请求（约 100ms）；
   // 但绝不允许出现「重新调用音源接口」，那说明缓存被绕过
-  const apiCalls = Object.keys(counts).filter(k => /zddyr\.top|oiapi\.net|kuwo\.cn|haitangw|ikun|gdstudio/.test(k));
+  const apiCalls = Object.keys(counts).filter(k => /kxwa\.top|oiapi\.net|kuwo\.cn|haitangw|ikun|gdstudio/.test(k));
   assert.strictEqual(apiCalls.length, 0, `缓存命中不得重新调用音源接口，实际: ${apiCalls.join(',')}`);
   assert.ok(newCalls <= 1, `缓存命中允许至多 1 次音频验真请求，实际+${newCalls}`);
 
@@ -324,7 +324,7 @@ async function test(name, fn) {
   // （溯音酷我内部 songInfoMatch 校验要求响应带 song/singer/duration 字段）
   resetMock();
   mockRoute = (u) => {
-    if (u.includes('zddyr.top')) return { ...json({ code: 200, url: 'https://example.com/xh.flac' }), delay: 2 };
+    if (u.includes('kxwa.top')) return { ...json({ code: 200, url: 'https://example.com/xh.flac' }), delay: 2 };
     if (u.includes('oiapi.net/api/Kuwo')) return { ...json({ data: { url: 'https://example.com/kw.flac', song: '匹配校验测试歌', singer: '未知', duration: 200 } }), delay: 80 };
     if (u.includes('example.com')) return { statusCode: 206, headers: { 'content-type': 'audio/mpeg', 'content-range': 'bytes 0-1023/4315200' }, body: REAL_MP3_128K_BODY(269.7) }; // CDN Range 探测可播
     return { error: 'ECONNREFUSED' };
@@ -336,7 +336,7 @@ async function test(name, fn) {
   // 11b：verified 源失败，未校验候选窗口后兜底返回
   resetMock();
   mockRoute = (u) => {
-    if (u.includes('zddyr.top')) return { ...json({ code: 200, url: 'https://example.com/xh.flac' }), delay: 2 };
+    if (u.includes('kxwa.top')) return { ...json({ code: 200, url: 'https://example.com/xh.flac' }), delay: 2 };
     if (u.includes('oiapi.net/api/Kuwo')) return { error: 'ECONNREFUSED' };
     if (u.includes('example.com')) return { statusCode: 206, headers: { 'content-type': 'audio/mpeg', 'content-range': 'bytes 0-1023/4315200' }, body: REAL_MP3_128K_BODY(269.7) };
     return { error: 'ECONNREFUSED' };
@@ -854,7 +854,7 @@ async function test(name, fn) {
     if (u.includes('search.kuwo.cn')) return { statusCode: 200, headers: {}, body: "{'MP3RID':'MP3_123','NAME':'晴天','ARTIST':'周杰伦','DURATION':271}" }; // 酷我搜索
     if (u.includes('antiserver.kuwo.cn')) return { statusCode: 200, headers: { 'content-type': 'text/plain' }, body: 'https://example.com/kw128.mp3' }; // 酷我转换（128k 兜底源）
     if (u.includes('example.com')) return { statusCode: 206, headers: { 'content-type': 'audio/mpeg', 'content-range': 'bytes 0-1023/4315200' }, body: REAL_MP3_128K_BODY(269.7) }; // 可播探测（128k 真实头 + 完整分段头，缺 content-range 会算不出码率）
-    if (u.includes('yy.zddyr.top')) { // 星海：flac/320k 级失败，128k 级成功
+    if (u.includes('yy.kxwa.top')) { // 星海：flac/320k 级失败，128k 级成功
       if (u.includes('quality=flac') || u.includes('quality=320k')) return { statusCode: 404, headers: {}, body: '{}' };
       return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: 200, url: 'https://example.com/xh128.mp3' }) };
     }
@@ -871,7 +871,7 @@ async function test(name, fn) {
   console.log('[T34] 竞速回退专项：健康首位源（星海）网络失败 → 后续源接管交付');
   resetMock();
   mockRoute = (u) => {
-    if (u.includes('yy.zddyr.top')) return { error: 'ETIMEDOUT' }; // 星海（健康排序首位）挂
+    if (u.includes('yy.kxwa.top')) return { error: 'ETIMEDOUT' }; // 星海（健康排序首位）挂
     if (u.includes('oiapi.net/api/Kuwo')) return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ data: { url: 'https://example.com/kw.mp3' } }) }; // 溯音酷我成功
     if (u.includes('search.kuwo.cn')) return { statusCode: 200, headers: {}, body: "{'MP3RID':'MP3_123','NAME':'晴天','ARTIST':'周杰伦','DURATION':271}" };
     if (u.includes('antiserver.kuwo.cn')) return { statusCode: 200, headers: { 'content-type': 'text/plain' }, body: 'https://example.com/kw128.mp3' };
@@ -1143,7 +1143,7 @@ async function test(name, fn) {
       if (u.includes('oiapi.net/api/Kuwo')) {
         return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ data: { url: 'https://example.com/t46.mp3' } }) };
       }
-      if (u.includes('zddyr.top')) {
+      if (u.includes('kxwa.top')) {
         return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: 200, url: 'https://example.com/t46xh.mp3' }) };
       }
       if (/kuwo\.cn|haitangw|163\.com|music\.163/.test(u)) {
@@ -1211,7 +1211,7 @@ async function test(name, fn) {
       if (u.includes('oiapi.net/api/Kuwo')) {
         return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ data: { url: 'https://example.com/t48.flac' } }) };
       }
-      if (u.includes('zddyr.top')) {
+      if (u.includes('kxwa.top')) {
         return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: 200, url: 'https://example.com/t48xh.flac' }) };
       }
       return { statusCode: 206, headers: { 'content-type': 'audio/mpeg', 'content-range': 'bytes 0-1023/4315200' }, body: REAL_MP3_128K_BODY(269.7) };
@@ -1344,7 +1344,7 @@ async function test(name, fn) {
     const mod = freshMod({});
     mod.runtimeToggles.xinghaiBackend = true;
     mockRoute = (u) => {
-      if (u.includes('zddyr.top')) return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: { code: 200, url: ' https://example.com/trim.mp3\n' }, delay: 2 };
+      if (u.includes('kxwa.top')) return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: { code: 200, url: ' https://example.com/trim.mp3\n' }, delay: 2 };
       if (u.includes('example.com')) return { statusCode: 206, headers: { 'content-type': 'audio/mpeg' }, body: '', delay: 2 };
       return { error: 'ECONNREFUSED', delay: 2 };
     };
@@ -1634,7 +1634,7 @@ async function test(name, fn) {
     const after = totalCounts();
     // 实测指纹：被风控时所有歌都返回同一个 84972 字节 5 秒文件，此时切源降档全无效，只能跨平台
     // 冷却/失败缓存命中后不得再打音源接口（允许至多 1 次缓存命中验真探针）
-    const apiCalls = Object.keys(counts).filter(k => /oiapi|zddyr\.top|kuwo\.cn|haitangw|ikun|gdstudio/.test(k));
+    const apiCalls = Object.keys(counts).filter(k => /oiapi|kxwa\.top|kuwo\.cn|haitangw|ikun|gdstudio/.test(k));
     // v8.11.1 二轮压测修订：冷却期放行 128k 保底档（否则新歌连片段都拿不到），
     // 因此允许至多 1 次 128k 接口调用，其余档位必须全部跳过
     // v8.11.1 二轮审计（打点实测修正）：冷却期只放行 128k 保底档，flac/320k 被跳过，

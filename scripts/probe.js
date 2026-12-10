@@ -65,7 +65,7 @@ const PLATFORM_MAP = [
     name: '酷我 kw',
     qualities: '128k / 320k / flac',
     mainSources: '溯音酷我 + 星海后端（双源）',
-    endpointKeys: ['oiapi.net/api/Kuwo', 'zddyr.top', 'search.kuwo.cn', 'antiserver.kuwo.cn', 'nmobi.kuwo.cn'],
+    endpointKeys: ['oiapi.net/api/Kuwo', 'kxwa.top', 'search.kuwo.cn', 'antiserver.kuwo.cn', 'nmobi.kuwo.cn'],
   },
   {
     name: 'QQ tx',
@@ -329,10 +329,9 @@ const PAYLOAD_CHECKS = [
   { key: 'oiapi.net/api/Kuwo', src: 'suyinKuwo', plat: 'kw' },
   { key: 'oiapi.net/api/Music_163', src: 'suyin163', plat: 'wy' },
   { key: 'c.wwwweb.top', src: 'ikun', plat: 'kw' },
-  // R79：星海主备双域各一条——主域 yy1 与备域 yy 都必须有真实取链校验，
-  // 否则 registry 声明 kind=payload 会被下面的 fail-closed 断言拦下（2026-11-24 起连续红的直接原因）。
-  { key: 'yy1.zddyr.top/lx/api', src: 'xinghaiBackend', plat: 'kw' },
-  { key: 'yy.zddyr.top/lx/api', src: 'xinghaiBackend', plat: 'kw' },
+  // R85：星海官方 v3.2.23 统一到 yy.kxwa.top（旧 yy1/yy 被注册局 serverHold）。
+  // registry 里只有这一条 payload，必须有真实取链校验；key 不带协议，避免与 http 形态分叉。
+  { key: 'yy.kxwa.top/lx/api', src: 'xinghaiBackend', plat: 'kw' },
   { key: 'api.xcvts.cn/api/music/migu', src: 'suyinMigu', plat: 'mg' },
   { key: 'lxmusicapi.onrender.com', src: 'huibq', plat: 'kw' },
   { key: 'oiapi.net/api/QQ_Music', src: 'suyinQQ', plat: 'tx' },

@@ -1,5 +1,22 @@
 # 版本历史（CHANGELOG）
 
+## 2026-12-10 · v9.4.0：星海后端迁移到官方新域 yy.kxwa.top（R85）
+
+**背景**：星海后端（`xinghaiBackend`，kw 第二源）从 2026-12-08 起在巡检里连续 `ENOTFOUND`。根因不在本仓代码：双域 `yy1.zddyr.top` / `yy.zddyr.top` 被注册局 **serverHold**（RDAP `last changed=2026-12-09T07:09:39Z`；阿里 DoH：`yy1`→`127.0.0.2` 沉洞、`yy`→NXDOMAIN），上游 v3.2.22 的中间层 `zrcdy.dpdns.org/lx/versionh2.php` 公告 **v3.2.23**「旧域名已被注册局封禁（原因不详，暂未收到邮件通知），必须更新到本版才能继续使用」。
+
+**上游出处（三方交叉）**：①注册局 RDAP `status=[client transfer prohibited, server hold]`；②v3.2.22 中间层公告指向 v3.2.23；③官方下载页 `yy.kxwa.top/lx/vers.php` 的 `xinghai-music-sourcev3.2.23.js` 源码 `URL_CONFIG.domains` 明确 `primary/middle/backup` **全部为 `yy.kxwa.top`**（旧域注释「已不再使用」）。
+
+| # | 改动 | 落点 | 判据/证据 |
+|---|---|---|---|
+| 1 | **切官方新域** | `src/core/10-vendors.js`：`XINGHAI_BACKEND_APIS = ["https://yy.kxwa.top/lx/api/"]` | 新域 `?source=kw&songmid=228908&quality=128k/320k/flac` 均 `code 200`；链 `Range` 均 **206**（flac `audio/x-flac 55397039B`）；连续 10 次调用 **0 个 429** |
+| 2 | **重试语义修正** | `src/core/25-handlers.js`：非末位候选仍 0 重试快速失败，**末位候选给完整 `RETRY_TIMES`**（单域时不会一次网络抖动就判死） | 代码路径：`i === XINGHAI_BACKEND_APIS.length - 1 ? RETRY_TIMES : 0` |
+| 3 | **巡检同步** | `scripts/endpoint-registry.js` 删 2 条死端点、加 1 条新域（22 条）；`scripts/probe.js` `PAYLOAD_CHECKS` 换 `yy.kxwa.top/lx/api`；`scripts/probe-identity.js` `XH_API` 同步 | `node scripts/source-audit.js --only=kw`：`xinghaiBackend ✅ OK 604ms 206 audio/mpeg`（修复前 `ENOTFOUND`） |
+| 4 | **测试与文档连锁** | smoke/`b-logic`/`h-toggles` mock 域名换 `kxwa.top`；`f-repo` W5 端点表 23→22；README/DEV_GUIDE/ROADMAP/SOURCE_* /KNOWN_ISSUES K44 同步 | `npm test` 全绿；`verify:bundle` 8/0；`api-surface` 一致 |
+
+**为什么不接中间层 `zrcdy.dpdns.org`**：它的 `/lx/api/` 与我们共用同一出口配额（`auth.ip=127.0.0.1`、`request_count=130628`），实测 **429「未授权用户每日上限 10000 次，今日已用完」**；仅 `/lx/versionh2.php`、`/ip.php` 可用，属升级引导，不作为播放候选。上游 v3.2.23 也已把它从 `primary/middle/backup` 移除。
+
+**产物**：`@version 9.4.0`，**401023 bytes / 7725 行**。
+
 ## 2026-12-05 · 工具链（不改产物）：巡检静态门禁修复 + 生态扫描硬超时（R84）
 
 **背景**：源仓每日 schedule 从 **2026-11-24 起连续 11 次全红**（最后一次成功 11-22），但红在 probe 的**静态自检**、不是端点挂了：`endpoint-registry` 在 R79（星海主域 `yy1`）/ R80（Audius）新增了两条 `kind=payload` 端点，`PAYLOAD_CHECKS` 没有同步补，probe 按 v8.10.9 的 fail-closed 契约直接 `exit 1`，一个真实请求都没发；后续「真机摘要 / 出链抽样 / 健康日报 / 健康表写回 / 滚动 Issue 告警」全部被跳过。健康表因此停在 `2026-11-23T00:38Z`（276h），又连带把 `audit-b` 的 `f-repo` W2（`docs-audit --dry-run`）打红。另一条并行红是 `ecosystem` job：脚本把 JSON 写完后进程仍不退出（加载 `lx-source.js` 留下的句柄），每天挂满 GitHub 默认 6h 才被 job 超时杀掉。

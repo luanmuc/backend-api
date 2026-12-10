@@ -118,8 +118,9 @@ async function xinghaiBackendGetUrl(platform, songId, quality, songInfo, cancelT
     quality: selectedQuality
   };
   const query = Object.keys(params).map(k => `${encodeURIComponent(k)}=${encodeURIComponent(params[k])}`).join('&');
-  // R79（K38）：主备域名有序尝试。主域只给 1 次机会（快速失败即切备用），备用走完整重试；
-  // 只在「网络错误 / 超时 / 5xx」切换，4xx 与业务码直接抛出（同一业务错在备用域再打一遍没意义）。
+  // R85：候选改为单一官方域 yy.kxwa.top（上游 v3.2.23 统一切换，旧域被注册局 serverHold）。
+  // 仍保留有序候选结构：非末位只给 1 次机会快速失败，末位走完整重试；
+  // 只在「网络错误 / 超时 / 5xx」切换，4xx 与业务码直接抛出（同一业务错在下一域再打一遍没意义）。
   let res = null;
   let lastError = null;
   for (let i = 0; i < XINGHAI_BACKEND_APIS.length; i++) {
@@ -134,7 +135,7 @@ async function xinghaiBackendGetUrl(platform, songId, quality, songInfo, cancelT
         },
         timeout: TIMEOUT_CONFIG.parse,
         cancelToken
-      }, i === 0 ? 0 : RETRY_TIMES);
+      }, i === XINGHAI_BACKEND_APIS.length - 1 ? RETRY_TIMES : 0);
       break;
     } catch (e) {
       lastError = e;
@@ -143,7 +144,7 @@ async function xinghaiBackendGetUrl(platform, songId, quality, songInfo, cancelT
       if (!switchable) throw e;
     }
   }
-  if (!res) throw lastError || new Error(`${ERROR_CODES.NETWORK_ERROR}: 星海后端主备域名均不可达`);
+  if (!res) throw lastError || new Error(`${ERROR_CODES.NETWORK_ERROR}: 星海后端域名不可达`);
   const body = res.body;
   if (!body || typeof body !== "object") throw new Error(`${ERROR_CODES.SERVER_ERROR}: 星海后端返回无效`);
   if (Number(body.code) !== 200 || !body.url) throw new Error(body.msg ? `${ERROR_CODES.NOT_FOUND}: ${body.msg}` : `${ERROR_CODES.NOT_FOUND}: 星海后端无可用链接`);

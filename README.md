@@ -12,7 +12,7 @@
 
 | 事项 | 说明 |
 |---|---|
-| 当前版本 | **v9.3.3** R83 治理版：Provider Contract 复核日改为**按源滚动窗口**（每项声明 `reviewEveryDays` 7~365 天，到期日由原来全员 2026-12-07 摊到 12-23 / 01-22 / 02-21；上链源只要登记 `reviewAt` 也纳入校验），并新增启动期 `probeEngineCapabilities()`（量 Date.now / new Date / `Date["parse"]` 可读性 / Object.freeze / Proxy，结果只写日志，不扩 telemetry digest schema）。产物 **400561 bytes** / 7725 行，`@version 9.3.3` | 上一版 **v9.3.1** R81 真机 Proxy 兼容修复版（`Date.parse` → 纯算术 `parseYmdToMs`，`r81-proxy-compat` 6 条守卫，产物 396999 bytes）；此前 **v9.3.0** R80 Audius 第 6 平台 `au`（`GET /v1/tracks/{id}` 校验 `is_streamable` 后回 `/stream` 链，预算 **15 登记 / 13 上链 / 2 观察**）；**v9.2.0** R79 落月 tx + 星海主备域（392277 bytes）；**v9.1.7** 源级能力备档 K03（386202 bytes） |
+| 当前版本 | **v9.4.0** R85 星海域名迁移版：上游 v3.2.23（2026-12-07）公告「旧域名已被注册局封禁（原因不详），必须更新到本版才能继续使用」，官方把 primary/middle/backup 三域统一为 **yy.kxwa.top**；本仓 `XINGHAI_BACKEND_APIS` 改新址、保留有序候选结构（末位完整重试），巡检端点表 / PAYLOAD_CHECKS / probe-identity 同步。2026-12-10 实测：旧 yy1/yy.zddyr.top `ENOTFOUND`（RDAP `serverHold`，last changed 12-09 07:09Z）；新域 kw 128k/320k/flac 均 `code 200`，链 `Range 206 audio/x-flac 55397039B`，连续 10 次 0 个 429。产物 **401023 bytes** / 7725 行，`@version 9.4.0` | 上一版 **v9.3.3** R83 治理版（Provider Contract 复核日按源滚动窗口 + 启动期引擎能力自检，产物 400561 bytes / 7725 行）；此前 **v9.3.1** R81 真机 Proxy 兼容修复版（396999 bytes）；**v9.3.0** R80 Audius 第 6 平台 `au`（15 登记 / 13 上链 / 2 观察）；**v9.2.0** R79 落月 tx + 星海主备双域（392277 bytes） |
 | 支持平台 | 网易云(wy) / QQ(tx) / 酷我(kw) / 酷狗(kg) / 咪咕(mg) / Audius(au) |
 | 音质能力 | flac / 320k / 128k（按真实来源能力裁剪上报） |
 | 集成方式 | App CI 用 GitHub Contents API 拉 `luanmuc/backend-api/contents/lx-source.js` |
@@ -41,7 +41,7 @@ https://ghproxy.net/raw.githubusercontent.com/luanmuc/backend-api/master/lx-sour
 | 平台 | 可用音质 | 主路子源 | 交叉验证 |
 |---|---|---|---|
 | 网易云 wy | 128k / 320k / flac | 溯音163 / wyOuter | oiapi.net ❌ PAYLOAD_DEAD；music.163.com ✅ |
-| 酷我 kw | 128k / 320k / flac | 溯音酷我 + 星海后端（双源） | oiapi.net ✅；yy1.zddyr.top ❌ 域名失效；search.kuwo.cn ❌ ETIMEDOUT；antiserver.kuwo.cn ❌ ETIMEDOUT；nmobi.kuwo.cn ❌ ETIMEDOUT |
+| 酷我 kw | 128k / 320k / flac | 溯音酷我 + 星海后端（双源） | oiapi.net ✅；yy.kxwa.top ✅（R85 官方新域，三档 206）；yy1/yy.zddyr.top ❌ serverHold；search.kuwo.cn ❌ ETIMEDOUT；antiserver.kuwo.cn ❌ ETIMEDOUT；nmobi.kuwo.cn ❌ ETIMEDOUT |
 | QQ tx | 128k（走溯音酷我兜底） | 溯音QQ（观察态）/ 聚合 tx | oiapi.net ❌ HTTP 404 |
 | 酷狗 kg | 128k（走溯音酷我兜底） | — | —（无独立源，走 kw 兜底） |
 | 咪咕 mg | 128k（走溯音酷我兜底） | 溯音咪咕（观察态） | api.xcvts.cn ✅ |
@@ -57,7 +57,8 @@ https://ghproxy.net/raw.githubusercontent.com/luanmuc/backend-api/master/lx-sour
 
 | 版本 | 核心功能 |
 |---|---|
-| **v9.3.3**（当前，2026-11-23，R83） | **复核窗口与引擎自检** | `checkFresh` 改接 `reviewEveryDays`（7~365，未声明回落 14 天），15 个登记项到期日不再集中在 2026-12-07；`provider()` 透传字段并同步 `specs` 与 Y16 白名单；`probeEngineCapabilities` 启动期自检 Date-Proxy / freeze / Proxy 能力，只进日志。产物 400561 bytes / 7725 行 |
+| **v9.4.0**（当前，2026-12-10，R85） | **星海域名迁移** | 上游 v3.2.23 公告旧域被注册局封禁；`XINGHAI_BACKEND_APIS` 由 `yy1/yy.zddyr.top` 改为 `yy.kxwa.top`（单域新址、保留有序候选结构、末位完整重试）；endpoint-registry 22 条（−1 死端点）、PAYLOAD_CHECKS / probe-identity 同步；真实取链 kw 三档 206、flac 55397039B。产物 401023 bytes / 7725 行 |
+| **v9.3.3**（2026-11-23，R83） | **复核窗口与引擎自检** | `checkFresh` 改接 `reviewEveryDays`（7~365，未声明回落 14 天），15 个登记项到期日不再集中在 2026-12-07；`provider()` 透传字段并同步 `specs` 与 Y16 白名单；`probeEngineCapabilities` 启动期自检 Date-Proxy / freeze / Proxy 能力，只进日志。产物 400561 bytes / 7725 行 |
 | **v9.3.2**（2026-11-23，R82） | **注释订正** | `src/core/35-source-switch.js` 的「runtimeToggles Proxy 是 R80 真机根因」旧注释改为 K41/K42 实证结论（`Date` 被包成 Proxy + 宿主 preload 冻结 `Date.parse`）；同版补 `KNOWN_ISSUES` K43（reviewAt 到期提醒）。运行行为零改动，`@version 9.3.2`，产物 397273 bytes / 7654 行 |
 | **v9.3.1**（2026-11-23，R81） | **真机 QuickJS Proxy 兼容** | 真机 v9.2.0/v9.3.0 一进初始化就弹 `proxy: inconsistent get`（栈 `checkFresh` → `validateProviderContracts` → `legacy.js`），根因是复核日校验用了 `Date.parse`：真机引擎（`wrapper-android 2.4.0` 内嵌 QuickJS 2024-02-14，so 里带 `proxy: inconsistent get` 消息）把 `Date` 包成 Proxy，宿主 `freezeObjectProperty(globalThis)` 又把 `Date.parse` 冻成 non-configurable/non-writable，读它必撞 Proxy invariant；V8/Node/旧版 QuickJS 不校验这条，本地永远绿。改为纯算术 `parseYmdToMs`（Howard Hinnant days_from_civil，不碰任何 Date 静态方法），12 例（闰年/跨纪元/非法输入）与 `Date.parse` 逐例等价；新增 `r81-proxy-compat` 6 条守卫（产物去注释后 `Date.parse`/`new Proxy` 必须为 0）。`@version 9.3.1`，产物 396999 bytes / 7654 行 |
 | **v9.3.0**（2026-11-23，R80） | **接入 Audius 第 6 平台 `au`** | `src/providers/audius.js`（`id: audius` / `platforms: ["au"]` / `chain {au:1}` / 128k·320k / `reviewAt 2026-11-23`）；`25-handlers.js` 增 `audiusGetUrl`（校验 `data.id===id` 且 `is_streamable===true`，不跟随 302，只回 `/stream?app_name=LxSource` 链）；App 侧 `src/utils/musicSdk/au/*` 与 `sourceLabel`、三语 1047 键。预算 **15 登记 / 13 上链 / 2 观察**，端点表 23 条。`@version 9.3.0`，产物 395916 bytes |

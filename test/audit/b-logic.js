@@ -205,7 +205,7 @@ const restoreTime = () => { Date.now = REAL; };
     catch (e) { code1 = String(e.code || ''); d1 = code1; }
     // 冷却生效判据（二轮打点实测修正）：冷却期 flac/320k 被跳过、只放行 128k 保底档 → 该源接口至多 1 次；
     // 旧判据用 `blocked=<RATE_LIMIT>` 是错的——128k 保底档会正常返回片段，最终抛的是 PREVIEW_FRAGMENT。
-    const apiCnt = Object.entries(counts).filter(([k]) => /oiapi\.net|zddyr|kuwo\.cn/.test(k)).reduce((a, [, v]) => a + v, 0);
+    const apiCnt = Object.entries(counts).filter(([k]) => /oiapi\.net|kxwa|kuwo\.cn/.test(k)).reduce((a, [, v]) => a + v, 0);
     rec('C9a', '两首全片段→冷却期只放行 128k 保底档（flac/320k 被跳过）', apiCnt <= 1, `API=${apiCnt} 结果=${d1} 总外呼=${total()} keys=${Object.keys(counts).join('|')}`);
     // 时间推进 5min01s
     timeOffset += 5 * 60 * 1000 + 1000; reset();

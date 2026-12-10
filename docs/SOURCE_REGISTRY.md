@@ -1,4 +1,4 @@
-# 源登记表（v9.3.3）
+# 源登记表（v9.4.0）
 
 > 单一真相：运行时 `PROVIDER_CONTRACT` / `SOURCE_HANDLERS`。本表由 `scripts/source-inventory.js` 校验；任何增删源先改契约，再同步本表。
 
@@ -59,7 +59,8 @@
 
 | 候选 | 端点 | 实测证据 | 判定 |
 |---|---|---|---|
-| 星海**新主域** | `https://yy1.zddyr.top/lx/api/`（与在册 `xinghaiBackend` 同族，现役常量指向旧域 `yy.zddyr.top`，见 `src/core/10-vendors.js:21`） | `?source=kw&songmid=228908` → `200` + `kwplay.php` 中转链 → **`http=206 type=audio/x-flac range=bytes 0-4095/55397039` magic=`fLaC`**（53.5MB 真 FLAC）；`?source=wy&songmid=347230` → `m701.music.126.net` 直链 → **206 / 32.5MB / `fLaC`**；`?source=migu&songmid=228908` → `freetyst.nf.migu.cn` 直链 → **206 / 3.9MB / `ID3v2.3` mp3**；`?source=kg` → `200 code 502 KG_SONG_NOT_FOUND`（接口活、hash 无效）；`?source=qq` → `403`「仅对认证用户开放」 | **kw / wy 可用；mg 实测证否**。mg 追加验证（R79 二次探测）：`songmid=228908` 时 `name=晴天` 与 `name=演员` 返回**完全相同**的 URL（3.9MB ID3v2.3），另一 mid 直接 `502` → 该分支按酷我 mid 做固定映射、不读歌名，无法证明交付的是点的那首歌，**不得接入**（见 K39） |
+| 星海**官方新域（R85 现役）** | `https://yy.kxwa.top/lx/api/` | `?source=kw&songmid=228908&quality=128k` → `200` + `kwplay.php` 链 → **`206 audio/x-flac 55397039B`**（flac 档）；320k/128k 同接口均 206 `audio/mpeg`；`node scripts/source-audit.js --only=kw` 实测 **✅ 604ms** | **已接入**（`xinghaiBackend`）；旧 yy1/yy.zddyr.top RDAP `serverHold`，上游 v3.2.23 明示「旧域名已被注册局封禁」 |
+| 星海旧主域（R79 历史） | `https://yy1.zddyr.top/lx/api/`（与在册 `xinghaiBackend` 同族，现役常量指向旧域 `yy.zddyr.top`，见 `src/core/10-vendors.js:21`） | `?source=kw&songmid=228908` → `200` + `kwplay.php` 中转链 → **`http=206 type=audio/x-flac range=bytes 0-4095/55397039` magic=`fLaC`**（53.5MB 真 FLAC）；`?source=wy&songmid=347230` → `m701.music.126.net` 直链 → **206 / 32.5MB / `fLaC`**；`?source=migu&songmid=228908` → `freetyst.nf.migu.cn` 直链 → **206 / 3.9MB / `ID3v2.3` mp3**；`?source=kg` → `200 code 502 KG_SONG_NOT_FOUND`（接口活、hash 无效）；`?source=qq` → `403`「仅对认证用户开放」 | **kw / wy 可用；mg 实测证否**。mg 追加验证（R79 二次探测）：`songmid=228908` 时 `name=晴天` 与 `name=演员` 返回**完全相同**的 URL（3.9MB ID3v2.3），另一 mid 直接 `502` → 该分支按酷我 mid 做固定映射、不读歌名，无法证明交付的是点的那首歌，**不得接入**（见 K39） |
 | GD Studio | `https://music-api.gdstudio.xyz/api.php`（与退役 `gdWy` 同族） | `types=search&source=netease` → `200` 真实结果；`types=url&source=netease&id=2652820720&br=320` → `m701.music.126.net` → **206 / 11.16MB / `ID3v2.4`**；`source=tencent`、`source=kuwo` → **`400 {"detail":"Value of source is not supported."}`** | 仅 wy 可用（与在册 wy 链重叠） |
 | ChKSz | `https://api.chksz.com`（星海插件二级上游） | `/api/163_music`、`/api/qq_music`（不带 key）→ **`401 {"code":401,"msg":"缺少 apikey 参数"}`** | 需付费 key，**不接** |
 | Audius | `https://api.audius.co/v1`（Open Audio Protocol，只读免 key） | `/tracks/trending?limit=1` → `200` 真实 track；`/tracks/V66vyPP/stream?app_name=…` → **206 / `audio/mpeg` / 8.49MB / `ID3v2.4`**，落到 R2 CDN，支持 Range | **可用 → R80 已落地**：国外唯一「免 key + 合规 + 全曲 + Range」源，已作为 `au` 平台接入（见 #15） |

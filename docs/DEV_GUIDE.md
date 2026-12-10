@@ -1,8 +1,8 @@
 # 聚合音源开发文档（DEV_GUIDE）
-> 当前音源版本：@version 9.3.3（升版时同步本行与 README/ROADMAP/DEV_GUIDE；f-repo V2 校验）
+> 当前音源版本：@version 9.4.0（R85 星海域名迁移；升版时同步本行与 README/ROADMAP/DEV_GUIDE；f-repo V2 校验）
 
 
-> 适用仓库：`luanmuc/backend-api` · 基线文件：`lx-source.js`（当前 **v9.3.3 R83 治理版：产物 400561 bytes / 7725 行，复核日改按源滚动窗口（`reviewEveryDays` 7~365 天，上链源也校验）+ 启动期引擎能力自检（只写日志）；上一版 v9.3.2 R82 注释归因订正版（397273 bytes，仅 K41/K42/K43 文档与注释，无行为变更）；上一版 v9.3.1 为 R81 真机 Proxy 兼容版（396999 bytes，`parseYmdToMs`）；上一版 v9.3.0 R80 Audius 新平台版：第 6 平台 au + audius 源（免 key，`api.audius.co/v1`，128k/320k mp3，`is_streamable:false` 的曲直接 `NOT_FOUND`）；15 登记 / 13 上链 / 2 观察；Provider Contract；生命周期治理；真取消；预算边界与归因；健康态源版本兼容；单文件构建**；历史版本见 [`CHANGELOG.md`](./CHANGELOG.md)）
+> 适用仓库：`luanmuc/backend-api` · 基线文件：`lx-source.js`（当前 **v9.4.0 R85 星海域名迁移版：产物 401023 bytes / 7725 行，`XINGHAI_BACKEND_APIS` 由 `yy1/yy.zddyr.top` 改为官方新域 `yy.kxwa.top`（上游 v3.2.23 公告旧域被注册局 serverHold；末位候选完整重试；kw 128k/320k/flac 三档 206 实测）；上一版 v9.3.3 R83 治理版（400561 bytes，`reviewEveryDays` 滚动窗口 + 引擎能力自检）；上一版 v9.3.2 R82 注释归因订正版（397273 bytes，仅 K41/K42/K43 文档与注释，无行为变更）；上一版 v9.3.1 为 R81 真机 Proxy 兼容版（396999 bytes，`parseYmdToMs`）；上一版 v9.3.0 R80 Audius 新平台版：第 6 平台 au + audius 源（免 key，`api.audius.co/v1`，128k/320k mp3，`is_streamable:false` 的曲直接 `NOT_FOUND`）；15 登记 / 13 上链 / 2 观察；Provider Contract；生命周期治理；真取消；预算边界与归因；健康态源版本兼容；单文件构建**；历史版本见 [`CHANGELOG.md`](./CHANGELOG.md)）
 > 本文件 = 代码深度分析 + 官方协议合规对照 + 实证驱动的升级路线图 + 发布 SOP。**改音源前先读此文件。**
 
 ---
@@ -273,7 +273,7 @@ node scripts/probe-identity.js --mid 228908 --quality flac        # flac 档看 
 
 | # | 实证 | 结论/落地 |
 |---|---|---|
-| E1+E3+E10 | 星海后端 `yy.zddyr.top` 实测 kw 四档高音质 code 200/206 可播/ID3 对应；酷我 CDN 系不稳 | ✅ 已落地：v12.0 xinghaiBackend 接入 kw flac/320k，高音质双源冗余（D3 闭环） |
+| E1+E3+E10 | 星海后端 `yy.kxwa.top`（R85 上游 v3.2.23 官方新域）实测 kw 128k/320k/flac 三档 code 200 → 链 `206 audio/x-flac 55397039B`；旧 yy1/yy.zddyr.top 已被注册局 serverHold | ✅ 已落地：xinghaiBackend 沿用 kw flac/320k 接入，高音质双源冗余（D3 闭环）；域名迁移见 K44 |
 | E2 | `api.xcvts.cn`（溯音咪咕上游）pdone 可用；本仓库历史 502 = 出口 IP 维度封禁 | ✅ **2026-10-29 实测判否**：接口业务层 502（IP 封禁未解除）、Juhe mg 400（上游不可用）→ mg 真源恢复待上游解封，mg 平台走溯音酷我搜索兜底不受损 |
 | E4 | 长青系/ikun/聆川/Huibq 异常或失效 | ✅ 维持关闭；这些方向不再投入（v25.7 探测清单已过滤手动关闭/默认关闭源） |
 | E5 | pdone 观测层/协作层模板 | ✅ 已落地：v13.x 冒烟+CI+每日巡检健康表；AGENTS.md 协作规范 |

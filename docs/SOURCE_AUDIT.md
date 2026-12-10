@@ -48,7 +48,7 @@ node scripts/source-audit.js --json     # 机器可读，供对比基线
 
 | 源 | 平台 | 原因 | 处置 |
 |---|---|---|---|
-| xinghaiBackup 星海备 | kw/wy/tx/mg | `music-dl.sayqz.com` 域名不可解析（服务方放弃；星海主域 `yy.zddyr.top` 活着） | 归档排除：默认关闭 + `EXCLUDE_DOMAINS` + 候选监控 `recheck-candidates.js` |
+| xinghaiBackup 星海备 | kw/wy/tx/mg | `music-dl.sayqz.com` 域名不可解析（服务方放弃；星海主域 R85 已迁 `yy.kxwa.top`，旧 `yy.zddyr.top` 被注册局 serverHold） | 归档排除：默认关闭 + `EXCLUDE_DOMAINS` + 候选监控 `recheck-candidates.js` |
 | lingchuan 聆川 | kw/wy/tx/mg/kg | `api.lingchuan.com` 域名不可解析，全网无新地址 | 归档排除（同上） |
 | suyinQQ 溯音QQ | tx | `oiapi.net/api/QQ_Music` 连续 7 天 HTTP 403（oiapi 服务端限制） | 默认关闭；恢复由端点巡检感知 |
 | suyinMigu 溯音咪咕 | mg | `api.xcvts.cn` 返回 502"咪咕搜索接口均不可用（服务器 IP 被咪咕限制）"——上游服务端 IP 被封 | 默认关闭；恢复由 probe payload 校验感知 |

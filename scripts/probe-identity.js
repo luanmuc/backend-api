@@ -30,7 +30,7 @@ const http = require('http')
 
 const RANGE_BYTES = 32767
 const DEFAULT_MIDS = ['999999999', '1', '228908']
-const XH_API = 'https://yy.zddyr.top/lx/api/'
+const XH_API = 'https://yy.kxwa.top/lx/api/'
 
 function get(url, headers) {
   return new Promise((resolve, reject) => {

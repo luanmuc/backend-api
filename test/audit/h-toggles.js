@@ -93,7 +93,7 @@ const call = (platform, type, info, action) => handler({ action: action || 'musi
     {
       id: 'H2', toggle: 'xinghaiBackend', platform: 'kw', quality: 'flac', expect: 'xinghaiBackend',
       name: '星海后端 开启后能出直链',
-      scene: withAudio([{ k: 'yy.zddyr.top', v: () => text(JSON.stringify({ code: 200, url: BASE, msg: '' })) }]),
+      scene: withAudio([{ k: 'yy.kxwa.top', v: () => text(JSON.stringify({ code: 200, url: BASE, msg: '' })) }]),
     },
     {
       id: 'H3', toggle: 'kuwoOfficial', platform: 'kw', quality: '128k', expect: 'kuwoOfficial',
