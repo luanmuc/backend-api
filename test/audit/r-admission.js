@@ -206,12 +206,21 @@ need('R87a', 'm4a 串烧（506.4s vs 原曲 269s）必须判 MISMATCH，不能�
     !!r && r.ok === false && r.code === EC.MISMATCH,
     r ? `code=${r.code} reason=${String(r.reason || '').slice(0, 48)}` : 'verifyDelivery 无返回');
 });
-need('R87b', 'm4a 真身（269.8s / 6,519,764B / 193kbps）必须放行且按实判 128k 档', async () => {
+need('R87b', 'm4a 真身（269.8s / 6,519,764B / 193kbps）必须放行且按实判 320k 档（K48）', async () => {
   const song = { name: '晴天', singer: '周杰伦', duration: 269, songmid: '0039MnYb0qxYhV' };
   const r = await verifyWithM4a(makeM4a(269.8), 6519764, song);
-  rec('R87b', 'm4a 真身（269.8s / 6,519,764B / 193kbps）必须放行且按实判 128k 档',
-    !!r && r.ok === true && r.format === 'm4a' && r.quality === '128k' && r.qualityConfidence === 'exact',
-    r ? `ok=${r.ok} fmt=${r.format} q=${r.quality}/${r.qualityConfidence}` : 'verifyDelivery 无返回');
+  rec('R87b', 'm4a 真身（269.8s / 6,519,764B / 193kbps）必须放行且按实判 320k 档（K48）',
+    !!r && r.ok === true && r.format === 'm4a' && r.quality === '320k' && r.qualityConfidence === 'exact'
+    && r.lowBitrate === false,
+    r ? `ok=${r.ok} fmt=${r.format} q=${r.quality}/${r.qualityConfidence} low=${r.lowBitrate}` : 'verifyDelivery 无返回');
+});
+// K48：低码率 HE-AAC 仍是 128k 档，但必须被标记 lowBitrate（48k 串烧样本：3,085,464B / 506.4s）
+need('R87c', 'm4a 低码率（48kbps HE-AAC）判 128k 档且 lowBitrate=true', async () => {
+  const song = { name: '晴天', singer: '周杰伦', duration: 506.4, songmid: '0039MnYb0qxYhV' };
+  const r = await verifyWithM4a(makeM4a(506.4), 3085464, song);
+  rec('R87c', 'm4a 低码率（48kbps HE-AAC）判 128k 档且 lowBitrate=true',
+    !!r && r.ok === true && r.quality === '128k' && r.lowBitrate === true,
+    r ? `ok=${r.ok} q=${r.quality} low=${r.lowBitrate}` : 'verifyDelivery 无返回');
 });
 
 // ── A4：代表码优先级——交付类码不被 NOT_FOUND 覆盖 ─────────────────────

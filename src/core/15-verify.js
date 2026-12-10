@@ -32,6 +32,15 @@ const VERIFY_DUR_RATIO = 0.6;           // 真实时长 < 原曲 60%
 const VERIFY_DUR_MAX_RATIO = 1.5;
 const VERIFY_DUR_MAX_GAP_SEC = 180;
 
+// K48（v9.7.0）：m4a 码率 → 音质档。此前只有 `>=256k → 320k` 一条线，两档都落 128k：
+// 193kbps 的 AAC-LC 真身被低报（用户放着 320k 的曲子被告知 128k），
+// 48kbps 的 HE-AAC 串烧被高报（比真身还"达标"）。按实测定档：
+//   br >= 160  → 320k（193k AAC-LC 实测样本；AAC 160k 等效 mp3 320k 的主观档位）
+//   96 ~ 160   → 128k
+//   br <  96   → 128k + lowBitrate 标记（HE-AAC 48k 这类"能放但明显薄"的交付）
+const M4A_TIER_320_KBPS = 160;
+const M4A_LOW_BITRATE_KBPS = 96;
+
 function originalDurationSec(songInfo) {
   const raw = songInfo?.duration ?? songInfo?.dt ?? songInfo?.interval ?? songInfo?.songDuration;
   // 调用方没给时长时，用子源解析出的旁路提示（D-39 修复的等价实现，无跨桥副作用）
@@ -166,13 +175,19 @@ async function verifyDelivery(audioUrl, ctx = {}, cancelToken = null) {
       };
     }
   }
+  const delivered = qualityFromDelivery(probe.info, ctx.quality, originalDurationSec(ctx.songInfo));
+  // K48：低码率只做"标记 + 日志"，不改判定结论（能放就放，薄不薄交给上层展示/健康分）。
+  const brKbps = Number(probe.info?.bitrateKbps) || 0;
+  const lowBitrate = probe.info?.format === "m4a" && brKbps > 0 && brKbps < M4A_LOW_BITRATE_KBPS;
+  if (lowBitrate) logInfo(`[验真] 低码率交付：${brKbps}kbps HE-AAC 一类，按 128k 档记账并标记 lowBitrate`);
   return {
     ok: true,
-    quality: qualityFromDelivery(probe.info, ctx.quality, originalDurationSec(ctx.songInfo)),
+    quality: delivered,
     qualityConfidence: qualityConfidenceOf(probe.info, originalDurationSec(ctx.songInfo)),
     realDurationSec: realDur,
     format: probe.info?.format || null,
     totalBytes: probe.totalBytes || 0,
+    lowBitrate,
     evidence: probe.evidence || "strong",
   };
 }
@@ -193,10 +208,15 @@ function qualityFromDelivery(info, requestedQuality, durationSec) {
   const br = info?.bitrateKbps || (bytes && dur ? Math.round((bytes * 8) / dur / 1000) : 0);
   if (fmt === "flac") return br >= 2500 ? "flac24bit" : "flac";
   if (fmt === "wav") return "flac";
-  if (fmt === "m4a" || fmt === "ogg") {
-    if (br >= 256) return "320k";
+  if (fmt === "m4a") {
+    if (br >= M4A_TIER_320_KBPS) return "320k";
     if (br > 0) return "128k";
     // 拿不到总字节/时长：保留请求档（兼容旧行为，不制造新的误标）
+    return requestedQuality || "128k";
+  }
+  if (fmt === "ogg") {
+    if (br >= 256) return "320k";
+    if (br > 0) return "128k";
     return requestedQuality || "128k";
   }
   if (fmt === "mp3" || fmt === "audio") {
