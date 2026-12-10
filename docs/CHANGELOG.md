@@ -1,5 +1,38 @@
 # 版本历史（CHANGELOG）
 
+## 2026-12-10 · v9.6.0：juheTx 关源（CF 1027 站点挂起）+ qingliangTx 移植上游备用线路（R87）
+
+**一、juheTx 关源**
+
+巡检 12-05 起对 `juheTx` 连续失败。12-10 复测：`https://api.music.lerd.dpdns.org` 的 **五个路径** `/tx`、`/kw`、`/init.conf`、根路径 `/`、`/v1/tx` 全部返回 `HTTP 429`，body 统一 `error code: 1027`。
+
+- **1027 的含义**：Cloudflare 的「This website has been suspended」——站点/账号被挂起，不是 rate limit。判据有两条：①限流不会连根路径和 `/init.conf` 一起 429；②响应头带 `cf-nel` 上报端点、DNS 仍解析到 CF 节点（`2606:4700:3035::ac43:9e23`），说明 CF 代理链路本身是通的，只是站点被停。
+- **上游出处**：`pdone/lx-music-source` 的 `juhe/` 目录只有 `3.js` 与 `latest.js`，最后一次提交 `53ffd83`（2025-11-12「Update lx to v4」）；`latest.js` 全文只出现 `https://api.music.lerd.dpdns.org` **一个** 域名，`/init.conf` 是它唯一的初始化入口 —— 没有备用线路可切。
+- **处理**：`SOURCE_TOGGLES.juheTx: true → false`，保留 handler 与 `tx:3` 链位次；tx 链变为 `suyinKuwo → qingliangTx → luoyueTx`。
+
+**二、qingliangTx 移植上游备用线路（不关源）**
+
+- **现状**：`POST https://music.lzmhhh.com/api/music/url`（`id=…&type=qq`，Referer 同站）恒 `HTTP 401` + `{"code":-1,"error":"NEED_PASS"}`；GET、去 Referer、换 UA 结果一致 → 上游给这条公益线路加了通行证校验。
+- **上游出处**：`pdone/lx-music-source` 的 `qingliang/latest.js` 是 **v2.1.0「四平台多源并行」**，`EXTRA` 里 tx 有两条：`qq-lzm`（就是失效的这条）与 `qq-dedicated`（`api.xunhuisi.store/API/QQMusic/Song.php?mid=…&type=json`，上游只在 tx `128k` 时启用）。
+- **实测**：`mid=0039MnYb0qxYhV` → `{"code":200,"msg":"解析成功","title":"晴天","singer":"周杰伦","music_url":"https://isure6.stream.qqmusic.qq.com/C6000…m4a","quality":"M4A高品质(320kbps AAC)"}`；对返回链 `Range: bytes=0-2047` → **`206`、`content-type: audio/mp4`、`content-range: bytes 0-2047/6519764`、magic `ftypmp42`**（真 M4A，非片段）。
+- **实现**：`qingliangTxGetUrl` 主线路包 `try`，主线路给出结构化失败时切 `qingliangTxBackupGetUrl`（原样移植上游解析：只认 `code===200` + `music_url` 为 http(s)）；**取消/超时（`AbortError` / `CANCELED`）原样上抛**，不当线路故障换源；两条都失败时抛 `NOT_FOUND` 并把两侧错误挂在 `detail`。
+- **端到端（真实网络，非 mock）**：`SOURCE_HANDLERS.qingliangTx.fn('tx', null, '320k', {songmid:'0039MnYb0qxYhV'})` → 1288ms 返回 `isure6.stream.qqmusic.qq.com/…m4a`，Range **206 audio/mp4**。
+
+| # | 改动 | 落点 | 判据/证据 |
+|---|---|---|---|
+| 1 | juheTx 默认关 | `src/core/35-source-switch.js` | `SOURCE_TOGGLES.juheTx === false`；默认 tx 链不含 juheTx |
+| 2 | 晴亮备用线路 | `src/core/25-handlers.js`（新增 `QINGLIANG_TX_BACKUP_URL` / `qingliangTxBackupGetUrl`） | 真实网络端到端 1288ms 出链 + Range 206 audio/mp4 6.5MB |
+| 3 | 回归调整 | `lx-source-smoke-test` T29 改「juheTx 不在探测清单」；`health-snapshot-eta` S11 补 `runtimeToggles.juheTx = true`；`q2-dseries` R3 的现役 tx 源改指 `luoyueTx` | `npm test` RC=0 |
+
+**三、修 W2 竞态：docs-audit 新鲜度阈值 28h → 48h**
+
+- **现象**：本地 12-07 复现提交 `c6d359b` 上 `f-repo` 56/1，唯一失败项 W2 是「README_HEALTH 超 28h 未更新」，而那张表由**远端 schedule 的 probe job** 生成、push 事件不跑 probe，本地根本改不出来。
+- **根因**：GitHub schedule 实测排队延迟 6~8h（`ci.yml` 头部注释已记），28h 只留 4h 余量；probe 当天晚到一次、或失败一次，再叠上一个 push 就会红在「别人的表没更新」上。
+- **修法**：`scripts/docs-audit.js` 抽出 `FRESH_LIMIT_HOURS = 48`，README_HEALTH 与 candidate-status 两条新鲜度规则共用；语义改为「容忍错过一个日更周期」，连续两日不跑仍会报红。原「本地领先 origin → 🟡 不拦门禁」分流保留。
+- **红绿双向实测**：把 `README_HEALTH` 时间戳改成 34h 前 → `🟢 最近更新 34h 前`（改前同输入是 🔴）；改成 60h 前 → 仍被判超期（本地因领先 origin 1 个提交降级为 🟡，推送后同输入走 🔴）。两次改动后均还原原文件（`git status` 干净）。
+
+**产物**：`@version 9.6.0`，**406019 bytes / 7769 行**（v9.5.0 为 402230 bytes / 7730 行）。
+
 ## 2026-12-10 · v9.5.0：ikun 关源（上游归档 / 端点 404 / 备域 NXDOMAIN）（R86）
 
 **背景**：巡检自 2026-12-05 起对 `ikun` 连续报端点失败，12-08/12-09 各 3 reps 全败。本源不是本仓代码问题，是上游整体下线。

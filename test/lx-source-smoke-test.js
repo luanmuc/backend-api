@@ -715,12 +715,12 @@ async function test(name, fn) {
   globalThis.console = undefined;
   try { require(SRC); } finally { globalThis.console = savedConsole29; }
   const modV29 = require(SRC);
-  // 1) 默认关闭源(juhe 四源：kw/wy/kg/mg)不在探测清单；v8.12 起 juheTx 默认开启（2026-11-11 实测可用）
+  // 1) 默认关闭源(juhe 四源：kw/wy/kg/mg)不在探测清单；R87 起 juheTx 也默认关闭（CF 1027 全域挂起）
   let pcfg = modV29.buildProbeConfig();
   for (const jid of ['gdWy', 'juheKw', 'juheWy', 'juheKg', 'juheMg', 'nianxinVip', 'xinghaiBackup', 'lingchuan']) {
     assert.ok(!(jid in pcfg), '退役源 ' + jid + ' 不应在探测清单');
   }
-  assert.ok('juheTx' in pcfg, 'juheTx 默认开启，应在探测清单');
+  assert.ok(!('juheTx' in pcfg), 'R87 起 juheTx 默认关闭，不应在探测清单');
   assert.ok('suyinQQ' in pcfg && 'suyinMigu' in pcfg, '两个观察源必须持续探测');
   // 2) 手动关闭源不在探测清单
   await requestHandler({ action: 'toggle', source: 'kw', info: { id: 'suyinKuwo', enabled: false } });

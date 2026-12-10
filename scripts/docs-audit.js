@@ -85,6 +85,13 @@ function rulePdoneUrl() {
 }
 
 // ── 规则 4：健康表更新时间戳新鲜度（报告项）────────────────────────────
+// R87（2026-12-10）：新鲜度阈值 28h → 48h。
+// 竞价背景：README_HEALTH / candidate-status 由**远端 schedule 的 probe job** 生成（push 事件不跑 probe），
+// 而 GitHub schedule 实测排队延迟 6~8h（见 ci.yml 头部注释）。28h 只留 4h 余量：只要 probe 当天晚到
+// 或失败一次，再叠上一个 push 就会让 audit-b 红在「别人的表没更新」上——本仓 12-07 的 c6d359b 就是这么红的
+// （f-repo 56/1，唯一失败即 W2）。48h 的语义是「容忍错过一个日更周期」，仍能在连续两日不跑时报警。
+const FRESH_LIMIT_HOURS = 48;
+
 function ruleHealthFresh() {
   const h = read('README_HEALTH.md');
   const m = h.match(/更新于 ([\dT:.\-]+Z)/);
@@ -95,9 +102,9 @@ function ruleHealthFresh() {
     // 因此按「提交是否已推送」分流：未推送 → 🟡 提示（不拦门禁）；已推送且超时 → 🔴（真问题）。
     let ahead = 0;
     try { ahead = Number(execSync('git rev-list --count origin/master..HEAD', { encoding: 'utf8' }).trim()) || 0; } catch (e) {}
-    if (ageH > 28) {
+    if (ageH > FRESH_LIMIT_HOURS) {
       if (ahead > 0) report.push(`🟡 README_HEALTH 已 ${ageH.toFixed(0)}h 未更新，但本地领先 origin ${ahead} 个提交未推送——该表由远端 probe 生成，推送后自然恢复，不拦本地门禁`);
-      else report.push(`🔴 README_HEALTH 已 ${ageH.toFixed(0)}h 未更新（probe 未跑？）`);
+      else report.push(`🔴 README_HEALTH 已 ${ageH.toFixed(0)}h 未更新（超过 ${FRESH_LIMIT_HOURS}h，probe 连续未跑？）`);
     } else report.push(`🟢 README_HEALTH 最近更新 ${ageH.toFixed(0)}h 前`);
   }
 }
@@ -109,7 +116,7 @@ function ruleCandidateFresh() {
     const m = c.match(/自动生成 · ([\dT:.\-]+Z)/);
     if (m) {
       const ageH = (Date.now() - new Date(m[1]).getTime()) / 3600000;
-      if (ageH > 28) report.push(`🔴 candidate-status 已 ${ageH.toFixed(0)}h 未更新（recheck 未跑？）`);
+      if (ageH > FRESH_LIMIT_HOURS) report.push(`🔴 candidate-status 已 ${ageH.toFixed(0)}h 未更新（recheck 未跑？）`);
       else report.push(`🟢 candidate-status 最近更新 ${ageH.toFixed(0)}h 前`);
     }
   } catch (_) {

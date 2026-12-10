@@ -8,11 +8,11 @@
 
 > 最近一次巡检：**2026-11-06**（v8.4 修复后）；**2026-11-07 未巡检**——v8.10.3 只改了链路逻辑（状态机收口/缓存槽/预算/探针），不改变任何上游端点，且沙箱出口 IP 被三平台风控（L4 不可达），故本基线不回填。真实网络下请跑 `node scripts/source-audit.js` 后对照。
 
-## 〇、v9.5.0 当前口径（15 登记 / 13 上链 / 2 观察，默认开启 11）
+## 〇、v9.6.0 当前口径（15 登记 / 13 上链 / 2 观察，默认开启 10）
 
 - 登记源：**15 个登记源**；上链源：**13**（其中 `huibq`、`ikun` 默认关闭）；观察源：**2**（`suyinQQ` / `suyinMigu`，默认关闭、只探测、不进链）。
-- 默认开启 11 个：巡检只跑这 11 个；观察源与两个默认关源用 `node scripts/source-audit.js --include-probation` 单独取证。
-- 平台结构：kw 7 源 / wy 5 源 / tx 3 源（`suyinKuwo` → `qingliangTx` → `juheTx`） / mg 1 源（高风险单源） / kg 1 源（高风险单源）。
+- 默认开启 10 个：巡检只跑这 10 个；观察源与三个默认关源（`huibq` / `ikun` / `juheTx`）用 `node scripts/source-audit.js --include-probation` 单独取证。
+- 平台结构：kw 7 源 / wy 5 源 / tx 3 源（`suyinKuwo` → `qingliangTx`[qq-lzm 主 + qq-dedicated 备] → `luoyueTx`；`juheTx` 默认关） / mg 1 源（高风险单源） / kg 1 源（高风险单源）。
 - 单源缺口与复核日期见 `docs/SOURCE_REGISTRY.md` 与 `KNOWN_COVERAGE_GAPS`；本文件下方的 21/35 是 v8.4 历史时点基线，不代表 v8.13 源表。
 
 ## 一、巡检方法
@@ -35,7 +35,7 @@ node scripts/source-audit.js --json     # 机器可读，供对比基线
 |---|---|---|---|---|---|---|
 | suyinKuwo 溯音酷我 | ✅ | ✅ | ✅ | ✅ | ✅ | v8.4 修复：128k br=7→9（唯一可播 mp3）；flac/320k 为 VIP 死链会失败降级 |
 | xinghaiBackend 星海后端 | ✅ | — | — | — | — | v8.4 修复：去无效 X-Token 改匿名调用（受总 QPS 限，429 需退避） |
-| juheKw / juheTx / juheMg | ✅ | — | ✅ | ✅ | — | 服务端可用；wy/kg 受限（见不可修清单） |
+| juheKw / juheTx / juheMg | ❌ | — | ✅ | ✅ | — | **2026-12-10（R87）关源**：`api.music.lerd.dpdns.org` 全域 `429` + `error code: 1027`（CF 站点挂起，含根路径与 `/init.conf`）；上游 v3 单域名无备用 |
 | suyin163 溯音163 | — | ✅ | — | — | — | 稳定 |
 | ikun | ❌ | ❌ | — | — | — | **2026-12-10 关源**：上游 12-05 commit `a7bead4` 归档本源；`POST c.wwwweb.top/music/url` → `HTTP 404` + `code 404`；三备域均 `NXDOMAIN`。此前 v8.3 起默认开启、kw/wy 全音质 206 |
 | helloworldKw | ✅ | — | — | — | — | convert_url_with_sign 主通道 |

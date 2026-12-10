@@ -17,7 +17,12 @@ const SOURCE_TOGGLES = {
                         //（503「This service has been suspended by its owner.」，根路径同 503）；
                         // 11-04~11-15 曾连续 12 天全 200，属暂停而非冷启动；保留函数便于复活
                         // 2026-11-21 复测：kw 1424ms / wy 915ms 双档均为 HTTP 503，与关闭时记录一致
-  juheTx: true,         // Juhe 聚合(tx)：tx 第四源，7 天复核
+  juheTx: false,        // Juhe 聚合(tx)：【保留，默认关闭】2026-12-10（R87）关闭——主域被 Cloudflare 挂起
+                        // `api.music.lerd.dpdns.org` 全域（`/tx`、`/kw`、`/init.conf`、根路径、`/v1/tx`）一律
+                        // `HTTP 429` + body `error code: 1027`（CF「website has been suspended」，账号/站点被挂起，
+                        // 不是限流：限流不会连根路径和 /init.conf 一起 429）；DNS 仍解析到 CF 节点
+                        //（`2606:4700:3035::ac43:9e23`），RDAP/证书无异常 → 是站点层封禁。上游 juhe 目录
+                        // 最后更新 2025-11-12（v3），一年未维护、仅此一个域名，无备用线路。保留 handler 便于复活
   qingliangTx: true,    // 晴亮(tx)：tx 主用第二源（2026-11-15 实测 5/5 全曲 320k），3 天复核
   luoyueTx: true,       // 落月(tx)：tx 第三源（R79 实测 128k/320k/flac 三档真音频，flac 55.39MB fLaC），3 天复核
   audius: true,         // Audius：第 6 平台 au（R80 实测 is_streamable 校验 + /stream 302→206 audio/mpeg），au 只有 mp3 128k/320k

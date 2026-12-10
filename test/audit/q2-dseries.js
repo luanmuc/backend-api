@@ -66,7 +66,7 @@ const dbg = src.__debug;
     await Promise.resolve(handler({ action: 'toggle', source: 'tx', info: { id: 'suyinQQ', enabled: true } }));
     const txChain = src.buildSourceChain('tx', '128k').map(h => h.id);
     rec('R3', '观察源 suyinQQ 手动开启后仍不进 tx 链',
-      !txChain.includes('suyinQQ') && txChain.includes('juheTx'),
+      !txChain.includes('suyinQQ') && txChain.includes('luoyueTx'), // R87：juheTx 关源后 tx 现役第三源为落月
       `tx=[${txChain.join(',')}]`);
     await Promise.resolve(handler({ action: 'toggle', source: 'tx', info: { id: 'suyinQQ', enabled: false } }));
   } catch (e) {
