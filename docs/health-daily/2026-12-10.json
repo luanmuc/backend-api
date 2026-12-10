@@ -3,7 +3,7 @@
   "chainSample": {
     "date": "2026-12-10",
     "total": 17,
-    "ok": 5,
+    "ok": 6,
     "rows": [
       {
         "date": "2026-12-10",
@@ -12,7 +12,7 @@
         "ok": true,
         "code": "OK",
         "playable": "307 ",
-        "ms": 249,
+        "ms": 276,
         "msg": ""
       },
       {
@@ -22,7 +22,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 audio/mpeg",
-        "ms": 1256,
+        "ms": 1391,
         "msg": ""
       },
       {
@@ -30,10 +30,10 @@
         "src": "helloworldKw",
         "plat": "kw",
         "ok": false,
-        "code": "NETWORK_ERROR",
+        "code": "NOT_FOUND",
         "playable": "",
-        "ms": 2336,
-        "msg": "NETWORK_ERROR: "
+        "ms": 5277,
+        "msg": "NOT_FOUND: helloworld convert_url未返回有效链接"
       },
       {
         "date": "2026-12-10",
@@ -42,7 +42,7 @@
         "ok": false,
         "code": "NOT_FOUND",
         "playable": "",
-        "ms": 861,
+        "ms": 1876,
         "msg": "NOT_FOUND: 资源不存在(HTTP 404)"
       },
       {
@@ -52,7 +52,7 @@
         "ok": false,
         "code": "NOT_FOUND",
         "playable": "",
-        "ms": 1667,
+        "ms": 705,
         "msg": "NOT_FOUND: 资源不存在(HTTP 404)"
       },
       {
@@ -62,18 +62,18 @@
         "ok": false,
         "code": "RATE_LIMIT",
         "playable": "",
-        "ms": 27,
+        "ms": 38,
         "msg": "RATE_LIMIT: 被限流"
       },
       {
         "date": "2026-12-10",
         "src": "kuwoOfficial",
         "plat": "kw",
-        "ok": false,
-        "code": "NETWORK_ERROR",
-        "playable": "",
-        "ms": 1236,
-        "msg": "NETWORK_ERROR: "
+        "ok": true,
+        "code": "OK",
+        "playable": "206 audio/mpeg",
+        "ms": 3118,
+        "msg": ""
       },
       {
         "date": "2026-12-10",
@@ -82,7 +82,7 @@
         "ok": false,
         "code": "NOT_FOUND",
         "playable": "",
-        "ms": 824,
+        "ms": 1084,
         "msg": "NOT_FOUND: 落月tx cookie异常：账号被风控无法获取"
       },
       {
@@ -92,7 +92,7 @@
         "ok": false,
         "code": "NETWORK_TIMEOUT",
         "playable": "",
-        "ms": 18373,
+        "ms": 18658,
         "msg": "NETWORK_TIMEOUT: timeout"
       },
       {
@@ -101,8 +101,8 @@
         "plat": "wy",
         "ok": true,
         "code": "OK",
-        "playable": "403 audio/mpeg",
-        "ms": 1989,
+        "playable": "403 text/html",
+        "ms": 1415,
         "msg": ""
       },
       {
@@ -112,7 +112,7 @@
         "ok": false,
         "code": "LINK_EXPIRED",
         "playable": "",
-        "ms": 3535,
+        "ms": 2572,
         "msg": "LINK_EXPIRED: 溯音酷我签名URL已过期(CDN 410)，不可播"
       },
       {
@@ -122,7 +122,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 audio/x-flac",
-        "ms": 284,
+        "ms": 665,
         "msg": ""
       },
       {
@@ -132,7 +132,7 @@
         "ok": false,
         "code": "LINK_EXPIRED",
         "playable": "",
-        "ms": 1361,
+        "ms": 870,
         "msg": "LINK_EXPIRED: 溯音酷我签名URL已过期(CDN 410)，不可播"
       },
       {
@@ -142,7 +142,7 @@
         "ok": false,
         "code": "LINK_EXPIRED",
         "playable": "",
-        "ms": 816,
+        "ms": 874,
         "msg": "LINK_EXPIRED: 溯音酷我签名URL已过期(CDN 410)，不可播"
       },
       {
@@ -152,7 +152,7 @@
         "ok": false,
         "code": "LINK_EXPIRED",
         "playable": "",
-        "ms": 857,
+        "ms": 1343,
         "msg": "LINK_EXPIRED: 溯音酷我签名URL已过期(CDN 410)，不可播"
       },
       {
@@ -162,7 +162,7 @@
         "ok": false,
         "code": "NOT_FOUND",
         "playable": "",
-        "ms": 3077,
+        "ms": 2040,
         "msg": "NOT_FOUND: 网易云该歌曲不可试听(可能需VIP)，跳过"
       },
       {
@@ -172,7 +172,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 audio/mpeg",
-        "ms": 1364,
+        "ms": 1178,
         "msg": ""
       }
     ]
@@ -231,9 +231,9 @@
       ],
       "url": "https://oiapi.net/api/Music_163",
       "kind": "payload",
-      "rate": 25,
-      "rateRaw": 25,
-      "total": 24,
+      "rate": 22.2,
+      "rateRaw": 22.2,
+      "total": 27,
       "consecutiveFail": 5,
       "consecutiveFailAll": 5,
       "reason": "PAYLOAD_DEAD"
@@ -245,12 +245,12 @@
       ],
       "url": "http://antiserver.kuwo.cn/anti.s",
       "kind": "payload",
-      "rate": 50,
-      "rateRaw": 50,
-      "total": 24,
+      "rate": 44.4,
+      "rateRaw": 44.4,
+      "total": 27,
       "consecutiveFail": 4,
       "consecutiveFailAll": 4,
-      "reason": "ETIMEDOUT"
+      "reason": "PAYLOAD_DEAD"
     },
     {
       "label": "ikun",
@@ -261,7 +261,7 @@
       "kind": "payload",
       "rate": 0,
       "rateRaw": 0,
-      "total": 24,
+      "total": 27,
       "consecutiveFail": 6,
       "consecutiveFailAll": 6,
       "reason": "PAYLOAD_NOT_FOUND"
@@ -271,20 +271,14 @@
     {
       "label": "juheTx",
       "url": "https://api.music.lerd.dpdns.org",
-      "rate": 25,
-      "total": 24
-    },
-    {
-      "label": "xinghaiBackend",
-      "url": "https://yy.kxwa.top/lx/api/",
-      "rate": 100,
-      "total": 3
+      "rate": 22.2,
+      "total": 27
     }
   ],
   "limited": [],
   "fragment": [],
   "changes": [
-    "🔴 **suyinKuwo**：2026-12-09 可用 → 2026-12-10 **失败**（PAYLOAD_LINK_EXPIRED）",
-    "🔴 **txSearch QQ 搜索接口**：2026-12-09 可用 → 2026-12-10 **失败**（HTTP 500）"
+    "🟢 **kuwoSearch 酷我搜索接口**：2026-12-09 失败 → 2026-12-10 **恢复**",
+    "🔴 **txSearch QQ 搜索接口**：2026-12-09 可用 → 2026-12-10 **失败**（TIMEOUT）"
   ]
 }
