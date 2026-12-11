@@ -145,3 +145,17 @@
 {"date":"2026-12-10","src":"suyinKuwo","plat":"kg","ok":false,"code":"LINK_EXPIRED","playable":"","ms":1343,"msg":"LINK_EXPIRED: 溯音酷我签名URL已过期(CDN 410)，不可播"}
 {"date":"2026-12-10","src":"wyOuter","plat":"wy","ok":false,"code":"NOT_FOUND","playable":"","ms":2040,"msg":"NOT_FOUND: 网易云该歌曲不可试听(可能需VIP)，跳过"}
 {"date":"2026-12-10","src":"xinghaiBackend","plat":"kw","ok":true,"code":"OK","playable":"206 audio/mpeg","ms":1178,"msg":""}
+{"date":"2026-12-11","src":"audius","plat":"au","ok":true,"code":"OK","playable":"307 ","ms":243,"msg":""}
+{"date":"2026-12-11","src":"changqingVip","plat":"kw","ok":true,"code":"OK","playable":"206 audio/mpeg","ms":777,"msg":""}
+{"date":"2026-12-11","src":"helloworldKw","plat":"kw","ok":false,"code":"NOT_FOUND","playable":"","ms":1366,"msg":"NOT_FOUND: helloworld convert_url未返回有效链接"}
+{"date":"2026-12-11","src":"kuwoOfficial","plat":"kw","ok":true,"code":"OK","playable":"TIMEOUT","ms":14676,"msg":""}
+{"date":"2026-12-11","src":"luoyueTx","plat":"tx","ok":true,"code":"OK","playable":"206 audio/mpeg","ms":1541,"msg":""}
+{"date":"2026-12-11","src":"qingliangTx","plat":"tx","ok":true,"code":"OK","playable":"206 audio/mp4","ms":22567,"msg":""}
+{"date":"2026-12-11","src":"suyin163","plat":"wy","ok":true,"code":"OK","playable":"403 audio/mpeg","ms":1215,"msg":""}
+{"date":"2026-12-11","src":"suyinKuwo","plat":"kw","ok":true,"code":"OK","playable":"206 audio/x-flac","ms":778,"msg":""}
+{"date":"2026-12-11","src":"suyinKuwo","plat":"wy","ok":true,"code":"OK","playable":"206 audio/x-flac","ms":257,"msg":""}
+{"date":"2026-12-11","src":"suyinKuwo","plat":"tx","ok":true,"code":"OK","playable":"206 audio/x-flac","ms":257,"msg":""}
+{"date":"2026-12-11","src":"suyinKuwo","plat":"mg","ok":true,"code":"OK","playable":"206 audio/x-flac","ms":252,"msg":""}
+{"date":"2026-12-11","src":"suyinKuwo","plat":"kg","ok":true,"code":"OK","playable":"206 audio/x-flac","ms":253,"msg":""}
+{"date":"2026-12-11","src":"wyOuter","plat":"wy","ok":false,"code":"NOT_FOUND","playable":"","ms":3322,"msg":"NOT_FOUND: 网易云该歌曲不可试听(可能需VIP)，跳过"}
+{"date":"2026-12-11","src":"xinghaiBackend","plat":"kw","ok":true,"code":"OK","playable":"206 audio/mpeg","ms":975,"msg":""}
