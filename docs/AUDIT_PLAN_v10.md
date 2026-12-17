@@ -13,6 +13,9 @@
 > - **v9 新增防线（本轮新增审计面）**：`layer-check.js`（L1~L6 拆包分层，legacy 不得回长、core 模块依赖只能走 `dep()`）、`cross-repo-version.js`（X1~X5 用 App 真实 `HEADER_VERSION_LINE_REGEX` 解析产物）、`schema-parity.js`（4 组计数语义 + App `HealthDigest` 四顶层键）、`sign-release.js`（ed25519 签名/验签/篡改检测）、`v9-gate.sh --group fast|core|stress`
 > - 本文件对应变更：v9.0「6272 行单文件 → 1290 行装配层 + 33 个 `src/core` 模块（`bindDep/dep` 110 条注册）」；`18-health-persist` 改纯区间判定（撤 7 元素白名单）；`02-config` 增 `SOURCE_VERSION`；RF18 去硬编码改「package.json 与产物 `@version` 一致」
 
+
+> - **R93/v9.8.0 新增审计面（2026-12-17）**：CR-01~CR-25 全修并回归：4xx 分流与分级缓存 TTL、媒体验真（MP3/ID3/MP4/OGG/WAV、尾段 Range、过长护栏双配置键）、CANCELED/BROKEN 裁决、调度三态/取消/缓存槽/失败账本、晴亮备用、Audius/跨平台评分、酷我官方匹配、探针逐档复位、健康持久化补 `byQuality.rateLimitCount/rateLimitUntil`、`suyinKuwo` 动态档位与时长、`changqingVip` 三档映射 + flac、`suyin163` 默认暂停；Provider 契约复核日 2026-12-17；`chain-golden.json` 升 9.8.0。
+
 ---
 
 ## 0. 目标与边界

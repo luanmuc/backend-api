@@ -46,6 +46,9 @@ node test/mutation/run.js --full --strict  # 变异 22 killed/0 survived（不�
 
 > 车机版相关项已移出本计划。
 
+
+> **v9.8.0 R93 新增压测关注点（2026-12-17）**：①动态档位（suyinKuwo types 1-based 缺档/越界/未知 type）与 changqingVip level 映射三档；②媒体验真极端长度（超大/截断/非音频/错误 Range 尾段）与 `verifyDurMaxRatio`/`verifyDurMaxGapSec` 边界；③取消/超时在竞速与跨平台下不串账；④4xx 分流（401/403/404/410/429）与分级 TTL；⑤健康快照限流三字段跨重启保留；⑥`chain-golden` 9.8.0 含 kw/320k `changqingVip`；⑦bundle 431931 bytes / 8275 行与契约 15/13/2（默认开 9）。
+
 ---
 
 ## 3. 音质政策变更的压测关注点（`fb94fcf` 新增）

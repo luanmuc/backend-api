@@ -175,14 +175,14 @@ const KNOWN_COVERAGE_GAPS = Object.freeze([
   // 2026-11-21 与 R79 复测均为 `code 502「咪咕搜索接口均不可用（服务器 IP 可能被咪咕限制）」`；
   // 且 R79 实测 `xinghaiBackend` 的 mg 分支对任意 mid 恒定返回同一首音频（`name` 传「晴天」「演员」
   // 返回完全相同的 URL，3.9MB ID3v2.3），无法证明身份 → 不能接。mg 仍是零可用源。
-  Object.freeze({ platform: "mg", reason: "suyinKuwo 接口已下线（R78 404 -13001）；观察源 suyinMigu 复测为 code 502（上游 IP 被咪咕限）；R79 实测 xinghaiBackend mg 分支对任意 mid 恒定返回同一首（不可证身份）→ 当前无可用 mg 源", risk: "high", reviewAt: "2026-11-23", reviewEveryDays: 30 }),
-  Object.freeze({ platform: "kg", reason: "suyinKuwo 接口已下线（R78 404 -13001），当前零上链源，无第二源", risk: "high", reviewAt: "2026-11-23", reviewEveryDays: 30 }),
+  Object.freeze({ platform: "mg", reason: "2026-12-17 复核：唯一上链登记源为 suyinKuwo（按歌名跨源搜索酷我 CDN 兜底，非 mg 原生）；观察源 suyinMigu 仍 HTTP 200/code 502（上游 IP 被咪咕限）；xinghaiBackend mg 分支不可证身份 → 无 mg 原生第二源", risk: "high", reviewAt: "2026-12-17", reviewEveryDays: 30 }),
+  Object.freeze({ platform: "kg", reason: "2026-12-17 复核：唯一上链登记源为 suyinKuwo（按歌名跨源搜索酷我 CDN 兜底），无 kg 原生第二源", risk: "high", reviewAt: "2026-12-17", reviewEveryDays: 30 }),
   // v9.1.2（B04-001）：原写「suyinKuwo + juheTx 双源」漏记了链位次更靠前的 qingliangTx，
   // 且 reviewAt 与 docs/SOURCE_REGISTRY.md 的「覆盖缺口」表（2026-11-18）不一致。
   // 现按登记表对齐为三源 + 同日期，两处口径必须同步改。
   // R78：三源里 juheTx 全域 429、suyinKuwo 与 suyinQQ 已下线，实际只剩 qingliangTx 一个点。
   // R79：接入 luoyueTx 后实测可用 2 源（qingliangTx + 落月），单点故障已消除，风险档由 high 下调 medium。
-  Object.freeze({ platform: "tx", reason: "登记四源，R79 实测可用 2 源（qingliangTx 200 code=1 出 aqqmusic 直链；luoyueTx v3 128k/320k/flac 三档真音频，flac 55.39MB fLaC）；juheTx 全域 429、suyinKuwo 接口下线", risk: "medium", reviewAt: "2026-11-23", reviewEveryDays: 60 }),
+  Object.freeze({ platform: "tx", reason: "2026-12-17 复核：登记四源，qingliangTx 主域 401 NEED_PASS 但备用 xunhuisi.store 200 可解析；luoyueTx 200 code:0 可用；juheTx 默认关闭（全域 429 挂起）；suyinKuwo 跨源兜底可用但不稳 → 风险维持 medium", risk: "medium", reviewAt: "2026-12-17", reviewEveryDays: 60 }),
 ]);
 
 module.exports = {

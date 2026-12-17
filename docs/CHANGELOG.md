@@ -1,5 +1,16 @@
 # 版本历史（CHANGELOG）
 
+## v9.8.0 — R93 全量审计修复版（2026-12-17，本地提交未推送）
+
+**范围**：2026-12-17 全仓逐行/审计 CR-01~CR-25 + 治理项 + 音源档位（`changqingVip`/`suyinKuwo`/`suyin163`）真实复核修复；已同步 App 联动文档与契约（App 侧 R94）。
+
+- **调度与裁决**：取消错误码独立不记健康账（CANCELED 裁决）；4xx 分流（401/403→LINK_EXPIRED，其余 ≥400→PARAM_ERROR）；桥信封/截断/不支持能力归 BROKEN 不摘源；竞速 `verified` 精确等待；跨平台取消透传、确定性失败回退与 6s grace；酷我官方匹配优先歌手。
+- **媒体验真**：MP3/ID3v2（同步安全解码、UTF-16BE、压缩/扩展头拒收）、MP4 `mvhd` v0/v1 扩窗、OGG/Opus granule、WAV `fmt/data` 时长解析；首段字节不足按格式补尾段 Range；`verifyDurMaxRatio`/`verifyDurMaxGapSec` 过长护栏与逐档复位；健康快照导出/恢复补 `byQuality.rateLimitCount/rateLimitUntil`，重启后限流不丢。
+- **音源档位与开关**：`suyinKuwo` 按 `data.types`（1-based）动态选档并回填时长；`changqingVip` 按请求 `level` 映射 `standard/higher/lossless` 并开放 `flac`（`maxQuality=flac`，qualitys 128k/320k/flac）；`qingliangTx` 主线路 401 时切备用站（主备均衡）；`suyin163` 2026-12-17 复核仅 30s/VIP 试听且 CDN 403，默认暂停（`SOURCE_TOGGLES.suyin163=false`，保留登记与链位次）；契约 15 登记 / 13 上链 / 2 观察，默认开启 9。
+- **Provider 契约**：`luoyueTx`/`audius`/`qingliangTx`/`suyinMigu`/`changqingVip` `reviewAt` 更新为 2026-12-17（真实复核）；`suyinQQ` 保持 2026-11-23；`chain-golden.json` 升 9.8.0 并包含 `kw/320k` 的 `changqingVip`；bundle 431931 bytes / 8275 行。
+- **治理**：docs-audit 规则 10 纳入 `suyin163` 开关真值；legacy 去除重复 `buildSourceChain` 导出键；文档全量同步（README/ROADMAP/DEV_GUIDE/SOURCE_REGISTRY/SOURCE_CAPABILITY/AUDIT_PLAN_v10/STRESS_PLAN/AUDIT_MATRIX/READTHROUGH）。
+
+
 ## 2026-12-10 · v9.7.0：m4a 码率→音质档分档（K48 结案，R92）
 
 **一、为什么改**

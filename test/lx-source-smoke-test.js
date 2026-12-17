@@ -595,7 +595,8 @@ async function test(name, fn) {
   resetMock();
   mockRoute = buildRoutes('success');
   const u24 = await requestUrl('wy', 'flac', { name: '降档测试曲', singer: '测试', duration: 200000, songmid: '555666' });
-  assert.ok(typeof u24 === 'object' && u24.url.includes('163.mp3'), `flac 不可得时应有序降档至128k源，实际 ${JSON.stringify(u24)}`);
+  // v9.8：suyin163 默认暂停后 wy flac 降档至 128k 由 wyOuter 交付（URL 含 music.163.com），仍验证有序降档语义。
+  assert.ok(typeof u24 === 'object' && u24.url.includes('163'), `flac 不可得时应有序降档至128k源，实际 ${JSON.stringify(u24)}`);
   assert.ok(u24.subSource, `降档路径应透出子源: ${JSON.stringify(u24)}`);
   const snapV25 = modV25.getHealthSnapshot();
   const lastQs = Object.values(snapV25).map(x => x.lastQuality).filter(Boolean);
@@ -869,6 +870,9 @@ async function test(name, fn) {
   assert.ok(qRes.subSource && typeof qRes.subSource === 'string', `降级成功后应透出实际子源: ${JSON.stringify(qRes)}`);
 
   console.log('[T34] 竞速回退专项：健康首位源（星海）网络失败 → 后续源接管交付');
+  // v9.8：T33 中 verified 源 suyinKuwo 被真实探测过并连续失败 3 次，按设计已摘除 5 分钟；
+  // 本用例验证「星海挂→次源接管」，需要健康状态基线，重新加载模块清空摘除/熔断状态。
+  loadSource();
   resetMock();
   mockRoute = (u) => {
     if (u.includes('yy.kxwa.top')) return { error: 'ETIMEDOUT' }; // 星海（健康排序首位）挂

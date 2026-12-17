@@ -3,7 +3,7 @@
 // 对 legacy 的引用一律走依赖注入 dep(name)，不打反向引用环
 // ============================================================
 const { VERIFY_RANGE_BYTES } = require("./10-vendors.js");
-const { toBytes, mediaEnvelopeErrorCode, sniffAudioBytes, kindOf } = require("./08-media.js");
+const { toBytes, mediaEnvelopeErrorCode, sniffAudioBytes, kindOf, parseOggLastGranule, parseMp4Duration, parseMp3Info } = require("./08-media.js");
 const { HTTP_URL_REGEX, httpRequest, getMobileUserAgent } = require("./07-net.js");
 const { ERROR_CODES } = require("./02-error-codes.js");
 const { logDebug, logInfo } = require("./01-log.js");
@@ -260,6 +260,57 @@ async function probeAudioDelivery(audioUrl, timeoutMs = 3000, cancelToken = null
     if (bytes) {
       const info = sniffAudioBytes(bytes, res.headers, totalBytesKnown, fullBody);
       if (info && info.kind === "audio") {
+        // v9.8：OGG 时长在末页 granule / m4a moov 可能落在文件尾 / MP3 首帧可能被超大 ID3 封面挡在探测窗口外。
+        // 仅在首段拿不到时长且确认文件更大时补一次尾部或标签后 Range；任何失败都不影响首段结论。
+        if (!info.durationSec && totalBytesKnown > bytes.length) {
+          try {
+            if (info.format === "ogg" && info.oggSampleRate) {
+              const start = Math.max(0, totalBytesKnown - 32768);
+              const tailRes = await httpRequest(audioUrl, {
+                method: "GET", headers: { "User-Agent": getMobileUserAgent(), "Range": `bytes=${start}-${totalBytesKnown - 1}` },
+                timeout: timeoutMs, follow_max: 5, binary: true, cancelToken
+              });
+              const tailBytes = toBytes(tailRes.body);
+              const dur = tailBytes ? parseOggLastGranule(tailBytes, info.oggSampleRate, info.oggPreSkip, info.oggCodec) : 0;
+              if (dur > 0) {
+                info.durationSec = +dur.toFixed(1);
+                info.bitrateKbps = Math.round((totalBytesKnown * 8) / dur / 1000);
+              }
+            } else if (info.format === "m4a") {
+              const start = Math.max(0, totalBytesKnown - 65536);
+              const tailRes = await httpRequest(audioUrl, {
+                method: "GET", headers: { "User-Agent": getMobileUserAgent(), "Range": `bytes=${start}-${totalBytesKnown - 1}` },
+                timeout: timeoutMs, follow_max: 5, binary: true, cancelToken
+              });
+              const tailBytes = toBytes(tailRes.body);
+              const dur = tailBytes ? parseMp4Duration(tailBytes) : null;
+              if (dur) {
+                info.durationSec = dur;
+                info.bitrateKbps = Math.round((totalBytesKnown * 8) / dur / 1000);
+              }
+            } else if (info.format === "mp3" && bytes.length >= 10 && bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33) {
+              const tagSize = ((bytes[6] & 0x7F) << 21) | ((bytes[7] & 0x7F) << 14) | ((bytes[8] & 0x7F) << 7) | (bytes[9] & 0x7F);
+              const audioStart = 10 + tagSize;
+              if (audioStart > bytes.length) {
+                const postRes = await httpRequest(audioUrl, {
+                  method: "GET", headers: { "User-Agent": getMobileUserAgent(), "Range": `bytes=${audioStart}-${audioStart + VERIFY_RANGE_BYTES}` },
+                  timeout: timeoutMs, follow_max: 5, binary: true, cancelToken
+                });
+                const postBytes = toBytes(postRes.body);
+                const mp3 = postBytes ? parseMp3Info(postBytes) : null;
+                if (mp3) {
+                  if (mp3.durationSec) {
+                    info.durationSec = mp3.durationSec;
+                    info.bitrateKbps = Math.round((totalBytesKnown * 8) / mp3.durationSec / 1000);
+                  } else if (mp3.bitrateKbps) {
+                    info.durationSec = +((totalBytesKnown * 8) / (mp3.bitrateKbps * 1000)).toFixed(1);
+                    info.bitrateKbps = mp3.bitrateKbps;
+                  }
+                }
+              }
+            }
+          } catch (e) { /* 尾段/标签后补充探测失败：保留首段证据 */ }
+        }
         return {
           ok: true, info, evidence: "strong", statusCode: status,
           contentType: String((res.headers && res.headers["content-type"]) || ""), totalBytes,
@@ -319,6 +370,11 @@ async function probeAudioDelivery(audioUrl, timeoutMs = 3000, cancelToken = null
     // 429 是确定结论（源在限流），不是「拿不准」——必须判失败并让裁决层转冷却/换源。
     if (code === ERROR_CODES.RATE_LIMIT) {
       return { ok: false, code: ERROR_CODES.RATE_LIMIT, reason: "HTTP 429", evidence: "strong" };
+    }
+    // v9.8：400/401/403 等 4xx 是服务端明确拒绝（参数/签名/鉴权），不是“拿不准”；
+    // 旧实现落到尾部 ok:null 被当放行，且 NETWORK_ERROR 还会重试。
+    if (code === ERROR_CODES.PARAM_ERROR || code === ERROR_CODES.CONFIG_ERROR) {
+      return { ok: false, code, reason: `验真失败(${code})`, evidence: "strong" };
     }
     // 探针没跑完（超时/断连/5xx）：沿用「拿不准就放行」（T66/C8a 契约）——
     // 误杀一首能播的歌，比偶尔放一条没验过的链接更糟；真正的问题是「拿不到字节就判 NOT_AUDIO」，

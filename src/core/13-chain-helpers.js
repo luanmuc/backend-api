@@ -13,6 +13,15 @@ const { QUALITY_TO_X } = require("./09-match.js");
 const { buildCacheKey, getCachedUrl, upgradeToHttps, failCache } = require("./07-net.js");
 const { dep } = require("./06-binding.js");
 
+function throwIfCanceledLocal(token) {
+  if (token && token.canceled) {
+    const e = new Error(`${ERROR_CODES.CANCELED}: 已取消(${token.reason || "outer_canceled"})`);
+    e.code = ERROR_CODES.CANCELED;
+    e.canceled = true;
+    throw e;
+  }
+}
+
 async function suyinKuwoGetUrl(songInfo, quality, cancelToken = null) {
   if (!songInfo?.name) throw new Error(`${ERROR_CODES.PARAM_ERROR}: 溯音酷我需要歌曲名`);
   const cacheKey = buildCacheKey("kw", songInfo, quality);
@@ -26,7 +35,8 @@ async function suyinKuwoGetUrl(songInfo, quality, cancelToken = null) {
   for (const item of keywords) {
     try {
       // v1.0 P0-2：兜底档(strict=false)也做歌名校验+时长校验（轻量：歌手/专辑可放宽，但歌名与时长必须一致）
-      const url = await dep('suyinKuwoSearch')(item.keyword, br, item.strict ? songInfo : { name: songInfo.name, duration: songInfo.duration }, cancelToken);
+      // v9.8：第 5 参传入请求音质，供 suyinKuwoSearch 按 data.types 动态选档；兜底档保留 interval 以免时长丢失。
+      const url = await dep('suyinKuwoSearch')(item.keyword, br, item.strict ? songInfo : { name: songInfo.name, duration: songInfo.duration, interval: songInfo.interval }, cancelToken, quality);
       if (url) {
         // v1.0 P0：解析出的酷我CDN链接必须Range可播，否则视为签名过期死链(410)，不缓存、不计成功，继续下一源
         // v1.0 P0-3 (D2)：先升级 https 再校验，确保返回的 https 直链真实可播
@@ -90,9 +100,10 @@ function sortChainByHealth(chain) {
   });
 }
 
-async function getUrlWithCrossPlatformFallback(platform, songInfo, quality, traceId) {
+async function getUrlWithCrossPlatformFallback(platform, songInfo, quality, traceId, cancelToken = null) {
+  if (cancelToken) throwIfCanceledLocal(cancelToken);
   if (!cfg("crossPlatformEnabled", true) || !songInfo?.name) {
-    return dep('getUrlWithFallback')(platform, songInfo, quality);
+    return dep('getUrlWithFallback')(platform, songInfo, quality, cancelToken);
   }
   const crossCached = dep('getCrossFallbackCached')(platform, songInfo, quality);
   if (crossCached) {
@@ -127,12 +138,19 @@ async function getUrlWithCrossPlatformFallback(platform, songInfo, quality, trac
     /* v8.16.2（R-09）：兜底必须有可取消句柄——旧实现 settleOk 只 clearTimeout + resolve，
      * 已发出的 fallback 继续打上游并记账，主平台晚于 grace 成功时等于白打一轮 + 污染健康账本。 */
     const crossToken = createCancelToken();
+    const primaryToken = createCancelToken();
+    const offOuterCancel = cancelToken ? cancelToken.onCancel((why) => {
+      primaryToken.cancel(why || "outer_canceled");
+      crossToken.cancel(why || "outer_canceled");
+    }) : null;
     const failKey = buildCacheKey(`fail_${platform}`, songInfo, quality);
 
     const settleOk = (r) => {
       if (settled) return;
       settled = true;
       if (timer) clearTimeout(timer);
+      if (offOuterCancel) offOuterCancel();
+      primaryToken.cancel("primary_settled");
       crossToken.cancel("primary_settled");
       resolve(r);
     };
@@ -140,6 +158,8 @@ async function getUrlWithCrossPlatformFallback(platform, songInfo, quality, trac
       if (settled) return;
       settled = true;
       if (timer) clearTimeout(timer);
+      if (offOuterCancel) offOuterCancel();
+      primaryToken.cancel("primary_failed");
       crossToken.cancel("primary_failed");
       reject(e);
     };
@@ -177,7 +197,7 @@ async function getUrlWithCrossPlatformFallback(platform, songInfo, quality, trac
       });
     };
 
-    const primaryTask = dep('getUrlWithFallback')(platform, songInfo, quality);
+    const primaryTask = dep('getUrlWithFallback')(platform, songInfo, quality, primaryToken);
     primaryTask.then(r => {
       if (settled) return;
       settleOk({ ...r, sourcePlatform: r.sourcePlatform || dep('actualDeliveryPlatform')(r.subSource, platform) });

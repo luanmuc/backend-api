@@ -67,7 +67,7 @@ function ruleVersion() {
   const readme = read('README.md');
   // 注意：README「当前版本」行是工具层版本（v8.1），lx-source.js @version 是音源层大版本（8.0），
   // 两条独立版本链——只对齐 README 行内「lx-source.js 内 @version X」子串标注。
-  const m2 = readme.match(/lx-source\.js\u201d 内 \u201c?@version ([\d.]+)/) || readme.match(/@version ([\d.]+)\u201d/);
+  const m2 = readme.match(/lx-source\.js[/`]? 内 ?[`\u201c]?@version ([\d.]+)/) || readme.match(/lx-source\.js\u201d 内 \u201c?@version ([\d.]+)/) || readme.match(/@version ([\d.]+)\u201d/);
   if (m2 && m2[1] !== v) {
     fix('README.md', `@version ${m2[1]}`, `@version ${v}`, `README 内 @version 子串标注 ${m2[1]}→${v}`);
   }
@@ -188,7 +188,7 @@ function ruleSourceCount() {
 // ── 规则 10：并联源开关默认值 ↔ README「已知失效/关闭源」表 ────────────
 function ruleToggleTruth() {
   const blk = srcBlock();
-  for (const id of ['ikun', 'huibq']) {
+  for (const id of ['ikun', 'huibq', 'suyin163']) {
     const m = blk.match(new RegExp(id + ':\\s*(true|false)'));
     if (!m) { report.push(`⚠️ 规则10：SOURCE_TOGGLES 未找到 ${id}`); continue; }
     const on = m[1] === 'true';

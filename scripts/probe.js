@@ -58,20 +58,20 @@ const PLATFORM_MAP = [
   {
     name: '网易云 wy',
     qualities: '128k / 320k / flac',
-    mainSources: '溯音163 / wyOuter',
+    mainSources: 'wyOuter（溯音163 默认暂停）',
     endpointKeys: ['oiapi.net/api/Music_163', 'music.163.com/api/song/lyric', 'music.163.com/api/song/detail'],
   },
   {
     name: '酷我 kw',
     qualities: '128k / 320k / flac',
-    mainSources: '溯音酷我 + 星海后端（双源）',
+    mainSources: '溯音酷我（动态档位）+ 星海后端',
     endpointKeys: ['oiapi.net/api/Kuwo', 'kxwa.top', 'search.kuwo.cn', 'antiserver.kuwo.cn', 'nmobi.kuwo.cn'],
   },
   {
     name: 'QQ tx',
-    qualities: '128k（走溯音酷我兜底）',
-    mainSources: '溯音QQ（观察态）/ 聚合 tx',
-    endpointKeys: ['oiapi.net/api/QQ_Music'],
+    qualities: '128k / 320k / flac',
+    mainSources: 'suyinKuwo / 晴亮(tx) 主备 / 落月(tx)',
+    endpointKeys: ['music.lzmhhh.com', 'api.xunhuisi.store', 'api.vkeys.cn', 'oiapi.net/QQ_Music'],
   },
   {
     name: '酷狗 kg',
@@ -84,6 +84,12 @@ const PLATFORM_MAP = [
     qualities: '128k（走溯音酷我兜底）',
     mainSources: '溯音咪咕（观察态）',
     endpointKeys: ['api.xcvts.cn/api/music/migu'],
+  },
+  {
+    name: 'Audius au',
+    qualities: '128k / 320k',
+    mainSources: 'Audius（独立平台，默认搜索/播放关闭）',
+    endpointKeys: ['api.audius.co/v1/tracks'],
   },
 ];
 

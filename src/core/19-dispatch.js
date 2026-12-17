@@ -3,7 +3,7 @@
 // 反向闭包裁剪簇；对遗留 legacy 符号走 dep(name) 依赖注入
 // ============================================================
 const { verifyDelivery } = require("./15-verify.js");
-const { deliveryConfidenceMap } = require("./16-chain-misc.js");
+const { deliveryConfidenceMap, getDeliveryMeta, setDeliveryMeta } = require("./16-chain-misc.js");
 const { qualityRank, classifyQualityFailureCode, getHashOrMid } = require("./09-match.js");
 const { HTTP_URL_REGEX } = require("./07-net.js");
 const { CODE_HINT, CODE_RANK, extractErrorCode } = require("./05-verdict.js");
@@ -44,12 +44,21 @@ async function fallbackRace(chain, platform, songInfo, quality, deadline) {
           }, budgetLeft);
         }),
       ]);
-      return { url, source: chain[0].id };
+      const meta = getDeliveryMeta(chain[0].id, platform, songInfo, quality) || {};
+      return { url, source: chain[0].id, lowBitrate: !!meta.lowBitrate, qualityConfidence: meta.qualityConfidence || "" };
     } catch (e) {
       const code = extractErrorCode(e);
       const aggErr = new Error(`${chain[0].name}: ${e.message}`);
       aggErr.code = code;
-      collectDetails.push({ source: chain[0].id, quality, code, reason: String((e && e.message) || "") });
+      // v9.8：单链聚合曾丢掉 evidence/fragmentUrl/admission/sourceId——片段兜底拿不到 fragmentUrl，
+      // 失败证据被降成默认 strong 以外的弱证据也丢失；原样复制到聚合错误。
+      if (e && typeof e === "object") {
+        for (const k of ["evidence", "fragmentUrl", "fragmentQuality", "admission", "sourceId"]) {
+          if (e[k] !== undefined) aggErr[k] = e[k];
+        }
+      }
+      aggErr.sourceId = chain[0].id;
+      collectDetails.push({ source: chain[0].id, quality, code, reason: String((e && e.message) || ""), evidence: (e && e.evidence) || "strong" });
       aggErr.detail = collectDetails;
       throw aggErr;
     } finally {
@@ -153,9 +162,13 @@ async function wrapExecute(handler, platform, songInfo, quality, cancelToken) {
   // 提前吃掉它（旧实现 preGate 用 consumePlayDeadTrial:true，放行后被后面任一门拦下，名额就白烧了，
   // 请求没发出、60s 内该源再也放不出半开试探）。此处是「确定要打上游」的最后一步，独占消费。
   if (dep('SOURCE_HANDLERS')[handler.id]) {
-    const deadReason = dep('isResolveDead')(handler.id, quality, true) ? "resolve-dead"
-      : (dep('isPlayDead')(handler.id, quality, true) ? "play-dead" : null);
+    // v9.8：先无消耗判断 dead，再按需消费半开名额。旧实现 isResolveDead(...,true) 先吃掉试探名额，
+    // 紧接着 isPlayDead 拦下时名额白烧；且 canExecute 已置 half-open 后直接 throw 未 revert，永久卡死。
+    const rd = dep('isResolveDead')(handler.id, quality, false);
+    const pd = rd ? false : dep('isPlayDead')(handler.id, quality, false);
+    const deadReason = rd ? "resolve-dead" : (pd ? "play-dead" : null);
     if (deadReason) {
+      revertHalfOpenOnSkip(handler.id, quality);
       recordHealthEvent({ event: "source_skip", traceId, sourceId: handler.id, platform, quality, reason: deadReason });
       const deadErr = new Error(`${ERROR_CODES.PLAYBACK_FAILED}: 音源[${handler.name}]半开名额已被占用（${deadReason}），本轮跳过`);
       deadErr.code = ERROR_CODES.PLAYBACK_FAILED; // v8.16.3：本地拦截已是一等码，不再裸写字面量
@@ -163,6 +176,9 @@ async function wrapExecute(handler, platform, songInfo, quality, cancelToken) {
       deadErr.isThrottleSkip = true;
       throw deadErr;
     }
+    // 确定要打上游：这里才消费 resolve-dead / play-dead 的半开名额。
+    dep('isResolveDead')(handler.id, quality, true);
+    dep('isPlayDead')(handler.id, quality, true);
   }
   inflightCount.set(handler.id, (inflightCount.get(handler.id) || 0) + 1);
   // v8.0：防御性初始化——不依赖 throttleCheck 先调用，直接确保数组存在
@@ -202,8 +218,14 @@ async function wrapExecute(handler, platform, songInfo, quality, cancelToken) {
     const adm = dep('admit')({ probe: verdict, songInfo, quality });
     const realQuality = adm.quality || (verdict && verdict.quality) || "";
     const realConfidence = adm.qualityConfidence || (verdict && verdict.qualityConfidence) || "exact";
+    const reqQ0 = String(quality || "").toLowerCase();
+    // v9.8：lowBitrate/qualityConfidence 旁路回传（含实交付音质等于请求档的情况）。
+    setDeliveryMeta(handler.id, platform, songInfo, reqQ0, {
+      lowBitrate: !!(verdict && verdict.lowBitrate),
+      qualityConfidence: realConfidence,
+    });
     if (realQuality) {
-      const reqQ = String(quality || "").toLowerCase();
+      const reqQ = reqQ0;
       if (realQuality !== reqQ) {
         // 旁路记录实交付音质，供 getUrlWithFallback 把标签改成真话（请求 flac 实得 128k 时界面不能写 FLAC）
         dep('boundedMapSet')(dep('deliveryQualityMap'), `${handler.id}|${platform}|${mid}|${reqQ}`, realQuality);
@@ -229,7 +251,12 @@ async function wrapExecute(handler, platform, songInfo, quality, cancelToken) {
     return finalUrl;
   } catch (e) {
     // v8.13：取消不是源失败——不写 source_result、不进 admit/健康账本，只释放并发计数。
-    if (e && (e.canceled === true || e.code === ERROR_CODES.CANCELED)) throw e;
+    if (e && (e.canceled === true || e.code === ERROR_CODES.CANCELED)) {
+      // v9.8：半开名额已被 canExecute 消费但请求被取消（竞速让位/超时取消），必须退回 open，否则永久卡死。
+      revertHalfOpenOnSkip(handler.id, quality);
+      if (typeof e === "object") e.code = e.code || ERROR_CODES.CANCELED;
+      throw e;
+    }
     // v6.0：本地节流跳过——不记账直接抛出（finally 仍释放并发计数）
     if (e && e.isThrottleSkip) {
       // v8.10.2：半开收口——canExecute 放行一次后若被本地节流/熔断拦下，试探并未真正发生，
@@ -280,6 +307,9 @@ function raceFirst(launchers, opts = {}) {
     let started = 0;
     let pending = 0;
     let verifiedPending = 0;
+    let verifiedStarted = 0;
+    const verifiedTotal = launchers.filter(item => item && item.handler && item.handler.verified).length;
+    let batchTimer = null;
     let candidate = null;
     let waiter = null;
     let budgetTimer = null;
@@ -290,6 +320,7 @@ function raceFirst(launchers, opts = {}) {
       settled = true;
       cancelAll("race_winner");
       if (waiter) { clearTimeout(waiter); waiter = null; }
+      if (batchTimer) { clearTimeout(batchTimer); batchTimer = null; }
       if (budgetTimer) { clearTimeout(budgetTimer); budgetTimer = null; }
       resolve(val);
     };
@@ -298,6 +329,7 @@ function raceFirst(launchers, opts = {}) {
       settled = true;
       cancelAll("race_failed");
       if (waiter) { clearTimeout(waiter); waiter = null; }
+      if (batchTimer) { clearTimeout(batchTimer); batchTimer = null; }
       if (budgetTimer) { clearTimeout(budgetTimer); budgetTimer = null; }
       reject(err);
     };
@@ -308,7 +340,7 @@ function raceFirst(launchers, opts = {}) {
       const isVerified = !!(h && h.verified);
       started += 1;
       pending += 1;
-      if (isVerified) verifiedPending += 1;
+      if (isVerified) { verifiedPending += 1; verifiedStarted += 1; }
       Promise.resolve().then(() => run(cancelTokens[i])).then(
         (res) => {
           pending -= 1;
@@ -320,7 +352,10 @@ function raceFirst(launchers, opts = {}) {
           if (isVerified) return settle({ url, source: source || "" });
           if (!candidate) {
             candidate = { url, source: source || "" };
-            if (verifiedPending > 0 && matchWaitMs > 0) {
+            // v9.8：verifiedTotal 里尚未启动的源也要等——旧实现只看 verifiedPending（已启动未完成），
+            // 第一批非 verified 源成功后直接 settle，把后面批次的 verified 高优先源全取消。
+            const shouldWait = matchWaitMs > 0 && (verifiedPending > 0 || verifiedStarted < verifiedTotal);
+            if (shouldWait) {
               waiter = setTimeout(() => { waiter = null; if (!settled && candidate) settle(candidate); }, matchWaitMs);
             } else {
               settle(candidate);
@@ -332,7 +367,7 @@ function raceFirst(launchers, opts = {}) {
           if (isVerified) verifiedPending -= 1;
           errs.push(e);
           if (settled) return;
-          if (candidate && verifiedPending === 0) return settle(candidate);
+          if (candidate && (matchWaitMs <= 0 || (verifiedPending === 0 && verifiedStarted >= verifiedTotal))) return settle(candidate);
           if (pending === 0 && started >= total) {
             logDebug(`[竞速] 候选全败: ${errs.length} 个: ${errs.map(x => String((x && x.message) || "")).join(" | ")}`);
             return fail({ allFailed: true, errors: errs });
@@ -344,7 +379,7 @@ function raceFirst(launchers, opts = {}) {
       if (settled) return;
       const endIdx = Math.min(started + batchSize, total);
       while (started < endIdx) startOne(started);
-      if (started < total) setTimeout(launchBatch, staggerMs);
+      if (started < total) batchTimer = setTimeout(launchBatch, staggerMs);
     };
     launchBatch();
     budgetTimer = setTimeout(() => {
@@ -564,7 +599,9 @@ function recordFailure(sourceId, quality, opts = {}) {  const b = dep('getBreake
   q.breaker.lastFailureTime = Date.now();
   // F42：取链/准入失败只累计 resolveDead；playDead 只由 reportPlayback 的真实播放失败累计。
   if (opts.resolveDead === true) bumpResolveDead(sourceId);
-  if (opts.playDead !== false) bumpPlayDead(sourceId, quality);
+  // v9.8（F42 回归）：旧默认 !== false 让所有未显式传 playDead 的取链失败也累计播放摘除；
+  // 只有显式 playDead===true 才计入。
+  if (opts.playDead === true) bumpPlayDead(sourceId, quality);
   const thr = cfg('breakerThreshold', BREAKER_THRESHOLD);
   if (q.breaker.state === 'half-open' || b.state === 'half-open') {
     q.breaker.state = 'open';

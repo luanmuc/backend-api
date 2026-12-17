@@ -96,14 +96,24 @@ rec('R4', '未来日期仍被拒绝（时间回拨到 1970）', () => {
   });
 });
 
-rec('R5', '2026-12-08 已不再集体过期；2027-01-02 起 30 天窗口先红', () => {
-  // 旧的统一 14 天宽限下，2026-12-08 会让所有项同时报「过期超 14 天」
-  const passedAtOldCollectiveDate = mod.validateProviderContracts(Date.parse('2026-12-08T00:00:00Z'));
-  assert.strictEqual(passedAtOldCollectiveDate.ok, true);
-  // 30 天窗口（audius / mg / kg）在 2027-01-02 已过期；60/90 天窗口仍应存活
-  assert.throws(() => mod.validateProviderContracts(Date.parse('2027-01-02T00:00:00Z')), (e) => {
+rec('R5', '最新复核日次日通过；最早声明窗口过期后先报对应窗口', () => {
+  const DAY = 24 * 3600 * 1e3;
+  const parseYmd = (s) => {
+    const [y, m, d] = String(s).split('-').map(Number);
+    return Date.UTC(y, m - 1, d);
+  };
+  const reviews = withReviewAt.map(id => ({
+    ts: parseYmd(H[id].reviewAt),
+    days: H[id].reviewEveryDays,
+  }));
+  // 所有登记项复核日之后一天：都刚复核过，不应因旧的统一 14 天宽限集体过期
+  const afterAll = Math.max(...reviews.map(r => r.ts)) + DAY;
+  assert.strictEqual(mod.validateProviderContracts(afterAll).ok, true);
+  // 最早声明窗口到期后一天：必须报该窗口超期（按源滚动窗口，不再靠统一宽限）
+  const earliest = reviews.reduce((a, b) => (a.ts + a.days * DAY <= b.ts + b.days * DAY ? a : b));
+  assert.throws(() => mod.validateProviderContracts(earliest.ts + (earliest.days + 1) * DAY), (e) => {
     assert.strictEqual(e.code, 'CONTRACT_ERROR');
-    assert.match(e.message, /已超复核窗口 30 天/);
+    assert.match(e.message, new RegExp(`已超复核窗口 ${earliest.days} 天`));
     return true;
   });
 });

@@ -27,14 +27,17 @@ function createLRUCache(maxSize, ttl) {
   const map = new Map();
   // v8.16.2（R-12⑥）：ttl 支持函数——旧实现构造时就把 ttl 值捕获成常量，`config` 热更新
   // 调大 cacheTtlMs 在进程内永远不生效（只能靠 clear 让调小生效，调大无解）。
-  const ttlNow = () => (typeof ttl === "function" ? Number(ttl()) || 0 : Number(ttl) || 0);
+  const ttlNow = (entry) => {
+    const raw = typeof ttl === "function" ? ttl(entry ? entry.value : undefined) : ttl;
+    return Number(raw) || 0;
+  };
   return {
     get(key) {
       const entry = map.get(key);
       if (!entry) return null;
       // v8.11.2（D-32）：过期只报 null、不删除——否则下层 hasExpired() 永远查不到，
       // 「全部源失败 → 过期缓存兜底」成死代码（V22 实测）。
-      if (Date.now() - entry.timestamp >= ttlNow()) { return null; }
+      if (Date.now() - entry.timestamp >= ttlNow(entry)) { return null; }
       map.delete(key);
       map.set(key, entry);
       return entry.value;
@@ -52,7 +55,7 @@ function createLRUCache(maxSize, ttl) {
     hasExpired(key) {
       const entry = map.get(key);
       if (!entry) return false;
-      return Date.now() - entry.timestamp >= ttlNow();
+      return Date.now() - entry.timestamp >= ttlNow(entry);
     },
     getExpired(key) {
       const entry = map.get(key);
@@ -69,7 +72,15 @@ function createLRUCache(maxSize, ttl) {
   };
 }
 
-const successCache = createLRUCache(CACHE_MAX_SIZE, () => cfg('cacheTtlMs', CACHE_TTL_MS));
+// v9.8：按条目音质决定 TTL（高音质 30min / 普通 6h），get/hasExpired/过期兜底同口径；
+// 旧实现 hasExpired 只看 6h，高音质 30min 后在 30min~6h 空窗被当作“未过期”走了错误兜底。
+function successEntryTtlMs(entry) {
+  const q = String((entry && entry.quality) || "128k").toLowerCase();
+  const high = q === "flac" || q === "320k" || q === "flac24bit" || q === "hires" || q === "24bit";
+  return high ? cfg('cacheTtlHighQualityMs', 1800000) : cfg('cacheTtlMs', CACHE_TTL_MS);
+}
+
+const successCache = createLRUCache(CACHE_MAX_SIZE, successEntryTtlMs);
 
 const failCache = createLRUCache(FAIL_CACHE_MAX_SIZE, Number.MAX_SAFE_INTEGER);
 
@@ -126,9 +137,15 @@ function httpRequest(url, options = { method: "GET" }) {
         const error = new Error(`${ERROR_CODES.NOT_FOUND}: 资源不存在(HTTP 404)`);
         error.code = ERROR_CODES.NOT_FOUND;
         reject(error);
+      } else if (result.statusCode === 401 || result.statusCode === 403) {
+        // v9.8：401/403 是鉴权/签名拒绝，不是网络瞬断；不得归为 NETWORK_ERROR（那会被重试并 fail-open）。
+        const error = new Error(`${ERROR_CODES.LINK_EXPIRED}: 访问被拒绝(HTTP ${result.statusCode})`);
+        error.code = ERROR_CODES.LINK_EXPIRED;
+        reject(error);
       } else if (result.statusCode >= 400) {
-        const error = new Error(`${ERROR_CODES.NETWORK_ERROR}: HTTP ${result.statusCode}`);
-        error.code = ERROR_CODES.NETWORK_ERROR;
+        // v9.8：其余 4xx 为请求参数/协议错误——非瞬态，不重试、探测按 FAIL 处理。
+        const error = new Error(`${ERROR_CODES.PARAM_ERROR}: 请求无效(HTTP ${result.statusCode})`);
+        error.code = ERROR_CODES.PARAM_ERROR;
         reject(error);
       } else {
         resolve(result);
@@ -220,8 +237,13 @@ function getCachedUrl(cacheKey) {
   return entry;
 }
 
-function setCachedUrl(cacheKey, url, quality, source, platform) {
-  successCache.set(cacheKey, { url, quality: quality || "128k", source, platform: platform || "", ts: Date.now() }); // v8.10：存 ts 用于分级 TTL 判断；v8.12：存实际平台
+function setCachedUrl(cacheKey, url, quality, source, platform, extra) {
+  const item = { url, quality: quality || "128k", source, platform: platform || "", ts: Date.now() }; // v8.10：存 ts 用于分级 TTL 判断；v8.12：存实际平台
+  if (extra && typeof extra === "object") {
+    if (extra.lowBitrate === true) item.lowBitrate = true;
+    if (typeof extra.qualityConfidence === "string" && extra.qualityConfidence) item.qualityConfidence = extra.qualityConfidence;
+  }
+  successCache.set(cacheKey, item);
 }
 
 function setFailCached(failKey, code, ttl) { failCache.set(failKey, { code: code || ERROR_CODES.NETWORK_ERROR, ts: Date.now(), ttl }); } // v6.0(A3)：支持自定义 TTL（网络类全链失败 30s 短缓存）

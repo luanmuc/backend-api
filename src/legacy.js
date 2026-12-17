@@ -3,8 +3,8 @@ const { breakerMap, playDeadStreak, playDeadQuality, playDeadDeadline, resolveDe
 const { CROSS_FALLBACK_CACHE_TTL_MS, crossFallbackCache, getCrossFallbackCached, setCrossFallbackCached, deleteCrossFallbackCached } = require("./core/33-cross-cache.js");
 /*!
  * @name 豆包定制[聚合音源]
- * @description v9.0.0 模块化拆包 + 发布签名版（v9.0：6272 行单文件拆为 33 个 src/core 模块，legacy 只留装配与 3 个启动期求值定义；health 快照按版本区间判定；发布包支持 ed25519 验签）。上一版 v8.16.4 为播放摘除档位归因版。历史版本见 docs/CHANGELOG.md。
- * @version  * @version 9.7.0 R88 m4a 真时长 + 过长护栏（mvhd 解析；506s 串烧不再当《晴天》交付；15/13/2，ikun+juheTx 默认关闭）（CF 1027 全域挂起；晴亮主线路 401 NEED_PASS 后移植上游 qq-dedicated；15 登记 / 13 上链 / 2 观察，ikun+juheTx 默认关闭）
+ * @description v9.8.0 R93 全量审计修复版：调度/裁决/媒体验真/音源档位/App 联动修复；15 登记 / 13 上链 / 2 观察，默认开启 9。
+ * @version 9.8.0 R93 全量审计修复版（15 登记 / 13 上链 / 2 观察，默认开启 9）
  * @author 豆包定制
  * @contribution 基线同v11.11(2026-10-15实测)；v11.12为代码加固(防错歌/https/熔断分类/探测一致性/清理)；v11.13(2026-10-28)：D11日志防御——vm无console沙箱验证通过(修复前加载抛TypeError复现)，真机装包待验证；v12.0(2026-10-28)：星海后端kw高音质——E10实测(128k/320k/flac/flac24bit四档code200、URL均Range 206、魔数正确、码率吻合、ID3歌名对应songmid)，解除仅128k限制并接入kw链双源，URL http→https升级(实测https 206可播)；v12.1-v13.4(2026-10-28)：失败缓存差异化+探测收敛+决策日志+updateAlert+自动化测试CI+端点巡检+音质表收敛+配置化，走验证链L0-L1(L2按需)
  */
@@ -1021,7 +1021,7 @@ on(EVENT_NAMES.request, ({ action, source, info }) => {
       "healthCheckIntervalMs", "healthCheckJitterRatio", "healthCheckPauseRetryMs", "probeConcurrency", "probeTierCoreInterval", "probeTierSecondaryInterval", "raceMatchWaitMs", "raceBudgetMs", "raceBudgetFloorMs",
       "raceBatchSize", "raceBatchStaggerMs", "coldStartTimeoutMs", "coldStartProbeTimeoutMs",
       "coldStartWarmTtlMs", "qualityShortCircuitSamples", "qualityShortCircuitProbeMs", "qualityShortCircuitUniqueProbeMs",
-      "verifyTimeoutMs", "verifyMinOriginalSec", "verifyDurRatio", "verifyDurGapSec",
+      "verifyTimeoutMs", "verifyMinOriginalSec", "verifyDurRatio", "verifyDurGapSec", "verifyDurMaxRatio", "verifyDurMaxGapSec",
       "allFailShortTtlMs", "playDeadReviveMs", "memoryMapMax",
       // v8.16.2（R-09）：跨平台 grace 窗口此前不在白名单，面板/巡检无法调整
       "crossPlatformGraceMs"];
@@ -1063,6 +1063,8 @@ on(EVENT_NAMES.request, ({ action, source, info }) => {
       verifyMinOriginalSec: { max: 3600 },              // 原曲短于此不按比例判
       verifyDurRatio: { max: 1 },                       // 真实时长/原曲 比例上限
       verifyDurGapSec: { max: 300 },                    // 绝对差上限
+      verifyDurMaxRatio: { min: 1, max: 3 },            // v9.8：过长护栏比例（默认 1.5）
+      verifyDurMaxGapSec: { min: 1, max: 1800 },        // v9.8：过长护栏绝对差（默认 180s）
       memoryMapMax: { min: 1, max: 20000 },              // 五轮 MEM：记忆表条数上限（默认 2000）
       allFailShortTtlMs: { max: 10 * 60 * 1000 },       // 最大 10 分钟
       playDeadReviveMs: { max: 2 * 3600 * 1000 },       // 最大 2 小时
@@ -1179,7 +1181,7 @@ send(EVENT_NAMES.inited, {
 // `/豆包定制聚合音源\s+v(\S+)/` 取第一个匹配并与 @version 比对，App 内置升级正则同理。
 // 因此：①不能改成模板变量；②本注释也不要写出被该正则命中的完整串（否则注释先于 logInfo
 // 被匹配到，会报「版本串不同步」）。升版本时这里和 `src/00-header.js` 的 @version 一起改。
-logInfo(`豆包定制聚合音源 v9.7.0 已加载（15 登记 / 13 上链 / 2 观察，ikun+juheTx 默认关闭；Provider Contract + 生命周期治理 + 真取消；单文件构建），上报 ${Object.keys(sourceConfig).length} 个音源（历史版本见 docs/CHANGELOG.md）`);
+logInfo(`豆包定制聚合音源 v9.8.0 已加载（15 登记 / 13 上链 / 2 观察，默认开启 9（ikun+juheTx+huibq+suyin163 默认关闭）；Provider Contract + 生命周期治理 + 真取消；单文件构建），上报 ${Object.keys(sourceConfig).length} 个音源（历史版本见 docs/CHANGELOG.md）`);
 
 // 启动健康探测（全自动自愈）
 startHealthCheck();
@@ -1305,7 +1307,6 @@ if (typeof module !== "undefined" && module.exports) {
       get playDeadDeadline() { return playDeadDeadline; },
       qualityShortCircuitKey,
       buildQualityChain,          // N3（F12）：降档链构造，只读
-      buildSourceChain,           // v8.11.5 收尾：链过滤与 skipReason 同源回归
       runtimeToggles,             // v8.11.5 收尾：断言内临时开/关源（用完还原）
       fallbackRace,               // D-08：单链分支硬上限回归（可传入只含 1 个源的自造链）
       cfg,                        // D-05/D-06：配置白名单与布尔键 `??` 语义（只读求值，不改值）

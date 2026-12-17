@@ -302,13 +302,14 @@ function baseScene({ kwCover = true, kwExact = false, qqList = QQ_LIST, wyList =
   }
 
   // U12 —— kw 候选归一化：tx 主平台 NOT_FOUND → wy 无候选 → kw 严格匹配并交付
+  // v9.8：跨平台候选已加歌手硬拒，这里用与 kw 候选一致的歌手，专注验证 rid 归一化交付
   console.log('\n[U12] kw 候选归一化');
   fresh(['juheTx', 'kuwoOfficial']);
   scene = baseScene({ txFail: true, kwExact: true, qqList: [], wyList: [] });
   try {
     const r = await call('musicUrl', {
       type: '128k', traceId: 'u_cross_12',
-      musicInfo: { name: 'Cry For Me (feat. Ami)', singer: 'ほんま　めいこ', duration: 302, songmid: '004Drt082CV5gf' },
+      musicInfo: { name: 'Cry For Me (feat. Ami)', singer: 'Michita (ミチタ)', duration: 302, songmid: '004Drt082CV5gf' },
     }, 'tx');
     const hit = calls.some(u => u.includes('antiserver.kuwo.cn') && u.includes('rid=228908'));
     rec('U12', 'kw 候选归一化后按 rid 交付', r && r.sourcePlatform === 'kw' && hit, JSON.stringify({ r, hit }));

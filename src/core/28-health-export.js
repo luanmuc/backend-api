@@ -9,7 +9,7 @@ const HEALTH_STATE_SOURCE_VERSION = SOURCE_VERSION;   // v9.2：不再硬编码�
 
 const HEALTH_STATES = ["closed", "open", "half-open"];
 
-const HEALTH_QUALITY_NUMBER_FIELDS = ["req", "success", "time", "fail", "businessFail", "definitiveFail", "linkExpired"];
+const HEALTH_QUALITY_NUMBER_FIELDS = ["req", "success", "time", "fail", "businessFail", "definitiveFail", "linkExpired", "rateLimitCount", "rateLimitUntil"];
 
 const HEALTH_QUALITIES = ["128k", "320k", "flac", "flac24bit"];
 const { canExecute, qualityLedger } = require("./22-chain.js");
@@ -25,6 +25,10 @@ function exportHealthState() {
       if (!HEALTH_QUALITIES.includes(quality)) continue;
       byQuality[quality] = {};
       for (const field of HEALTH_QUALITY_NUMBER_FIELDS) byQuality[quality][field] = Number(q[field] || 0);
+      // v9.8：档位限流三字段随快照落盘（旧版只落 rateLimited，重启后限流截止时间丢失）
+      byQuality[quality].rateLimited = !!q.rateLimited;
+      byQuality[quality].rateLimitCount = Number(q.rateLimitCount || 0);
+      byQuality[quality].rateLimitUntil = Number(q.rateLimitUntil || 0);
       // v8.16.2（R-01）：档位熔断器必须随档位一起落盘。旧实现只写 7 个数字字段，
       // 恢复后 byQuality 条目没有 breaker，qualityLedger 会补一个默认 closed，
       // canExecute 于是直接放行——熔断在 App 每次冷启动 restore 后 100% 失效。

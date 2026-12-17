@@ -6,7 +6,10 @@ const { PROBE_PASS_REQUIRED } = require("./17-health-check.js");
 const { ERROR_CODES } = require("./02-error-codes.js");
 const { logInfo } = require("./01-log.js");
 const { recordHealthEvent } = require("./03-events.js");
-const { failCache } = require("./07-net.js");
+const { failCache, successCache } = require("./07-net.js");
+const { fragmentUrlMap, fragmentSourceMap, previewCooldownMap, deliveryQualityMap } = require("./22-chain.js");
+const { deliveryConfidenceMap, deliveryMetaMap } = require("./16-chain-misc.js");
+const { qualitySkipProbeAt } = require("./34-breaker-state.js");
 const { dep } = require("./06-binding.js");
 
 function toggleSource(target, enabled) {
@@ -34,10 +37,34 @@ function clearSourceLedger(source, opts = {}) {
   const scope = opts.scope || 'all';
   const handler = dep('SOURCE_HANDLERS')[source];
   if (!handler) return false;
+  // failCache 按平台前缀清（旧实现会误删所有平台的失败缓存：读 handler.platforms 清的是全部含前缀项，但
+  // 这里严格限定本 handler 的平台；同时补清 successCache，旧实现漏掉导致关源重开后还吃旧缓存）。
   const prefixes = (handler.platforms || []).map(p => `fail_${p}`);
   for (const k of Array.from(failCache.keys())) {
     if (!prefixes.length || prefixes.some(pre => k.includes(pre))) failCache.delete(k);
   }
+  for (const k of Array.from(successCache.keys())) {
+    const entry = successCache.getExpired ? successCache.getExpired(k) : (successCache.get ? successCache.get(k) : null);
+    if (entry && entry.source === source) successCache.delete(k);
+  }
+  // v9.8：片段兜底/冷却/交付旁路/质量短路探路窗口同样属于用户账，切源/清账时必须一并清。
+  for (const [k, v] of Array.from(fragmentUrlMap.entries())) {
+    if (v && v.source === source) fragmentUrlMap.delete(k);
+  }
+  for (const [k, v] of Array.from(fragmentSourceMap.entries())) {
+    if (v && v.sources && v.sources.has(source)) {
+      v.sources.delete(source);
+      if (v.bySource && typeof v.bySource.delete === "function") v.bySource.delete(source);
+      if (!v.sources.size) fragmentSourceMap.delete(k);
+    }
+  }
+  previewCooldownMap.delete(source);
+  for (const k of Array.from(deliveryQualityMap.keys())) if (String(k).startsWith(source + "|")) deliveryQualityMap.delete(k);
+  for (const map of [deliveryConfidenceMap, deliveryMetaMap]) {
+    if (!map) continue;
+    for (const k of Array.from(map.keys())) if (String(k).startsWith(source + "|")) map.delete(k);
+  }
+  for (const k of Array.from(qualitySkipProbeAt.keys())) if (String(k).startsWith(source + ":")) qualitySkipProbeAt.delete(k);
   dep('playDeadStreak').delete(source);
   dep('playDeadDeadline').delete(source);
   dep('playDeadQuality').delete(source);
@@ -58,7 +85,9 @@ function clearSourceLedger(source, opts = {}) {
       s.breaker.state = "closed"; s.breaker.failureCount = 0; s.breaker.lastFailureTime = 0; s.breaker.trialInFlight = false;
     }
     s.rateLimitCount = 0; s.rateLimitUntil = 0; s.rateLimited = false;
-    if (scope !== 'authority') { s.fail = 0; s.success = 0; s.linkExpired = 0; s.definitiveFail = 0; s.businessFail = 0; s.req = 0; s.time = 0; }
+    // v9.8：definitiveFail/linkExpired 参与档位短路，authority 作用域也必须清，否则重开后仍被短路。
+    s.definitiveFail = 0; s.linkExpired = 0;
+    if (scope !== 'authority') { s.fail = 0; s.success = 0; s.businessFail = 0; s.req = 0; s.time = 0; }
   }
   return true;
 }

@@ -5,7 +5,7 @@
 // 来源：由 legacy.js 原样迁出（v9.0 第二刀）
 // ============================================================
 // v9.2 版本区间语义：唯一真相源 = package.json.version（构建期 define 注入；非 bundle 环境走 fallback）
-const SOURCE_VERSION = typeof __LX_SOURCE_VERSION__ === "string" ? __LX_SOURCE_VERSION__ : "8.16.4";
+const SOURCE_VERSION = typeof __LX_SOURCE_VERSION__ === "string" ? __LX_SOURCE_VERSION__ : "9.8.0";
 const DEFAULT_PROBE_SONG_POOL = ["晴天", "海阔天空", "稻香", "青花瓷", "七里香", "夜曲", "后来", "光年之外", "演员", "平凡之路", "成都", "小幸运"];
 function normalizeProbeSongPool(value) {
   if (!Array.isArray(value)) return null;
@@ -45,6 +45,8 @@ const USER_CONFIG = {
   verifyMinOriginalSec: (typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.verifyMinOriginalSec) ?? 90,
   verifyDurRatio: (typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.verifyDurRatio) ?? 0.6,
   verifyDurGapSec: (typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.verifyDurGapSec) ?? 15,
+  verifyDurMaxRatio: (typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.verifyDurMaxRatio) ?? 1.5,
+  verifyDurMaxGapSec: (typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.verifyDurMaxGapSec) ?? 180,
   cacheTtlMs: (typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.cacheTtlMs) || 21600000,          // 成功缓存 TTL(6h，低音质用)
   cacheTtlHighQualityMs: (typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.cacheTtlHighQualityMs) || 1800000, // v8.10：高音质缓存 TTL(30min，flac/320k/24bit 用)
   failCacheNotFoundMs: (typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.failCacheNotFoundMs) || 3600000,  // 失败缓存 404→1h

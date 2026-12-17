@@ -46,7 +46,8 @@ const REPORT_QUALITIES = {
   tx: ["128k", "320k", "flac"],   // 仅 suyinKuwo 搜索酷我兜底
   kw: ["128k", "320k", "flac"],   // kuwoOfficial/xinghaiBackend=128k；suyinKuwo=flac
   kg: ["128k", "320k", "flac"],   // 仅 suyinKuwo 搜索酷我兜底
-  mg: ["128k", "320k", "flac"]    // 仅 suyinKuwo 搜索酷我兜底
+  mg: ["128k", "320k", "flac"],   // 仅 suyinKuwo 搜索酷我兜底
+  au: ["128k", "320k"]            // v9.8：Audius 只有 mp3 128k/320k；旧实现漏配导致 sourceConfig.au 无 name 且只报 128k
 };
 
 const PLATFORM_TO_XINGHAI_BACKUP = { wy: "netease", tx: "qq", kw: "kuwo" };
@@ -116,7 +117,7 @@ function buildInflightKey(platform, songInfo, quality) {
 const sourceConfig = {};
 
 const PLATFORM_NAMES = {
-  wy: "网易云音乐", tx: "QQ音乐", kw: "酷我音乐", kg: "酷狗音乐", mg: "咪咕音乐"
+  wy: "网易云音乐", tx: "QQ音乐", kw: "酷我音乐", kg: "酷狗音乐", mg: "咪咕音乐", au: "Audius"
 };
 
 module.exports = {

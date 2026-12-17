@@ -129,6 +129,7 @@ check('S11 twoSong 标记全覆盖、跨轮轮换歌曲、多目标源单轮不�
   m.runtimeToggles.huibq = true // 2026-11-20：关闭的源不进探测配置，本组按 13 源全开口径验证
   m.runtimeToggles.ikun = true  // 2026-12-10（R86）：ikun 上游归档关源，同样按全开口径验证
   m.runtimeToggles.juheTx = true // 2026-12-10（R87）：juheTx CF 1027 关源，同样按全开口径验证
+  m.runtimeToggles.suyin163 = true // 2026-12-17（v9.8）：suyin163 默认暂停，本组仍按全 15 源口径验证探测配置
   const cfg0 = m.buildProbeConfig()
   const ids = Object.keys(cfg0)
   assert(ids.length === 15, `探测配置源数 ${ids.length}`)

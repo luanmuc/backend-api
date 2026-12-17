@@ -84,7 +84,7 @@ rec('Y8', 'probation 无链位次 / 默认关闭 / 有 reviewAt', () => {
     assert.match(String(H[id].reviewAt), /^\d{4}-\d{2}-\d{2}$/, `${id}: reviewAt 缺失`);
   }
   assert.strictEqual(H.suyinQQ.reviewAt, '2026-11-23'); // R78 真实复核
-  assert.strictEqual(H.suyinMigu.reviewAt, '2026-11-23'); // R78 真实复核
+  assert.strictEqual(H.suyinMigu.reviewAt, '2026-12-17'); // 2026-12-17 实测复核（上游 code502）
 });
 rec('Y9', 'chain-golden.json 13 源 6×4 逐项一致，且不含观察源', () => {
   // 2026-11-20：huibq 默认关闭后，链里会被 default-off 过滤掉。

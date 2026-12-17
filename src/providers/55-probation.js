@@ -37,7 +37,7 @@ module.exports = {
       "flac"
     ],
     "coldStart": false,
-    "reviewAt": "2026-11-23",
+    "reviewAt": "2026-12-17",
     "reviewEveryDays": 90,
   }
 };

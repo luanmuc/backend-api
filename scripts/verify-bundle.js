@@ -75,8 +75,8 @@ function main() {
       assert.deepStrictEqual(h.chain, s.chain);
     }
   });
-  rec('B5', '五平台链可从产物重建', () => {
-    for (const p of ['kw', 'wy', 'tx', 'mg', 'kg']) {
+  rec('B5', '六平台链可从产物重建', () => {
+    for (const p of ['kw', 'wy', 'tx', 'mg', 'kg', 'au']) {
       const chain = mod.buildSourceChain(p, '128k');
       assert.ok(chain.length > 0, `${p} 链为空`);
     }

@@ -12,7 +12,7 @@
 
 | 事项 | 说明 |
 |---|---|
-| 当前版本 | **v9.7.0** R88 m4a 真时长与过长护栏版：2026-12-10 真网络取证发现点《晴天》（269s，tx）时 `suyinKuwo` 交付的是**《晴天+告白气球》串烧**——506.4s / 3,085,464B / HE-AAC 48kbps（文件标签 `title=晴天+告白气球`）。旧实现两处失守：①m4a 分支不解析时长（`durationSec` 恒 null），时长比例判据对 m4a 整条失效；②比例判据只看「更短」，ratio 1.88 / gap +237s 一路放行。现补：①`parseMp4Duration` 读 `moov/mvhd`（实测 m4a 的 mvhd 落在文件头 44 字节处，1KB 探针足够；支持 v0/v1 版式），m4a 由此拿到真实时长与按字节算的码率；②`verifyDelivery` 增「过长」护栏——真实时长 > 原曲 150% **且**多出 > 180s 判 `MISMATCH`（与片段判据对称的双条件，Live/加长版不会中）。红绿双向：关掉护栏或去掉时长解析，R87a/R87b 立刻红；真网络复测同一请求已改由 `luoyueTx` 交付 M800 320k。另登记 K48（m4a 码率→音质档映射只有 256k 一条线）。契约仍 15 登记 / 13 上链 / 2 观察（默认开启 10）。产物 **409666 bytes**，`@version 9.7.0` |
+| 当前版本 | **v9.8.0** R93 全量审计修复版（2026-12-17）：调度/裁决（取消码独立、4xx 分流、BROKEN 不摘源、竞速 verified 等待、跨平台取消透传、酷我官方匹配）、媒体验真（MP3/ID3/MP4/OGG/WAV 时长解析与尾段 Range 补时长、m4a 160/96kbps 分档与 lowBitrate）、音源档位（suyinKuwo 按 data.types 动态选档并回填时长、changqingVip 按 level 映射三档并开放 flac、晴亮主备切换）、suyin163 复核仅 30s/VIP + CDN 403 反盗链默认暂停（保留登记与链位次）；**15 登记 / 13 上链 / 2 观察，默认开启 9**；产物 **431931 bytes**，lx-source.js 内 `@version 9.8.0` |
 | 支持平台 | 网易云(wy) / QQ(tx) / 酷我(kw) / 酷狗(kg) / 咪咕(mg) / Audius(au) |
 | 音质能力 | flac / 320k / 128k（按真实来源能力裁剪上报） |
 | 集成方式 | App CI 用 GitHub Contents API 拉 `luanmuc/backend-api/contents/lx-source.js` |
@@ -40,9 +40,9 @@ https://ghproxy.net/raw.githubusercontent.com/luanmuc/backend-api/master/lx-sour
 
 | 平台 | 可用音质 | 主路子源 | 交叉验证 |
 |---|---|---|---|
-| 网易云 wy | 128k / 320k / flac | 溯音163 / wyOuter | oiapi.net ✅；music.163.com ✅ |
-| 酷我 kw | 128k / 320k / flac | 溯音酷我 + 星海后端（双源） | oiapi.net ✅；yy.kxwa.top ✅；search.kuwo.cn ❌ ETIMEDOUT；antiserver.kuwo.cn ❌ PAYLOAD_NETWORK_ERROR；nmobi.kuwo.cn ❌ ETIMEDOUT |
-| QQ tx | 128k（走溯音酷我兜底） | 溯音QQ（观察态）/ 聚合 tx | oiapi.net ❌ HTTP 404 |
+| 网易云 wy | 128k / 320k / flac | wyOuter（溯音163 默认暂停） | oiapi.net ⚠️ 仅 30s/VIP + CDN 403；music.163.com ✅ |
+| 酷我 kw | 128k / 320k / flac | 溯音酷我 + 星海后端（双源） | oiapi.net ✅；yy.kxwa.top ✅；search.kuwo.cn ✅；antiserver.kuwo.cn ✅；nmobi.kuwo.cn ❌ HTTP 404 |
+| QQ tx | 128k / 320k / flac | suyinKuwo → qingliangTx（主备）→ luoyueTx → juheTx（默认关） | vkeys / 落月 200；qingliang 备用可用 |
 | 酷狗 kg | 128k（走溯音酷我兜底） | — | —（无独立源，走 kw 兜底） |
 | 咪咕 mg | 128k（走溯音酷我兜底） | 溯音咪咕（观察态） | api.xcvts.cn ✅ |
 
@@ -57,8 +57,9 @@ https://ghproxy.net/raw.githubusercontent.com/luanmuc/backend-api/master/lx-sour
 
 | 版本 | 核心功能 |
 |---|---|
-| **v9.7.0**（当前，2026-12-10，R88） | **m4a 真时长 + 过长护栏** | 真网络取证：`suyinKuwo` 把《晴天+告白气球》串烧（506.4s / 3,085,464B / HE-AAC 48kbps，标签已写明）当《晴天》269s 交付，`m4a` 不解析时长 + 判据只看更短，两处同时放行。修：`parseMp4Duration` 读 `mvhd`（1KB 探针够用；v0/v1），`sniffAudioBytes` 给 m4a 回填时长与码率；`verifyDelivery` 增过长护栏（>150% 且 +180s → `MISMATCH`）。回归 R87a/R87b 双向红绿；真网络复测改由 `luoyueTx` 交付 320k。另登记 K48（m4a 码率分档）。产物 408960 bytes |
-| **v9.6.0**（当前，2026-12-10，R87） | **juheTx 关源 + 晴亮备用线路** | `juheTx`：CF 1027 站点挂起（全域 429，含 `/init.conf` 与根路径），上游 v3 仅单域名 → 默认关闭，tx 链改 `suyinKuwo → qingliangTx → luoyueTx`；`qingliangTx`：主线路 `NEED_PASS`，移植上游 `qq-dedicated`（`api.xunhuisi.store`）为备用线路，实测 m4a 206 6.5MB，主失败才切、取消/超时上抛。另修 `docs-audit` W2 竞态（新鲜度阈值 28h→48h，容忍错过一个日更周期；34h/60h 红绿双向实测）。产物 406019 bytes / 7769 行 |
+| **v9.8.0**（当前，2026-12-17，R93） | **全量审计修复** | CR-01~CR-25 与治理项：4xx 分流与分级缓存 TTL、MP3/ID3/MP4/OGG/WAV 时长解析与尾段 Range 补时长、CANCELED/BROKEN 裁决、调度三态/取消/缓存槽/失败账本、晴亮备用、Audius 平台与跨平台评分、酷我官方匹配、探针逐档复位与健康持久化、suyinKuwo 按 `data.types` 动态选档并回填时长、changqingVip `level` 三档映射与 flac 开放、suyin163 默认暂停（2026-12-17 实测 30s/VIP + CDN 403）；契约 15 登记 / 13 上链 / 2 观察，默认开启 9；产物 431931 bytes / 8275 行 |
+| **v9.7.0**（2026-12-10，R92） | **m4a 真时长 + 过长护栏** | 真网络取证：`suyinKuwo` 把《晴天+告白气球》串烧（506.4s / 3,085,464B / HE-AAC 48kbps，标签已写明）当《晴天》269s 交付，`m4a` 不解析时长 + 判据只看更短，两处同时放行。修：`parseMp4Duration` 读 `mvhd`（1KB 探针够用；v0/v1），`sniffAudioBytes` 给 m4a 回填时长与码率；`verifyDelivery` 增过长护栏（>150% 且 +180s → `MISMATCH`）。回归 R87a/R87b 双向红绿；真网络复测改由 `luoyueTx` 交付 320k。另登记 K48（m4a 码率分档）。产物 408960 bytes |
+| **v9.6.0**（2026-12-10，R87） | **juheTx 关源 + 晴亮备用线路** | `juheTx`：CF 1027 站点挂起（全域 429，含 `/init.conf` 与根路径），上游 v3 仅单域名 → 默认关闭，tx 链改 `suyinKuwo → qingliangTx → luoyueTx`；`qingliangTx`：主线路 `NEED_PASS`，移植上游 `qq-dedicated`（`api.xunhuisi.store`）为备用线路，实测 m4a 206 6.5MB，主失败才切、取消/超时上抛。另修 `docs-audit` W2 竞态（新鲜度阈值 28h→48h，容忍错过一个日更周期；34h/60h 红绿双向实测）。产物 406019 bytes / 7769 行 |
 | **v9.5.0**（2026-12-10，R86） | **ikun 关源** | 上游 `pdone/lx-music-source` 2026-12-05 commit `a7bead4` 归档 ikun（关联 issue #19）；端点 `POST c.wwwweb.top/music/url` → `HTTP 404` + `code 404`，备域三域 `NXDOMAIN`；`SOURCE_TOGGLES.ikun: true → false`（保留 handler/链位次，复活改回 true）；巡检按「已关源」跳过取链、健康表分母剔除。契约仍 15 登记 / 13 上链 / 2 观察（ikun 与 huibq 同为「登记但默认关」）。产物 402230 bytes / 7730 行 |
 | **v9.4.0**（2026-12-10，R85） | **星海域名迁移** | 上游 v3.2.23 公告旧域被注册局封禁；`XINGHAI_BACKEND_APIS` 由 `yy1/yy.zddyr.top` 改为 `yy.kxwa.top`（单域新址、保留有序候选结构、末位完整重试）；endpoint-registry 22 条（−1 死端点）、PAYLOAD_CHECKS / probe-identity 同步；真实取链 kw 三档 206、flac 55397039B。产物 401023 bytes / 7725 行 |
 | **v9.3.3**（2026-11-23，R83） | **复核窗口与引擎自检** | `checkFresh` 改接 `reviewEveryDays`（7~365，未声明回落 14 天），15 个登记项到期日不再集中在 2026-12-07；`provider()` 透传字段并同步 `specs` 与 Y16 白名单；`probeEngineCapabilities` 启动期自检 Date-Proxy / freeze / Proxy 能力，只进日志。产物 400561 bytes / 7725 行 |
@@ -146,5 +147,6 @@ https://ghproxy.net/raw.githubusercontent.com/luanmuc/backend-api/master/lx-sour
 | 聆川 | 关闭 | 未配置密钥（`USER_CONFIG.lingchuanApiKey`）；v13.1 巡检：域名 api.lingchuan.com 不可解析 |
 | Juhe 聚合 | **关闭**（2026-12-10 站点挂起） | `api.music.lerd.dpdns.org` 全域 `HTTP 429` + `error code: 1027`（Cloudflare「website has been suspended」）：`/tx`、`/kw`、`/init.conf`、根路径、`/v1/tx` 五个路径响应完全一致，限流不会这样；DNS 仍解析到 CF 节点、证书正常，属站点封禁。上游 juhe 目录最后更新 2025-11-12（v3）、只有这一个域名 → 无线路可切，`SOURCE_TOGGLES.juheTx=false`。复活改回 `true` 即可（handler 与 tx:3 位次都保留） |
 | ikun | **关闭**（2026-12-10 上游归档） | 上游 `pdone/lx-music-source` 2026-12-05 commit `a7bead4`「chore: 归档失效音源 ikun 与 sixyin」已删除本源；2026-12-10 实测 `POST https://c.wwwweb.top/music/url` → `HTTP 404` + `{"code":404,"message":"接口不存在"}`，`api.ikunshare.com` / `www.ikunshare.com` / `ikunshare.com` 均 `NXDOMAIN`。`SOURCE_TOGGLES.ikun = false`、保留函数与链位次，上游复活改回 `true` 即可 |
+| suyin163 | **关闭**（2026-12-17 默认暂停） | 2026-12-17 实测：`oiapi` 163 接口 200 但仅返回 30s/VIP 试听且 CDN 403 反盗链；`SOURCE_TOGGLES.suyin163 = false`，保留登记与链位次，上游恢复后改回 `true` 即可 |
 
 > 健康探测会自动启用/停用可用源，以上为静态默认值。

@@ -234,6 +234,7 @@ const killPlayDead = (m) => {
 
   await check('RF12 平台不支持码语义（R-12③）', () => {
     const m = fresh()
+    m.runtimeToggles.suyin163 = true
     const e = m.__debug.computeEligibility(ID2, 'kw', '128k', {})
     assert(e.eligible === false, '平台不支持却判可用')
     assert(e.code === 'PLATFORM_UNSUPPORTED', `code=${e.code}`)
@@ -256,7 +257,7 @@ const killPlayDead = (m) => {
 
   await check('RF15 provider 不写调用方对象（R-12②，静态）', () => {
     assert(!/songInfo\.duration = parsed\.duration/.test(CODE), 'suyinKuwoSearch 仍回写调用方对象')
-    assert(/setDurationHint\(songInfo, parsed\.duration\)/.test(CODE), '时长提示未改走内部旁路')
+    assert(/setDurationHint\(songInfo,\s*(?:parsed\.duration|hintSec)\)/.test(CODE), '时长提示未改走内部旁路')
   })
 
   await check('RF16 206 也校验 content-type（R-12⑦）', async () => {
@@ -286,8 +287,10 @@ const killPlayDead = (m) => {
   })
 
   await check('RF17 cacheTtlMs 热更新生效（R-12⑥，静态）', () => {
-    assert(/createLRUCache\(CACHE_MAX_SIZE,\s*\(\)\s*=>\s*cfg\(["']cacheTtlMs/.test(CODE), 'successCache 仍在构造时捕获 ttl')
-    assert(/const ttlNow = \(\) =>/ .test(CODE), 'LRU 仍未支持动态 ttl')
+    // v9.8：successCache 改为按条目音质取 TTL（successEntryTtlMs），动态 ttl 仍需每次读 cfg
+    assert(/createLRUCache\(CACHE_MAX_SIZE,\s*successEntryTtlMs\)/.test(CODE), 'successCache 未绑定动态 TTL 入口')
+    assert(/function successEntryTtlMs\([^)]*\)\s*\{[\s\S]{0,300}?cfg\(["']cacheTtlMs["']/.test(CODE), 'successEntryTtlMs 未每次读取 cacheTtlMs')
+    assert(/const ttlNow = \(entry\) =>/ .test(CODE), 'LRU 仍未支持动态 ttl')
   })
 
   await check('RF18 版本/口径一致（R-08，静态）', () => {

@@ -11,11 +11,13 @@ module.exports = {
   },
   "upstreamGroup": "changqing-kw",
   "auth": "none",
-  "maxQuality": "128k",
+  "maxQuality": "flac",
   "qualitys": [
-    "128k"
+    "128k",
+    "320k",
+    "flac"
   ],
   "coldStart": false,
-  "reviewAt": null,
-  "reviewEveryDays": null
+  "reviewAt": "2026-12-17",
+  "reviewEveryDays": 30
 };

@@ -3,17 +3,17 @@
 // 反向闭包裁剪簇；对遗留 legacy 符号走 dep(name) 依赖注入
 // ============================================================
 const { QQ_SEARCH_API, WY_SEARCH_API } = require("./10-vendors.js");
-const { identityNormalize, normalizeDurationSec } = require("./09-match.js");
+const { artistMatch, identityNormalize, normalizeDurationSec } = require("./09-match.js");
 const { httpRequestWithRetry, getMobileUserAgent } = require("./07-net.js");
 const { cfg } = require("./02-config.js");
 const { dep } = require("./06-binding.js");
 
-async function resolveCrossPlatformCandidate(platform, songInfo) {
-  const list = await crossSearchPlatform(platform, songInfo);
+async function resolveCrossPlatformCandidate(platform, songInfo, cancelToken = null) {
+  const list = await crossSearchPlatform(platform, songInfo, cancelToken);
   return pickCrossCandidate(list, songInfo);
 }
 
-async function crossSearchPlatform(platform, songInfo) {
+async function crossSearchPlatform(platform, songInfo, cancelToken = null) {
   const query = buildCrossSearchQuery(songInfo);
   if (!query) return [];
   const timeout = cfg("crossPlatformSearchTimeoutMs", 3000);
@@ -23,6 +23,7 @@ async function crossSearchPlatform(platform, songInfo) {
       method: "GET",
       headers: { "Referer": "https://y.qq.com/", "User-Agent": getMobileUserAgent() },
       timeout,
+      cancelToken,
     });
     const body = parseJsonBody(res.body);
     const list = body?.data?.song?.list || [];
@@ -34,13 +35,14 @@ async function crossSearchPlatform(platform, songInfo) {
       method: "GET",
       headers: { "Referer": "https://music.163.com/", "User-Agent": getMobileUserAgent() },
       timeout,
+      cancelToken,
     });
     const body = parseJsonBody(res.body);
     const list = body?.result?.songs || body?.songs || [];
     return list.map(normalizeWYCandidate).filter(Boolean);
   }
   if (platform === "kw") {
-    const list = await dep('kuwoOfficialSearch')(query, 10);
+    const list = await dep('kuwoOfficialSearch')(query, 10, cancelToken);
     return list.map(normalizeKWCandidate).filter(Boolean);
   }
   // v8.13 平台化：mg/kg 没有独立搜索端点，不再作为跨平台目标。
@@ -129,7 +131,12 @@ function scoreCrossCandidate(cand, target) {
   const ta = identityNormalize(target?.singer);
   const ca = identityNormalize(cand?.singer);
   if (ta && !ca) return -1;
-  if (ta && ca) score += (ta === ca ? 4 : 2);
+  if (ta && ca) {
+    // v9.8：旧实现歌手不同只给 +2 仍可胜出——同名不同歌手（翻唱/合唱版）会被跨平台错配；
+    // 歌手硬拒（artistMatch 处理多歌手分隔/常见别名）。
+    if (!artistMatch(target?.singer, cand?.singer)) return -1;
+    score += 4;
+  }
   const td = normalizeDurationSec(target?.duration);
   const cd = normalizeDurationSec(cand?.duration);
   if (td && cd) {

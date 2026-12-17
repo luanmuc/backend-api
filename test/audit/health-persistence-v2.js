@@ -168,6 +168,28 @@ check('P8 导出不含 URL/歌名/缓存键', () => {
   }
 })
 
+check('P8 档位限流三字段（rateLimited/rateLimitUntil/rateLimitCount）跨重启保留', () => {
+  const m = fresh()
+  for (let i = 0; i < 3; i++) m.recordRateLimit('suyinKuwo', 'flac')
+  const st = m.exportHealthState()
+  const q = st.sources.suyinKuwo.byQuality.flac
+  assert(q && q.rateLimited === true, `导出缺少 rateLimited：${JSON.stringify(q)}`)
+  assert(typeof q.rateLimitCount === 'number' && q.rateLimitCount >= 3, `导出缺少 rateLimitCount：${JSON.stringify(q)}`)
+  const until = q.rateLimitUntil
+  assert(typeof until === 'number' && until > Date.now() - 1000, `导出缺少 rateLimitUntil：${JSON.stringify(q)}`)
+  const m2 = fresh()
+  const res = m2.restoreHealthState(st)
+  assert(res.ok === true, `恢复应成功：${JSON.stringify(res)}`)
+  const q2 = m2.exportHealthState().sources.suyinKuwo.byQuality.flac
+  assert(q2.rateLimited === true && q2.rateLimitCount >= 3 && Math.abs(q2.rateLimitUntil - until) < 100, `恢复后字段丢失：${JSON.stringify(q2)}`)
+  assert(m2.__debug.canExecute('suyinKuwo', 'flac') === false, '恢复后限流中档位必须继续被拦截')
+  const bad = JSON.parse(JSON.stringify(st)); bad.sources.suyinKuwo.byQuality.flac.rateLimitUntil = 'soon'
+  assert(m2.restoreHealthState(bad).ok === false, '非法 rateLimitUntil 必须拒绝')
+  const bad2 = JSON.parse(JSON.stringify(st)); bad2.sources.suyinKuwo.byQuality.flac.rateLimitCount = -1
+  assert(m2.restoreHealthState(bad2).ok === false, '负 rateLimitCount 必须拒绝')
+})
+
+
 console.log(`\n${passed} passed, ${failures.length} failed`)
 if (failures.length) {
   for (const f of failures) console.log(`- ${f}`)

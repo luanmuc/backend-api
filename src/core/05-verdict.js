@@ -30,6 +30,8 @@ const CODE_HINT = {
   [ERROR_CODES.BAD_ENVELOPE]: "桥媒体信封结构或长度不符",
   [ERROR_CODES.BUDGET_EXHAUSTED]: "本地取链预算耗尽（不是上游超时）",
   [ERROR_CODES.PLAYBACK_FAILED]: "该音源正在摘除期或半开名额已被占用（本地拦截，未请求上游）",
+  [ERROR_CODES.CANCELED]: "请求已取消",
+  [ERROR_CODES.UNSUPPORTED_ACTION]: "该音源不支持此操作",
 };
 
 const FAIL_CACHE_TTL_BY_CODE = {
@@ -49,6 +51,8 @@ const FAIL_CACHE_TTL_BY_CODE = {
   [ERROR_CODES.NETWORK_ERROR]: 0,                  // 网络错误 → 不缓存(瞬时)
   [ERROR_CODES.SERVER_ERROR]: 0,                   // 5xx → 不缓存(服务端会恢复)
   [ERROR_CODES.PLAYBACK_FAILED]: 0,                // v8.16.3：本地拦截，请求没发出去 → 不缓存
+  [ERROR_CODES.CANCELED]: 0,
+  [ERROR_CODES.UNSUPPORTED_ACTION]: 0,
 };
 
 const QUALITY_BUSINESS_CODES = new Set([
@@ -87,6 +91,8 @@ const ADMISSION_POLICY = {
   BUDGET:       { deliverable: false, ttlMs: 0,       health: "businessFail", playDead: false, resolveDead: false, sourceCooldownMs: 0 },
   // v8.16.3（R-13）：本地拦截（摘除期/半开名额占用）——不交付、不记任何账、不写失败缓存。
   PLAYBACK_DEAD:{ deliverable: false, ttlMs: 0,       health: "skip",         playDead: false, resolveDead: false, sourceCooldownMs: 0 },
+  // v9.8：用户/竞速取消——不是上游失败，不记健康账、不写失败缓存、不触发摘除。
+  CANCELED:     { deliverable: false, ttlMs: 0,       health: "skip",         playDead: false, resolveDead: false, sourceCooldownMs: 0 },
 };
 
 const CODE_RANK = {
@@ -106,6 +112,10 @@ const CODE_RANK = {
   [ERROR_CODES.SERVER_ERROR]: 1,
   // v8.16.3：本地拦截与网络类同档——它不代表「平台没这首歌」，不能被聚合抬成业务/交付类。
   [ERROR_CODES.PLAYBACK_FAILED]: 1,
+  [ERROR_CODES.TRUNCATED_MEDIA]: 3,
+  [ERROR_CODES.BAD_ENVELOPE]: 3,
+  [ERROR_CODES.CANCELED]: 1,
+  [ERROR_CODES.UNSUPPORTED_ACTION]: 2,
 };
 
 function verdictOfCode(code) {
@@ -117,6 +127,11 @@ function verdictOfCode(code) {
     case ERROR_CODES.NOT_AUDIO:
     case ERROR_CODES.STREAM_PLAYLIST: return "NOT_AUDIO";
     case ERROR_CODES.PREVIEW_FRAGMENT: return "FRAGMENT";
+    // v9.8：桥媒体信封错误/未知能力属于交付/协议损坏，不是瞬态网络；不得计 resolveDead 摘除源。
+    case ERROR_CODES.TRUNCATED_MEDIA:
+    case ERROR_CODES.BAD_ENVELOPE:
+    case ERROR_CODES.UNSUPPORTED_ACTION: return "BROKEN";
+    case ERROR_CODES.CANCELED: return "CANCELED";
     case ERROR_CODES.PARAM_ERROR:
     case ERROR_CODES.CONFIG_ERROR: return "BROKEN";
     case ERROR_CODES.BUDGET_EXHAUSTED: return "BUDGET";

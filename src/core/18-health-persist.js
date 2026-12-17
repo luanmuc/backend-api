@@ -28,7 +28,8 @@ function restoreHealthState(state) {
     if (!controlsOnly && !ids.length) return { ok: false, reason: "sources 为空" };
     const sanitized = {};
     for (const id of ids) {
-      if (!dep('SOURCE_HANDLERS')[id]) return { ok: false, reason: `未知源 ${id}` };
+      // v9.8：源集合随版本变化，未知源跳过（与 controls 一致），不能一个已删除的源拒绝整包健康状态。
+      if (!dep('SOURCE_HANDLERS')[id]) continue;
       const item = state.sources[id];
       if (!isHealthPlainObject(item) || !isHealthPlainObject(item.breaker)) return { ok: false, reason: `${id}.breaker 非法` };
       const b = item.breaker;
@@ -51,6 +52,15 @@ function restoreHealthState(state) {
         for (const field of dep('HEALTH_QUALITY_NUMBER_FIELDS')) {
           // 旧 v2 快照没有 definitiveFail：沿用旧 fail 口径，避免恢复后突然不再短路。
           const raw = q[field] === undefined ? (field === "definitiveFail" ? (q.fail || 0) : 0) : q[field];
+          if (!healthNumber(raw, true)) return { ok: false, reason: `${id}.${quality}.${field} 非法` };
+          byQuality[quality][field] = raw;
+        }
+        // v9.8：档位限流标记随档位持久化；旧快照缺省 false。
+        const qRateLimited = q.rateLimited === undefined ? false : q.rateLimited;
+        if (typeof qRateLimited !== "boolean") return { ok: false, reason: `${id}.${quality}.rateLimited 非法` };
+        byQuality[quality].rateLimited = qRateLimited;
+        for (const field of ["rateLimitCount", "rateLimitUntil"]) {
+          const raw = q[field] === undefined ? 0 : q[field];
           if (!healthNumber(raw, true)) return { ok: false, reason: `${id}.${quality}.${field} 非法` };
           byQuality[quality][field] = raw;
         }
@@ -118,7 +128,8 @@ function restoreHealthState(state) {
     const qualityShortCircuit = {};
     for (const [key, at] of Object.entries(qsc)) {
       const [id, quality] = String(key).split(":");
-      if (!dep('SOURCE_HANDLERS')[id] || !dep('HEALTH_QUALITIES').includes(quality)) return { ok: false, reason: `qualityShortCircuit.${key} 非法` };
+      if (!dep('SOURCE_HANDLERS')[id]) continue; // v9.8：未知源跳过
+      if (!dep('HEALTH_QUALITIES').includes(quality)) return { ok: false, reason: `qualityShortCircuit.${key} 非法` };
       if (!healthNumber(at, false)) return { ok: false, reason: `qualityShortCircuit.${key} 非法` };
       qualityShortCircuit[`${id}:${quality}`] = at;
     }

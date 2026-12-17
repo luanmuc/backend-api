@@ -1,6 +1,6 @@
 {
-  "version": "9.7.0",
-  "sourceHead": "e65536c",
+  "version": "9.8.0",
+  "sourceHead": "290f009",
   "platforms": {
     "kw": {
       "128k": [
@@ -16,6 +16,7 @@
         "suyinKuwo",
         "xinghaiBackend",
         "helloworldKw",
+        "changqingVip",
         "ikun",
         "huibq"
       ],
@@ -23,6 +24,7 @@
         "suyinKuwo",
         "xinghaiBackend",
         "helloworldKw",
+        "changqingVip",
         "ikun"
       ],
       "flac24bit": []

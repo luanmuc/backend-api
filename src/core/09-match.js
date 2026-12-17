@@ -18,8 +18,10 @@ const QUALITY_TO_X = {
   br: { "128k": "128", "192k": "192", "320k": "320", flac: "740", flac24bit: "999", "24bit": "999" },
   // 溯音QQ：br 数值（hires=3/atmos=2/master=1/24bit=1 专用值直传）
   suyinQQ: { "128k": 7, "320k": 5, flac: 4, hires: 3, atmos: 2, master: 1, "24bit": 1 },
-  // 酷我系（溯音酷我搜索 br 参数）：flac=1 / 320k=5 / 128k=7
-  kuwo: { flac: 1, "320k": 5, "128k": 9, "24bit": 1 }, // v8.4 修正：128k br=7→9（实测 br=9 唯一可播 mp3，7/5/1 均 CDN410 死链；flac/320k 为 VIP 链 loginUid 空 410）
+  // 酷我系（溯音酷我搜索 br 参数，1-based 对应 data.types 顺序）：flac=1 / 320k=5 / 128k=7
+  // v9.8：旧实现写 128k=9 且固定码（oiapi 的 br 是 types 索引；br 9 会越界回退异常档）；
+  // 实际运行时由 suyinKuwoSearch 读取 data.types 动态选择，这里仅作缺 types 时的旧 mock 回落。
+  kuwo: { flac: 1, "320k": 5, "128k": 7, "24bit": 1 },
   // GD Studio：br 字符串（flac/hires 均走 999 真实 flac）
   gd: { "128k": "128", "192k": "320", "320k": "320", flac: "999", flac24bit: "999", hires: "999" }
 };
@@ -231,7 +233,7 @@ function songInfoMatch(responseData, songInfo) {
   // v1.0 P0-4 (D4)：双方时长已知且差>5s → 拒绝（片段版时长明显短于完整版）
   // R77（R76-P2-02）：App 只发 interval（格式化字符串），不发 duration——旧实现恒得 0，时长闸门生产从不生效。
   const tDur = normalizeDurationSec(songInfo?.duration ?? songInfo?.interval);
-  const rDur = normalizeDurationSec(responseData?.duration || responseData?.data?.duration || responseData?.musicInfo?.duration);
+  const rDur = normalizeDurationSec(responseData?.duration || responseData?.data?.duration || responseData?.musicInfo?.duration || responseData?.data?.time);
   if (tDur && rDur && !durationMatch(tDur, rDur, 5)) return false;
   return true;
 }

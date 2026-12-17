@@ -182,7 +182,7 @@ run('B07', 'G9：同 id 不同时长分槽，不再互相覆盖', () => {
 })
 run('B08', '契约：复核日超出声明窗口 → CONTRACT_ERROR（时间可注入）', () => {
   let threw = null
-  try { bundle.validateProviderContracts(Date.parse('2027-01-15T00:00:00Z')) } catch (e) { threw = e }
+  try { bundle.validateProviderContracts(Date.now() + 400 * 24 * 60 * 60 * 1000) } catch (e) { threw = e }
   assert.ok(threw, '应抛契约错误')
   assert.ok(String(threw.message).includes('超复核窗口'), threw && threw.message)
 })

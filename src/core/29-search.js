@@ -12,9 +12,55 @@ const { durationHintNameKey, durationHints } = require("./15-verify.js");
 const { cfg } = require("./02-config.js");
 const { dep } = require("./06-binding.js");
 
-async function suyinKuwoSearch(keyword, br, songInfo = null, cancelToken = null) {
-  const res = await httpGet(SUYIN_KUWO_API, { msg: keyword, n: 1, br }, 'parse', null, RETRY_TIMES, cancelToken);
+// v9.8：oiapi 的 br 参数是 data.types 的 1-based 索引；旧实现固定映射且 128k=9 越界。
+// 返回 0 表示 types 为空/非法；返回 1..N 为应请求的 br。
+function selectKuwoTypeIndex(types, quality) {
+  if (!Array.isArray(types) || !types.length) return 0;
+  const q = String(quality || "128k").toLowerCase();
+  const list = types.map((t, i) => ({
+    i: i + 1,
+    format: String((t && t.format) || "").toLowerCase(),
+    bitrate: Number(t && t.bitrate) || 0,
+  }));
+  const pick = (arr) => arr.slice().sort((a, b) => (b.bitrate - a.bitrate) || (a.i - b.i))[0] || null;
+  const isFlacQ = q === "flac" || q === "flac24bit" || q === "hires" || q === "24bit";
+  let chosen = null;
+  if (isFlacQ) {
+    chosen = pick(list.filter(t => t.format === "flac"))
+      || pick(list.filter(t => t.format === "mp3" && t.bitrate >= 256))
+      || pick(list.filter(t => t.format === "mp3" && t.bitrate > 0));
+  } else if (q === "320k") {
+    chosen = pick(list.filter(t => t.format === "mp3" && t.bitrate >= 256 && t.bitrate <= 320))
+      || pick(list.filter(t => t.format === "mp3" && t.bitrate >= 192))
+      || pick(list.filter(t => t.bitrate >= 192 && t.bitrate <= 320));
+  } else {
+    chosen = pick(list.filter(t => t.format === "mp3" && t.bitrate <= 160 && t.bitrate > 0))
+      || pick(list.filter(t => t.bitrate > 0 && t.bitrate <= 160 && t.format !== "aac"))
+      || pick(list.filter(t => t.format === "mp3"));
+  }
+  if (!chosen) chosen = pick(list.filter(t => t.bitrate > 0)) || list[0];
+  return chosen.i;
+}
+
+async function suyinKuwoSearch(keyword, br, songInfo = null, cancelToken = null, quality = null) {
+  let res = await httpGet(SUYIN_KUWO_API, { msg: keyword, n: 1, br }, 'parse', null, RETRY_TIMES, cancelToken);
+  // v9.8：先拿 data.types，再按请求档动态选 br 二次请求（只有 types 存在且索引不同才二次请求，
+  // 旧 mock 只有 {data:{url}} 时保持一次请求的兼容行为）。
+  const types = res && res.data && res.data.types;
+  if (quality && Array.isArray(types) && types.length) {
+    const wantIdx = selectKuwoTypeIndex(types, quality);
+    if (wantIdx > 0 && wantIdx !== Number(br)) {
+      try {
+        const res2 = await httpGet(SUYIN_KUWO_API, { msg: keyword, n: 1, br: wantIdx }, 'parse', null, RETRY_TIMES, cancelToken);
+        if (res2 && ((res2.data && res2.data.url) || res2.message)) res = res2;
+      } catch (e) {
+        if (!(res && ((res.data && res.data.url) || res.message))) throw e;
+      }
+    }
+  }
   if (res?.data?.url) {
+    const hintSec = (res.data.time !== undefined && res.data.time !== null && res.data.time !== "") ? res.data.time : res.data.duration;
+    if (songInfo && hintSec) setDurationHint(songInfo, hintSec);
     if (songInfo && !songInfoMatch(res, songInfo)) throw new Error(`${ERROR_CODES.MISMATCH}: 溯音酷我歌曲信息不匹配`);
     return res.data.url;
   }
@@ -28,7 +74,8 @@ async function suyinKuwoSearch(keyword, br, songInfo = null, cancelToken = null)
         // 而外层 verifyDelivery 的 originalDurationSec 只读 ctx.songInfo —— 调用方没传 duration 时，
         // 整条时长校验静默失效（实测：声称 1:05:00、实际给 60 秒，直接放行且标 flac24bit）。
         // v8.16.2（R-12②）：改用 setDurationHint 旁路回填，不再写调用方对象（跨桥副作用）。
-        if (parsed && parsed.duration) setDurationHint(songInfo, parsed.duration);
+        const hintSec = (parsed && parsed.duration) || (res && res.data && (res.data.time || res.data.duration));
+        if (hintSec) setDurationHint(songInfo, hintSec);
       }
       return match[1];
     }
@@ -87,6 +134,7 @@ const MEMORY_MAP_MAX = 2000;              // 按歌曲累积表上限（约 500 
 
 module.exports = {
   suyinKuwoSearch,
+  selectKuwoTypeIndex,
   SUYIN_KUWO_API,
   parseMessageSongInfo,
   setDurationHint,

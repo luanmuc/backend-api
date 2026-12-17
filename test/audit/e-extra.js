@@ -555,7 +555,7 @@ const GOOD = { name: '晴天', singer: '周杰伦', duration: 271000, songmid: '
       [410, 'LINK_EXPIRED', 'HTTP 410'],
       [404, 'NOT_FOUND', 'HTTP 404'],
       [429, 'RATE_LIMIT', '被限流'],
-      [403, 'NETWORK_ERROR', 'HTTP 403'],
+      [403, 'LINK_EXPIRED', 'HTTP 403'],
     ];
     for (const [st, code, hint] of cases) {
       fresh(['suyinKuwo']);

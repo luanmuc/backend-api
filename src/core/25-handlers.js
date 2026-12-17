@@ -361,6 +361,9 @@ async function qingliangTxGetUrl(platform, songId, quality, songInfo, cancelToke
       }
       return u;
     }
+    // v9.8：主线路 HTTP 200 但 code!=="1" 或未给直链时，旧实现 try 正常结束返回 undefined，
+    // 永远进不了 catch 切备用（晴亮主域 401 NEED_PASS 时整源直接失败）。显式抛错走备用线路。
+    throw new Error(`${ERROR_CODES.NOT_FOUND}: 晴亮主线路未返回有效直链(code=${code || "?"})`);
   } catch (primaryErr) {
     // R87：主线路（qq-lzm）已实测 401 NEED_PASS，不再让整条源直接失败——切上游 v2.1.0 的 qq-dedicated 线路。
     // 只有「线路不可用」类失败才切备用。以下三类必须原样上抛，换成备用会改变语义：
@@ -607,7 +610,7 @@ function notAudioError(ct) {
 const HUIBQ_FAIL_MSG_REGEX = /无法获取|获取失败|失败|错误|不存在|无效|error/i;
 
 const SOURCE_HANDLERS = {
-  // ---- 上链源：11 个 ----
+  // ---- 上链源：13 个（其中 suyin163 默认暂停但保留登记与链位次） ----
   suyinKuwo: provider("suyinKuwo", "溯音酷我", (platform, songId, quality, songInfo, cancelToken) => suyinKuwoGetUrl(songInfo, quality, cancelToken), "flac", {
     platforms: ["kw", "wy", "tx", "mg", "kg"],
     // v9.1.6（K30，B 方案）：这个源**完全按歌名+歌手搜索**（实现签名只有 songInfo，不读 songId），
@@ -617,7 +620,7 @@ const SOURCE_HANDLERS = {
     chain: { kw: 1, wy: 6, tx: 1, mg: 1, kg: 1 },
     upstreamGroup: "oiapi-kuwo",
     verified: true,
-    note: "五平台兜底；128k 使用 br=9（实测唯一可播）",
+    note: "五平台兜底；v9.8（2026-12-17）：按 data.types 动态选 1-based br（128k/320k/flac），时长回填 data.time；旧固定映射 128k=9 已修",
   }),
   wyOuter: provider("wyOuter", "网易云官方", wyOuterGetUrl, "128k", {
     platforms: ["wy"], anchors: ["songmid", "id"], chain: { wy: 4 }, upstreamGroup: "wy-official",
@@ -632,6 +635,7 @@ const SOURCE_HANDLERS = {
   }),
   suyin163: provider("suyin163", "溯音163", (platform, songId, quality, songInfo, cancelToken) => suyinGetUrl("wy", songId, quality, songInfo, cancelToken), "128k", {
     platforms: ["wy"], anchors: ["songmid", "id"], chain: { wy: 3 }, upstreamGroup: "oiapi-163",
+    note: "2026-12-17 复核：热门/VIP 歌仅返回 30s 试听片段且 CDN 403 反盗链（oiapi 163 接口当前形态无法保证整曲），默认暂停；保留登记与链位次，上游恢复后把 SOURCE_TOGGLES.suyin163 改回 true",
   }),
   xinghaiBackend: provider("xinghaiBackend", "星海后端", xinghaiBackendGetUrl, "flac", {
     platforms: ["kw"], anchors: ["hash", "songmid", "id"], chain: { kw: 2 }, upstreamGroup: "xinghai-backend",
@@ -643,8 +647,10 @@ const SOURCE_HANDLERS = {
     platforms: ["kw"], anchors: ["rid", "songmid", "id"], chain: { kw: 4 }, upstreamGroup: "kuwo-convert",
     note: "kw 128k/320k/flac；部分 VIP 歌可能只给片段，验真闸门兜底",
   }),
-  changqingVip: provider("changqingVip", "长青kw", changqingGetUrl, "128k", {
+  changqingVip: provider("changqingVip", "长青kw", changqingGetUrl, "flac", {
     platforms: ["kw"], anchors: ["rid", "songmid", "songId", "hash", "id"], chain: { kw: 6 }, upstreamGroup: "changqing-kw",
+    reviewAt: "2026-12-17", reviewEveryDays: 30,
+    note: "2026-12-17 实测：按请求档映射 level=standard/higher/lossless，302 分别落 M500 mp3(128k)/M800 mp3(320k)/F000 flac；旧实现写死 standard 导致高档请求退 128k",
   }),
   huibq: provider("huibq", "Huibq", huibqGetUrl, "320k", {
     platforms: ["kw", "wy"], anchors: ["hash", "songmid", "id"], chain: { kw: 8, wy: 8 }, upstreamGroup: "huibq",
@@ -653,15 +659,15 @@ const SOURCE_HANDLERS = {
   }),
   luoyueTx: provider("luoyueTx", "落月(tx)", luoyueTxGetUrl, "flac", {
     platforms: ["tx"], anchors: ["songmid", "id"], chain: { tx: 3 }, upstreamGroup: "vkeys-luoyue",
-    reviewAt: "2026-11-23",
+    reviewAt: "2026-12-17",
     reviewEveryDays: 60,
-    note: "R79（2026-11-23 实测）：`api.vkeys.cn` 落月线路，128k 4.31MB / 320k 10.79MB / flac 55.39MB（真 `fLaC`），三档均为 QQ 官方 CDN `ws.stream.qqmusic.qq.com`（M500/M800/F000 前缀）。只接 v3 `song/link`——同站 `/v2/music/tencent/geturl` 只给 960KB 试听片段。第三方单点，3 天复核",
+    note: "R79（2026-11-23 实测）：`api.vkeys.cn` 落月线路，128k 4.31MB / 320k 10.79MB / flac 55.39MB（真 `fLaC`），三档均为 QQ 官方 CDN `ws.stream.qqmusic.qq.com`（M500/M800/F000 前缀）。只接 v3 `song/link`——同站 `/v2/music/tencent/geturl` 只给 960KB 试听片段。2026-12-17 复核：song/link 200 code:0 128kbps 正常",
   }),
   audius: provider("audius", "Audius", audiusGetUrl, "320k", {
     platforms: ["au"], anchors: ["songmid", "id"], chain: { au: 1 }, upstreamGroup: "audius",
-    reviewAt: "2026-11-23",
+    reviewAt: "2026-12-17",
     reviewEveryDays: 30,
-    note: "R80（2026-11-23 实测）：国外开源曲库，免 key。`/v1/tracks/{id}` 200 + `is_streamable` 判定（false 的曲 /stream 实测 404）；`/stream` 302 → `creatornode.audius.co`，跟随得 `206 audio/mpeg` 8.49MB `ID3v2.4`。中文歌能搜到但多为翻唱/不可流式；au 为独立平台维度，不参与 tx/wy/kw 跨平台兜底",
+    note: "R80（2026-11-23 实测）：国外开源曲库，免 key。`/v1/tracks/{id}` 200 + `is_streamable` 判定（false 的曲 /stream 实测 404）；`/stream` 302 → `creatornode.audius.co`，跟随得 `206 audio/mpeg` 8.49MB `ID3v2.4`。2026-12-17 复核 /tracks/{id} 与 /stream 正常。中文歌能搜到但多为翻唱/不可流式；au 为独立平台维度，不参与 tx/wy/kw 跨平台兜底",
   }),
   juheTx: provider("juheTx", "Juhe聚合(tx)", juheGetUrl, "320k", {
     platforms: ["tx"], anchors: ["songmid", "id"], chain: { tx: 4 }, upstreamGroup: "juhe",
@@ -669,7 +675,7 @@ const SOURCE_HANDLERS = {
   }),
   qingliangTx: provider("qingliangTx", "晴亮(tx)", qingliangTxGetUrl, "320k", {
     platforms: ["tx"], anchors: ["songmid", "id"], chain: { tx: 2 }, upstreamGroup: "qingliang-tx",
-    reviewAt: "2026-11-23", reviewEveryDays: 60, note: "2026-11-15 实测 5/5 全曲 320k；第三方单点，3 天复核。R78（11-23 真实复核）：200 code=1 出 aqqmusic 直链，tx 链上当前唯一可用源",
+    reviewAt: "2026-12-17", reviewEveryDays: 60, note: "2026-11-15 实测 5/5 全曲 320k。2026-12-17 复核：主域 music.lzmhhh.com 返回 401 NEED_PASS，备用 xunhuisi.store 200 code:200 可解析；v9.8 修主线路 200 无有效直链时不切备用的缺陷",
   }),
   ikun: provider("ikun", "ikun", ikunGetUrl, "flac", {
     platforms: ["kw", "wy"], anchors: ["hash", "songmid", "id"], chain: { kw: 7, wy: 5 }, upstreamGroup: "ikun",
@@ -688,7 +694,7 @@ const SOURCE_HANDLERS = {
     // v9.1.6（K30）：溯音咪咕同样按歌名搜索（SUYIN_MIGU_API 传 gm=关键词），不读 copyrightId。
     anchors: [],
     lifecycle: PROVIDER_LIFECYCLE.PROBATION,
-    upstreamGroup: "xcvts-migu", reviewAt: "2026-11-23", reviewEveryDays: 90, note: "2026-11-11 实测上游 502。R78（11-23 真实复核）：200 code=1 能出直链，是 mg 平台当前唯一可用候选（suyinKuwo 已下线）",
+    upstreamGroup: "xcvts-migu", reviewAt: "2026-12-17", reviewEveryDays: 90, note: "2026-11-11 实测上游 502。2026-12-17 复核：HTTP 200 但 body code:502「咪咕搜索接口均不可用（服务器 IP 可能被咪咕限制）」；mg 当前仅靠 suyinKuwo 按歌名跨源兜底，观察源保持关闭",
     verified: true,
   }),
 };

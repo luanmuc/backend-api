@@ -21,15 +21,17 @@ async function kuwoOfficialGetUrl(platform, songId, quality, songInfo, cancelTok
   const targetName = normalizeKeyword(songInfo.name);
   const items = await kuwoOfficialSearch(`${songInfo.name} ${songInfo.singer || ""}`.trim(), 10, cancelToken);
   if (!items.length) throw new Error(`${ERROR_CODES.NOT_FOUND}: 酷我官方搜索无结果`);
-  // 匹配优先级：歌名精确 → 歌名包含 → 第一首；歌手/时长辅助校验
+  // 匹配优先级：歌名精确（优先歌手匹配）→ 歌名包含（优先歌手匹配）→ 第一首；歌手/时长辅助校验
   let match = null;
-  for (const item of items) {
-    if (normalizeKeyword(item.name) === targetName) { match = item; break; }
-  }
-  if (!match) {
-    for (const item of items) {
-      const n = normalizeKeyword(item.name);
-      if (n && n.includes(targetName)) { match = item; break; }
+  if (targetName) {
+    const exact = items.filter(item => normalizeKeyword(item.name) === targetName);
+    match = (songInfo.singer && exact.find(item => artistMatch(songInfo.singer, item.singer))) || exact[0] || null;
+    if (!match && targetName.length >= 2) {
+      const contains = items.filter(item => {
+        const n = normalizeKeyword(item.name);
+        return n && n.includes(targetName);
+      });
+      match = (songInfo.singer && contains.find(item => artistMatch(songInfo.singer, item.singer))) || contains[0] || null;
     }
   }
   if (!match) match = items[0];

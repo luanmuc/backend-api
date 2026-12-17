@@ -45,7 +45,7 @@ function latin1Decode(buf, s, e) {
 
 function parseMpegFrameHeader(buf, off) {
   if (off + 4 > (buf.length || 0)) return null;
-  const b0 = bAt(buf, off), b1 = bAt(buf, off + 1), b2 = bAt(buf, off + 2);
+  const b0 = bAt(buf, off), b1 = bAt(buf, off + 1), b2 = bAt(buf, off + 2), b3 = bAt(buf, off + 3);
   if (b0 !== 0xFF || (b1 & 0xE0) !== 0xE0) return null;
   const verBits = (b1 >> 3) & 0x03;   // 3=MPEG1, 2=MPEG2, 0=MPEG2.5, 1=保留
   const layerBits = (b1 >> 1) & 0x03; // 1=LayerIII
@@ -55,7 +55,8 @@ function parseMpegFrameHeader(buf, off) {
   if (brIdx === 0 || brIdx === 15 || srIdx === 3) return null;
   const bitrateKbps = (verBits === 3 ? MPEG_BR_V1_L3 : MPEG_BR_V2_L3)[brIdx];
   const sampleRate = (verBits === 3 ? MPEG_SR_V1 : (verBits === 2 ? MPEG_SR_V2 : MPEG_SR_V25))[srIdx];
-  return { bitrateKbps, sampleRate, samplesPerFrame: verBits === 3 ? 1152 : 576, version: verBits };
+  const channelMode = (b3 >> 6) & 0x03; // 0=单声道；其余为双声道/联合立体声等
+  return { bitrateKbps, sampleRate, samplesPerFrame: verBits === 3 ? 1152 : 576, version: verBits, channelMode };
 }
 
 function parseFlacDuration(buf) {
@@ -121,8 +122,26 @@ function utf16leDecode(buf, s, e) {
   return out;
 }
 
+function utf16beDecode(buf, s, e) {
+  let out = "";
+  for (let i = s; i + 1 < e; i += 2) out += String.fromCharCode((bAt(buf, i) << 8) | bAt(buf, i + 1));
+  return out;
+}
+
 function decodeId3Text(buf, s, e, enc) {
-  const s0 = enc === 1 || enc === 2 ? utf16leDecode(buf, s, e) : utf8Decode(buf, s, e);
+  let s0 = "";
+  if (enc === 1) {
+    // UTF-16 带 BOM：按 BOM 决定字节序；无 BOM 时按历史行为回落 LE
+    if (e - s >= 2 && bAt(buf, s) === 0xFF && bAt(buf, s + 1) === 0xFE) s0 = utf16leDecode(buf, s + 2, e);
+    else if (e - s >= 2 && bAt(buf, s) === 0xFE && bAt(buf, s + 1) === 0xFF) s0 = utf16beDecode(buf, s + 2, e);
+    else s0 = utf16leDecode(buf, s, e);
+  } else if (enc === 2) {
+    s0 = utf16beDecode(buf, s, e);
+  } else if (enc === 3) {
+    s0 = utf8Decode(buf, s, e);
+  } else {
+    s0 = latin1Decode(buf, s, e);
+  }
   return String(s0).replace(/\u0000/g, "").trim();
 }
 
@@ -152,7 +171,24 @@ function parseId3Tags(buf) {
     const id = String.fromCharCode(bAt(buf, p), bAt(buf, p + 1), bAt(buf, p + 2), bAt(buf, p + 3));
     if (!/^[A-Z0-9]{4}$/.test(id)) break;
     const fsz = ver >= 4 ? id3Synchsafe(buf, p + 4) : u32At(buf, p + 4);
-    if (fsz <= 0 || p + 10 + fsz > limit) break;
+    if (fsz <= 0 || p + 10 + fsz > limit) {
+      // v9.8：超大 APIC/损坏尺寸不应导致后续 TIT2/TPE1/TALB 丢失；
+      // 在剩余探测窗口内寻找下一个合法文本帧头（只认已知帧 ID，避免误把封面字节当帧）。
+      const candidates = ["TIT2", "TPE1", "TALB"];
+      let next = -1;
+      for (const fid of candidates) {
+        for (let k = p + 10; k + 10 <= limit; k++) {
+          if (asciiAt(buf, k, fid)) {
+            const sz = ver >= 4 ? id3Synchsafe(buf, k + 4) : u32At(buf, k + 4);
+            if (sz > 0 && k + 10 + sz <= limit) { next = k; break; }
+          }
+        }
+        if (next >= 0) break;
+      }
+      if (next < 0) break;
+      p = next;
+      continue;
+    }
     if (id === "TIT2" || id === "TPE1" || id === "TALB") {
       tags[id] = decodeId3Text(buf, p + 11, p + 10 + fsz, bAt(buf, p + 10));
     }
@@ -208,7 +244,7 @@ function parseAudioTags(buf) {
 // m4a 的 moov/mvhd 就在文件头（实测 ftyp 32B → moov 36B → mvhd 44B），1KB 探针足够读到。
 function parseMp4Duration(buf) {
   const n = buf.length || 0;
-  const limit = Math.min(n, 2048);
+  const limit = Math.min(n, 65536);
   for (let i = 0; i + 24 < limit; i++) {
     if (!asciiAt(buf, i, "mvhd")) continue;
     const ver = bAt(buf, i + 4);
@@ -234,17 +270,22 @@ function parseMp4Duration(buf) {
 function parseMp3Info(buf) {
   let off = 0;
   if ((buf.length || 0) >= 10 && asciiAt(buf, 0, "ID3")) {
-    const size = (bAt(buf, 6) << 21) | (bAt(buf, 7) << 14) | (bAt(buf, 8) << 7) | bAt(buf, 9);
+    const size = id3Synchsafe(buf, 6);
     off = 10 + size;
   }
   let h = null, hOff = -1;
-  const limit = Math.min(buf.length - 4, off + 4096);
-  for (let i = Math.max(off, 0); i < limit; i++) {
+  const start = Math.max(off, 0);
+  // v9.8：无 ID3 时扫整个探测窗口；有 ID3 时从标签后扫最多 32KB（原 4KB 窗口会漏掉长填充）。
+  const limit = Math.min(buf.length - 4, start + 32768);
+  for (let i = start; i < limit; i++) {
     h = parseMpegFrameHeader(buf, i);
     if (h) { hOff = i; break; }
   }
   if (!h) return null;
-  const xingOff = hOff + 4 + (h.version === 3 ? 32 : 17);
+  // Xing/Info 偏移：MPEG1 单声道 17 / 双声道 32；MPEG2/2.5 单声道 9 / 双声道 17。
+  const mono = h.channelMode === 0;
+  const sideInfo = h.version === 3 ? (mono ? 17 : 32) : (mono ? 9 : 17);
+  const xingOff = hOff + 4 + sideInfo;
   let durationSec = null;
   if (xingOff + 12 <= buf.length && (asciiAt(buf, xingOff, "Xing") || asciiAt(buf, xingOff, "Info"))) {
     const flags = u32At(buf, xingOff + 4);
@@ -254,6 +295,84 @@ function parseMp3Info(buf) {
     }
   }
   return { bitrateKbps: h.bitrateKbps, sampleRate: h.sampleRate, durationSec };
+}
+
+
+function readU64Le(buf, o) {
+  return u32Le(buf, o) + u32Le(buf, o + 4) * 4294967296;
+}
+
+// v9.8：Ogg Vorbis/Opus 识别头 + 页 granule 解析。
+// 旧实现只凭 "OggS" 就返回 audio 且 durationSec=null → verifyDelivery 的片段/过长判据全跳过，
+// 实测 13.35s / 2.56MB 的 OGG 片段可一路交付（码率被按 totalBytes 估算成 1536kbps）。
+function parseOggInfo(buf, fullBody = false) {
+  if (!buf || buf.length < 28 || !asciiAt(buf, 0, "OggS")) return null;
+  const pageSegs = bAt(buf, 26);
+  const p = 27 + pageSegs;
+  let codec = "ogg", sampleRate = 0, preSkip = 0;
+  if (p + 16 <= buf.length) {
+    if (asciiAt(buf, p + 1, "vorbis")) {
+      codec = "vorbis";
+      sampleRate = u32Le(buf, p + 12);
+    } else if (asciiAt(buf, p, "OpusHead")) {
+      codec = "opus";
+      sampleRate = 48000;
+      preSkip = bAt(buf, p + 10) | (bAt(buf, p + 11) << 8);
+    }
+  }
+  let durationSec = null;
+  if (fullBody && sampleRate > 0) {
+    const g = parseOggLastGranule(buf, sampleRate, preSkip, codec);
+    if (g > 0) durationSec = +g.toFixed(1);
+  }
+  return { codec, sampleRate, preSkip, durationSec };
+}
+
+function parseOggLastGranule(buf, sampleRate, preSkip, codec) {
+  if (!buf || !sampleRate) return 0;
+  let last = -1;
+  for (let i = Math.max(0, buf.length - 4); i >= 0; i--) {
+    if (bAt(buf, i) === 0x4F && asciiAt(buf, i, "OggS")) {
+      if (i + 14 <= buf.length) {
+        const granule = readU64Le(buf, i + 6);
+        // 0xFFFFFFFFFFFFFFFF 表示本页没有完成的 packet，不能当时长 granule
+        if (granule >= 0 && granule < 9007199254740991) { last = granule; break; }
+      }
+    }
+  }
+  if (last <= 0) return 0;
+  const samples = codec === "opus" ? Math.max(0, last - (preSkip || 0)) : last;
+  return samples / sampleRate;
+}
+
+// v9.8：WAV（RIFF/WAVE）解析 fmt + data，得到精确时长与码率。
+function parseWavInfo(buf, totalBytes) {
+  if (!buf || buf.length < 12 || !asciiAt(buf, 0, "RIFF") || !asciiAt(buf, 8, "WAVE")) return null;
+  let byteRate = 0, dataSize = 0;
+  let p = 12;
+  let guard = 0;
+  while (p + 8 <= buf.length && guard++ < 32) {
+    const id = String.fromCharCode(bAt(buf, p), bAt(buf, p + 1), bAt(buf, p + 2), bAt(buf, p + 3));
+    const size = u32Le(buf, p + 4);
+    if (id === "fmt " && p + 8 + 16 <= buf.length) {
+      byteRate = u32Le(buf, p + 16);
+    } else if (id === "data") {
+      dataSize = size;
+    }
+    // data 区可能远超探测窗口，读完 data 头即可停止
+    if (id === "data") break;
+    p += 8 + size + (size % 2);
+  }
+  if (dataSize > 0 && dataSize < 0xFFFFFFFF) {
+    if (!byteRate) return null;
+    const dur = dataSize / byteRate;
+    return dur > 0 && dur < 86400 ? { durationSec: +dur.toFixed(1), bitrateKbps: Math.round(byteRate * 8 / 1000) } : null;
+  }
+  if (byteRate && totalBytes > 44) {
+    const dur = (totalBytes - 44) / byteRate;
+    return dur > 0 && dur < 86400 ? { durationSec: +dur.toFixed(1), bitrateKbps: Math.round(byteRate * 8 / 1000) } : null;
+  }
+  return null;
 }
 
 function sniffAudioBytes(body, headers, totalBytes, fullBody = false) {
@@ -302,14 +421,31 @@ function sniffAudioBytes(body, headers, totalBytes, fullBody = false) {
       : 1000;
     return out;
   }
-  if (asciiAt(body, 0, "OggS")) { out.kind = "audio"; out.format = "ogg"; return out; }
+  if (asciiAt(body, 0, "OggS")) {
+    out.kind = "audio"; out.format = "ogg";
+    const ogg = parseOggInfo(body, fullBody);
+    if (ogg) {
+      out.durationSec = ogg.durationSec;
+      out.oggSampleRate = ogg.sampleRate;
+      out.oggCodec = ogg.codec;
+      out.oggPreSkip = ogg.preSkip;
+      if (out.durationSec && out.totalBytes) out.bitrateKbps = Math.round((out.totalBytes * 8) / out.durationSec / 1000);
+      else if (out.durationSec && totalBytes) out.bitrateKbps = Math.round((totalBytes * 8) / out.durationSec / 1000);
+    }
+    return out;
+  }
   if (asciiAt(body, 4, "ftyp")) {
     out.kind = "audio"; out.format = "m4a";
     out.durationSec = parseMp4Duration(body);
     if (out.durationSec && totalBytes) out.bitrateKbps = Math.round((totalBytes * 8) / out.durationSec / 1000);
     return out;
   }
-  if (asciiAt(body, 0, "RIFF")) { out.kind = "audio"; out.format = "wav"; return out; }
+  if (asciiAt(body, 0, "RIFF")) {
+    out.kind = "audio"; out.format = "wav";
+    const wav = parseWavInfo(body, out.totalBytes || totalBytes);
+    if (wav) { out.durationSec = wav.durationSec; out.bitrateKbps = wav.bitrateKbps; }
+    return out;
+  }
 
   // 3. MP3（含 ID3v2 包裹）
   const mp3 = parseMp3Info(body);
@@ -430,6 +566,9 @@ function mediaEnvelopeErrorCode(x) {
 function toBytes(x) {
   if (x == null) return null;
   try {
+    if (typeof ArrayBuffer !== "undefined" && Object.prototype.toString.call(x) === "[object ArrayBuffer]") {
+      return new Uint8Array(x);
+    }
     if (typeof ArrayBuffer !== "undefined" && typeof ArrayBuffer.isView === "function" && ArrayBuffer.isView(x)) {
       if (x instanceof Uint8Array) return x;
       return new Uint8Array(x.buffer, x.byteOffset || 0, x.byteLength);
@@ -502,7 +641,11 @@ module.exports = {
   parseFlacTags,
   parseFlacDuration,
   parseMp3Info,
+  parseMp4Duration,
   parseMpegFrameHeader,
+  parseOggInfo,
+  parseOggLastGranule,
+  parseWavInfo,
   u32At,
   asciiAt,
   bAt,

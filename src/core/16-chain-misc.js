@@ -52,18 +52,46 @@ function buildQualityChain(requested) {
 
 const deliveryConfidenceMap = new Map(); // 同上 key → exact/estimated/unknown（不把估算档宣称为精确档）
 
+// v9.8：交付附加字段旁路（lowBitrate 等）——wrapExecute 返回裸 URL 字符串，
+// 逐链结果无法携带对象；按同一 key 写入旁路，getUrlWithFallback 组装响应时回填，App 才能拿到标记。
+const deliveryMetaMap = new Map();
+
+function deliveryMetaKey(handlerId, platform, songInfo, quality) {
+  return `${handlerId}|${platform}|${getHashOrMid(songInfo)}|${String(quality || "").toLowerCase()}`;
+}
+
 function getDeliveryConfidence(handlerId, platform, songInfo, quality) {
-  const key = `${handlerId}|${platform}|${getHashOrMid(songInfo)}|${String(quality || "").toLowerCase()}`;
+  const key = deliveryMetaKey(handlerId, platform, songInfo, quality);
   return deliveryConfidenceMap.get(key) || "";
 }
+
+function setDeliveryMeta(handlerId, platform, songInfo, quality, meta) {
+  const key = deliveryMetaKey(handlerId, platform, songInfo, quality);
+  const prev = deliveryMetaMap.get(key) || {};
+  deliveryMetaMap.set(key, Object.assign({}, prev, meta || {}));
+  const max = Math.max(1, Number(cfg("memoryMapMax", 2000)) || 2000);
+  if (deliveryMetaMap.size > max) {
+    const oldest = deliveryMetaMap.keys().next().value;
+    if (oldest !== undefined) deliveryMetaMap.delete(oldest);
+  }
+}
+
+function getDeliveryMeta(handlerId, platform, songInfo, quality) {
+  return deliveryMetaMap.get(deliveryMetaKey(handlerId, platform, songInfo, quality)) || null;
+}
+
+// v9.8：长青 kw 上游 level 档位映射（2026-12-17 实测 302 分别落 M500 mp3(128k)/M800 mp3(320k)/F000 flac）。
+const TEMPLATE_VIP_LEVEL = { "128k": "standard", "320k": "higher", flac: "lossless", flac24bit: "lossless", hires: "lossless", "24bit": "lossless" };
 
 function createTemplateVipSource(templateUrl, rejectRe, sourceName) {
   return async function templateVipGetUrl(platform, songId, quality, songInfo, cancelToken = null) {
     if (platform !== "kw") throw new Error(`${ERROR_CODES.PARAM_ERROR}: ${sourceName}今日仅kw恢复(其余平台仍403/401/404)`);
     const id = getPlatformSongId(platform, songInfo);
     if (!id) throw new Error(`${ERROR_CODES.PARAM_ERROR}: ${sourceName}缺少kw rid`);
-    // 仅128k测通，固定standard级别，忽略请求音质
-    const target = templateUrl.replace("{id}", encodeURIComponent(String(id))).replace("{level}", encodeURIComponent("standard"));
+    // v9.8：旧实现写死 level=standard，导致 320k/flac 请求永远拿到 128k；按请求档映射并交给验真闸门复核。
+    const q = String(quality || "128k").toLowerCase();
+    const level = TEMPLATE_VIP_LEVEL[q] || "standard";
+    const target = templateUrl.replace("{id}", encodeURIComponent(String(id))).replace("{level}", encodeURIComponent(level));
     // v1.0：跟随302取car-er.kuwo.cn新鲜mp3直链（Range轻量校验，不下载全曲）
     const res = await httpRequestWithRetry(target, {
       method: "GET",
@@ -96,7 +124,12 @@ module.exports = {
   QUALITY_FIRST,
   buildQualityChain,
   deliveryConfidenceMap,
+  deliveryMetaMap,
   getDeliveryConfidence,
+  deliveryMetaKey,
+  setDeliveryMeta,
+  getDeliveryMeta,
+  TEMPLATE_VIP_LEVEL,
   createTemplateVipSource,
   getPlatformSongId,
 };

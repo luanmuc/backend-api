@@ -4,15 +4,16 @@
 // ============================================================
 
 const SOURCE_TOGGLES = {
-  // v8.16：13 个登记源 / 11 个上链源 / 2 个观察源。
+  // v9.8：15 个登记源 / 13 个上链源 / 2 个观察源，默认开启 9 个。
   // 观察源（probation）默认关闭，只探测、不进播放链：suyinQQ(tx)、suyinMigu(mg)。
   suyinKuwo: true,      // 溯音酷我：五平台兜底（kw/wy/tx/mg/kg）
   wyOuter: true,        // 网易云官方 outer 直连：固定 128k 免费歌直链
   kuwoOfficial: true,   // 酷我官方直连：固定 128k 真实 mp3
-  suyin163: true,       // 溯音163：免费歌真实 128k 直链
+  suyin163: false,      // 溯音163：【默认暂停】2026-12-17 复核：热门/VIP 歌仅返回 30s 试听片段且 CDN 403 反盗链；
+                        // 保留登记与链位次，上游恢复后改回 true 即可
   xinghaiBackend: true, // 星海后端主域：kw 高音质双源 + 128k 兜底
   helloworldKw: true,   // helloworld(kw)：convert_url_with_sign 直链，kw 128k/320k/flac
-  changqingVip: true,   // 长青：kw 128k 兜底
+  changqingVip: true,   // 长青：kw 兜底（128k/320k/flac，按 level 映射 standard/higher/lossless）
   huibq: false,         // Huibq：【保留，默认关闭】2026-11-20 关闭——11-16 起上游 onrender 服务被 owner 主动暂停
                         //（503「This service has been suspended by its owner.」，根路径同 503）；
                         // 11-04~11-15 曾连续 12 天全 200，属暂停而非冷启动；保留函数便于复活

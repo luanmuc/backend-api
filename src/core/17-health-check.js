@@ -15,6 +15,7 @@ const { cfg } = require("./02-config.js");
 const { recordHealthEvent } = require("./03-events.js");
 const { logWarn } = require("./01-log.js");
 const { extractErrorCode } = require("./05-verdict.js");
+const { verifyDelivery } = require("./15-verify.js");
 const { dep } = require("./06-binding.js");
 
 function startHealthCheck() {
@@ -115,7 +116,7 @@ function buildProbeConfig() {
   const probeSong = probePool[(globalThis.__probeRound || 0) % probePool.length];
   const probe163Id = PROBE_163_IDS[(globalThis.__probeRound || 0) % PROBE_163_IDS.length];
   const cfg = {
-    // ---- 上链源：12 个 ----
+    // ---- 上链源：13 个（suyin163 默认暂停，未开启时被下方过滤） ----
     suyinKuwo: {
       tier: "core",
       probes: [
@@ -368,10 +369,20 @@ async function probeSingleSource(id, pc) {
                 // 于是 wyOuter / xinghaiBackend / suyin163 的探测 100% 假失败、健康分被白扣。
                 // 传 null 让 handler 自己的 songInfo 兜底生效（不写死某个字段，保留各源的多字段兜底）。
                 : await h.fn(p.handlerPlatform || "kw", null, quality, hSong, null);
-              const playable = typeof url === "string" && await dep('isAudioPlayable')(upgradeToHttps(url), probeTimeout);
+              const probeUrl = typeof url === "string" ? upgradeToHttps(url) : "";
+              let playable = !!probeUrl && await dep('isAudioPlayable')(probeUrl, probeTimeout);
+              // v9.8：旧探针只做 isAudioPlayable（能播即 PASS），片段/非音频/错歌能骗过巡检——
+              // 与生产交付闸门同判据：再由 verifyDelivery 看真实字节与时长。
+              let verdict = null;
+              if (playable) {
+                verdict = await verifyDelivery(probeUrl, { platform: p.handlerPlatform || "kw", handlerId: id, quality, songInfo: hSong }, null);
+                if (verdict && verdict.ok === false) playable = false;
+              }
               const duration = Date.now() - startProbe;
-              recordHealthEvent({ event: "probe_result", traceId, sourceId: id, quality, ok: playable, code: playable ? "" : "PROBE_FAIL", latencyMs: duration, reason: playable ? "PASS" : "FAIL" });
-              return { usable: playable, outcome: playable ? "PASS" : "FAIL", code: playable ? "" : "PROBE_FAIL", quality, duration, viaHandler: true };
+              const failCode = playable ? "" : ((verdict && verdict.code) || "PROBE_FAIL");
+              const reason = playable ? "PASS" : ((verdict && verdict.reason) || "FAIL");
+              recordHealthEvent({ event: "probe_result", traceId, sourceId: id, quality, ok: playable, code: failCode, latencyMs: duration, reason });
+              return { usable: playable, outcome: playable ? "PASS" : "FAIL", code: failCode, quality, duration, viaHandler: true };
             }
           } catch (e) {
             if (typeof logDebug === "function") logDebug(`[探测] ${id} handler 探针失败：${extractErrorCode(e)}`);
@@ -453,17 +464,14 @@ function applyProbeResult(id, usable, detail = {}) {
   if (usable) {
     // v8.10.3：探测通过 → 复位断路器与限流退避（仅“可达性”证据，不等价于真实播放成功）
     const br = dep('getBreaker')(id);
-    if (br.state !== "closed" || br.failureCount > 0 || br.rateLimited) {
-      br.state = "closed"; br.failureCount = 0; br.lastFailureTime = 0;
-      br.rateLimitUntil = 0; br.rateLimited = false; br.rateLimitCount = 0;
-      logInfo(`健康探测: [${id}] 探测通过，断路器与限流退避已复位`);
-    }
-    // R77（R76-P2-06）：旧实现只复位源级，档位 breaker 仍 open → 快照 state=closed 而
-    // 各档 eligible=false，展示与资格口径分叉。可达性通过是「上游恢复」的强证据，
-    // 与 clearSourceLedger(authority) 同语义复位档位（保留统计计数字段）。
-    if (br.byQuality) {
-      for (const qs of Object.values(br.byQuality)) {
-        if (!qs || typeof qs !== "object") continue;
+    // v9.8：逐档探测时只复位本次 PASS 的档位——旧实现一个档 PASS 把其他档 open/限流也全清掉，
+    // 未通过档位立刻重新进链并被反复请求。源级聚合在没有其他档阻塞时才复位。
+    const targeted = Array.isArray(detail.targets) ? detail.targets.filter(t => t && t.quality) : [];
+    const passQuals = new Set(targeted.filter(t => t.outcome === "PASS").map(t => String(t.quality).toLowerCase()));
+    if (targeted.length) {
+      for (const q of passQuals) {
+        const qs = (br.byQuality && br.byQuality[q]) || dep('qualityLedger')(br, q);
+        if (!qs) continue;
         if (qs.breaker && typeof qs.breaker === "object") {
           qs.breaker.state = "closed";
           qs.breaker.failureCount = 0;
@@ -473,6 +481,37 @@ function applyProbeResult(id, usable, detail = {}) {
         qs.rateLimitCount = 0;
         qs.rateLimitUntil = 0;
         qs.rateLimited = false;
+      }
+      const now = Date.now();
+      const anyOpen = Object.values(br.byQuality || {}).some(qs => qs && qs.breaker && qs.breaker.state === "open");
+      const anyRateLimited = Object.values(br.byQuality || {}).some(qs => qs && Number(qs.rateLimitUntil || 0) > now);
+      if (!anyOpen && (br.state !== "closed" || br.failureCount > 0)) {
+        br.state = "closed"; br.failureCount = 0; br.lastFailureTime = 0;
+        logInfo(`健康探测: [${id}] 探测通过，源级断路器已复位`);
+      }
+      if (!anyRateLimited && br.rateLimited) {
+        br.rateLimitUntil = 0; br.rateLimited = false; br.rateLimitCount = 0;
+        logInfo(`健康探测: [${id}] 探测通过，源级限流退避已复位`);
+      }
+    } else {
+      if (br.state !== "closed" || br.failureCount > 0 || br.rateLimited) {
+        br.state = "closed"; br.failureCount = 0; br.lastFailureTime = 0;
+        br.rateLimitUntil = 0; br.rateLimited = false; br.rateLimitCount = 0;
+        logInfo(`健康探测: [${id}] 探测通过，断路器与限流退避已复位`);
+      }
+      if (br.byQuality) {
+        for (const qs of Object.values(br.byQuality)) {
+          if (!qs || typeof qs !== "object") continue;
+          if (qs.breaker && typeof qs.breaker === "object") {
+            qs.breaker.state = "closed";
+            qs.breaker.failureCount = 0;
+            qs.breaker.lastFailureTime = 0;
+            qs.breaker.trialInFlight = false;
+          }
+          qs.rateLimitCount = 0;
+          qs.rateLimitUntil = 0;
+          qs.rateLimited = false;
+        }
       }
     }
     dep('probeState').failCount[id] = 0;
@@ -743,7 +782,7 @@ function probeErrorOutcome(e) {
   const msg = String((e && e.message) || "");
   // 只有“本地没拿到可信响应”的超时/连接错误才是 UNKNOWN；HTTP 4xx/5xx 是上游明确失败。
   if (code === ERROR_CODES.NETWORK_TIMEOUT) return { outcome: "UNKNOWN", code };
-  if (code === ERROR_CODES.NETWORK_ERROR && !/^NETWORK_ERROR:\s*HTTP\s+\d+/i.test(msg)) return { outcome: "UNKNOWN", code };
+  if (code === ERROR_CODES.NETWORK_ERROR && !/NETWORK_ERROR:\s*HTTP\s+\d+/i.test(msg)) return { outcome: "UNKNOWN", code };
   return { outcome: "FAIL", code };
 }
 
