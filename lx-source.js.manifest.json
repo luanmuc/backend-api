@@ -1,9 +1,9 @@
 {
   "artifact": "lx-source.js",
-  "version": "9.7.0",
-  "size": 409666,
-  "sha256": "123a157689188af261b668225505e9f97dd8d4d6f1b137faad1f5e95a88fbdd6",
+  "version": "9.8.0",
+  "size": 431931,
+  "sha256": "78ae6f48d38812f1b60e48730d14fe1a8cb8afdbdc1c1c43e1cba7b769bd8623",
   "sigAlg": "ed25519",
   "keyId": "k1",
-  "sig": "hgR9BeBXHPxP+lOFp2QCFEd2vyHcbGnZhA2Phz5MOqFo+MTSV7B820Vtv+dwKSnSNiBTzlgU13Wrm18A7rr7Bg=="
+  "sig": "FO49EzmtkmeeME3ivpYBL56jVnrga+8WpAsawWyDx2mIJVoxvS8WD6mn3eK4EiXJUEEA8DAxwDRm3ChF4RKsCg=="
 }
