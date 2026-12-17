@@ -201,3 +201,5 @@ node scripts/equiv-snapshot.js --write             # 行为改动被承认后重
 ```
 
 注意：E1 全量含故障面（`n%3===0` 空 url / `n%3===1` HTTP 500），故障例会触发降档重试链，所以慢；日常只跑正常面抽样，全量留给段末。
+
+> 2026-12-18：`equiv-baseline.json` 已按 v9.8.0 重建（1440 例、`version=9.8.0`、digest `0341aed953554431e556fef244617d9e`、produced 400 / failed 1040）；与 9.3.0 旧基线 180 行差异均为 9.4~9.8 已承认行为（`suyinKuwo` 128k URL 指纹 100 行、tx HTTP500 `SERVER_ERROR→NOT_FOUND` 80 行）。重建后 `--fast --sample 5` 差异 0。
