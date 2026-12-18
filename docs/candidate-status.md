@@ -1,8 +1,8 @@
 # 判否候选恢复状态（自动探测）
 
-> 由 `scripts/recheck-candidates.js` 自动生成 · 2026-12-17 23:25:10Z · 探测到「已恢复」即提示启动候选实证重评流程（判否记录见 DEV_GUIDE）。
+> 由 `scripts/recheck-candidates.js` 自动生成 · 2026-12-18 23:25:41Z · 探测到「已恢复」即提示启动候选实证重评流程（判否记录见 DEV_GUIDE）。
 
 | 候选 | 状态 | 探测证据 |
 |---|---|---|
-| hyw（HYWmusic v1.2.0） | 🔴 仍失效 | 首页 https 103.79.184.97=HTTP 502；业务 /api/music/url（不带 key）=HTTP 502 |
+| hyw（HYWmusic v1.2.0） | 🔴 仍失效 | 首页 https 103.79.184.97=CERT_HAS_EXPIRED；业务 /api/music/url（不带 key）=CERT_HAS_EXPIRED |
 | huanyin（幻音 v3） | ⚪ 无新增量-维持判否（人工结案） | DNS music-dl.sayqz.com=ENOTFOUND；业务 api.xcvts.cn 咪咕=HTTP 200/400 |

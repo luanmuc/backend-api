@@ -33,20 +33,19 @@ https://raw.githubusercontent.com/luanmuc/backend-api/master/lx-source.js
 https://ghproxy.net/raw.githubusercontent.com/luanmuc/backend-api/master/lx-source.js
 ```
 
-## 音源可用性（2026-12-18 核验）
+## 音源可用性（2026-12-19 核验）
 
 > 本表 = 本仓库实测基线 + 生态交叉验证；端点级实时健康状态见 [README_HEALTH.md](./README_HEALTH.md)（`scripts/probe.js` 每日自动刷新）。
 > 口径：pdone 探测来自 CI 服务器 IP，与本仓库 IP 维度不同，分歧 ≠ 某一方错误（典型：溯音咪咕上游域名可用但本机 IP 被封）。
 
 | 平台 | 可用音质 | 主路子源 | 交叉验证 |
 |---|---|---|---|
-| 网易云 wy | 128k / 320k / flac / flac24bit | nianxinMcp（wy2，96k/24bit）→ wyOuter（128k）→ suyinKuwo（兜底）→ qishuiFallback（链尾）；suyin163 默认暂停 | 念心 MCP 实测 lossless/jymaster；oiapi.net ⚠️ 仅 30s/VIP + CDN 403；music.163.com ✅ |
-| 酷我 kw | 128k / 320k / flac / flac24bit | suyinKuwo + xinghaiBackend + kuwoStream（master 192k/24bit）→ qishuiFallback；huibq 默认关 | yy.kxwa.top ✅；175.27.166.236:8928 ✅；search.kuwo.cn ✅；antiserver.kuwo.cn ✅ |
-| QQ tx | 128k / 320k / flac / flac24bit | suyinKuwo → qingliangTx（主备）→ luoyueTx → nianxinMcp（tx5，24bit）→ qishuiFallback；juheTx 默认关 | 念心 MCP《晴天》lossless 55.4MB 44.1/24bit；vkeys / 落月 200 ✅ |
-| 酷狗 kg | 128k / 320k / flac / flac24bit | nianxinMcp（kg1）→ suyinKuwo → qishuiFallback | 念心 MCP 基础 hash 全曲（海阔天空 16bit / 孤勇者 48k/24bit） |
-| 咪咕 mg | 128k / 320k / flac / flac24bit | miguOfficial（mg1，PQ/HQ/SQ/ZQ24）→ suyinKuwo → qishuiFallback | 官方 listen v1.0 四档实测 206（起风了 24bit 73MB） |
-| Audius au | 128k / 320k（mp3） | audius | api.audius.co/v1 实测 206 ✅ |
->>>>>>> 0d02f7f (feat(v9.9.0): 接入念心MCP/咪咕官方/汽水兜底/酷我高音质并修 FLAC 位深判档)
+| 网易云 wy | 128k / 320k / flac | wyOuter（溯音163 默认暂停） | oiapi.net ✅；music.163.com ✅ |
+| 酷我 kw | 128k / 320k / flac | 溯音酷我（动态档位）+ 星海后端 | oiapi.net ✅；yy.kxwa.top ✅；search.kuwo.cn ✅；antiserver.kuwo.cn ❌ ETIMEDOUT；nmobi.kuwo.cn ❌ ETIMEDOUT |
+| QQ tx | 128k / 320k / flac | suyinKuwo / 晴亮(tx) 主备 / 落月(tx) | music.lzmhhh.com ❌ 超时不稳定；api.xunhuisi.store ✅；api.vkeys.cn ✅ |
+| 酷狗 kg | 128k（走溯音酷我兜底） | — | —（无独立源，走 kw 兜底） |
+| 咪咕 mg | 128k（走溯音酷我兜底） | 溯音咪咕（观察态） | api.xcvts.cn ✅ |
+| Audius au | 128k / 320k | Audius（独立平台，默认搜索/播放关闭） | api.audius.co ✅ |
 
 > 详细对照表、缺陷与**各版本当前状态（以 docs/ITERATION_ROADMAP.md 与 DEV_GUIDE 为准）**见 [DEV_GUIDE.md](./docs/DEV_GUIDE.md)。
 ## 版本历史

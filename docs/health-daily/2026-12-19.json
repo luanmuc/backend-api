@@ -1,0 +1,297 @@
+{
+  "date": "2026-12-19",
+  "chainSample": {
+    "date": "2026-12-19",
+    "total": 23,
+    "ok": 14,
+    "rows": [
+      {
+        "date": "2026-12-19",
+        "src": "audius",
+        "plat": "au",
+        "ok": true,
+        "code": "OK",
+        "playable": "307 ",
+        "ms": 263,
+        "msg": ""
+      },
+      {
+        "date": "2026-12-19",
+        "src": "changqingVip",
+        "plat": "kw",
+        "ok": true,
+        "code": "OK",
+        "playable": "206 audio/mpeg",
+        "ms": 1208,
+        "msg": ""
+      },
+      {
+        "date": "2026-12-19",
+        "src": "helloworldKw",
+        "plat": "kw",
+        "ok": false,
+        "code": "NETWORK_ERROR",
+        "playable": "",
+        "ms": 2014,
+        "msg": "NETWORK_ERROR: "
+      },
+      {
+        "date": "2026-12-19",
+        "src": "kuwoOfficial",
+        "plat": "kw",
+        "ok": false,
+        "code": "NETWORK_ERROR",
+        "playable": "",
+        "ms": 1296,
+        "msg": "NETWORK_ERROR: "
+      },
+      {
+        "date": "2026-12-19",
+        "src": "kuwoStream",
+        "plat": "kw",
+        "ok": true,
+        "code": "OK",
+        "playable": "206 application/octet-stream",
+        "ms": 931,
+        "msg": ""
+      },
+      {
+        "date": "2026-12-19",
+        "src": "luoyueTx",
+        "plat": "tx",
+        "ok": true,
+        "code": "OK",
+        "playable": "206 application/x-www-form-urlencoded",
+        "ms": 1642,
+        "msg": ""
+      },
+      {
+        "date": "2026-12-19",
+        "src": "miguOfficial",
+        "plat": "mg",
+        "ok": false,
+        "code": "NOT_FOUND",
+        "playable": "",
+        "ms": 750,
+        "msg": "NOT_FOUND: 咪咕官方未返回可用URL(操作成功)"
+      },
+      {
+        "date": "2026-12-19",
+        "src": "nianxinMcp",
+        "plat": "wy",
+        "ok": true,
+        "code": "OK",
+        "playable": "TIMEOUT",
+        "ms": 6396,
+        "msg": ""
+      },
+      {
+        "date": "2026-12-19",
+        "src": "nianxinMcp",
+        "plat": "tx",
+        "ok": true,
+        "code": "OK",
+        "playable": "TIMEOUT",
+        "ms": 6710,
+        "msg": ""
+      },
+      {
+        "date": "2026-12-19",
+        "src": "nianxinMcp",
+        "plat": "kg",
+        "ok": true,
+        "code": "OK",
+        "playable": "TIMEOUT",
+        "ms": 6550,
+        "msg": ""
+      },
+      {
+        "date": "2026-12-19",
+        "src": "qingliangTx",
+        "plat": "tx",
+        "ok": true,
+        "code": "OK",
+        "playable": "206 application/x-www-form-urlencoded",
+        "ms": 21758,
+        "msg": ""
+      },
+      {
+        "date": "2026-12-19",
+        "src": "qishuiFallback",
+        "plat": "kw",
+        "ok": false,
+        "code": "ERR",
+        "playable": "",
+        "ms": 7398,
+        "msg": "汽水搜索未命中同名歌手匹配"
+      },
+      {
+        "date": "2026-12-19",
+        "src": "qishuiFallback",
+        "plat": "wy",
+        "ok": false,
+        "code": "ERR",
+        "playable": "",
+        "ms": 9001,
+        "msg": "汽水搜索未命中同名歌手匹配"
+      },
+      {
+        "date": "2026-12-19",
+        "src": "qishuiFallback",
+        "plat": "tx",
+        "ok": false,
+        "code": "ERR",
+        "playable": "",
+        "ms": 6239,
+        "msg": "汽水搜索未命中同名歌手匹配"
+      },
+      {
+        "date": "2026-12-19",
+        "src": "qishuiFallback",
+        "plat": "mg",
+        "ok": false,
+        "code": "ERR",
+        "playable": "",
+        "ms": 8435,
+        "msg": "汽水搜索未命中同名歌手匹配"
+      },
+      {
+        "date": "2026-12-19",
+        "src": "qishuiFallback",
+        "plat": "kg",
+        "ok": false,
+        "code": "ERR",
+        "playable": "",
+        "ms": 8630,
+        "msg": "汽水搜索未命中同名歌手匹配"
+      },
+      {
+        "date": "2026-12-19",
+        "src": "suyinKuwo",
+        "plat": "kw",
+        "ok": true,
+        "code": "OK",
+        "playable": "206 audio/mpeg",
+        "ms": 1206,
+        "msg": ""
+      },
+      {
+        "date": "2026-12-19",
+        "src": "suyinKuwo",
+        "plat": "wy",
+        "ok": true,
+        "code": "OK",
+        "playable": "206 audio/mpeg",
+        "ms": 1251,
+        "msg": ""
+      },
+      {
+        "date": "2026-12-19",
+        "src": "suyinKuwo",
+        "plat": "tx",
+        "ok": true,
+        "code": "OK",
+        "playable": "206 audio/mpeg",
+        "ms": 290,
+        "msg": ""
+      },
+      {
+        "date": "2026-12-19",
+        "src": "suyinKuwo",
+        "plat": "mg",
+        "ok": true,
+        "code": "OK",
+        "playable": "206 audio/mpeg",
+        "ms": 587,
+        "msg": ""
+      },
+      {
+        "date": "2026-12-19",
+        "src": "suyinKuwo",
+        "plat": "kg",
+        "ok": true,
+        "code": "OK",
+        "playable": "206 audio/mpeg",
+        "ms": 571,
+        "msg": ""
+      },
+      {
+        "date": "2026-12-19",
+        "src": "wyOuter",
+        "plat": "wy",
+        "ok": false,
+        "code": "NOT_FOUND",
+        "playable": "",
+        "ms": 2427,
+        "msg": "NOT_FOUND: 网易云该歌曲不可试听(可能需VIP)，跳过"
+      },
+      {
+        "date": "2026-12-19",
+        "src": "xinghaiBackend",
+        "plat": "kw",
+        "ok": true,
+        "code": "OK",
+        "playable": "206 audio/mpeg",
+        "ms": 1206,
+        "msg": ""
+      }
+    ]
+  },
+  "deviceDigest": null,
+  "prevDate": "2026-12-18",
+  "prevDateMode": "uniform",
+  "prevDates": {
+    "https://oiapi.net/api/QQ_Music": "2026-12-18",
+    "https://oiapi.net/api/Music_163": "2026-12-18",
+    "https://oiapi.net/api/Kuwo": "2026-12-18",
+    "https://api.xcvts.cn/api/music/migu": "2026-12-18",
+    "https://lxmusicapi.onrender.com": "2026-12-18",
+    "https://api.music.lerd.dpdns.org": "2026-12-18",
+    "https://music.lzmhhh.com/api/music/url": "2026-12-18",
+    "https://api.xunhuisi.store/API/QQMusic/Song.php": "2026-12-18",
+    "https://api.vkeys.cn/music/tencent/song/link": "2026-12-18",
+    "https://api.audius.co/v1/tracks/QJpGKw?app_name=LxSource": "2026-12-18",
+    "https://api.audius.co/v1/tracks/QJpGKw/stream?app_name=LxSource": "2026-12-18",
+    "https://yy.kxwa.top/lx/api/": "2026-12-18",
+    "https://yy.kxwa.top/lx/api/qs.php": null,
+    "https://mcp.nianxinxz.com/share/ceshi/kg.php?id={id}&level={level}&type=mp3": null,
+    "https://app.c.nf.migu.cn/MIGUM2.0/v1.0/content/search_all.do": null,
+    "https://app.c.vip.migu.cn/MIGUM3.0/strategy/pc/listen/v1.0": null,
+    "http://175.27.166.236:8928/kwstream": null,
+    "http://antiserver.kuwo.cn/anti.s": "2026-12-18",
+    "https://c.wwwweb.top": "2026-12-18",
+    "http://nmobi.kuwo.cn/mobi.s": "2026-12-18",
+    "https://musicserver.haitangw.cc/v1/music/resolve-url": "2026-12-18",
+    "https://musicapi.haitangw.net/music/kw.php?type=mp3&id={id}&level={level}": "2026-12-18",
+    "https://music.163.com/song/media/outer/url?id={id}.mp3": "2026-12-18",
+    "https://music.163.com/api/song/lyric": "2026-12-18",
+    "https://music.163.com/api/song/detail": "2026-12-18",
+    "http://search.kuwo.cn/r.s": "2026-12-18",
+    "https://c.y.qq.com/soso/fcgi-bin/client_search_cp": "2026-12-18",
+    "https://music.163.com/api/search/get/web": "2026-12-18"
+  },
+  "registered": 28,
+  "judged": 8,
+  "handle": [
+    {
+      "label": "kuwoOfficial",
+      "sources": [
+        "kuwoOfficial"
+      ],
+      "url": "http://antiserver.kuwo.cn/anti.s",
+      "kind": "payload",
+      "rate": 28.6,
+      "rateRaw": 28.6,
+      "total": 21,
+      "consecutiveFail": 1,
+      "consecutiveFailAll": 1,
+      "reason": "ETIMEDOUT"
+    }
+  ],
+  "watch": [],
+  "limited": [],
+  "fragment": [],
+  "changes": [
+    "🔴 **kuwoOfficial**：2026-12-18 可用 → 2026-12-19 **失败**（ETIMEDOUT）"
+  ]
+}
