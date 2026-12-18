@@ -55,7 +55,7 @@ const MUTANTS = [
   {
     id: 'MU4',
     name: '删掉唯一缓存写入（交付结果不入缓存）',
-    from: 'setCachedUrl(writeKey, url, truthQ, source, actualDeliveryPlatform(source, platform));',
+    from: 'setCachedUrl(writeKey, url, truthQ, source, actualDeliveryPlatform(source, platform), { lowBitrate, qualityConfidence: truthConfidence });',
     to: 'void 0; // mutant: no cache write',
   },
   {
@@ -179,8 +179,8 @@ const MUTANTS = [
   // MU22（v8.11.1 / D-39）：message 里的时长不回填 → 调用方没传 duration 时片段校验静默失效
   { id: 'MU22', name: 'D-39 message 时长回填被删 → 超长曲片段校验失效',
     // v9：直写 songInfo.duration 有跨桥副作用，已改 setDurationHint（29-search），锚点随之更新
-    from: 'if (parsed && parsed.duration) setDurationHint(songInfo, parsed.duration);',
-    to: 'if (false) setDurationHint(songInfo, parsed.duration);',
+    from: 'if (hintSec) setDurationHint(songInfo, hintSec);',
+    to: 'if (false) setDurationHint(songInfo, hintSec);',
     gates: ['test/stress-round4.js'] }
 ];
 

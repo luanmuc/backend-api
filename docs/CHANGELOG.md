@@ -1,6 +1,6 @@
 # 版本历史（CHANGELOG）
 
-## v9.9.0 — 四新源接入版（2026-12-18，本地提交未推送）
+## v9.9.0 — 四新源接入版（2026-12-18，已推送）
 
 **范围**：在完成第三轮全球社区/仓库真网络取链验真（`work/2026-12-18-source-hunt/notes/verified-findings.md`）后，按优先级落地 4 个新 active 源并修复 FLAC 位深判档；契约 **19 登记 / 17 上链 / 2 观察，默认开启 13**，产物 `lx-source.js` 454162 bytes / 8770 行。
 
@@ -10,6 +10,7 @@
 - **酷我高音质（`kuwoStream`，kw）**：`http://175.27.166.236:8928/kwstream?id=&level=&stream=1`，逐档对 `master/atmos_plus/atmos` 发 `Range: bytes=0-0`，仅 206 且 `Content-Range` 匹配才返回；master 实测 192kHz/24bit FLAC（《晴天》186.9MB/5.55Mbps），atmos_plus 6ch 44.1/16、atmos 2ch 44.1/16；128k/320k/flac 参数上游 400，外层实际交付按验真位深回填；链位 kw:9。
 - **FLAC 位深判档修复**：新增 `parseFlacStreamInfo`（STREAMINFO 采样率/声道/位深/时长），`sniffAudioBytes` 回填 `bitsPerSample/flacChannels/flacSampleRate`，`qualityFromDelivery` 对 flac 先按位深（≥24→flac24bit，>0→flac，未知回落旧 2500kbps 阈值）；避免 44.1/48k 24bit（约 1.5~1.8Mbps）被降标为 flac、6ch 16bit（2.39Mbps）虚标 24bit。
 - **契约/开关/探针/端点/测试**：`PROVIDER_CONTRACT` 19/17/2，`KNOWN_COVERAGE_GAPS` 移除 mg/kg 仅保留 tx medium；`SOURCE_TOGGLES` 新增 4 源默认 true，默认开启 13（关闭 6：suyin163/huibq/ikun/juheTx/suyinQQ/suyinMigu）；`suyinKuwo` 链位 mg2/kg2；新增 4 探针与端点登记；`REPORT_QUALITIES` wy/tx/kw/kg/mg 补 `flac24bit`；`chain-golden.json` 升 9.9.0；审计/smoke/契约/文档同步；App 语言包与指南联动同步（见 App 仓本轮提交）。
+- **门禁维护（2026-12-18）**：修复 `test/mutation/run.js` MU4/MU22 文本锚点与现行源码失配（MU4 补 `setCachedUrl` 第 6 个交付元数据参数，MU22 对齐 `hintSec` 回填行），本地 `--only=MU4,MU22 --strict` 2/2 killed；CI `mutation` fast 子集恢复全量可判定。
 - **已知边界**：念心 MCP `standard` 偶发超时需重试；汽水官方直连仍不可免签全曲；酷我 kwstream 仅高音质档，无普通 128/320；`chain-golden` 重建后 `sourceHead` 记录为提交前 HEAD `238f673`。
 
 ## v9.8.0 — R93 全量审计修复版（2026-12-17，2026-12-18 已推送）

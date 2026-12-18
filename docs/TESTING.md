@@ -95,6 +95,8 @@
 | 变异测试（全量 22 变异体） | `node test/mutation/run.js --full --strict` | 发版前 / 每周巡检 | `mutation` job：schedule 与 workflow_dispatch |
 
 > 注：`test:mutation` 别名默认即 `--strict`（22 变异体必须 100% killed）；push 场景为省时间只跑 `FAST_GATES` 5 个门禁。压测三个脚本都依赖 `--expose-gc`（时长/内存断言），别名已内置。
+>
+> 锚点自检：`node test/mutation/run.js --strict --only=MU4,MU22` 可快速验证指定变异体仍能命中并 killed（改过 `setCachedUrl` 签名或 `setDurationHint` 回填行后必跑相关项）。
 
 ## 二、mock 宿主必须同构的四件事（不照做会出现假故障）
 

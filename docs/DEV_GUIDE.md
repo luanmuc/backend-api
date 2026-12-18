@@ -495,7 +495,7 @@ node scripts/probe-identity.js --mid 228908 --quality flac        # flac 档看 
    - **`g-meta` 是元审计**：查断言是否恒真、引用的导出名是否真实存在、脚本顶层 `process.exit` 是否有 `require.main` 守卫。**改过任何审计脚本后必须跑它**，否则可能把写死 true 的伪断言当成绿字
   - **M9b/M9c 是 require 安全的两面**：M9b 行为级（逐个 `require` 脚本，断言加载后仍能继续执行），M9c 静态级（顶层 `require` 外部包必须惰性、顶层 `require` 指向未入库 `dist/` 必须进 `main()`）。只有一面不够：`build-source` 顶层 require `esbuild` 与 `verify-bundle` 顶层断言/`require(DIST)`，在本地（有 esbuild、有 dist）M9b 恒绿，只有 CI 的 `npm ci --ignore-scripts` + 干净检出才炸——这就是 R44 的红（源仓 CI 连续 3 次 push 全红、本地全绿）
    - **变异门禁**：`node test/mutation/run.js --full --strict` 必须 22 killed / 0 survived、rc=0；缺 esbuild 时 runner 直接 exit 2（先 `npm ci`）；strict 把 `SURVIVED/UNCERTAIN/BUILD_FAILED/SKIPPED` 全部判失败，不再只看 survived
-   - **拆包后锚点必须跟代码走（v9.0 教训）**：变异体是**文本锚点**，`from` 必须与当前真实源码逐字一致。v9.0 拆包后 `qualitySkipProbeAt` 改经 `dep()` 取用、`songInfo.duration = parsed.duration` 改 `setDurationHint()`，MU15/MU22 因此「锚点命中 0 次」被静默 skipped（`--full --strict` 下即红）。**任何一个模块搬家/改写法都要复跑一次 `--full --strict`**，不能只看 survived 数
+   - **拆包后锚点必须跟代码走（v9.0 教训）**：变异体是**文本锚点**，`from` 必须与当前真实源码逐字一致。v9.0 拆包后 `qualitySkipProbeAt` 改经 `dep()` 取用、`songInfo.duration = parsed.duration` 改 `setDurationHint()`，MU15/MU22 因此「锚点命中 0 次」被静默 skipped（`--full --strict` 下即红）。**任何一个模块搬家/改写法都要复跑一次 `--full --strict`**，不能只看 survived 数（2026-12-18 复核：`setCachedUrl` 新增第 6 参、D-39 改 `hintSec` 回填后 MU4/MU22 再次失配，已对齐锚点并以 `--only=MU4,MU22 --strict` 复验 2/2 killed）
    - 明细与判据原则见 [`TESTING.md`](./TESTING.md)
 3. **平台抽查**（用 curl 复现各子源逻辑或直接装包实测）：
    - wy：《晴天》flac（走 gdWy）+ 免费歌 128k（走 suyin163/wyOuter）+ VIP 歌 128k（应失败不误报）；
