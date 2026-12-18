@@ -43,8 +43,11 @@ const MUTANTS = [
     name: '去掉片段缓存通道（hasFragDetail || hasFragCache → hasFragDetail）',
     // v8.11.5（F-01 后同步）：原锚点是 `... && (hasFragDetail || hasFragCache)`，F-01 给该条件
     // 加了 `fragAnchor &&` 前提后锚点失配、MU2 变成「锚点命中 0 次」被跳过（等于少一道门禁）。
-    from: 'cfg("fragmentFallback", true) && fragAnchor && (hasFragDetail || hasFragCache)',
-    to: 'cfg("fragmentFallback", true) && fragAnchor && (hasFragDetail)',
+    // v9.9.1 收口：`cfg("fragmentFallback")` 前提移入 `evaluateFragmentFallback` 的 `enabled` 参数，
+    // 链层入口条件简化为 `fragAnchor && (hasFragDetail || hasFragCache)`；锚点随迁，语义不变。
+    from: 'if (fragAnchor && (hasFragDetail || hasFragCache)) {',
+    to: 'if (fragAnchor && (hasFragDetail)) {',
+    gates: ['test/audit/q-quickjs-real.js'],
   },
   {
     id: 'MU3',
