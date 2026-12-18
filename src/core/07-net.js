@@ -2,7 +2,7 @@
 // v9.0 业务层 · 07-net（网络基建 / 缓存）
 // 来源：由 legacy.js 整块迁出（v9.0 第六刀 · 种子闭包新增 0）
 // ============================================================
-const { FAIL_CACHE_TTL_BY_CODE } = require("./05-verdict.js");
+const { failCacheTtlForCode } = require("./05-verdict.js");
 const { canceledError, raceWithCancel, throwIfCanceled } = require("./04-cancel.js");
 const { request, utils } = require("./00-host.js");
 const { logInfo, logWarn, logDebug } = require("./01-log.js");
@@ -253,11 +253,7 @@ function getFailCachedEntry(failKey) {
   if (!entry) return null;
   // v5.0：差异化 TTL 可配置（404→1h / 410→1min / 网络错误不缓存）
   const ttl = entry.ttl !== undefined ? entry.ttl   // v6.0(A3)：自定义短缓存 TTL 优先
-    : entry.code === ERROR_CODES.NOT_FOUND
-      ? cfg('failCacheNotFoundMs', 3600000)
-      : entry.code === ERROR_CODES.LINK_EXPIRED
-        ? cfg('failCacheExpiredMs', 60000)
-        : FAIL_CACHE_TTL_BY_CODE[entry.code];
+    : failCacheTtlForCode(entry.code);                 // v9.9.1 收口：单码 TTL 表+cfg 覆盖统一走 05-verdict
   // v8.11.2（N4 实测）：CONFIG_ERROR 等未登记 TTL 的码原来直接 return entry——注释写 5min，
   // 实际永不超时（ikun 403 / huibq 未配置 / lingchuan 未配置三处都抛此码，配好也救不回来）。
   const effTtl = ttl === undefined ? FAIL_CACHE_TTL_MS : ttl;

@@ -153,7 +153,7 @@
 
 ## 5. 执行清单（本轮必跑，不接受「上次绿过」）
 
-> 2026-11-16 起：**`npm test` 就是 CI 判据**，不再先跑本地子集再看云端（当前 **51 脚本**）。压测与变异单独串行（计时类断言不能被抢占）。
+> 2026-11-16 起：**`npm test` 就是 CI 判据**，不再先跑本地子集再看云端（当前 **53 脚本**）。压测与变异单独串行（计时类断言不能被抢占）。
 
 
 ```bash
@@ -281,6 +281,8 @@ node scripts/sign-release.js --verify --pub "$LX_PUBKEY"   # 验签；无独立 
 
 | 日期 | 变更 | 实跑证据 |
 |---|---|---|
+| 2026-12-19 | **v9.9.1 裁决层收口（零行为变更）**：新增 `test/audit/verdict-consolidation.js`（**32** 条）——码序/证据/质量失败分类与备档 TTL 表归口 05-verdict、`adjudicateAttempts`/`admissionLedger`/`allFailCacheTtl`/`failCacheTtlForCode`/`isDefinitiveNoMatch`、B 方案 `classifyFragmentCandidate`/`evaluateFragmentFallback`、128k 预览豁免三判据、防回退（09/22 只 re-export，07 不再内联 TTL 分支）；`npm test` **52→53 脚本**；`docs/TESTING.md` L4.3 新增该入口（18 脚本 / 247 条） | `verdict-consolidation` **32/0**；`npm test` rc0（53 脚本）；`stress-round4` **138/0**；`nianxin-preview-floor` **17/0**；`g-meta` 16/0；`docs-audit` 硬失败 0 |
+| 2026-12-18 | **v9.9.1 念心 12 秒闸门加固 + 兜底片段下限**：新增 `test/audit/nianxin-preview-floor.js`（**17** 条）——12s+interval 判片段 / 无原曲时长走 `verifyMinPlausibleSec=45s` / 200s 整曲不误杀 / 首探超时 `verifyRetryTimeoutMs=8s` 重试后照拦 / 两次无结论放行必须带 `unverified` / 产物 5 条静态锚点（含 `fragmentFallbackMinSec=30`）/ P7~P11 兜底时长下限真链路（12s 全档片段必失败、35s 仍标「试听版」、下限 0 回旧行为、时长未知不受限）；`npm test` **51→52 脚本**；`g-meta` M7/M8/M9 同步登记（16/0） | `npm test` rc0（52 脚本）；`nianxin-preview-floor` **17/0**；`stress-round4` **138/0**（新增 V40a~V40e）；`chain-golden` 升 9.9.1 |
 | 2026-11-23 | **R85b `sign-release --verify` 解耦独立 `.sig`**：无 `lx-source.js.sig` 时回退 manifest 内嵌 `sig`；两签并存必须一致；manifest 缺失/错误公钥/篡改仍失败 | 真公钥 **true**（v9.3.3 / sha256 b421e6f4）；错误公钥 **rc1**；`npm test` rc0；docs-audit 0/43/0 |
 | 2026-11-23 | **R85 基线刷新与实跑**：v9.3.3 / `ae13b6d`，产物 7725 行 / 400561 bytes / manifest `41e9ade1`；`npm test` **51 脚本**、`test/` 54 入口、`test/audit` 49；App b207 / `1f9d62c3` | `npm test` rc0（T14/0、V133/0）；S 12/0；变异 22 killed/0 survived；docs-audit 0/43/0；v9-gate core 35s；verify:bundle 8/0；layer-check 33；cross 9.3.3；内嵌签名 true |
 | 2026-11-23 | **R76 全量通读**：v9.1.6 产物 7375 行逐行只读通读；定案 P1×2 + P2×6（报告 `docs/reports/R76-音源全量通读-2026-11-23.md`）；§6 新增 G12~G14 三个覆盖面 | 对已发布产物复现 6 通过 / 4 失败（失败=缺陷坐实）；`verify:bundle` 8/0；未改代码 |

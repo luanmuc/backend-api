@@ -4,7 +4,7 @@
 // ============================================================
 const { logWarn, logDebug } = require("./01-log.js");
 const { ERROR_CODES } = require("./02-error-codes.js");
-const { extractErrorCode, CODE_RANK, QUALITY_BUSINESS_CODES, QUALITY_DELIVERY_CODES, QUALITY_TRANSIENT_CODES } = require("./05-verdict.js");
+const { codeRank, EVIDENCE_ORDER, strongestEvidence, classifyQualityFailureCode, qualityCeilingReasonForCodes, QUALITY_CEILING_TTL_BY_REASON } = require("./05-verdict.js");
 
 const QUALITY_CEILING_TTL_MS = 21600000; // 能力备档 6 小时
 
@@ -31,31 +31,6 @@ const QUALITY_PRIORITY = ["flac24bit", "flac", "320k", "128k"];
 const QUALITY_RANK = { "128k": 1, "192k": 2, "320k": 3, flac: 4, flac24bit: 5, hires: 4, master: 5, atmos: 5, "24bit": 5 };
 
 function qualityRank(q) { return QUALITY_RANK[String(q || "128k").toLowerCase()] || 1; }
-
-const QUALITY_CEILING_TTL_BY_REASON = {
-  definitive: 6 * 3600 * 1000,
-  transient: 10 * 60 * 1000,
-  unknown: 30 * 60 * 1000,
-  rate_limit: 0
-};
-
-function classifyQualityFailureCode(code) {
-  const c = String(code || "").toUpperCase();
-  if (!c) return "unknown";
-  if (c === ERROR_CODES.RATE_LIMIT) return "rate_limit";
-  if (QUALITY_BUSINESS_CODES.has(c)) return "business";
-  if (QUALITY_DELIVERY_CODES.has(c)) return "delivery";
-  if (QUALITY_TRANSIENT_CODES.has(c)) return "transient";
-  return "unknown";
-}
-
-function qualityCeilingReasonForCodes(codes) {
-  const list = (codes || []).map(classifyQualityFailureCode);
-  if (list.includes("business")) return "definitive";
-  if (list.includes("delivery") || list.includes("transient")) return "transient";
-  if (list.includes("rate_limit")) return "rate_limit";
-  return "unknown";
-}
 
 const qualityCeilingMap = new Map(); // 内存态：重启即丢（设计如此）    // `${platform}|${mid}` → { quality, ts }（能力备档：该歌实际最高可得档）
 
@@ -84,19 +59,6 @@ function durationHintKey(songInfo) {
   if (songInfo.hash) return "h:" + String(songInfo.hash);
   if (!songInfo.name) return "";
   return "n:" + String(songInfo.name) + "|" + String(songInfo.singer ?? songInfo.artist ?? "");
-}
-
-const codeRank = (c) => CODE_RANK[c] || 1;
-
-const EVIDENCE_ORDER = { none: 0, weak: 1, medium: 2, strong: 3 };
-
-function strongestEvidence(list) {
-  let best = "none";
-  for (const e of list) {
-    const v = String(e || "none");
-    if ((EVIDENCE_ORDER[v] || 0) > (EVIDENCE_ORDER[best] || 0)) best = v;
-  }
-  return best;
 }
 
 function getQualityCeiling(platform, songInfo) {

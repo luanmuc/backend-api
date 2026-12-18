@@ -179,7 +179,7 @@ const handles = () => (typeof process.getActiveResourcesInfo === 'function' ? pr
     const runGroup = async (label, toggles, cfg) => {
       fresh(toggles, cfg);
       scene = (u) => (String(u).includes('audio.test') ? okAudio() : json({ code: 200, data: { url: 'https://audio.test/a.mp3' } }));
-      probeFn = () => audio(mp3(5.3), 'audio/mpeg', 84972); // 一律给 5 秒片段
+      probeFn = () => audio(mp3(40), 'audio/mpeg', 640000); // v9.9.1：40s 片段（≥30s 兜底下限）才按试听版交付
       let delivered = 0, thr = 0, marked = 0;
       for (let i = 0; i < 50; i++) {
         try {

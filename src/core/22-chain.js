@@ -5,11 +5,11 @@
 const { PROVIDER_AUTH, PROVIDER_LIFECYCLE } = require("./11-provider-meta.js");
 const { wrapExecute, recordFailure } = require("./19-dispatch.js");
 const { throwIfCanceled } = require("./04-cancel.js");
-const { PLATFORM_QUALITIES, QUALITY_CEILING_TTL_BY_REASON, QUALITY_CEILING_TTL_MS, QUALITY_PRIORITY, codeRank, flattenSongInfo, getHashOrMid, getQualityCeiling, getQualityCeilingBySource, qualityCeilingBySourceMap, qualityCeilingMap, qualityCeilingReasonForCodes, qualityRank, strongestEvidence } = require("./09-match.js");
+const { PLATFORM_QUALITIES, QUALITY_CEILING_TTL_MS, QUALITY_PRIORITY, flattenSongInfo, getHashOrMid, getQualityCeiling, getQualityCeilingBySource, qualityCeilingBySourceMap, qualityCeilingMap, qualityRank } = require("./09-match.js");
 const { ERROR_CODES } = require("./02-error-codes.js");
 const { resolveCrossPlatformCandidate } = require("./21-cross-search.js");
 const { LOG_DEBUG, logDebug, logInfo, logWarn } = require("./01-log.js");
-const { ADMISSION_POLICY, extractErrorCode, verdictOfCode } = require("./05-verdict.js");
+const { extractErrorCode, verdictOfCode, admissionLedger, adjudicateAttempts, allFailCacheTtl, evaluateFragmentFallback, isDefinitiveNoMatch, isPreviewCooldownActive, qualityCeilingReasonForCodes, QUALITY_CEILING_TTL_BY_REASON, shouldFilterKnownFragmentSources } = require("./05-verdict.js");
 const { CROSS_PLATFORM_NAMES } = require("./10-vendors.js");
 const { FAIL_CACHE_TTL_MS, buildCacheKey, getCachedUrl, getFailCachedEntry, setCachedUrl, setFailCached, successCache } = require("./07-net.js");
 const { cfg } = require("./02-config.js");
@@ -74,11 +74,6 @@ async function tryCrossPlatformFallback(primaryPlatform, songInfo, quality, prim
 }
 
 const CROSS_PLATFORM_ORDER = ["tx", "wy", "kw"];
-
-function isDefinitiveNoMatch(err) {
-  const code = extractErrorCode(err);
-  return code === ERROR_CODES.NOT_FOUND || code === ERROR_CODES.MISMATCH || code === ERROR_CODES.PARAM_ERROR;
-}
 
 function buildCrossTargetInfo(candidate, original, targetPlatform) {
   const info = {
@@ -236,7 +231,7 @@ async function getUrlWithFallback(platform, songInfo, quality, cancelToken = nul
     let chain = chainAll;
     // v8.11：降档时跳过「已判定只给试听片段」的源，别在同一首歌上重复白等；
     // 128k 档例外——它是最后保底机会，永远保留（实测有歌只有 128k 能给完整版）
-    if (cfg('qualityFloor', true) && selectedQuality !== "128k" && chain.length > 1) {
+    if (shouldFilterKnownFragmentSources(selectedQuality, chain.length, { enabled: !!cfg('qualityFloor', true) })) {
       const frag = getFragmentSources(platform, songInfo);
       if (frag.size) {
         const filtered = chain.filter(h => !frag.has(h.id));
@@ -321,7 +316,13 @@ async function getUrlWithFallback(platform, songInfo, quality, cancelToken = nul
       const lowBitrate = !!(raceRes.lowBitrate || delMeta.lowBitrate);
       const truthConfidence = (cfg("truthfulQuality", true) && getDeliveryConfidence(source, platform, songInfo, selectedQuality)) || delMeta.qualityConfidence || "exact";
       const writeKey = truthQ === reqQ ? cacheKey : buildCacheKey(platform, songInfo, truthQ);
-      setCachedUrl(writeKey, url, truthQ, source, actualDeliveryPlatform(source, platform), { lowBitrate, qualityConfidence: truthConfidence }); // v1.0：记录实际音质；v6.0：同存实际子源；v8.12：同存实际平台；v9.8：附加交付元数据
+      // v9.9.1：探针始终没定论的交付（unverified）不许进 6h 成功缓存——实测念心酷我 lx 链
+      // 会间歇返回 12 秒片段，旧实现把「放行但没验过」的 URL 缓存 6 小时，片段会被反复复用。
+      if (delMeta.unverified) {
+        logInfo(`[${platform}] ${songInfo?.name || ""} 交付未验真（探针无结论），跳过成功缓存`);
+      } else {
+        setCachedUrl(writeKey, url, truthQ, source, actualDeliveryPlatform(source, platform), { lowBitrate, qualityConfidence: truthConfidence }); // v1.0：记录实际音质；v6.0：同存实际子源；v8.12：同存实际平台；v9.8：附加交付元数据
+      }
       // v6.0：音质协商链降档日志（请求flac实际320k/128k时明示，配合 App 真实音质显示）
       if (truthQ !== reqQ) {
         logInfo(`[${platform}] ${songInfo?.name || ""} 音质协商降档: ${reqQ}→${truthQ}（按实交付档入缓存槽）`);
@@ -363,20 +364,26 @@ async function getUrlWithFallback(platform, songInfo, quality, cancelToken = nul
   const hasFragDetail = !!fragAnchor && details.some(d => d.code === ERROR_CODES.PREVIEW_FRAGMENT);
   const hasFragCache = qualityChain.some(q =>
     fragmentUrlMap.has(`${platform}|${getHashOrMid(songInfo)}|${String(q || "").toLowerCase()}`));
-  if (cfg("fragmentFallback", true) && fragAnchor && (hasFragDetail || hasFragCache)) {
-    const frags = [];
-    for (const q of qualityChain) {
-      const k = `${platform}|${getHashOrMid(songInfo)}|${String(q || "").toLowerCase()}`;
-      const f = fragmentUrlMap.get(k);
-      if (!f || !f.source || !dep('effectiveEnabled')(f.source) || dep('manualOff')[f.source]) {
-        // v9.8：已关闭/用户手动关掉的源不得再用其片段兜底。
-        if (f) fragmentUrlMap.delete(k);
-        continue;
+  if (fragAnchor && (hasFragDetail || hasFragCache)) {
+    // v9.9.1 收口：B 方案候选过滤（关闭/过期/短于下限）+ 按音质选优已迁至 05-verdict.evaluateFragmentFallback，
+    // 链层只负责取候选、善后删除 dropped、执行交付。原块注释（v9.8 / v9.9.1 兜底下限）语义保持不变。
+    const fragPolicy = evaluateFragmentFallback(
+      qualityChain.map(q => {
+        const k = `${platform}|${getHashOrMid(songInfo)}|${String(q || "").toLowerCase()}`;
+        return { key: k, entry: fragmentUrlMap.get(k) };
+      }),
+      {
+        enabled: !!cfg("fragmentFallback", true),
+        now: Date.now(),
+        ttlMs: FRAGMENT_URL_TTL_MS,
+        minSec: Number(cfg("fragmentFallbackMinSec", 30)) || 0,
+        rankOf: (entry) => qualityRank(entry.quality),
+        sourceEnabled: (id) => !!id && !!dep('effectiveEnabled')(id) && !dep('manualOff')[id],
       }
-      if (Date.now() - (f.ts || 0) <= FRAGMENT_URL_TTL_MS) frags.push(f);
-      else fragmentUrlMap.delete(k); // 过期签名直链不得兜底（否则用户听到死链）
-    }
-    const best = frags.sort((a, b) => qualityRank(b.quality) - qualityRank(a.quality))[0];
+    );
+    // v9.8：已关闭/用户手动关掉的源不得再用其片段兜底；过期签名直链同样不得兜底。
+    for (const k of fragPolicy.dropped) fragmentUrlMap.delete(k);
+    const best = fragPolicy.candidate;
     if (best) {
       logWarn(`[全档片段] ${songInfo?.name || ""} 所有源都只给试听片段 → 按 B 方案交付片段并标注「试听版」（不设 6h 缓存）`);
       return {
@@ -388,6 +395,9 @@ async function getUrlWithFallback(platform, songInfo, quality, cancelToken = nul
         fragment: true,
         qualityConfidence: "unknown",
       };
+    }
+    if (fragPolicy.tooShort) {
+      logWarn(`[全档片段] ${songInfo?.name || ""} 片段短于兜底下限 ${fragPolicy.minSec}s（${fragPolicy.tooShort} 条）→ 不按试听版交付，按失败返回`);
     }
   }
 
@@ -426,7 +436,7 @@ async function getUrlWithFallback(platform, songInfo, quality, cancelToken = nul
   // L4：全链失败 → 唯一裁决。代表码按优先级（交付类码不被 NOT_FOUND 覆盖），TTL 由策略表给。
   const finalAdm = admit({ stage: "fallback", attempts });
   if (finalAdm.code) lastFailCode = finalAdm.code;
-  const failTtl = finalAdm.ledger.ttlMs === 0 ? cfg('allFailShortTtlMs', 30000) : (finalAdm.ledger.ttlMs || FAIL_CACHE_TTL_MS);
+  const failTtl = allFailCacheTtl(finalAdm.ledger.ttlMs, FAIL_CACHE_TTL_MS);
   setFailCached(failKey, lastFailCode, failTtl);
   logDebug(`失败缓存写入[${platform}] code=${lastFailCode} ttl=${failTtl / 1000}s（evidence=${finalAdm.evidence}·${finalAdm.verdict}）`);
   // v7.0：失败逐源明细 logInfo——一次失败一屏看懂"哪些源、为什么失败"（供 App「音源日志」自查）
@@ -605,7 +615,7 @@ function computeEligibility(source, platform, quality, opts) {
   // v9.8：previewCooldown 属于源级事实，结构读（runtime:false）同样要判——旧实现提前 return eligible:true，
   // App 资格快照/健康面板会漏报冷却中的源。
   const pv = previewCooldownMap.get(id);
-  if (pv && pv > Date.now() && String(q || "").toLowerCase() !== "128k") {
+  if (isPreviewCooldownActive(pv, q)) {
     return { eligible: false, reason: "preview_cooldown", code: "PREVIEW_COOLDOWN", untilMs: pv };
   }
   if (!o.runtime) return { eligible: true, reason: null, code: "ELIGIBLE", untilMs: null };
@@ -667,7 +677,7 @@ function noteQualityCeiling(platform, songInfo, achievedQuality, reason, sourceI
   });
 }
 
-const fragmentUrlMap = new Map();       // `${platform}|${mid}|${quality}` → {url,quality,source,name}（全档片段兜底用）
+const fragmentUrlMap = new Map();       // `${platform}|${mid}|${quality}` → {url,quality,source,name,ts,dur}（全档片段兜底用；dur=探针实测秒数，未知为 null）
 
 const FRAGMENT_URL_TTL_MS = 600000;      // 片段直链是临时签名，10 分钟后不得再拿来兜底
 
@@ -700,17 +710,12 @@ function admit(input) {
     qualityConfidence = ctx.probe.qualityConfidence || "";
     reason = "探针已判可交付";
   } else if (stage === "fallback" && Array.isArray(ctx.attempts) && ctx.attempts.length) {
-    let best = null, bestRank = -1;
-    for (const a of ctx.attempts) {
-      if (!a || !a.code) continue;
-      const r = codeRank(a.code);
-      if (r > bestRank) { best = a; bestRank = r; }
-    }
-    code = (best && best.code) || ERROR_CODES.NETWORK_ERROR;
-    verdict = verdictOfCode(code);
-    evidence = strongestEvidence(ctx.attempts.map(a => a && a.evidence));
-    deliverable = verdict === "FRAGMENT";
-    reason = (best && best.reason) || "";
+    const picked = adjudicateAttempts(ctx.attempts);
+    code = picked.code;
+    verdict = picked.verdict;
+    evidence = picked.evidence;
+    deliverable = picked.deliverable;
+    reason = picked.reason;
   } else if (delivery) {
     const status = Number(delivery.statusCode) || 0;
     if (status === 429) {
@@ -923,27 +928,6 @@ function isQualityHopeless(sourceId, quality, platform, opts) {
 const previewCooldownMap = new Map();   // `${handlerId}` → 截止时间戳（源级限流冷却）
 
 const deliveryQualityMap = new Map();   // `${handlerId}|${platform}|${mid}|${请求档}` → 实交付音质（供 getUrlWithFallback 回填标签）
-
-function admissionLedger(verdict, code, evidence) {
-  const policy = ADMISSION_POLICY[verdict] || ADMISSION_POLICY.TRANSIENT;
-  let ttlMs = policy.ttlMs;
-  if (code === ERROR_CODES.LINK_EXPIRED) {
-    const cfgTtl = Math.max(0, Number(cfg('failCacheExpiredMs', 60000)) || 60000);
-    ttlMs = Math.min(ttlMs || cfgTtl, cfgTtl);
-  } else if (code === ERROR_CODES.NOT_FOUND) {
-    const cfgTtl = Math.max(0, Number(cfg('failCacheNotFoundMs', 3600000)) || 3600000);
-    ttlMs = cfgTtl;
-  }
-  // I6 硬约束：medium/weak 证据一律 ≤60s，不许写 1h、不许判 NOT_FOUND、不许 bump playDead
-  if (evidence !== "strong") ttlMs = Math.min(ttlMs || 0, 60000);
-  return {
-    ttlMs,
-    health: policy.health,
-    playDead: evidence === "strong" ? policy.playDead : false,
-    resolveDead: evidence === "strong" ? policy.resolveDead : false,
-    sourceCooldownMs: policy.sourceCooldownMs,
-  };
-}
 
 const PLAY_DEAD_STREAK = 3;
 

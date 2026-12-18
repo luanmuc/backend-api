@@ -1330,6 +1330,60 @@ const SONG = (i) => ({ name: `压力测试歌${i}`, singer: '周杰伦', duratio
     rec('V39b', !!(out39b && out39b.url), `真给 1 小时应交付（对照），实测 code=${code39b || '(正常)'}`);
   }
 
+  // ============ V40 无原曲时长时的绝对下限（v9.9.1 念心 12 秒专项） ============
+  // 真实取证：App songInfo.interval 可为 null，且检索期可能没有 durationHint；旧判据在 origDur=0 时
+  // 整条跳过，12.8s 的酷我 lx 试听被当整曲交付。这里必须证明「没有原曲时长也拦得住短片段」，
+  // 同时证明不会把真整曲误杀（V40b 对照）。
+  console.log('\n[V40] 无原曲时长：12s 片段必须判片段，200s 整曲必须交付');
+  {
+    const S40 = { name: '无时长样本', singer: '某歌手', hash: 'H40BBB' };
+    const totalOf40 = (sec) => Math.round(55397039 * sec / 269.7);
+    const okJSON40 = () => ({ statusCode: 200, headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ message: `音乐链接：https://cdn.test/audio.test/v40.flac\n歌名：无时长样本\n歌手：某歌手` }) });
+
+    const m1 = fresh(Object.assign({}, BASE_CFG, { fragmentFallback: false, verifyMinOriginalSec: 1 }), ['suyinKuwo']);
+    fetchFault = okJSON40;
+    probeFault = () => audio(flac(12), 'audio/flac', totalOf40(12));
+    let code40 = '', out40 = null;
+    try { out40 = await m1.getUrlWithFallback('kw', S40, 'flac'); } catch (e) { code40 = e.code || ''; }
+    rec('V40a', code40 === CODES().PREVIEW_FRAGMENT,
+      `12s 片段 + 无 interval 必须判 PREVIEW_FRAGMENT（整曲可信下限），实测 code=${code40 || '(未抛=放行)'} type=${out40 ? out40.type : '-'}`);
+
+    const m2 = fresh(Object.assign({}, BASE_CFG, { fragmentFallback: false, verifyMinOriginalSec: 1 }), ['suyinKuwo']);
+    fetchFault = okJSON40;
+    probeFault = () => audio(flac(200), 'audio/flac', totalOf40(200));
+    let code40b = '', out40b = null;
+    try { out40b = await m2.getUrlWithFallback('kw', S40, 'flac'); } catch (e) { code40b = e.code || ''; }
+    rec('V40b', !!(out40b && out40b.url), `200s 整曲 + 无 interval 必须交付（不误杀），实测 code=${code40b || '(正常)'}`);
+
+    // V40c：全档皆片段且 12s < 30s 兜底下限 → 不得标「试听版」交付，按 PREVIEW_FRAGMENT 失败
+    const m3 = fresh(Object.assign({}, BASE_CFG, { fragmentFallback: true, verifyMinOriginalSec: 1 }), ['suyinKuwo']);
+    fetchFault = okJSON40;
+    probeFault = () => audio(flac(12), 'audio/flac', totalOf40(12));
+    let code40c = '', out40c = null;
+    try { out40c = await m3.getUrlWithFallback('kw', S40, 'flac'); } catch (e) { code40c = e.code || ''; }
+    rec('V40c', code40c === CODES().PREVIEW_FRAGMENT && !out40c,
+      `12s 片段不得按试听版交付（<30s 兜底下限），实测 code=${code40c || '(未抛=仍交付)'} name=${out40c && out40c.subSourceName}`);
+
+    // V40d：40s 片段 ≥ 30s → 仍按 B 方案标「试听版」交付（下限不误杀）
+    const m4 = fresh(Object.assign({}, BASE_CFG, { fragmentFallback: true, verifyMinOriginalSec: 1 }), ['suyinKuwo']);
+    fetchFault = okJSON40;
+    probeFault = () => audio(flac(40), 'audio/flac', totalOf40(40));
+    let code40d = '', out40d = null;
+    try { out40d = await m4.getUrlWithFallback('kw', S40, 'flac'); } catch (e) { code40d = e.code || ''; }
+    rec('V40d', !!(out40d && /试听版/.test(String(out40d.subSourceName || ''))),
+      `40s 片段（≥30s）应按 B 方案标试听版交付，实测 code=${code40d || '(正常)'} name=${out40d && out40d.subSourceName}`);
+
+    // V40e：fragmentFallbackMinSec=0 关闭下限 → 12s 回到旧行为（标试听版交付，回滚开关有效）
+    const m5 = fresh(Object.assign({}, BASE_CFG, { fragmentFallback: true, fragmentFallbackMinSec: 0, verifyMinOriginalSec: 1 }), ['suyinKuwo']);
+    fetchFault = okJSON40;
+    probeFault = () => audio(flac(12), 'audio/flac', totalOf40(12));
+    let code40e = '', out40e = null;
+    try { out40e = await m5.getUrlWithFallback('kw', S40, 'flac'); } catch (e) { code40e = e.code || ''; }
+    rec('V40e', !!(out40e && /试听版/.test(String(out40e.subSourceName || ''))),
+      `关闭下限后 12s 片段应回到旧行为交付，实测 code=${code40e || '(正常)'}`);
+  }
+
   console.log(`\n===== V 组汇总：${pass} 通过 / ${fail} 失败 =====`);
   if (fail) console.log('失败编号：', failures.join(', '));
   __exit(fail === 0 ? 0 : 1);

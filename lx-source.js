@@ -1,7 +1,7 @@
 /*!
  * @name 豆包定制[聚合音源]
- * @description v9.9.0 R94 四新源接入版（2026-12-18）：①念心 MCP（nianxinMcp，wy/tx/kg 免 key 直链，wy jymaster 96k/24bit、tx/kg lossless 24bit）；②咪咕官方 PC listen v1.0（miguOfficial，mg 原生，PQ 路径替换 HQ/SQ/ZQ24）；③汽水兜底（qishuiFallback，星海后端 qs 通道，128k/320k，五平台链尾最后兜底）；④酷我高音质（kuwoStream，master/atmos_plus/atmos 逐档 Range 试探，kw 链尾）；⑤FLAC STREAMINFO 位深判档（24bit 不再按码率误判）；19 登记源 / 17 上链 / 2 观察，默认开启 13（suyin163/huibq/ikun/juheTx 默认关闭）；mg/kg 零源缺口解除；App 联动补 4 源名称/质量档 24bit
- * @version 9.9.0 R94 四新源接入版（念心MCP / 咪咕官方 / 汽水兜底 / 酷我高音质；FLAC 位深判档；19 登记 17 上链 2 观察，默认开启 13）
+ * @description v9.9.1 念心12秒试听闸门加固版（2026-12-18）：①念心 MCP（nianxinMcp，wy/tx/kg 免 key 直链，wy jymaster 96k/24bit、tx/kg lossless 24bit）；②咪咕官方 PC listen v1.0（miguOfficial，mg 原生，PQ 路径替换 HQ/SQ/ZQ24）；③汽水兜底（qishuiFallback，星海后端 qs 通道，128k/320k，五平台链尾最后兜底）；④酷我高音质（kuwoStream，master/atmos_plus/atmos 逐档 Range 试探，kw 链尾）；⑤FLAC STREAMINFO 位深判档（24bit 不再按码率误判）；19 登记源 / 17 上链 / 2 观察，默认开启 13（suyin163/huibq/ikun/juheTx 默认关闭）；mg/kg 零源缺口解除；App 联动补 4 源名称/质量档 24bit
+ * @version 9.9.1 念心12秒试听闸门加固版（念心MCP / 咪咕官方 / 汽水兜底 / 酷我高音质；FLAC 位深判档；19 登记 17 上链 2 观察，默认开启 13）
  * @author 豆包定制
  */
 var __lxSourceBundle = (() => {
@@ -231,10 +231,147 @@ var __lxSourceBundle = (() => {
     }
   });
 
+  // src/core/02-config.js
+  var require_config = __commonJS({
+    "src/core/02-config.js"(exports, module) {
+      var SOURCE_VERSION = true ? "9.9.1" : "9.9.1";
+      var DEFAULT_PROBE_SONG_POOL = ["\u6674\u5929", "\u6D77\u9614\u5929\u7A7A", "\u7A3B\u9999", "\u9752\u82B1\u74F7", "\u4E03\u91CC\u9999", "\u591C\u66F2", "\u540E\u6765", "\u5149\u5E74\u4E4B\u5916", "\u6F14\u5458", "\u5E73\u51E1\u4E4B\u8DEF", "\u6210\u90FD", "\u5C0F\u5E78\u8FD0"];
+      function normalizeProbeSongPool(value) {
+        if (!Array.isArray(value)) return null;
+        const out = [];
+        for (const item of value) {
+          if (typeof item !== "string") continue;
+          const name = item.trim();
+          if (!name || name.length > 20) continue;
+          if (!out.includes(name)) out.push(name);
+        }
+        return out.length && out.length <= 20 ? out : null;
+      }
+      var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s;
+      var USER_CONFIG = {
+        ikunApiKey: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.ikunApiKey || "",
+        // 填入 ikun 卡密后开启
+        lingchuanApiKey: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.lingchuanApiKey || "",
+        xinghaiDeviceId: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.xinghaiDeviceId || "",
+        // v5.0：运行参数全量可配置（从 __lxSourceConfig 读取，缺省用代码默认值，行为与历史一致）
+        // v8.11.1（审计修复）：交付真实性闸门的开关/阈值必须可注入——旧版这几个键不在白名单，
+        // cfg() 永远拿到默认值，导致"可关闭、可回滚"是空话（实测 __lxSourceConfig.verifyDelivery=false 完全无效，
+        // 片段兜底也无法用配置关掉，只能整版回滚）。布尔开关一律用 ?? ，否则 false 会被默认值吞掉。
+        verifyDelivery: (_a = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.verifyDelivery) != null ? _a : true,
+        truthfulQuality: (_b = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.truthfulQuality) != null ? _b : true,
+        qualityFloor: (_c = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.qualityFloor) != null ? _c : true,
+        verifyOnCacheHit: (_d = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.verifyOnCacheHit) != null ? _d : true,
+        // v8.12：跨平台兜底开关与等待窗口。确定性失败立即回退；只有超时类失败先给主平台
+        // 一个 grace 窗口，避免主平台马上要成功时白跑一次跨平台搜索。
+        crossPlatformEnabled: (_e = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.crossPlatformEnabled) != null ? _e : true,
+        crossPlatformGraceMs: (_f = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.crossPlatformGraceMs) != null ? _f : 3e3,
+        crossPlatformSearchTimeoutMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.crossPlatformSearchTimeoutMs || 3e3,
+        // v8.11.2（D-33，V23b 实测暴露）：previewUrlPreFilter 旧不在白名单，cfg() 永远拿到默认 false，
+        // 开关等于不存在（helloworld 的试听URL预筛因此从未执行）。补进白名单，布尔用 ?? 防 false 被吞。
+        previewUrlPreFilter: (_g = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.previewUrlPreFilter) != null ? _g : false,
+        fragmentFallback: (_h = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.fragmentFallback) != null ? _h : true,
+        // v9.9.1（念心 12 秒专项·兜底下限）：B 方案「全档片段兜底」只交付已知时长 ≥ 该阈值（秒）的片段；
+        // 实测 12.04s 的酷我 lx 试听若还被当「试听版」交付，用户依旧只听到 12 秒。短于该值宁可报错不交付。
+        // 0 = 关闭下限（退回不设限的旧行为）；时长未知的片段（handler 侧试听标记/字节保底）不受此限。
+        fragmentFallbackMinSec: (_i = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.fragmentFallbackMinSec) != null ? _i : 30,
+        // F57：持久化 v2 回滚开关；false 时导出旧 v1，旧宿主忽略 v2。
+        // v8.11.2（D-35，V26c/d/f 实测暴露）：验真族阈值用 || 读配置时，传 0 会被吞成默认值（0 比例/0 间隔=不设限 是合法值），统一改 ?? 。
+        verifyTimeoutMs: (_j = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.verifyTimeoutMs) != null ? _j : 3e3,
+        verifyMinOriginalSec: (_k = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.verifyMinOriginalSec) != null ? _k : 90,
+        verifyDurRatio: (_l = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.verifyDurRatio) != null ? _l : 0.6,
+        verifyDurGapSec: (_m = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.verifyDurGapSec) != null ? _m : 15,
+        verifyDurMaxRatio: (_n = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.verifyDurMaxRatio) != null ? _n : 1.5,
+        verifyDurMaxGapSec: (_o = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.verifyDurMaxGapSec) != null ? _o : 180,
+        // v9.9.1（念心 12 秒试听专项）：原曲时长缺失（App songInfo.interval 为 null、且没有检索期
+        // durationHint）时，比例判据整条跳过，实测 12.8s 片段被判 ok:true 当整曲交付。补一条绝对下限。
+        verifyMinPlausibleSec: (_p = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.verifyMinPlausibleSec) != null ? _p : 45,
+        // v9.9.1：探针首次「没跑完」（超时/断连/5xx → ok=null）时再给一次更长超时的机会，
+        // 仍然没结论才按「拿不准就放行」处理；放行的条目不进 6h 成功缓存（见 22-chain）。
+        verifyRetryTimeoutMs: (_q = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.verifyRetryTimeoutMs) != null ? _q : 8e3,
+        cacheTtlMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.cacheTtlMs || 216e5,
+        // 成功缓存 TTL(6h，低音质用)
+        cacheTtlHighQualityMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.cacheTtlHighQualityMs || 18e5,
+        // v8.10：高音质缓存 TTL(30min，flac/320k/24bit 用)
+        failCacheNotFoundMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.failCacheNotFoundMs || 36e5,
+        // 失败缓存 404→1h
+        failCacheExpiredMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.failCacheExpiredMs || 6e4,
+        // 失败缓存 410→1min
+        breakerThreshold: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.breakerThreshold || 3,
+        // 熔断阈值
+        breakerCooldownMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.breakerCooldownMs || 18e4,
+        // 熔断冷却
+        rateLimitBackoffMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.rateLimitBackoffMs || 3e4,
+        // 429退避
+        maxConcurrency: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.maxConcurrency || 2,
+        // 单源并发上限
+        rateWindowMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.rateWindowMs || 3e3,
+        // 限速窗口
+        rateWindowMax: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.rateWindowMax || 5,
+        // 窗口内请求上限
+        healthCheckIntervalMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.healthCheckIntervalMs || 6e5,
+        // 探测间隔(10min)
+        healthCheckJitterRatio: (_r = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.healthCheckJitterRatio) != null ? _r : 0.1,
+        // F21/F06：探测抖动比例 0~0.5
+        healthCheckPauseRetryMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.healthCheckPauseRetryMs || 6e4,
+        // F21/F06：播放中暂停后重试间隔
+        probeSongPool: normalizeProbeSongPool(typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.probeSongPool) || DEFAULT_PROBE_SONG_POOL,
+        // F06：探测歌曲池可配（数组，1~20 首）
+        probeTierCoreInterval: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.probeTierCoreInterval || 1,
+        // F22：核心源探测轮次间隔
+        probeTierSecondaryInterval: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.probeTierSecondaryInterval || 3,
+        // F22：次要源探测轮次间隔
+        probeConcurrency: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.probeConcurrency || 3,
+        // v8.14：探测并发上限(默认3,最大8)
+        raceMatchWaitMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.raceMatchWaitMs || 600,
+        // verified 等待窗口
+        allFailShortTtlMs: (_s = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.allFailShortTtlMs) != null ? _s : 3e4,
+        // v6.0：全链网络类失败短缓存 TTL(补齐 v6.0 漏配键)
+        raceBudgetMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.raceBudgetMs || 12e3,
+        // v8.8：单次请求总预算(跨音质档共享)
+        raceBudgetPerQuality: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.raceBudgetPerQuality || { flac: 6e3, "320k": 5e3, "128k": 5e3, flac24bit: 6e3 },
+        // v8.10：分档预算（防高音质吃满总预算饿死低档）
+        raceBudgetFloorMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.raceBudgetFloorMs != null ? globalThis.__lxSourceConfig.raceBudgetFloorMs : 3e3,
+        // v8.10：最后一档保底预算(防整次取链失败)
+        raceBatchSize: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.raceBatchSize || 3,
+        // v8.8：每批并发源数
+        raceBatchStaggerMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.raceBatchStaggerMs || 300,
+        // v8.8：批间错峰
+        coldStartTimeoutMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.coldStartTimeoutMs || 5e3,
+        // v8.8：冷启动源单源超时；必须在总预算内留出重试空间
+        coldStartProbeTimeoutMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.coldStartProbeTimeoutMs || 3e4,
+        // v8.10：冷启动源探针超时（onrender 冷态 30s，8s 必误判）
+        coldStartWarmTtlMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.coldStartWarmTtlMs || 3e5,
+        // v8.8：冷启动预热间隔
+        qualityShortCircuit: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig ? globalThis.__lxSourceConfig.qualityShortCircuit : void 0,
+        // v8.8：档位短路开关(缺省 true)
+        coldStartWarmEnabled: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig ? globalThis.__lxSourceConfig.coldStartWarmEnabled : void 0,
+        // v8.8：冷启动预热开关(缺省 true)
+        qualityShortCircuitSamples: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.qualityShortCircuitSamples || 3,
+        // v8.8：档位短路样本门槛
+        qualityShortCircuitProbeMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.qualityShortCircuitProbeMs || 36e5,
+        // v8.10：短路放行探路间隔(1h，原 6h 太长)
+        qualityShortCircuitUniqueProbeMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.qualityShortCircuitUniqueProbeMs || 6e5,
+        // v8.14.1：唯一高质源探路间隔(10min)
+        playDeadReviveMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.playDeadReviveMs || 3e5,
+        // v7.0：播放摘除后半开试探冷却期(5min)
+        // 五轮 MEM：记忆表条目上限（与 ALLOWED_KEYS/PARAM_LIMITS 同步登记；漏了这行注入会静默失效）
+        memoryMapMax: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.memoryMapMax || 2e3
+      };
+      function cfg(key, def) {
+        const v = USER_CONFIG[key];
+        if (v === void 0 || v === null || v === "") return def;
+        if (typeof def === "number" && !Number.isFinite(v)) return def;
+        return v;
+      }
+      module.exports = { DEFAULT_PROBE_SONG_POOL, normalizeProbeSongPool, USER_CONFIG, cfg, SOURCE_VERSION };
+    }
+  });
+
   // src/core/05-verdict.js
   var require_verdict = __commonJS({
     "src/core/05-verdict.js"(exports, module) {
       var { ERROR_CODES } = require_error_codes();
+      var { cfg } = require_config();
       function normalizeErrCode(err, fallback) {
         if (!err || err.code) return err;
         const msg = String(err.message || "");
@@ -409,6 +546,149 @@ var __lxSourceBundle = (() => {
         if (CROSS_NO_FALLBACK_CODES.has(code)) return { fallback: false, reason: code || "budget" };
         return { fallback: true, reason: code || "FAILED" };
       }
+      var codeRank = (c) => CODE_RANK[c] || 1;
+      var EVIDENCE_ORDER = { none: 0, weak: 1, medium: 2, strong: 3 };
+      function strongestEvidence(list) {
+        let best = "none";
+        for (const e of list || []) {
+          const v = String(e || "none");
+          if ((EVIDENCE_ORDER[v] || 0) > (EVIDENCE_ORDER[best] || 0)) best = v;
+        }
+        return best;
+      }
+      function classifyQualityFailureCode(code) {
+        const c = String(code || "").toUpperCase();
+        if (!c) return "unknown";
+        if (c === ERROR_CODES.RATE_LIMIT) return "rate_limit";
+        if (QUALITY_BUSINESS_CODES.has(c)) return "business";
+        if (QUALITY_DELIVERY_CODES.has(c)) return "delivery";
+        if (QUALITY_TRANSIENT_CODES.has(c)) return "transient";
+        return "unknown";
+      }
+      function qualityCeilingReasonForCodes(codes) {
+        const list = (codes || []).map(classifyQualityFailureCode);
+        if (list.includes("business")) return "definitive";
+        if (list.includes("delivery") || list.includes("transient")) return "transient";
+        if (list.includes("rate_limit")) return "rate_limit";
+        return "unknown";
+      }
+      var QUALITY_CEILING_TTL_BY_REASON = {
+        definitive: 6 * 3600 * 1e3,
+        transient: 10 * 60 * 1e3,
+        unknown: 30 * 60 * 1e3,
+        rate_limit: 0
+      };
+      function adjudicateAttempts(attempts) {
+        const list = Array.isArray(attempts) ? attempts : [];
+        let best = null, bestRank = -1;
+        for (const a of list) {
+          if (!a || !a.code) continue;
+          const r = codeRank(a.code);
+          if (r > bestRank) {
+            best = a;
+            bestRank = r;
+          }
+        }
+        const code = best && best.code || ERROR_CODES.NETWORK_ERROR;
+        const verdict = verdictOfCode(code);
+        return {
+          code,
+          verdict,
+          evidence: strongestEvidence(list.map((a) => a && a.evidence)),
+          deliverable: verdict === "FRAGMENT",
+          reason: best && best.reason || ""
+        };
+      }
+      function admissionLedger(verdict, code, evidence) {
+        const policy = ADMISSION_POLICY[verdict] || ADMISSION_POLICY.TRANSIENT;
+        let ttlMs = policy.ttlMs;
+        if (code === ERROR_CODES.LINK_EXPIRED) {
+          const cfgTtl = Math.max(0, Number(cfg("failCacheExpiredMs", 6e4)) || 6e4);
+          ttlMs = Math.min(ttlMs || cfgTtl, cfgTtl);
+        } else if (code === ERROR_CODES.NOT_FOUND) {
+          const cfgTtl = Math.max(0, Number(cfg("failCacheNotFoundMs", 36e5)) || 36e5);
+          ttlMs = cfgTtl;
+        }
+        if (evidence !== "strong") ttlMs = Math.min(ttlMs || 0, 6e4);
+        return {
+          ttlMs,
+          health: policy.health,
+          playDead: evidence === "strong" ? policy.playDead : false,
+          resolveDead: evidence === "strong" ? policy.resolveDead : false,
+          sourceCooldownMs: policy.sourceCooldownMs
+        };
+      }
+      function allFailCacheTtl(ledgerTtlMs, fallbackMs) {
+        if (ledgerTtlMs === 0) return cfg("allFailShortTtlMs", 3e4);
+        return ledgerTtlMs || fallbackMs;
+      }
+      function isDefinitiveNoMatch(err) {
+        const code = extractErrorCode(err);
+        return code === ERROR_CODES.NOT_FOUND || code === ERROR_CODES.MISMATCH || code === ERROR_CODES.PARAM_ERROR;
+      }
+      function failCacheTtlForCode(code, overrides) {
+        const o = overrides || {};
+        if (code === ERROR_CODES.NOT_FOUND) return o.failCacheNotFoundMs !== void 0 ? o.failCacheNotFoundMs : cfg("failCacheNotFoundMs", 36e5);
+        if (code === ERROR_CODES.LINK_EXPIRED) return o.failCacheExpiredMs !== void 0 ? o.failCacheExpiredMs : cfg("failCacheExpiredMs", 6e4);
+        return FAIL_CACHE_TTL_BY_CODE[code];
+      }
+      function classifyFragmentCandidate(f, opts) {
+        const o = opts || {};
+        if (!f || !f.source || o.sourceEnabled === false) return "disabled";
+        const now = Number.isFinite(o.now) ? o.now : Date.now();
+        const ttlMs = Math.max(0, Number(o.ttlMs) || 0);
+        if (now - (f.ts || 0) > ttlMs) return "expired";
+        const minFragSec = Number(o.minSec) || 0;
+        if (minFragSec > 0 && typeof f.dur === "number" && f.dur > 0 && f.dur < minFragSec) return "too-short";
+        return "accept";
+      }
+      function evaluateFragmentFallback(candidates, opts) {
+        const o = opts || {};
+        const minSec = Math.max(0, Number(o.minSec) || 0);
+        const out = { candidate: null, tooShort: 0, dropped: [], acceptedCount: 0, minSec, disabled: false };
+        if (o.enabled === false) {
+          out.disabled = true;
+          return out;
+        }
+        const now = Number.isFinite(o.now) ? o.now : Date.now();
+        const ttlMs = Math.max(0, Number(o.ttlMs) || 0);
+        const rankOf = typeof o.rankOf === "function" ? o.rankOf : () => 0;
+        const accepted = [];
+        for (const c of Array.isArray(candidates) ? candidates : []) {
+          const f = c && c.entry;
+          if (!f) continue;
+          const sourceEnabled = typeof o.sourceEnabled === "function" ? !!o.sourceEnabled(f.source) : true;
+          const status = classifyFragmentCandidate(f, { now, ttlMs, minSec, sourceEnabled });
+          if (status === "disabled" || status === "expired") {
+            if (c.key !== void 0) out.dropped.push(c.key);
+            continue;
+          }
+          if (status === "too-short") {
+            out.tooShort++;
+            continue;
+          }
+          accepted.push(f);
+        }
+        accepted.sort((a, b) => rankOf(b) - rankOf(a));
+        out.acceptedCount = accepted.length;
+        out.candidate = accepted[0] || null;
+        return out;
+      }
+      function isPreviewExemptQuality(quality) {
+        return String(quality || "").toLowerCase() === "128k";
+      }
+      function isPreviewCooldownActive(untilMs, quality, now) {
+        const deadline = Number(untilMs);
+        if (!Number.isFinite(deadline)) return false;
+        const ts = Number.isFinite(now) ? now : Date.now();
+        return deadline > ts && !isPreviewExemptQuality(quality);
+      }
+      function shouldFilterKnownFragmentSources(quality, chainLength, opts) {
+        const o = opts || {};
+        if (o.enabled === false) return false;
+        if (isPreviewExemptQuality(quality)) return false;
+        return Number(chainLength) > 1;
+      }
       module.exports = {
         CODE_HINT,
         FAIL_CACHE_TTL_BY_CODE,
@@ -421,7 +701,23 @@ var __lxSourceBundle = (() => {
         QUALITY_DELIVERY_CODES,
         QUALITY_TRANSIENT_CODES,
         QUALITY_BUSINESS_CODES,
-        CROSS_NO_FALLBACK_CODES
+        CROSS_NO_FALLBACK_CODES,
+        codeRank,
+        EVIDENCE_ORDER,
+        strongestEvidence,
+        classifyQualityFailureCode,
+        qualityCeilingReasonForCodes,
+        QUALITY_CEILING_TTL_BY_REASON,
+        adjudicateAttempts,
+        admissionLedger,
+        allFailCacheTtl,
+        isDefinitiveNoMatch,
+        failCacheTtlForCode,
+        classifyFragmentCandidate,
+        evaluateFragmentFallback,
+        isPreviewExemptQuality,
+        isPreviewCooldownActive,
+        shouldFilterKnownFragmentSources
       };
     }
   });
@@ -533,136 +829,10 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/core/02-config.js
-  var require_config = __commonJS({
-    "src/core/02-config.js"(exports, module) {
-      var SOURCE_VERSION = true ? "9.9.0" : "9.9.0";
-      var DEFAULT_PROBE_SONG_POOL = ["\u6674\u5929", "\u6D77\u9614\u5929\u7A7A", "\u7A3B\u9999", "\u9752\u82B1\u74F7", "\u4E03\u91CC\u9999", "\u591C\u66F2", "\u540E\u6765", "\u5149\u5E74\u4E4B\u5916", "\u6F14\u5458", "\u5E73\u51E1\u4E4B\u8DEF", "\u6210\u90FD", "\u5C0F\u5E78\u8FD0"];
-      function normalizeProbeSongPool(value) {
-        if (!Array.isArray(value)) return null;
-        const out = [];
-        for (const item of value) {
-          if (typeof item !== "string") continue;
-          const name = item.trim();
-          if (!name || name.length > 20) continue;
-          if (!out.includes(name)) out.push(name);
-        }
-        return out.length && out.length <= 20 ? out : null;
-      }
-      var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p;
-      var USER_CONFIG = {
-        ikunApiKey: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.ikunApiKey || "",
-        // 填入 ikun 卡密后开启
-        lingchuanApiKey: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.lingchuanApiKey || "",
-        xinghaiDeviceId: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.xinghaiDeviceId || "",
-        // v5.0：运行参数全量可配置（从 __lxSourceConfig 读取，缺省用代码默认值，行为与历史一致）
-        // v8.11.1（审计修复）：交付真实性闸门的开关/阈值必须可注入——旧版这几个键不在白名单，
-        // cfg() 永远拿到默认值，导致"可关闭、可回滚"是空话（实测 __lxSourceConfig.verifyDelivery=false 完全无效，
-        // 片段兜底也无法用配置关掉，只能整版回滚）。布尔开关一律用 ?? ，否则 false 会被默认值吞掉。
-        verifyDelivery: (_a = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.verifyDelivery) != null ? _a : true,
-        truthfulQuality: (_b = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.truthfulQuality) != null ? _b : true,
-        qualityFloor: (_c = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.qualityFloor) != null ? _c : true,
-        verifyOnCacheHit: (_d = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.verifyOnCacheHit) != null ? _d : true,
-        // v8.12：跨平台兜底开关与等待窗口。确定性失败立即回退；只有超时类失败先给主平台
-        // 一个 grace 窗口，避免主平台马上要成功时白跑一次跨平台搜索。
-        crossPlatformEnabled: (_e = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.crossPlatformEnabled) != null ? _e : true,
-        crossPlatformGraceMs: (_f = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.crossPlatformGraceMs) != null ? _f : 3e3,
-        crossPlatformSearchTimeoutMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.crossPlatformSearchTimeoutMs || 3e3,
-        // v8.11.2（D-33，V23b 实测暴露）：previewUrlPreFilter 旧不在白名单，cfg() 永远拿到默认 false，
-        // 开关等于不存在（helloworld 的试听URL预筛因此从未执行）。补进白名单，布尔用 ?? 防 false 被吞。
-        previewUrlPreFilter: (_g = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.previewUrlPreFilter) != null ? _g : false,
-        fragmentFallback: (_h = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.fragmentFallback) != null ? _h : true,
-        // F57：持久化 v2 回滚开关；false 时导出旧 v1，旧宿主忽略 v2。
-        // v8.11.2（D-35，V26c/d/f 实测暴露）：验真族阈值用 || 读配置时，传 0 会被吞成默认值（0 比例/0 间隔=不设限 是合法值），统一改 ?? 。
-        verifyTimeoutMs: (_i = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.verifyTimeoutMs) != null ? _i : 3e3,
-        verifyMinOriginalSec: (_j = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.verifyMinOriginalSec) != null ? _j : 90,
-        verifyDurRatio: (_k = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.verifyDurRatio) != null ? _k : 0.6,
-        verifyDurGapSec: (_l = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.verifyDurGapSec) != null ? _l : 15,
-        verifyDurMaxRatio: (_m = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.verifyDurMaxRatio) != null ? _m : 1.5,
-        verifyDurMaxGapSec: (_n = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.verifyDurMaxGapSec) != null ? _n : 180,
-        cacheTtlMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.cacheTtlMs || 216e5,
-        // 成功缓存 TTL(6h，低音质用)
-        cacheTtlHighQualityMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.cacheTtlHighQualityMs || 18e5,
-        // v8.10：高音质缓存 TTL(30min，flac/320k/24bit 用)
-        failCacheNotFoundMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.failCacheNotFoundMs || 36e5,
-        // 失败缓存 404→1h
-        failCacheExpiredMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.failCacheExpiredMs || 6e4,
-        // 失败缓存 410→1min
-        breakerThreshold: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.breakerThreshold || 3,
-        // 熔断阈值
-        breakerCooldownMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.breakerCooldownMs || 18e4,
-        // 熔断冷却
-        rateLimitBackoffMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.rateLimitBackoffMs || 3e4,
-        // 429退避
-        maxConcurrency: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.maxConcurrency || 2,
-        // 单源并发上限
-        rateWindowMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.rateWindowMs || 3e3,
-        // 限速窗口
-        rateWindowMax: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.rateWindowMax || 5,
-        // 窗口内请求上限
-        healthCheckIntervalMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.healthCheckIntervalMs || 6e5,
-        // 探测间隔(10min)
-        healthCheckJitterRatio: (_o = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.healthCheckJitterRatio) != null ? _o : 0.1,
-        // F21/F06：探测抖动比例 0~0.5
-        healthCheckPauseRetryMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.healthCheckPauseRetryMs || 6e4,
-        // F21/F06：播放中暂停后重试间隔
-        probeSongPool: normalizeProbeSongPool(typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.probeSongPool) || DEFAULT_PROBE_SONG_POOL,
-        // F06：探测歌曲池可配（数组，1~20 首）
-        probeTierCoreInterval: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.probeTierCoreInterval || 1,
-        // F22：核心源探测轮次间隔
-        probeTierSecondaryInterval: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.probeTierSecondaryInterval || 3,
-        // F22：次要源探测轮次间隔
-        probeConcurrency: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.probeConcurrency || 3,
-        // v8.14：探测并发上限(默认3,最大8)
-        raceMatchWaitMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.raceMatchWaitMs || 600,
-        // verified 等待窗口
-        allFailShortTtlMs: (_p = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.allFailShortTtlMs) != null ? _p : 3e4,
-        // v6.0：全链网络类失败短缓存 TTL(补齐 v6.0 漏配键)
-        raceBudgetMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.raceBudgetMs || 12e3,
-        // v8.8：单次请求总预算(跨音质档共享)
-        raceBudgetPerQuality: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.raceBudgetPerQuality || { flac: 6e3, "320k": 5e3, "128k": 5e3, flac24bit: 6e3 },
-        // v8.10：分档预算（防高音质吃满总预算饿死低档）
-        raceBudgetFloorMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.raceBudgetFloorMs != null ? globalThis.__lxSourceConfig.raceBudgetFloorMs : 3e3,
-        // v8.10：最后一档保底预算(防整次取链失败)
-        raceBatchSize: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.raceBatchSize || 3,
-        // v8.8：每批并发源数
-        raceBatchStaggerMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.raceBatchStaggerMs || 300,
-        // v8.8：批间错峰
-        coldStartTimeoutMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.coldStartTimeoutMs || 5e3,
-        // v8.8：冷启动源单源超时；必须在总预算内留出重试空间
-        coldStartProbeTimeoutMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.coldStartProbeTimeoutMs || 3e4,
-        // v8.10：冷启动源探针超时（onrender 冷态 30s，8s 必误判）
-        coldStartWarmTtlMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.coldStartWarmTtlMs || 3e5,
-        // v8.8：冷启动预热间隔
-        qualityShortCircuit: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig ? globalThis.__lxSourceConfig.qualityShortCircuit : void 0,
-        // v8.8：档位短路开关(缺省 true)
-        coldStartWarmEnabled: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig ? globalThis.__lxSourceConfig.coldStartWarmEnabled : void 0,
-        // v8.8：冷启动预热开关(缺省 true)
-        qualityShortCircuitSamples: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.qualityShortCircuitSamples || 3,
-        // v8.8：档位短路样本门槛
-        qualityShortCircuitProbeMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.qualityShortCircuitProbeMs || 36e5,
-        // v8.10：短路放行探路间隔(1h，原 6h 太长)
-        qualityShortCircuitUniqueProbeMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.qualityShortCircuitUniqueProbeMs || 6e5,
-        // v8.14.1：唯一高质源探路间隔(10min)
-        playDeadReviveMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.playDeadReviveMs || 3e5,
-        // v7.0：播放摘除后半开试探冷却期(5min)
-        // 五轮 MEM：记忆表条目上限（与 ALLOWED_KEYS/PARAM_LIMITS 同步登记；漏了这行注入会静默失效）
-        memoryMapMax: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.memoryMapMax || 2e3
-      };
-      function cfg(key, def) {
-        const v = USER_CONFIG[key];
-        if (v === void 0 || v === null || v === "") return def;
-        if (typeof def === "number" && !Number.isFinite(v)) return def;
-        return v;
-      }
-      module.exports = { DEFAULT_PROBE_SONG_POOL, normalizeProbeSongPool, USER_CONFIG, cfg, SOURCE_VERSION };
-    }
-  });
-
   // src/core/07-net.js
   var require_net = __commonJS({
     "src/core/07-net.js"(exports, module) {
-      var { FAIL_CACHE_TTL_BY_CODE } = require_verdict();
+      var { failCacheTtlForCode } = require_verdict();
       var { canceledError, raceWithCancel, throwIfCanceled } = require_cancel();
       var { request, utils } = require_host();
       var { logInfo, logWarn, logDebug } = require_log();
@@ -896,7 +1066,7 @@ var __lxSourceBundle = (() => {
       function getFailCachedEntry(failKey) {
         const entry = failCache.get(failKey);
         if (!entry) return null;
-        const ttl = entry.ttl !== void 0 ? entry.ttl : entry.code === ERROR_CODES.NOT_FOUND ? cfg("failCacheNotFoundMs", 36e5) : entry.code === ERROR_CODES.LINK_EXPIRED ? cfg("failCacheExpiredMs", 6e4) : FAIL_CACHE_TTL_BY_CODE[entry.code];
+        const ttl = entry.ttl !== void 0 ? entry.ttl : failCacheTtlForCode(entry.code);
         const effTtl = ttl === void 0 ? FAIL_CACHE_TTL_MS : ttl;
         if (effTtl === void 0) return entry;
         if (effTtl === 0) return null;
@@ -934,7 +1104,7 @@ var __lxSourceBundle = (() => {
     "src/core/09-match.js"(exports, module) {
       var { logWarn, logDebug } = require_log();
       var { ERROR_CODES } = require_error_codes();
-      var { extractErrorCode, CODE_RANK, QUALITY_BUSINESS_CODES, QUALITY_DELIVERY_CODES, QUALITY_TRANSIENT_CODES } = require_verdict();
+      var { codeRank, EVIDENCE_ORDER, strongestEvidence, classifyQualityFailureCode, qualityCeilingReasonForCodes, QUALITY_CEILING_TTL_BY_REASON } = require_verdict();
       var QUALITY_CEILING_TTL_MS = 216e5;
       var Q = ["128k", "320k", "flac", "flac24bit"];
       var PLATFORM_QUALITIES = { wy: Q, tx: Q, kw: Q, kg: Q, mg: Q, au: ["128k", "320k"] };
@@ -954,28 +1124,6 @@ var __lxSourceBundle = (() => {
       var QUALITY_RANK = { "128k": 1, "192k": 2, "320k": 3, flac: 4, flac24bit: 5, hires: 4, master: 5, atmos: 5, "24bit": 5 };
       function qualityRank(q) {
         return QUALITY_RANK[String(q || "128k").toLowerCase()] || 1;
-      }
-      var QUALITY_CEILING_TTL_BY_REASON = {
-        definitive: 6 * 3600 * 1e3,
-        transient: 10 * 60 * 1e3,
-        unknown: 30 * 60 * 1e3,
-        rate_limit: 0
-      };
-      function classifyQualityFailureCode(code) {
-        const c = String(code || "").toUpperCase();
-        if (!c) return "unknown";
-        if (c === ERROR_CODES.RATE_LIMIT) return "rate_limit";
-        if (QUALITY_BUSINESS_CODES.has(c)) return "business";
-        if (QUALITY_DELIVERY_CODES.has(c)) return "delivery";
-        if (QUALITY_TRANSIENT_CODES.has(c)) return "transient";
-        return "unknown";
-      }
-      function qualityCeilingReasonForCodes(codes) {
-        const list = (codes || []).map(classifyQualityFailureCode);
-        if (list.includes("business")) return "definitive";
-        if (list.includes("delivery") || list.includes("transient")) return "transient";
-        if (list.includes("rate_limit")) return "rate_limit";
-        return "unknown";
       }
       var qualityCeilingMap = /* @__PURE__ */ new Map();
       var qualityCeilingBySourceMap = /* @__PURE__ */ new Map();
@@ -998,16 +1146,6 @@ var __lxSourceBundle = (() => {
         if (songInfo.hash) return "h:" + String(songInfo.hash);
         if (!songInfo.name) return "";
         return "n:" + String(songInfo.name) + "|" + String((_b = (_a = songInfo.singer) != null ? _a : songInfo.artist) != null ? _b : "");
-      }
-      var codeRank = (c) => CODE_RANK[c] || 1;
-      var EVIDENCE_ORDER = { none: 0, weak: 1, medium: 2, strong: 3 };
-      function strongestEvidence(list) {
-        let best = "none";
-        for (const e of list) {
-          const v = String(e || "none");
-          if ((EVIDENCE_ORDER[v] || 0) > (EVIDENCE_ORDER[best] || 0)) best = v;
-        }
-        return best;
       }
       function getQualityCeiling(platform, songInfo) {
         const key = `${platform}|${getHashOrMid(songInfo)}`;
@@ -1998,10 +2136,18 @@ var __lxSourceBundle = (() => {
       async function verifyDelivery(audioUrl, ctx = {}, cancelToken = null) {
         var _a, _b, _c, _d;
         if (!cfg("verifyDelivery", true)) return null;
-        const probe = await probeAudioDelivery(audioUrl, cfg("verifyTimeoutMs", 3e3), cancelToken);
+        let probe = await probeAudioDelivery(audioUrl, cfg("verifyTimeoutMs", 3e3), cancelToken);
         if (probe.ok === null) {
-          logDebug(`[\u9A8C\u771F] \u653E\u884C: ${probe.reason}`);
-          return null;
+          const retryMs = cfg("verifyRetryTimeoutMs", 8e3);
+          const firstMs = cfg("verifyTimeoutMs", 3e3);
+          if (retryMs > firstMs) {
+            logDebug(`[\u9A8C\u771F] \u9996\u63A2\u672A\u5B9A\u8BBA(${probe.reason || ""})\uFF0C\u6309 ${retryMs}ms \u91CD\u8BD5\u4E00\u6B21`);
+            probe = await probeAudioDelivery(audioUrl, retryMs, cancelToken);
+          }
+        }
+        if (probe.ok === null) {
+          logDebug(`[\u9A8C\u771F] \u653E\u884C(\u672A\u9A8C\u771F): ${probe.reason}`);
+          return { ok: true, unverified: true, reason: probe.reason || "" };
         }
         if (probe.ok === false && probe.code) {
           const err = new Error(`${probe.code}: ${probe.reason}`);
@@ -2018,8 +2164,19 @@ var __lxSourceBundle = (() => {
           const ratio = realDur / origDur;
           const gap = origDur - realDur;
           if (ratio < cfg("verifyDurRatio", VERIFY_DUR_RATIO) && gap > cfg("verifyDurGapSec", VERIFY_DUR_GAP_SEC)) {
-            return { ok: false, code: ERROR_CODES.PREVIEW_FRAGMENT, reason: `\u4EC5 ${realDur}s\uFF0C\u539F\u66F2 ${origDur}s`, quality: qualityFromDelivery(probe.info, ctx.quality, originalDurationSec(ctx.songInfo)), qualityConfidence: qualityConfidenceOf(probe.info, originalDurationSec(ctx.songInfo)), evidence: probe.evidence || "strong" };
+            return { ok: false, code: ERROR_CODES.PREVIEW_FRAGMENT, reason: `\u4EC5 ${realDur}s\uFF0C\u539F\u66F2 ${origDur}s`, quality: qualityFromDelivery(probe.info, ctx.quality, originalDurationSec(ctx.songInfo)), qualityConfidence: qualityConfidenceOf(probe.info, originalDurationSec(ctx.songInfo)), evidence: probe.evidence || "strong", realDurationSec: realDur };
           }
+        }
+        if (!origDur && realDur && realDur < cfg("verifyMinPlausibleSec", 45)) {
+          return {
+            ok: false,
+            code: ERROR_CODES.PREVIEW_FRAGMENT,
+            reason: `\u65E0\u539F\u66F2\u65F6\u957F\u5BF9\u7167\uFF0C\u4EA4\u4ED8\u4EC5 ${realDur}s\uFF08< ${cfg("verifyMinPlausibleSec", 45)}s \u6574\u66F2\u53EF\u4FE1\u4E0B\u9650\uFF09`,
+            quality: qualityFromDelivery(probe.info, ctx.quality, originalDurationSec(ctx.songInfo)),
+            qualityConfidence: qualityConfidenceOf(probe.info, originalDurationSec(ctx.songInfo)),
+            evidence: "medium",
+            realDurationSec: realDur
+          };
         }
         if (realDur && origDur && origDur >= cfg("verifyMinOriginalSec", VERIFY_MIN_ORIGINAL_SEC)) {
           const overRatio = realDur / origDur;
@@ -2546,9 +2703,9 @@ var __lxSourceBundle = (() => {
     "src/core/19-dispatch.js"(exports, module) {
       var { verifyDelivery } = require_verify();
       var { deliveryConfidenceMap, getDeliveryMeta, setDeliveryMeta } = require_chain_misc();
-      var { qualityRank, classifyQualityFailureCode, getHashOrMid } = require_match();
+      var { qualityRank, getHashOrMid } = require_match();
       var { HTTP_URL_REGEX } = require_net();
-      var { CODE_HINT, CODE_RANK, extractErrorCode } = require_verdict();
+      var { CODE_HINT, CODE_RANK, extractErrorCode, classifyQualityFailureCode, isPreviewCooldownActive } = require_verdict();
       var { createCancelToken, throwIfCanceled, raceWithCancel } = require_cancel();
       var { recordHealthEvent, healthTraceOf } = require_events();
       var { ERROR_CODES } = require_error_codes();
@@ -2586,7 +2743,7 @@ var __lxSourceBundle = (() => {
             const aggErr2 = new Error(`${chain[0].name}: ${e.message}`);
             aggErr2.code = code;
             if (e && typeof e === "object") {
-              for (const k of ["evidence", "fragmentUrl", "fragmentQuality", "admission", "sourceId"]) {
+              for (const k of ["evidence", "fragmentUrl", "fragmentQuality", "fragmentDurationSec", "admission", "sourceId"]) {
                 if (e[k] !== void 0) aggErr2[k] = e[k];
               }
             }
@@ -2650,8 +2807,7 @@ var __lxSourceBundle = (() => {
           throw gateErr;
         }
         const previewCoolUntil = dep("previewCooldownMap").get(handler.id);
-        const is128k = String(quality || "").toLowerCase() === "128k";
-        if (previewCoolUntil && previewCoolUntil > Date.now() && !is128k) {
+        if (isPreviewCooldownActive(previewCoolUntil, quality)) {
           recordHealthEvent({ event: "source_skip", traceId, sourceId: handler.id, platform, quality, reason: "preview_cooldown" });
           const coolErr = new Error(`${ERROR_CODES.RATE_LIMIT}: \u97F3\u6E90[${handler.name}]\u5224\u5B9A\u4E3A\u6E90\u7EA7\u9650\u6D41\uFF0C\u51B7\u5374\u4E2D\uFF08128k \u4FDD\u5E95\u6863\u9664\u5916\uFF09`);
           coolErr.code = ERROR_CODES.RATE_LIMIT;
@@ -2715,6 +2871,7 @@ var __lxSourceBundle = (() => {
             if (verdict.code === ERROR_CODES.PREVIEW_FRAGMENT) {
               vErr.fragmentUrl = finalUrl;
               if (verdict.quality) vErr.fragmentQuality = verdict.quality;
+              if (typeof verdict.realDurationSec === "number" && verdict.realDurationSec > 0) vErr.fragmentDurationSec = verdict.realDurationSec;
             }
             throw vErr;
           }
@@ -2724,7 +2881,8 @@ var __lxSourceBundle = (() => {
           const reqQ0 = String(quality || "").toLowerCase();
           setDeliveryMeta(handler.id, platform, songInfo, reqQ0, {
             lowBitrate: !!(verdict && verdict.lowBitrate),
-            qualityConfidence: realConfidence
+            qualityConfidence: realConfidence,
+            unverified: !!(verdict && verdict.unverified)
           });
           if (realQuality) {
             const reqQ = reqQ0;
@@ -3010,10 +3168,11 @@ var __lxSourceBundle = (() => {
         if (adm.code === ERROR_CODES.PREVIEW_FRAGMENT) {
           rememberFragmentSource(ctx.platform, ctx.songInfo, id, q);
           if (err.fragmentUrl) {
+            const fragDur = typeof err.fragmentDurationSec === "number" && err.fragmentDurationSec > 0 ? Math.round(err.fragmentDurationSec * 100) / 100 : null;
             dep("boundedMapSet")(
               dep("fragmentUrlMap"),
               `${ctx.platform}|${getHashOrMid(ctx.songInfo)}|${String(q || "").toLowerCase()}`,
-              { url: err.fragmentUrl, quality: err.fragmentQuality || String(q || "128k").toLowerCase(), source: id, name: ctx.name, ts: Date.now() }
+              { url: err.fragmentUrl, quality: err.fragmentQuality || String(q || "128k").toLowerCase(), source: id, name: ctx.name, ts: Date.now(), dur: fragDur }
             );
           }
         }
@@ -3612,11 +3771,11 @@ var __lxSourceBundle = (() => {
       var { PROVIDER_AUTH, PROVIDER_LIFECYCLE } = require_provider_meta();
       var { wrapExecute, recordFailure } = require_dispatch();
       var { throwIfCanceled } = require_cancel();
-      var { PLATFORM_QUALITIES, QUALITY_CEILING_TTL_BY_REASON, QUALITY_CEILING_TTL_MS, QUALITY_PRIORITY, codeRank, flattenSongInfo, getHashOrMid, getQualityCeiling, getQualityCeilingBySource, qualityCeilingBySourceMap, qualityCeilingMap, qualityCeilingReasonForCodes, qualityRank, strongestEvidence } = require_match();
+      var { PLATFORM_QUALITIES, QUALITY_CEILING_TTL_MS, QUALITY_PRIORITY, flattenSongInfo, getHashOrMid, getQualityCeiling, getQualityCeilingBySource, qualityCeilingBySourceMap, qualityCeilingMap, qualityRank } = require_match();
       var { ERROR_CODES } = require_error_codes();
       var { resolveCrossPlatformCandidate } = require_cross_search();
       var { LOG_DEBUG, logDebug, logInfo, logWarn } = require_log();
-      var { ADMISSION_POLICY, extractErrorCode, verdictOfCode } = require_verdict();
+      var { extractErrorCode, verdictOfCode, admissionLedger, adjudicateAttempts, allFailCacheTtl, evaluateFragmentFallback, isDefinitiveNoMatch, isPreviewCooldownActive, qualityCeilingReasonForCodes, QUALITY_CEILING_TTL_BY_REASON, shouldFilterKnownFragmentSources } = require_verdict();
       var { CROSS_PLATFORM_NAMES } = require_vendors();
       var { FAIL_CACHE_TTL_MS, buildCacheKey, getCachedUrl, getFailCachedEntry, setCachedUrl, setFailCached, successCache } = require_net();
       var { cfg } = require_config();
@@ -3675,10 +3834,6 @@ var __lxSourceBundle = (() => {
         throw primaryErr || lastErr || new Error(`${ERROR_CODES.NOT_FOUND}: \u8DE8\u5E73\u53F0\u5747\u5931\u8D25`);
       }
       var CROSS_PLATFORM_ORDER = ["tx", "wy", "kw"];
-      function isDefinitiveNoMatch(err) {
-        const code = extractErrorCode(err);
-        return code === ERROR_CODES.NOT_FOUND || code === ERROR_CODES.MISMATCH || code === ERROR_CODES.PARAM_ERROR;
-      }
       function buildCrossTargetInfo(candidate, original, targetPlatform) {
         const info = {
           name: candidate.name || original.name,
@@ -3795,7 +3950,7 @@ var __lxSourceBundle = (() => {
           const selectedQuality = q;
           const chainAll = sortChainByHealth(buildSourceChain(platform, selectedQuality, songInfo));
           let chain = chainAll;
-          if (cfg("qualityFloor", true) && selectedQuality !== "128k" && chain.length > 1) {
+          if (shouldFilterKnownFragmentSources(selectedQuality, chain.length, { enabled: !!cfg("qualityFloor", true) })) {
             const frag = getFragmentSources(platform, songInfo);
             if (frag.size) {
               const filtered = chain.filter((h) => !frag.has(h.id));
@@ -3855,7 +4010,11 @@ var __lxSourceBundle = (() => {
             const lowBitrate = !!(raceRes.lowBitrate || delMeta.lowBitrate);
             const truthConfidence = cfg("truthfulQuality", true) && getDeliveryConfidence(source, platform, songInfo, selectedQuality) || delMeta.qualityConfidence || "exact";
             const writeKey = truthQ === reqQ ? cacheKey : buildCacheKey(platform, songInfo, truthQ);
-            setCachedUrl(writeKey, url, truthQ, source, actualDeliveryPlatform(source, platform), { lowBitrate, qualityConfidence: truthConfidence });
+            if (delMeta.unverified) {
+              logInfo(`[${platform}] ${(songInfo == null ? void 0 : songInfo.name) || ""} \u4EA4\u4ED8\u672A\u9A8C\u771F\uFF08\u63A2\u9488\u65E0\u7ED3\u8BBA\uFF09\uFF0C\u8DF3\u8FC7\u6210\u529F\u7F13\u5B58`);
+            } else {
+              setCachedUrl(writeKey, url, truthQ, source, actualDeliveryPlatform(source, platform), { lowBitrate, qualityConfidence: truthConfidence });
+            }
             if (truthQ !== reqQ) {
               logInfo(`[${platform}] ${(songInfo == null ? void 0 : songInfo.name) || ""} \u97F3\u8D28\u534F\u5546\u964D\u6863: ${reqQ}\u2192${truthQ}\uFF08\u6309\u5B9E\u4EA4\u4ED8\u6863\u5165\u7F13\u5B58\u69FD\uFF09`);
             }
@@ -3883,19 +4042,23 @@ var __lxSourceBundle = (() => {
         const fragAnchor = getHashOrMid(songInfo);
         const hasFragDetail = !!fragAnchor && details.some((d) => d.code === ERROR_CODES.PREVIEW_FRAGMENT);
         const hasFragCache = qualityChain.some((q) => fragmentUrlMap.has(`${platform}|${getHashOrMid(songInfo)}|${String(q || "").toLowerCase()}`));
-        if (cfg("fragmentFallback", true) && fragAnchor && (hasFragDetail || hasFragCache)) {
-          const frags = [];
-          for (const q of qualityChain) {
-            const k = `${platform}|${getHashOrMid(songInfo)}|${String(q || "").toLowerCase()}`;
-            const f = fragmentUrlMap.get(k);
-            if (!f || !f.source || !dep("effectiveEnabled")(f.source) || dep("manualOff")[f.source]) {
-              if (f) fragmentUrlMap.delete(k);
-              continue;
+        if (fragAnchor && (hasFragDetail || hasFragCache)) {
+          const fragPolicy = evaluateFragmentFallback(
+            qualityChain.map((q) => {
+              const k = `${platform}|${getHashOrMid(songInfo)}|${String(q || "").toLowerCase()}`;
+              return { key: k, entry: fragmentUrlMap.get(k) };
+            }),
+            {
+              enabled: !!cfg("fragmentFallback", true),
+              now: Date.now(),
+              ttlMs: FRAGMENT_URL_TTL_MS,
+              minSec: Number(cfg("fragmentFallbackMinSec", 30)) || 0,
+              rankOf: (entry) => qualityRank(entry.quality),
+              sourceEnabled: (id) => !!id && !!dep("effectiveEnabled")(id) && !dep("manualOff")[id]
             }
-            if (Date.now() - (f.ts || 0) <= FRAGMENT_URL_TTL_MS) frags.push(f);
-            else fragmentUrlMap.delete(k);
-          }
-          const best = frags.sort((a, b) => qualityRank(b.quality) - qualityRank(a.quality))[0];
+          );
+          for (const k of fragPolicy.dropped) fragmentUrlMap.delete(k);
+          const best = fragPolicy.candidate;
           if (best) {
             logWarn(`[\u5168\u6863\u7247\u6BB5] ${(songInfo == null ? void 0 : songInfo.name) || ""} \u6240\u6709\u6E90\u90FD\u53EA\u7ED9\u8BD5\u542C\u7247\u6BB5 \u2192 \u6309 B \u65B9\u6848\u4EA4\u4ED8\u7247\u6BB5\u5E76\u6807\u6CE8\u300C\u8BD5\u542C\u7248\u300D\uFF08\u4E0D\u8BBE 6h \u7F13\u5B58\uFF09`);
             return {
@@ -3907,6 +4070,9 @@ var __lxSourceBundle = (() => {
               fragment: true,
               qualityConfidence: "unknown"
             };
+          }
+          if (fragPolicy.tooShort) {
+            logWarn(`[\u5168\u6863\u7247\u6BB5] ${(songInfo == null ? void 0 : songInfo.name) || ""} \u7247\u6BB5\u77ED\u4E8E\u515C\u5E95\u4E0B\u9650 ${fragPolicy.minSec}s\uFF08${fragPolicy.tooShort} \u6761\uFF09\u2192 \u4E0D\u6309\u8BD5\u542C\u7248\u4EA4\u4ED8\uFF0C\u6309\u5931\u8D25\u8FD4\u56DE`);
           }
         }
         let expired = null;
@@ -3938,7 +4104,7 @@ var __lxSourceBundle = (() => {
         }
         const finalAdm = admit({ stage: "fallback", attempts });
         if (finalAdm.code) lastFailCode = finalAdm.code;
-        const failTtl = finalAdm.ledger.ttlMs === 0 ? cfg("allFailShortTtlMs", 3e4) : finalAdm.ledger.ttlMs || FAIL_CACHE_TTL_MS;
+        const failTtl = allFailCacheTtl(finalAdm.ledger.ttlMs, FAIL_CACHE_TTL_MS);
         setFailCached(failKey, lastFailCode, failTtl);
         logDebug(`\u5931\u8D25\u7F13\u5B58\u5199\u5165[${platform}] code=${lastFailCode} ttl=${failTtl / 1e3}s\uFF08evidence=${finalAdm.evidence}\xB7${finalAdm.verdict}\uFF09`);
         if (details.length) {
@@ -4062,7 +4228,7 @@ var __lxSourceBundle = (() => {
           return { eligible: false, reason: "quality-short-circuit", code: "QUALITY_SHORT_CIRCUIT", untilMs: dep("qualitySkipProbeAt").get(dep("qualityShortCircuitKey")(id, q)) || null };
         }
         const pv = previewCooldownMap.get(id);
-        if (pv && pv > Date.now() && String(q || "").toLowerCase() !== "128k") {
+        if (isPreviewCooldownActive(pv, q)) {
           return { eligible: false, reason: "preview_cooldown", code: "PREVIEW_COOLDOWN", untilMs: pv };
         }
         if (!o.runtime) return { eligible: true, reason: null, code: "ELIGIBLE", untilMs: null };
@@ -4145,20 +4311,12 @@ var __lxSourceBundle = (() => {
           qualityConfidence = ctx.probe.qualityConfidence || "";
           reason = "\u63A2\u9488\u5DF2\u5224\u53EF\u4EA4\u4ED8";
         } else if (stage === "fallback" && Array.isArray(ctx.attempts) && ctx.attempts.length) {
-          let best = null, bestRank = -1;
-          for (const a of ctx.attempts) {
-            if (!a || !a.code) continue;
-            const r = codeRank(a.code);
-            if (r > bestRank) {
-              best = a;
-              bestRank = r;
-            }
-          }
-          code = best && best.code || ERROR_CODES.NETWORK_ERROR;
-          verdict = verdictOfCode(code);
-          evidence = strongestEvidence(ctx.attempts.map((a) => a && a.evidence));
-          deliverable = verdict === "FRAGMENT";
-          reason = best && best.reason || "";
+          const picked = adjudicateAttempts(ctx.attempts);
+          code = picked.code;
+          verdict = picked.verdict;
+          evidence = picked.evidence;
+          deliverable = picked.deliverable;
+          reason = picked.reason;
         } else if (delivery) {
           const status = Number(delivery.statusCode) || 0;
           if (status === 429) {
@@ -4373,25 +4531,6 @@ var __lxSourceBundle = (() => {
       }
       var previewCooldownMap = /* @__PURE__ */ new Map();
       var deliveryQualityMap = /* @__PURE__ */ new Map();
-      function admissionLedger(verdict, code, evidence) {
-        const policy = ADMISSION_POLICY[verdict] || ADMISSION_POLICY.TRANSIENT;
-        let ttlMs = policy.ttlMs;
-        if (code === ERROR_CODES.LINK_EXPIRED) {
-          const cfgTtl = Math.max(0, Number(cfg("failCacheExpiredMs", 6e4)) || 6e4);
-          ttlMs = Math.min(ttlMs || cfgTtl, cfgTtl);
-        } else if (code === ERROR_CODES.NOT_FOUND) {
-          const cfgTtl = Math.max(0, Number(cfg("failCacheNotFoundMs", 36e5)) || 36e5);
-          ttlMs = cfgTtl;
-        }
-        if (evidence !== "strong") ttlMs = Math.min(ttlMs || 0, 6e4);
-        return {
-          ttlMs,
-          health: policy.health,
-          playDead: evidence === "strong" ? policy.playDead : false,
-          resolveDead: evidence === "strong" ? policy.resolveDead : false,
-          sourceCooldownMs: policy.sourceCooldownMs
-        };
-      }
       var PLAY_DEAD_STREAK = 3;
       var RESOLVE_DEAD_TRIAL_TTL_MS = 60 * 1e3;
       var PLAY_DEAD_TRIAL_TTL_MS = 60 * 1e3;
@@ -7805,6 +7944,10 @@ var __lxSourceBundle = (() => {
             "verifyDurGapSec",
             "verifyDurMaxRatio",
             "verifyDurMaxGapSec",
+            // v9.9.1：念心 12 秒专项三键（此前只在 USER_CONFIG 未登记白名单，config 写模式改不动）
+            "verifyMinPlausibleSec",
+            "verifyRetryTimeoutMs",
+            "fragmentFallbackMinSec",
             "allFailShortTtlMs",
             "playDeadReviveMs",
             "memoryMapMax",
@@ -7822,7 +7965,7 @@ var __lxSourceBundle = (() => {
             "coldStartWarmEnabled",
             "crossPlatformEnabled"
           ];
-          const ZERO_ALLOWED_KEYS = ["verifyDurRatio", "verifyDurGapSec"];
+          const ZERO_ALLOWED_KEYS = ["verifyDurRatio", "verifyDurGapSec", "fragmentFallbackMinSec"];
           const PARAM_LIMITS = {
             cacheTtlMs: { max: 7 * 24 * 3600 * 1e3 },
             // 最大 7 天
@@ -7890,6 +8033,12 @@ var __lxSourceBundle = (() => {
             // v9.8：过长护栏比例（默认 1.5）
             verifyDurMaxGapSec: { min: 1, max: 1800 },
             // v9.8：过长护栏绝对差（默认 180s）
+            verifyMinPlausibleSec: { min: 1, max: 600 },
+            // v9.9.1：无原曲时长时的整曲可信下限（默认 45s）
+            verifyRetryTimeoutMs: { min: 500, max: 20 * 1e3 },
+            // v9.9.1：首探无结论后的重试超时（默认 8s）
+            fragmentFallbackMinSec: { max: 600 },
+            // v9.9.1：全档片段兜底时长下限（默认 30s，0=关闭）
             memoryMapMax: { min: 1, max: 2e4 },
             // 五轮 MEM：记忆表条数上限（默认 2000）
             allFailShortTtlMs: { max: 10 * 60 * 1e3 },
@@ -7994,7 +8143,7 @@ var __lxSourceBundle = (() => {
         mediaEnvelope: 2,
         sources: sourceConfig
       });
-      logInfo(`\u8C46\u5305\u5B9A\u5236\u805A\u5408\u97F3\u6E90 v9.9.0 \u5DF2\u52A0\u8F7D\uFF0819 \u767B\u8BB0 / 17 \u4E0A\u94FE / 2 \u89C2\u5BDF\uFF0C\u9ED8\u8BA4\u5F00\u542F 13\uFF08suyin163+huibq+ikun+juheTx \u9ED8\u8BA4\u5173\u95ED\uFF09\uFF1BProvider Contract + \u751F\u547D\u5468\u671F\u6CBB\u7406 + \u771F\u53D6\u6D88\uFF1B\u5355\u6587\u4EF6\u6784\u5EFA\uFF09\uFF0C\u4E0A\u62A5 ${Object.keys(sourceConfig).length} \u4E2A\u97F3\u6E90\uFF08\u5386\u53F2\u7248\u672C\u89C1 docs/CHANGELOG.md\uFF09`);
+      logInfo(`\u8C46\u5305\u5B9A\u5236\u805A\u5408\u97F3\u6E90 v9.9.1 \u5DF2\u52A0\u8F7D\uFF0819 \u767B\u8BB0 / 17 \u4E0A\u94FE / 2 \u89C2\u5BDF\uFF0C\u9ED8\u8BA4\u5F00\u542F 13\uFF08suyin163+huibq+ikun+juheTx \u9ED8\u8BA4\u5173\u95ED\uFF09\uFF1BProvider Contract + \u751F\u547D\u5468\u671F\u6CBB\u7406 + \u771F\u53D6\u6D88\uFF1B\u5355\u6587\u4EF6\u6784\u5EFA\uFF09\uFF0C\u4E0A\u62A5 ${Object.keys(sourceConfig).length} \u4E2A\u97F3\u6E90\uFF08\u5386\u53F2\u7248\u672C\u89C1 docs/CHANGELOG.md\uFF09`);
       startHealthCheck();
       if (typeof module !== "undefined" && module.exports) {
         module.exports = {

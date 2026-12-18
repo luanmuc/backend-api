@@ -2,7 +2,7 @@
 
 > **重构说明**：原文件是第五轮压测的「覆盖率盲区清零」分册，标题与内容已不符。本文件重构为音源仓压测的**唯一入口**，覆盖三代压测脚本 + 本轮音质政策变更的压测关注点。
 >
-> **基线（唯一真值，2026-11-23）**：源仓 `master` **v9.3.3**（`ae13b6d`，产物 **400561 bytes / 7725 行**，错误码 **19** 个，ed25519 keyId=**k1**）；`npm test` **51 个脚本** / 压测 **162 条**（S12 + T14 + V133 + D3）/ 变异 **22 killed**；App **v1.9.2-b207**（`1f9d62c3`，当前 HEAD；发布点 `8adc5d46`，已推送）。
+> **基线（唯一真值，2026-11-23）**：源仓 `master` **v9.3.3**（`ae13b6d`，产物 **400561 bytes / 7725 行**，错误码 **19** 个，ed25519 keyId=**k1**）；`npm test` **52 个脚本**（v9.9.1 起）/ 压测 **167 条**（S12 + T14 + V138 + D3）/ 变异 **22 killed**；App **v1.9.2-b207**（`1f9d62c3`，当前 HEAD；发布点 `8adc5d46`，已推送）。
 >
 > **R71~R74b 新增压测面（本轮并入）**：①`UNSUPPORTED_ACTION` 为**第 19 个**错误码（未知源 action 归一，`T8` 硬编码计数须同步）；②`sign-release` 裸 `git push` 被 `docs-audit` 并发提交顶掉（**R73**，已补 rebase，见 §3 表）；③App 侧全仓裸 console 归零后，音源侧 `logger` 相关跨仓断言无变化（音源自身不打 logger 通道）。
 >
@@ -14,9 +14,9 @@
 |---|---|---:|---|---|
 | 一代 S | `stress-test.js` | 12 | 档位矩阵（128k/320k/flac/flac24bit）、30 并发、探针故障注入 14 种 | 12/0，不崩、档位不串 |
 | 二代 T | `stress-round3.js` | 14 | 跨歌冷却、冷却时长、缓冲撞车、片段率 | 14/0 |
-| 三代 V | `stress-round4.js` | 133 | 跨平台 13 组 + 故障谱系 + 不变量 + 阈值边界 + 配置面 + 兜底档实证 | 133/0 |
+| 三代 V | `stress-round4.js` | 138 | 跨平台 13 组 + 故障谱系 + 不变量 + 阈值边界 + 配置面 + 兜底档实证 + 无时长片段下限（V40）+ 兜底片段时长下限（V40c~V40e） | 138/0 |
 | 四代 D（v8.17 巡检边界） | `probe.js` / `chain-sample.js` / `pull-device-digests.js` | 3 | `--reps` 1–10、当日样本 <2×端点 exit 3、chain/device 30/60 天滚动、匿名 403 降级 0 行 | 手测 rc0（51 样本 / 8·11 出链 / 1 条真机） |
-| **合计** | — | **162** | — | **162/0** |
+| **合计** | — | **167** | — | **167/0** |
 
 > 三组压测之外，CI 另有 `stress-long` job（长跑档，约 11 分钟）；本地按需执行，不并入 `npm test`（计时类断言与审计同跑会假红）。
 
@@ -27,7 +27,7 @@
 ```bash
 node test/stress-test.js                # S  12
 node test/stress-round3.js              # T  14
-node --expose-gc test/stress-round4.js  # V 133
+node --expose-gc test/stress-round4.js  # V 138
 node test/mutation/run.js --full --strict  # 变异 22 killed/0 survived（不可与压测同跑）
 ```
 
@@ -39,7 +39,7 @@ node test/mutation/run.js --full --strict  # 变异 22 killed/0 survived（不�
 |---|---|---:|---|
 | 音质降级链/档位矩阵 | `stress-test` S 组 | 12 | 四档不串/30 并发/探针故障注入 14 种 |
 | 跨歌冷却/缓冲撞车/片段率 | `stress-round3` T 组 | 14 | 冷却时长/缓冲撞车 |
-| 跨平台/故障谱系/不变量/阈值/兜底档 | `stress-round4` V 组 | 133 | 13 组/故障谱系/阈值边界 |
+| 跨平台/故障谱系/不变量/阈值/兜底档 | `stress-round4` V 组 | 138 | 13 组/故障谱系/阈值边界/兜底片段下限 |
 | 音质政策（能力备档/短路/唯一源探路/旧快照兼容） | `quality-policy-v2`（审计归属，不计入压测） | 12 | QP1~QP12 |
 | 音质真实标签（Range 探针/片段兜底） | `quality-truth`（审计归属，不计入压测） | 9 | QT1~QT9 |
 | 变异测试 | `mutation/run.js` | 22 | killed 22 / survived 0 |
@@ -157,6 +157,8 @@ node test/mutation/run.js --full --strict  # 变异 22 killed/0 survived（不�
 
 | 日期 | 变更 | 实跑证据 |
 |---|---|---|
+| 2026-12-19 | **v9.9.1 裁决层收口（零行为变更）**：策略纯函数归口 05-verdict（B 方案片段判据、128k 预览豁免、代表码仲裁、记账账本、TTL 策略）；压测口径不变（S 12 / T 14 / V 138 = **164**），新增审计 `verdict-consolidation` **32/0** | `node --expose-gc test/stress-round4.js` **138/0**；`npm test` **53 脚本** rc0；B 方案 30s 下限 V40a~V40e 全绿 |
+| 2026-12-18 | **v9.9.1 念心 12 秒专项 + 兜底片段下限**：V 组新增 **V40a/V40b**（无原曲时长 12s 片段必判 `PREVIEW_FRAGMENT` / 200s 整曲不误杀）与 **V40c~V40e**（30s 兜底下限：12s 全档片段必须失败不交付、40s 仍标「试听版」交付、`fragmentFallbackMinSec=0` 回旧行为）；V 组 133→**138**，压测合计 162→**167** | `node --expose-gc test/stress-round4.js` **138/0**；`npm test` 52 脚本 rc0（含新审计 `nianxin-preview-floor` **17/0**）；真实验证见 `KNOWN_ISSUES` K57 |
 | 2026-11-23 | **R85b `sign-release --verify` 解耦独立 `.sig`**：无 `lx-source.js.sig` 时读 manifest 内嵌 `sig`；两签并存必须一致；manifest 缺失/错误公钥/篡改仍失败 | 真公钥 `--verify` **true**；错误公钥 **rc1**；`npm test` 与 docs-audit 见 AUDIT_PLAN |
 | 2026-11-23 | **R85 基线刷新与实跑**：v9.3.3 / `ae13b6d`（400561 bytes / 7725 行），`npm test` **51 脚本**；App b207 / `1f9d62c3` | S **12/0**、T **14/0**、V **133/0**（合计 159/0）；变异 **22 killed / 0 survived**；`v9-gate[core]` **35s**；`verify:bundle` **8/0**；`docs-audit` 0/43/0 |
 | 2026-11-22 | 基线升到 **v9.1.6 / `c38a2c1`**（产物 7375 行 / 379380 bytes）；`npm test` **46→47 脚本**；错误码 **18→19**；并入 R71d（未知源 action 归一）与 R73（`sign-release` 推送竞态）两个压测面；§7.1 I2 由「12 个错误码」校正为 **19** | `stress-test` S **12/0**、`stress-round3` T **14/0**、`stress-round4` V **133/0**（合计 **159/0**）；`npm test` rc0；变异 **22 killed / 0 survived**；`v9-gate[core]` 34s；`verify:bundle` 8/0 |

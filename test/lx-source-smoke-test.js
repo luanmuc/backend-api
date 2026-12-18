@@ -1510,7 +1510,7 @@ async function test(name, fn) {
   };
   const okAudio = (headers) => ({ statusCode: 206, headers: Object.assign({ 'content-type': 'audio/mpeg' }, headers || {}), body: '', delay: 2 });
 
-  console.log('[T61] v8.11 验真闸门：5 秒试听片段必须拒收（不再当 flac 交付）');
+  console.log('[T61] v9.9.1 验真闸门：5 秒试听片段低于兜底下限（30s）必须拒收（连「试听版」都不交付）');
   {
     const mod = freshMod({});
     const song = { name: '八千里路明月照', singer: '泽国同学', duration: 200000, songmid: '660878096' };
@@ -1525,9 +1525,27 @@ async function test(name, fn) {
     let r = null, err = null;
     try { r = await requestUrl('kw', 'flac', song); } catch (e) { err = e; }
     probeRoute = null;
-    // B 方案（用户拍板）：全平台都只有片段时，交付片段并标注「试听版」，不点歌没声
-    assert.ok(r, '全档只有片段时应兜底交付片段，而不是失败: ' + (err && err.message));
-    assert.ok(r.url.includes('seg5.mp3'), '应交付片段 URL，实际=' + JSON.stringify(r.url));
+    // v9.9.1 兜底下限（默认 30s）：短于下限的片段不再按 B 方案标「试听版」交付——宁可报错
+    assert.ok(!r, '5.3s 片段短于 30s 兜底下限，必须失败而不是交付: ' + JSON.stringify(r).slice(0, 120));
+    assert.strictEqual(err && err.code, 'PREVIEW_FRAGMENT', '代表码应为 PREVIEW_FRAGMENT，实际=' + (err && err.code));
+  }
+
+  console.log('[T61b] v9.9.1 验真闸门：达到下限的试听片段（40s ≥ 30s）仍按 B 方案交付并标「试听版」，不进 6h 缓存');
+  {
+    const mod = freshMod({});
+    const song = { name: '八千里路明月照', singer: '泽国同学', duration: 200000, songmid: '660878096' };
+    mod.runtimeToggles.suyinKuwo = true;
+    mockRoute = (u) => {
+      if (u.includes('oiapi.net/api/Kuwo')) return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ data: { url: 'https://example.com/seg40.mp3' } }), delay: 2 };
+      if (u.includes('example.com')) return okAudio();
+      return { error: 'ETIMEDOUT' };
+    };
+    probeRoute = () => ({ statusCode: 206, headers: { 'content-type': 'audio/mpeg', 'content-range': 'bytes 0-1023/640000' }, body: mp3Buf(40.0) });
+    let r = null, err = null;
+    try { r = await requestUrl('kw', 'flac', song); } catch (e) { err = e; }
+    probeRoute = null;
+    assert.ok(r, '40s 片段（≥30s）应按 B 方案交付: ' + (err && err.message));
+    assert.ok(r.url.includes('seg40.mp3'), '应交付片段 URL，实际=' + JSON.stringify(r.url));
     assert.strictEqual(r.type, '128k', '片段是真 128k mp3，标签必须按真实格式，实际=' + r.type);
     assert.ok(String(r.subSourceName).includes('试听版'), '子源名必须标注「试听版」，实际=' + r.subSourceName);
     // 不设 6h 成功缓存 —— 下次仍要重新找完整版
@@ -1536,6 +1554,29 @@ async function test(name, fn) {
     const r2 = await requestUrl('kw', 'flac', song);
     assert.ok(totalCounts() > before2, '片段兜底结果不得占住 6h 成功缓存（下次必须重新找完整版）');
     assert.ok(r2 && r2.url, '第二次仍应返回可用片段');
+  }
+
+  console.log('[T61c] v9.9.1 fragmentFallbackMinSec=0（关闭下限）：5.3s 片段回到旧行为——按 B 方案标「试听版」交付');
+  {
+    // freshMod 会合并上一轮的 __lxSourceConfig：本用例改动配置后必须还原，否则后面的用例会继承 0
+    const prevCfg = globalThis.__lxSourceConfig;
+    try {
+      const mod = freshMod({ fragmentFallbackMinSec: 0 });
+      const song = { name: '八千里路明月照', singer: '泽国同学', duration: 200000, songmid: '660878097' };
+      mod.runtimeToggles.suyinKuwo = true;
+      mockRoute = (u) => {
+        if (u.includes('oiapi.net/api/Kuwo')) return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ data: { url: 'https://example.com/seg5.mp3' } }), delay: 2 };
+        if (u.includes('example.com')) return okAudio();
+        return { error: 'ETIMEDOUT' };
+      };
+      probeRoute = () => ({ statusCode: 206, headers: { 'content-type': 'audio/mpeg', 'content-range': 'bytes 0-1023/84972' }, body: mp3Buf(5.3) });
+      let r = null, err = null;
+      try { r = await requestUrl('kw', 'flac', song); } catch (e) { err = e; }
+      probeRoute = null;
+      assert.ok(r && String(r.subSourceName || '').includes('试听版'), '下限关掉后 5.3s 片段应按旧行为标「试听版」交付: ' + (err && err.message));
+    } finally {
+      globalThis.__lxSourceConfig = prevCfg;
+    }
   }
 
   console.log('[T62] v8.11 验真闸门：完整版放行，且标签回填真实音质（请求 flac 实得 128k mp3 → 128k）');
@@ -1590,10 +1631,11 @@ async function test(name, fn) {
     let r2 = null, err2 = null;
     try { r2 = await requestUrl('kw', 'flac', song); } catch (e) { err2 = e; }
     probeRoute = null;
-    // 判据不能被缓存绕过：要么重新取到新链，要么按 B 方案交付片段并标注试听版（不能当完整版蒙过去）
-    assert.ok(r2, '缓存验真失败后仍要有可用结果（新链或带标注的片段），实际失败: ' + (err2 && err2.message));
-    assert.ok(r2.url !== 'https://example.com/chk.mp3' || String(r2.subSourceName || '').includes('试听版'),
-      '缓存里的片段不得被当成完整版静默交付，实际=' + JSON.stringify(r2));
+    // 判据不能被缓存绕过：要么重新取到新链，要么按 B 方案交付片段并标注试听版，要么直接失败——
+    // 绝不能把缓存里的片段当完整版静默交付。
+    // v9.9.1：5.3s 短于兜底下限 30s，重取仍只有片段 → 必须按 PREVIEW_FRAGMENT 报错。
+    assert.ok(!r2 && err2 && err2.code === 'PREVIEW_FRAGMENT',
+      '缓存验真发现 5.3s 片段（< 30s 兜底下限）后应报 PREVIEW_FRAGMENT 而不是交付，实际 r=' + JSON.stringify(r2).slice(0, 120) + ' err=' + (err2 && err2.code));
   }
 
   console.log('[T65] v8.11 验真闸门：交付内容不是音频（HTML 登录页）必须拒收');

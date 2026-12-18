@@ -510,7 +510,8 @@ const GOOD = { name: '晴天', singer: '周杰伦', duration: 271000, songmid: '
 
     fresh(['suyinKuwo']);
     scene = (u) => (u.includes('audio.test') ? okAudio() : json({ data: { url: 'https://audio.test/a.mp3' } }));
-    probeFn = () => audio(mp3(5.3), 'audio/mpeg', 84972);
+    // v9.9.1 兜底片段下限 30s：试听版夹具用 40s 片段（5.3s 会被下限拦成失败，见 nianxin-preview-floor P7）
+    probeFn = () => audio(mp3(40), 'audio/mpeg', 640000);
     let s6 = null; try { s6 = await req('flac', { ...GOOD, songmid: 's6' }); } catch (e) { }
     rec('S6', '试听版 subSourceName 与 subSource 同时给出', !!s6 && String(s6.subSourceName).includes('试听版') && !!s6.subSource, s6 ? `${s6.subSource} / ${s6.subSourceName}` : '无');
   }
@@ -576,8 +577,9 @@ const GOOD = { name: '晴天', singer: '周杰伦', duration: 271000, songmid: '
   // fresh() 会重载模块、清空 fragmentUrlMap，跨实例连缓存都没了就不是这条通道了。
   origLog('\n[W] 片段缓存证据通道');
   {
-    const fragBytes = () => Buffer.concat([mp3(5.3), Buffer.alloc(1200)]);
-    const fragAudio = () => audio(fragBytes(), 'audio/mpeg', 84972);
+    // v9.9.1 兜底片段下限 30s：历史片段夹具用 40s（<30s 的片段不再按试听版交付）
+    const fragBytes = () => Buffer.concat([mp3(40), Buffer.alloc(1200)]);
+    const fragAudio = () => audio(fragBytes(), 'audio/mpeg', 640000);
     let frag = true;
     fresh(['suyinKuwo'], { breakerThreshold: 999, fragmentFallback: true, verifyDelivery: true });
     scene = (u) => {

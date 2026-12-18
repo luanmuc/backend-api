@@ -1,11 +1,12 @@
 // ============================================================
 // v9.0 业务层 · 05-verdict（错误码裁决 / 码表 / 兜底策略）
-// 职责：错误码→提示/缓存TTL/排序、交付性与记账裁决、跨平台兜底判据
-// 依赖：02-error-codes（ERROR_CODES）
+// 职责：错误码→提示/缓存TTL/排序、交付性与记账裁决、跨平台兜底判据、试听片段/预览守卫策略
+// 依赖：02-error-codes（ERROR_CODES）、02-config（cfg）
 // 来源：由 legacy.js 原样迁出（v9.0 第四刀 · 引用闭包地图选批）
 // 说明：applyAdmission 未随本批迁移（依赖健康账本 getBreaker/recordSuccess/recordFailure）
 // ============================================================
 const { ERROR_CODES } = require("./02-error-codes.js");
+const { cfg } = require("./02-config.js");
 
 function normalizeErrCode(err, fallback) {
   if (!err || err.code) return err;
@@ -183,6 +184,178 @@ function crossFallbackPolicy(err) {
   return { fallback: true, reason: code || "FAILED" };
 }
 
+// ============================================================
+// v9.9.1 收口：原先散落在 09-match / 22-chain / 19-dispatch 的纯策略
+// （码序、证据强度、质量失败分类、代表码仲裁、记账账本、全失败 TTL、试听守卫）统一归口本模块。
+// 本模块只做「纯函数策略」；运行态采集/状态机/编排执行仍留在各自层。
+// ============================================================
+const codeRank = (c) => CODE_RANK[c] || 1;
+
+const EVIDENCE_ORDER = { none: 0, weak: 1, medium: 2, strong: 3 };
+
+function strongestEvidence(list) {
+  let best = "none";
+  for (const e of list || []) {
+    const v = String(e || "none");
+    if ((EVIDENCE_ORDER[v] || 0) > (EVIDENCE_ORDER[best] || 0)) best = v;
+  }
+  return best;
+}
+
+function classifyQualityFailureCode(code) {
+  const c = String(code || "").toUpperCase();
+  if (!c) return "unknown";
+  if (c === ERROR_CODES.RATE_LIMIT) return "rate_limit";
+  if (QUALITY_BUSINESS_CODES.has(c)) return "business";
+  if (QUALITY_DELIVERY_CODES.has(c)) return "delivery";
+  if (QUALITY_TRANSIENT_CODES.has(c)) return "transient";
+  return "unknown";
+}
+
+function qualityCeilingReasonForCodes(codes) {
+  const list = (codes || []).map(classifyQualityFailureCode);
+  if (list.includes("business")) return "definitive";
+  if (list.includes("delivery") || list.includes("transient")) return "transient";
+  if (list.includes("rate_limit")) return "rate_limit";
+  return "unknown";
+}
+
+// 能力备档 TTL（按失败归因分档；rate_limit=0 即清除备档）。原 09-match 常量，随分类策略一并归口。
+const QUALITY_CEILING_TTL_BY_REASON = {
+  definitive: 6 * 3600 * 1000,
+  transient: 10 * 60 * 1000,
+  unknown: 30 * 60 * 1000,
+  rate_limit: 0
+};
+
+// 全链失败代表码仲裁：按 CODE_RANK 选最高档尝试，证据取最强（I6 仍由 admissionLedger 限 60s）。
+function adjudicateAttempts(attempts) {
+  const list = Array.isArray(attempts) ? attempts : [];
+  let best = null, bestRank = -1;
+  for (const a of list) {
+    if (!a || !a.code) continue;
+    const r = codeRank(a.code);
+    if (r > bestRank) { best = a; bestRank = r; }
+  }
+  const code = (best && best.code) || ERROR_CODES.NETWORK_ERROR;
+  const verdict = verdictOfCode(code);
+  return {
+    code,
+    verdict,
+    evidence: strongestEvidence(list.map(a => a && a.evidence)),
+    deliverable: verdict === "FRAGMENT",
+    reason: (best && best.reason) || "",
+  };
+}
+
+// L4 记账账本（原 22-chain.admissionLedger 原样迁入）：策略表给基准，配置覆盖两处特殊 TTL，证据不足封顶 60s。
+function admissionLedger(verdict, code, evidence) {
+  const policy = ADMISSION_POLICY[verdict] || ADMISSION_POLICY.TRANSIENT;
+  let ttlMs = policy.ttlMs;
+  if (code === ERROR_CODES.LINK_EXPIRED) {
+    const cfgTtl = Math.max(0, Number(cfg('failCacheExpiredMs', 60000)) || 60000);
+    ttlMs = Math.min(ttlMs || cfgTtl, cfgTtl);
+  } else if (code === ERROR_CODES.NOT_FOUND) {
+    const cfgTtl = Math.max(0, Number(cfg('failCacheNotFoundMs', 3600000)) || 3600000);
+    ttlMs = cfgTtl;
+  }
+  // I6 硬约束：medium/weak 证据一律 ≤60s，不许写 1h、不许判 NOT_FOUND、不许 bump playDead
+  if (evidence !== "strong") ttlMs = Math.min(ttlMs || 0, 60000);
+  return {
+    ttlMs,
+    health: policy.health,
+    playDead: evidence === "strong" ? policy.playDead : false,
+    resolveDead: evidence === "strong" ? policy.resolveDead : false,
+    sourceCooldownMs: policy.sourceCooldownMs,
+  };
+}
+
+// 全链失败写失败缓存的最终 TTL：0（网络/预算/保护类）由短缓存收口；非 0 沿用账本值。
+// 注意 allFailShortTtlMs=0 必须保持 0（不缓存），不能 || 默认值把它吞掉。
+function allFailCacheTtl(ledgerTtlMs, fallbackMs) {
+  if (ledgerTtlMs === 0) return cfg("allFailShortTtlMs", 30000);
+  return ledgerTtlMs || fallbackMs;
+}
+
+function isDefinitiveNoMatch(err) {
+  const code = extractErrorCode(err);
+  return code === ERROR_CODES.NOT_FOUND || code === ERROR_CODES.MISMATCH || code === ERROR_CODES.PARAM_ERROR;
+}
+
+// 单码失败缓存 TTL（07-net.getFailCachedEntry 的唯一查表口）：两处 cfg 覆盖 + 表值，undefined 由缓存层回落 5 分钟。
+function failCacheTtlForCode(code, overrides) {
+  const o = overrides || {};
+  if (code === ERROR_CODES.NOT_FOUND) return o.failCacheNotFoundMs !== undefined ? o.failCacheNotFoundMs : cfg("failCacheNotFoundMs", 3600000);
+  if (code === ERROR_CODES.LINK_EXPIRED) return o.failCacheExpiredMs !== undefined ? o.failCacheExpiredMs : cfg("failCacheExpiredMs", 60000);
+  return FAIL_CACHE_TTL_BY_CODE[code];
+}
+
+// —— 试听片段兜底判据（原 22-chain B 方案 if 块，零行为变更迁入）——
+// classifyFragmentCandidate 只判单条记忆：disabled / expired / too-short / accept。
+// 注意：`f.dur` 与 `minFragSec` 变量名被 test/audit/nianxin-preview-floor.js P6f 静态锚定，勿改。
+function classifyFragmentCandidate(f, opts) {
+  const o = opts || {};
+  if (!f || !f.source || o.sourceEnabled === false) return "disabled";
+  const now = Number.isFinite(o.now) ? o.now : Date.now();
+  const ttlMs = Math.max(0, Number(o.ttlMs) || 0);
+  if ((now - (f.ts || 0)) > ttlMs) return "expired";
+  const minFragSec = Number(o.minSec) || 0;
+  if (minFragSec > 0 && typeof f.dur === "number" && f.dur > 0 && f.dur < minFragSec) return "too-short";
+  return "accept";
+}
+
+// B 方案最终交付裁决：返回 { candidate, tooShort, dropped, acceptedCount, minSec, disabled }。
+// dropped=需从 fragmentUrlMap 删除的 key（源已关/签名过期）；候选按 rankOf 降序取最优。
+function evaluateFragmentFallback(candidates, opts) {
+  const o = opts || {};
+  const minSec = Math.max(0, Number(o.minSec) || 0);
+  const out = { candidate: null, tooShort: 0, dropped: [], acceptedCount: 0, minSec, disabled: false };
+  if (o.enabled === false) { out.disabled = true; return out; }
+  const now = Number.isFinite(o.now) ? o.now : Date.now();
+  const ttlMs = Math.max(0, Number(o.ttlMs) || 0);
+  const rankOf = typeof o.rankOf === "function" ? o.rankOf : () => 0;
+  const accepted = [];
+  for (const c of (Array.isArray(candidates) ? candidates : [])) {
+    const f = c && c.entry;
+    if (!f) continue;
+    const sourceEnabled = typeof o.sourceEnabled === "function" ? !!o.sourceEnabled(f.source) : true;
+    const status = classifyFragmentCandidate(f, { now, ttlMs, minSec, sourceEnabled });
+    if (status === "disabled" || status === "expired") {
+      if (c.key !== undefined) out.dropped.push(c.key);
+      continue;
+    }
+    if (status === "too-short") { out.tooShort++; continue; }
+    accepted.push(f);
+  }
+  accepted.sort((a, b) => rankOf(b) - rankOf(a));
+  out.acceptedCount = accepted.length;
+  out.candidate = accepted[0] || null;
+  return out;
+}
+
+// 128k 保底档对试听守卫豁免（跨档跳过片段源 / 片段源级冷却）的唯一判据。
+function isPreviewExemptQuality(quality) {
+  return String(quality || "").toLowerCase() === "128k";
+}
+
+function isPreviewCooldownActive(untilMs, quality, now) {
+  const deadline = Number(untilMs);
+  if (!Number.isFinite(deadline)) return false;
+  const ts = Number.isFinite(now) ? now : Date.now();
+  return deadline > ts && !isPreviewExemptQuality(quality);
+}
+
+function shouldFilterKnownFragmentSources(quality, chainLength, opts) {
+  const o = opts || {};
+  if (o.enabled === false) return false;
+  if (isPreviewExemptQuality(quality)) return false;
+  return Number(chainLength) > 1;
+}
+
 module.exports = {
   CODE_HINT, FAIL_CACHE_TTL_BY_CODE, CODE_RANK, ADMISSION_POLICY, verdictOfCode, normalizeErrCode, extractErrorCode, crossFallbackPolicy, QUALITY_DELIVERY_CODES, QUALITY_TRANSIENT_CODES, QUALITY_BUSINESS_CODES, CROSS_NO_FALLBACK_CODES,
+  codeRank, EVIDENCE_ORDER, strongestEvidence, classifyQualityFailureCode, qualityCeilingReasonForCodes, QUALITY_CEILING_TTL_BY_REASON,
+  adjudicateAttempts, admissionLedger, allFailCacheTtl, isDefinitiveNoMatch, failCacheTtlForCode,
+  classifyFragmentCandidate, evaluateFragmentFallback,
+  isPreviewExemptQuality, isPreviewCooldownActive, shouldFilterKnownFragmentSources,
 };

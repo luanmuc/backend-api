@@ -17,7 +17,7 @@
 
 | 段 | 职责 |
 |---|---|
-| ① 常量配置 | `USER_CONFIG`（35 个数字键 + 9 个布尔键 + `probeSongPool` 数组 + 卡密/设备 ID 字符串 + `raceBudgetPerQuality` 对象；App 面板契约 39 键 = 30 数字 + 9 布尔）、`SOURCE_TOGGLES`（13 键）、19 个错误码、`CODE_HINT`、预算常量 |
+| ① 常量配置 | `USER_CONFIG`（40 个数字键 + 9 个布尔键 + `probeSongPool` 数组 + 卡密/设备 ID 字符串 + `raceBudgetPerQuality` 对象；App 面板契约 41 键 = 32 数字 + 9 布尔，source-only 8 个）、`SOURCE_TOGGLES`（13 键）、19 个错误码、`CODE_HINT`、预算常量 |
 | ② 开关与探测 | 三层开关真值（`userEnabled` / `autoOff` / `probeState.sleeping`）、`manualOff`、探测歌池、核心/次要轮次、并发 1~8、抖动、播放/取链在飞暂停、冷启动预热 |
 | ③ 日志/缓存/断路器 | `logInfo/logWarn`、`createLRUCache`（成功 500 / 失败 300）、源级+音质档级双层 `getBreaker`、限流退避、健康事件环形缓冲 500 |
 | ④ HTTP/判据/L0/L4 | `httpRequest` 自动 JSON、cancelToken、5xx→`SERVER_ERROR`、429→`RATE_LIMIT`、410→`LINK_EXPIRED`、4xx→`NETWORK_ERROR`，仅超时/网络/5xx 重试 1 次；1KB Range 字节嗅探（FLAC/MP3/OGG/M4A/WAV/m3u8/HTML/JSON/空体）、真实时长解析、`probeAudioDelivery`、`verifyDelivery`、`ADMISSION_POLICY` / `admit` / `applyAdmission` / `clearSourceLedger` |
@@ -27,6 +27,8 @@
 | ⑧ 上报与事件 | `on(EVENT_NAMES.request)` 14 个 action 分发、`inited` 上报 `mediaEnvelope:2`、健康态导出/恢复 |
 
 > **行号只在 `DEV_GUIDE.md` §二维护**；`docs-audit` 规则 7 从生成物 `var PROVIDER_CONTRACT` 到 EOF 校验末段边界。
+>
+> **裁决层边界（v9.9.1 收口）**：`src/core/05-verdict.js` 持有全部「结果→策略」纯函数与策略表——`ADMISSION_POLICY`/`CODE_RANK`/`FAIL_CACHE_TTL_BY_CODE`/`QUALITY_CEILING_TTL_BY_REASON`、`verdictOfCode`/`adjudicateAttempts`/`admissionLedger`/`allFailCacheTtl`/`failCacheTtlForCode`、`crossFallbackPolicy`/`isDefinitiveNoMatch`、B 方案 `evaluateFragmentFallback`、128k 预览守卫。判据采集（15-verify/08-media）、身份匹配（09-match）、调度编排（19/22）、健康状态机（17/18/34/35）、缓存计时（07-net）不并入；`22-chain` 的 `admit` 只做调用编排与交付体分类，`19-dispatch` 的 `applyAdmission` 是唯一记账 reducer。
 
 ## 三、一次点歌的完整调用链
 
@@ -57,7 +59,7 @@ App → lx.on(EVENT_NAMES.request)
       ├ probe / probeSource → 全量探测或单源探测；正在跑则 {running:true}
       ├ forceQualityProbe → 手动解除档位短路，只放行一次
       ├ reportPlayback → App 真实播放回传；playDead 的唯一真实播放入口
-      ├ config → 读（卡密脱敏）/ 写（35 个数字 ALLOWED_KEYS + 9 个布尔 ALLOWED_BOOL_KEYS + probeSongPool，范围钳制）
+      ├ config → 读（卡密脱敏）/ 写（40 个数字 ALLOWED_KEYS + 9 个布尔 ALLOWED_BOOL_KEYS + probeSongPool，范围钳制）
       ├ exportHealthState / restoreHealthState → schema v2；完整态 7 天 TTL、controls-only 不受 TTL；源版本 9.1.2，恢复兼容不高于当前版本
       └ trend → {history, maxPoints}
 ```
@@ -89,5 +91,5 @@ App → lx.on(EVENT_NAMES.request)
 2. `sourceConfig` 每个平台必须声明 `actions`：`musicUrl`、`health`、`toggle`、`probe`、`probeSource`、`reportPlayback`、`config`、`trend`、`healthEvents`、`exportHealthState`、`restoreHealthState`、`forceQualityProbe`；wy 额外 `lyric`/`pic`，kw 额外 `pic`；`fallbackOwner:"source"`；`send(inited)` 声明 `mediaEnvelope:2`。
 3. `musicUrl` 返回 `{url, quality?}`：`quality` 必须是**实交付**音质，不能是请求档位。
 4. 错误对象必须有 `err.code`（19 个 `ERROR_CODES` 键名），App 按码分类；只有 message 会显示"未知错误"。
-5. `config` 写只接受 35 个数字键 + 9 个布尔键 + `probeSongPool`；与 App 39 键对表（App 侧 30 数字 + 9 布尔），5 个 source-only 数字键为 `probeConcurrency`、`probeTierCoreInterval`、`probeTierSecondaryInterval`、`qualityShortCircuitUniqueProbeMs`、`crossPlatformGraceMs`。
+5. `config` 写只接受 40 个数字键 + 9 个布尔键 + `probeSongPool`；与 App 41 键对表（App 侧 32 数字 + 9 布尔），8 个 source-only 数字键为 `probeConcurrency`、`probeTierCoreInterval`、`probeTierSecondaryInterval`、`qualityShortCircuitUniqueProbeMs`、`crossPlatformGraceMs`、`verifyMinPlausibleSec`、`verifyRetryTimeoutMs`、`fragmentFallbackMinSec`。
 6. 健康态持久化 schema v2：完整态 7 天 TTL、controls-only 永久；导出源版本 9.1.2，恢复兼容不高于当前版本；禁止 URL/歌名/账号/设备。

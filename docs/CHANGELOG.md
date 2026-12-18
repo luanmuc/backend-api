@@ -1,5 +1,19 @@
 # 版本历史（CHANGELOG）
 
+## v9.9.1 — 念心 12 秒试听闸门加固版（2026-12-18，本地提交）
+
+**范围**：用户报「念心音源有时候只给 12 秒试听」，按要求真实复现、定位到**不是单一源故障，而是交付前真实性闸门的三条缺口 + 全档片段兜底没有时长下限**并修复（用户确认「要设」）；产物 `lx-source.js` 462685 bytes / 8919 行，契约不变（19 登记 / 17 上链 / 2 观察，默认开启 13）。
+
+- **真实取证（云端直连上游，非推测）**：念心 kg 通道把 kg hash 映射到酷我 CDN，同一首歌间歇返回两种链接——`.../resource/...` 整曲（《海阔天空》324.9s / 320kbps / 12,995,598B）与 `.../lx/re...` 试听（**12.040545s / 48kbps / 76,766B**，且几十秒内即 404）。5 首 kg 样本 × 3 档共 15 次：整曲 6 次、12s 片段 3 次、`location: None` 失败 6 次；wy 通道四档全部整曲（含 jymaster 96k/24bit）。
+- **缺口 1（P0）：原曲时长缺失时判据整条跳过**。`songInfo` 只有 name/singer（App 类型 `interval: string | null`，检索期也可能没有 `durationHint`）时 `originalDurationSec` 返回 0，比例判据 `realDur && origDur && ...` 短路；本地 12s 片段夹具实测旧产物返回 `{ok:true}`，App 不打「试听」标 → 用户只听到 12 秒且以为拦截失效。修法：新增 **`verifyMinPlausibleSec`（默认 45s）整曲可信下限**——无原曲时长对照时，交付短于该值直接判 `PREVIEW_FRAGMENT`（medium 证据）。
+- **缺口 2（P0）：探针 3s 超时即「拿不准就放行」**。慢节点/5xx/断连时 `probe.ok===null` 直接放过片段。修法：新增 **`verifyRetryTimeoutMs`（默认 8000ms）**，首探无结论时按更长超时重试一次；仍无结论才放行，且放行结果带 **`unverified: true`**。
+- **缺口 3（P1）：未验真的 URL 会进 6h 成功缓存**。放行后的片段被缓存复用，形成「一次超时、半天 12 秒」。修法：`setDeliveryMeta` 回传 `unverified`，链层 `delMeta.unverified` 时**跳过 `setCachedUrl`**（日志「交付未验真（探针无结论），跳过成功缓存」）。
+- **缺口 4（用户确认「要设」）：B 方案全档片段兜底没有时长下限**。原逻辑：所有源都只给片段时「有片段总比没有强」，按 B 方案交付并标「试听版」——但上游偶尔只给 12s（甚至 <12s）的片段，等于把 12 秒垃圾当兜底结果交付。修法：新增 **`fragmentFallbackMinSec`（默认 30s，0=关闭）**；验真判 `PREVIEW_FRAGMENT` 时把实测片段时长（`realDurationSec`）经 `fragmentDurationSec` 写入 `fragmentUrlMap` 条目的 `dur`（`19-dispatch.js` 的 `applyAdmission`），B 方案读取时 `typeof f.dur === 'number' && f.dur < minFragSec` → 跳过并 `logWarn`「片段短于兜底下限 30s（N 条）→ 不按试听版交付，按失败返回」；**全部候选都过短 → 整体返回 `PREVIEW_FRAGMENT` 失败**。时长未知（`dur:null`，如 handler 侧试听标记 / 字节保底）**不设限，保持旧行为**；`fragmentFallbackMinSec` 为 source-only 键（不进 App 面板），已登记 `ALLOWED_KEYS`/`ZERO_ALLOWED_KEYS`/`PARAM_LIMITS`（0~600），数字键 37→40（App 暴露 32 + source-only 8）。
+- **不误杀**：无 interval 的 200s 整曲照常交付（P3 / V40b 对照）；有 interval 的比例判据、过长护栏、身份判据全部保持原语义。
+- **回归**：新增 `test/audit/nianxin-preview-floor.js`（17 条，合成 MP3 帧 + 本地 Range 服务，零外网）——12s+interval 判片段 / 12s 无时长走 45s 下限（medium）/ 200s 整曲放行 / 首探超时重试后照拦 / 两次无结论放行必须带 `unverified` / 产物 5 条静态锚点（含 `fragmentFallbackMinSec` 默认 30、`f.dur < minFragSec` 过滤、`fragmentDurationSec` 回传）/ P7~P11 真链路：12s 全档片段必须失败 `PREVIEW_FRAGMENT`、35s 仍标「试听版」交付、无原曲时长 12s 也不交付、`fragmentFallbackMinSec:0` 回旧行为、时长未知的试听标记不受下限影响；`test/stress-round4.js` 新增 **V40a~V40e**（V 组 133→138）；既有审计里「期望按试听版交付」的片段夹具（`b-logic` C8b / `d-func` I5·I4b / `e-extra` S6·W1 / `stress-test` S9 / `stress-round3` T5 / smoke T61b）由 5.3s 改为 40s 以适配新默认下限。红绿：把 `verifyMinPlausibleSec` 分支与重试删掉后对应断言红。
+- **门禁**：`npm test` 51→52 脚本全绿；`chain-golden.json` 升 9.9.1；`g-meta` 16/0（M7/M8/M9 同步登记）；`docs-audit` 见下；App 仓 `check_source_config_contract.js` 同步（40 数字键 / 8 source-only）。
+- **裁决层收口（2026-12-19，零行为变更）**：把散落在其它模块的纯策略统一归口 `05-verdict`，减少「两处各判一次」的漂移面：①`codeRank`/`EVIDENCE_ORDER`/`strongestEvidence`、`classifyQualityFailureCode`/`qualityCeilingReasonForCodes`/`QUALITY_CEILING_TTL_BY_REASON`（原 09-match）；②`adjudicateAttempts`（原 `admit` 内联代表码仲裁：`CODE_RANK` 取最高 + 最强证据）、`admissionLedger`（原 22-chain，含 LINK_EXPIRED/NOT_FOUND 配置覆盖与非 strong 60s 封顶）、`allFailCacheTtl`（全失败短缓存收口，`allFailShortTtlMs=0` 不吞）、`isDefinitiveNoMatch`（原 22-chain）、`failCacheTtlForCode`（原 07-net 内联两段 cfg 分支）；③B 方案试听兜底判据 `classifyFragmentCandidate`/`evaluateFragmentFallback`（30s 下限、`dur:null` 不设限、关闭源/过期直链剔除、按音质选优，链层只取候选/清 dropped/执行交付；保留 P6f 静态锚点）；④128k 预览守卫唯一判据 `isPreviewExemptQuality`/`isPreviewCooldownActive`/`shouldFilterKnownFragmentSources`（原 19-dispatch 冷却判断与 22-chain 降档跳过/资格判断三处各写一遍）。`09-match` 保留同名 re-export 兼容旧调用与测试；新增 `test/audit/verdict-consolidation.js`（**32** 条，含防双份真相/防回退断言），`npm test` **52→53 脚本**全绿；`chain-golden`/旧有行为回归（冒烟 67、审计全套、压测 164）全部不变。
+
 ## v9.9.0 — 四新源接入版（2026-12-18，已推送）
 
 **范围**：在完成第三轮全球社区/仓库真网络取链验真（`work/2026-12-18-source-hunt/notes/verified-findings.md`）后，按优先级落地 4 个新 active 源并修复 FLAC 位深判档；契约 **19 登记 / 17 上链 / 2 观察，默认开启 13**，产物 `lx-source.js` 454162 bytes / 8770 行。

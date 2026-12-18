@@ -209,8 +209,9 @@ const heap = () => { if (typeof global.gc === 'function') global.gc(); return pa
   {
     fresh(['suyinKuwo'], { breakerThreshold: 999, fragmentFallback: true, verifyDelivery: true });
     let frag = true;
-    scene = (u) => (String(u).includes('audio.test') ? (frag ? audio(mp3(5.3), 'audio/mpeg', 84972) : okAudio()) : json({ code: 200, data: { url: 'https://audio.test/a.mp3' } }));
-    probeFn = () => (frag ? audio(mp3(5.3), 'audio/mpeg', 84972) : okAudio());
+    // v9.9.1 兜底下限 30s：这里要测的是「片段→完整版翻转 + 试听版标注」，片段用 40s（≥30s 才按 B 方案交付）
+    scene = (u) => (String(u).includes('audio.test') ? (frag ? audio(mp3(40), 'audio/mpeg', 640000) : okAudio()) : json({ code: 200, data: { url: 'https://audio.test/a.mp3' } }));
+    probeFn = () => (frag ? audio(mp3(40), 'audio/mpeg', 640000) : okAudio());
     let r1 = null, r2 = null;
     try { r1 = await req('flac', good('t5')); } catch (e) { r1 = { err: e.code }; }
     frag = false;

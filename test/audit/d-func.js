@@ -78,11 +78,12 @@ const GOOD = { name: '晴天', singer: '周杰伦', duration: 271000, songmid: '
     // 片段场景：verifyDelivery 开 → 拒收（走兜底测听版）；关 → 当正常交付
     const fragScene = (u) => (u.includes('audio.test') ? audio(flac(269.7, 44100), 'audio/flac', 55397039) : json({ data: { url: 'https://audio.test/a.mp3' } }));
     fresh(['suyinKuwo']); scene = fragScene;
-    probeFn = () => audio(mp3(5.3), 'audio/mpeg', 84972); reset();
+    // v9.9.1 兜底片段下限 30s：试听版夹具用 40s（<30s 的片段不再按试听版交付）
+    probeFn = () => audio(mp3(40), 'audio/mpeg', 640000); reset();
     const rOn = await req('flac', { ...GOOD, songmid: 'i5on' }).catch(e => null);
     globalThis.__lxSourceConfig.verifyDelivery = false;
     fresh(['suyinKuwo']); scene = fragScene;
-    probeFn = () => audio(mp3(5.3), 'audio/mpeg', 84972); reset();
+    probeFn = () => audio(mp3(40), 'audio/mpeg', 640000); reset();
     const rOff = await req('flac', { ...GOOD, songmid: 'i5off' }).catch(e => null);
     const onFlagged = !!(rOn && String(rOn.subSourceName || '').includes('试听版'));
     const offClean = !!(rOff && rOff.url && !String(rOff.subSourceName || '').includes('试听版'));
@@ -107,7 +108,7 @@ const GOOD = { name: '晴天', singer: '周杰伦', duration: 271000, songmid: '
     globalThis.__lxSourceConfig.fragmentFallback = false;
     fresh(['suyinKuwo']);
     scene = (u) => (u.includes('audio.test') ? audio(flac(269.7, 44100), 'audio/flac', 55397039) : json({ data: { url: 'https://audio.test/a.mp3' } }));
-    probeFn = () => audio(mp3(5.3), 'audio/mpeg', 84972); reset();
+    probeFn = () => audio(mp3(40), 'audio/mpeg', 640000); reset();
     let failed = false;
     try { await req('flac', { ...GOOD, songmid: 'if1' }); } catch (e) { failed = /PREVIEW_FRAGMENT/.test(String(e.code) + e.message); }
     rec('I4b', 'fragmentFallback 关 → 全片段直接失败（可选拒绝试听版）', failed, failed ? '抛 PREVIEW_FRAGMENT' : '仍交付');

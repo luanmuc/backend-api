@@ -1,8 +1,8 @@
 # 聚合音源开发文档（DEV_GUIDE）
-> 当前音源版本：@version 9.9.0（四新源接入：念心MCP/咪咕官方/汽水兜底/酷我高音质 + FLAC 位深判档；19 登记 / 17 上链 / 2 观察，默认开启 13；升版时同步本行与 README/ROADMAP/DEV_GUIDE；f-repo V2 校验）
+> 当前音源版本：@version 9.9.1（念心 12 秒试听闸门加固 + 裁决层收口：45s 整曲可信下限 / 探针 8s 重试 / 未验真跳过缓存 / 全档片段兜底 30s 时长下限 `fragmentFallbackMinSec`；19 登记 / 17 上链 / 2 观察，默认开启 13；升版时同步本行与 README/ROADMAP/DEV_GUIDE；f-repo V2 校验）
 
 
-> 适用仓库：`luanmuc/backend-api` · 基线文件：`lx-source.js`（当前 **v9.9.0 四新源接入版：产物 454162 bytes / 8770 行**；①新增 4 个 active 源：`nianxinMcp`（wy/tx/kg，wy jymaster 96k/24bit、tx lossless 44.1/24bit、kg 用基础 `songInfo.hash` 全曲；`mg.php` 空 body / `kw` 片段不接）、`miguOfficial`（mg 首源，`app.c.vip.migu.cn/MIGUM3.0/strategy/pc/listen/v1.0` + `Channel:014X031`，PQ 路径替换 HQ/SQ/ZQ24；`content/search_all.do` 补 copyrightId）、`qishuiFallback`（星海后端 `qs.php` 搜索 + `/lx/api/?source=qs` 取链，X-Token/X-Client，歌名+歌手+时长过滤；128k/higher、320k/highest，AAC ~132/260kbps；五平台链尾，不改 App 平台枚举）、`kuwoStream`（`175.27.166.236:8928/kwstream`，master 192k/24bit / atmos_plus 6ch / atmos，逐档 Range 206 探测）；②FLAC 判档改 STREAMINFO 位深（`parseFlacStreamInfo` / `sniffAudioBytes.bitsPerSample` / `qualityFromDelivery` ≥24→flac24bit），`REPORT_QUALITIES` 的 wy/tx/kw/kg/mg 补 `flac24bit`；③契约 19/17/2、默认开启 13、`suyinKuwo` mg/kg 改 mg2/kg2；新增 4 探针与端点表 5 条；`chain-golden.json` 升 9.9.0，行为等价基线待按 v9.9.0 重建；上一版 v9.8.0 R93 全量审计修复版 431931 bytes / 8275 行（15/13/2，默认 9）；历史版本见 [`CHANGELOG.md`](./CHANGELOG.md)）
+> 适用仓库：`luanmuc/backend-api` · 基线文件：`lx-source.js`（当前 **v9.9.1 念心 12 秒试听闸门加固版：产物 462685 bytes / 8919 行**；①新增 4 个 active 源：`nianxinMcp`（wy/tx/kg，wy jymaster 96k/24bit、tx lossless 44.1/24bit、kg 用基础 `songInfo.hash` 全曲；`mg.php` 空 body / `kw` 片段不接）、`miguOfficial`（mg 首源，`app.c.vip.migu.cn/MIGUM3.0/strategy/pc/listen/v1.0` + `Channel:014X031`，PQ 路径替换 HQ/SQ/ZQ24；`content/search_all.do` 补 copyrightId）、`qishuiFallback`（星海后端 `qs.php` 搜索 + `/lx/api/?source=qs` 取链，X-Token/X-Client，歌名+歌手+时长过滤；128k/higher、320k/highest，AAC ~132/260kbps；五平台链尾，不改 App 平台枚举）、`kuwoStream`（`175.27.166.236:8928/kwstream`，master 192k/24bit / atmos_plus 6ch / atmos，逐档 Range 206 探测）；②FLAC 判档改 STREAMINFO 位深（`parseFlacStreamInfo` / `sniffAudioBytes.bitsPerSample` / `qualityFromDelivery` ≥24→flac24bit），`REPORT_QUALITIES` 的 wy/tx/kw/kg/mg 补 `flac24bit`；③契约 19/17/2、默认开启 13、`suyinKuwo` mg/kg 改 mg2/kg2；新增 4 探针与端点表 5 条；`chain-golden.json` 升 9.9.1，行为等价基线待按 v9.9.0 重建；v9.9.1 追加交付闸门加固（`verifyMinPlausibleSec=45` / `verifyRetryTimeoutMs=8000` / `unverified` 不入缓存 / `fragmentFallbackMinSec=30`：已知片段短于 30s 不按试听版交付、报 `PREVIEW_FRAGMENT`；数字键 35→40，App 32 数字 + source-only 8）；上一版 v9.8.0 R93 全量审计修复版 431931 bytes / 8275 行（15/13/2，默认 9）；历史版本见 [`CHANGELOG.md`](./CHANGELOG.md)）
 > 本文件 = 代码深度分析 + 官方协议合规对照 + 实证驱动的升级路线图 + 发布 SOP。**改音源前先读此文件。**
 
 ---
@@ -27,9 +27,9 @@
 | ⑤ 歌曲信息与匹配工具 | 2633~3780 | `normalizeKeyword`、`titleMatch`/`durationMatch`、`buildSearchKeywords`、`songInfoMatch`、`buildCacheKey`、`getHashOrMid` |
 | ⑥ 音源实现 | 3781~4365 | 19 个子源（12 上链 + 2 观察），每个源自带 `maxQuality`、`platforms`、`lifecycle` 与 `chain` 声明 |
 | ⑦ 注册表 + 调度 + 健康分 | 4366~4896 | `getHealthSnapshot`、`SOURCE_HANDLERS`、`buildSourceChain`、`sortChainByHealth`、`fallbackRace`、`buildQualityChain`、`getUrlWithFallback`、`wrapExecute`（成功走 `admit({probe})`、失败走 `admit+applyAdmission`）；**v8.12.0**：跨平台兜底（`getUrlWithCrossPlatformFallback`/`tryCrossPlatformFallback`/`crossSearchPlatform`/`resolveCrossPlatformCandidate`/`pickCrossCandidate`，tx→wy→kw，严格身份匹配，3s grace，10min 缓存，`cross_platform` 事件） |
-| ⑧ 上报 + 事件监听 | 7668~8770（EOF） | `sourceConfig`（5 平台 × qualitys 按真实能力裁剪）、`on(request)` 入口、`send(inited)`、启动健康探测 |
+| ⑧ 上报 + 事件监听 | 7807~8919（EOF） | `sourceConfig`（5 平台 × qualitys 按真实能力裁剪）、`on(request)` 入口、`send(inited)`、启动健康探测 |
 
-> **v9.1.3（溯音163 接口兼容修复 + huibq 下线）**：`lx-source.js` / **365415 bytes**，`@version 9.1.3`。`oiapi.net/api/Music_163` 返回形态从 `data[]` 变 `data.items[]`（旧取值恒 `NOT_FOUND`），`suyin163GetUrl` 改为兼容 `data[]` / `data.items[]` / `data{url}` 三形态；`huibq` 默认关闭（上游 onrender 11-16 起 owner 暂停，`503 Service Suspended`），关闭即不进链、不探测，手动开启可恢复（`T38` 覆盖两条路径）。**v9.1.2（门禁与断言加固）**：跨平台缓存（TTL 10min）命中前必须 `isAudioPlayable(cachedUrl, 2000)` 探测，探不过 `deleteCrossFallbackCached` 清缓存后继续走链路；`RF22` 提供静态门禁（含负向自检）。**v9.1.1 修探针误报**：巡检调 handler 时第 2 参（songId）写死空串 `""`，而各 handler 取 id 都是 `songId ?? songInfo?.id` —— `??` 只对 null/undefined 生效，空串被当成"有值"选中后 `if (!id)` 抛 `PARAM_ERROR`（0~1ms，未发请求），导致 `wyOuter` / `xinghaiBackend` / `suyin163` 探测 100% 假失败、健康分被白扣；现传 `null` 让 handler 的 songInfo 兜底生效，并把 `suyin163` / `suyinMigu` 的「songInfo 风格」错配改为 5 参路径。`RF24` 静态门禁（含负向+正向自检）。上一版 v9.1.0 为缓存可用性判据 + 日志脱敏（363581 bytes）。上一版 **v9.0.0（模块化拆包 + 发布签名）**：`lx-source.js` 共 8770 行 / **362008 bytes**，`@version 9.0.0`；`src/legacy.js` 1290 行 + 33 个 `src/core` 模块（装配清单见文件头），`06-binding.js` 的 `bindDep/dep` 解耦；新增 `scripts/sign-release.js`（ed25519 签名/验签/篡改检测）与 `schema-parity.js`；`v9-gate.sh` 分 `fast/core/stress` 三组。上一版 v8.16.4 为播放摘除档位归因（320161 bytes）；真实播放失败改按「触发档」归因（`playDeadQuality`）：三次失败同档则不摘整源、其他有成功史的档（含 128k）继续可用；跨档失败置 `"*"` 按源级摘除、永不豁免；豁免放行不消费半开 trial；归因档随快照 `playDead.quality` 持久化（旧快照按源级）。新增回归 `RF21`（21/0）。上一版 v8.16.3 为本地拦截码收口（6060 行 / 318733 bytes，R-13 / `PLAYBACK_FAILED` 一等码 / Y16 交叉断言）。
+> **v9.1.3（溯音163 接口兼容修复 + huibq 下线）**：`lx-source.js` / **365415 bytes**，`@version 9.1.3`。`oiapi.net/api/Music_163` 返回形态从 `data[]` 变 `data.items[]`（旧取值恒 `NOT_FOUND`），`suyin163GetUrl` 改为兼容 `data[]` / `data.items[]` / `data{url}` 三形态；`huibq` 默认关闭（上游 onrender 11-16 起 owner 暂停，`503 Service Suspended`），关闭即不进链、不探测，手动开启可恢复（`T38` 覆盖两条路径）。**v9.1.2（门禁与断言加固）**：跨平台缓存（TTL 10min）命中前必须 `isAudioPlayable(cachedUrl, 2000)` 探测，探不过 `deleteCrossFallbackCached` 清缓存后继续走链路；`RF22` 提供静态门禁（含负向自检）。**v9.1.1 修探针误报**：巡检调 handler 时第 2 参（songId）写死空串 `""`，而各 handler 取 id 都是 `songId ?? songInfo?.id` —— `??` 只对 null/undefined 生效，空串被当成"有值"选中后 `if (!id)` 抛 `PARAM_ERROR`（0~1ms，未发请求），导致 `wyOuter` / `xinghaiBackend` / `suyin163` 探测 100% 假失败、健康分被白扣；现传 `null` 让 handler 的 songInfo 兜底生效，并把 `suyin163` / `suyinMigu` 的「songInfo 风格」错配改为 5 参路径。`RF24` 静态门禁（含负向+正向自检）。上一版 v9.1.0 为缓存可用性判据 + 日志脱敏（363581 bytes）。上一版 **v9.0.0（模块化拆包 + 发布签名）**：`lx-source.js` 共 8919 行 / **362008 bytes**，`@version 9.0.0`；`src/legacy.js` 1290 行 + 33 个 `src/core` 模块（装配清单见文件头），`06-binding.js` 的 `bindDep/dep` 解耦；新增 `scripts/sign-release.js`（ed25519 签名/验签/篡改检测）与 `schema-parity.js`；`v9-gate.sh` 分 `fast/core/stress` 三组。上一版 v8.16.4 为播放摘除档位归因（320161 bytes）；真实播放失败改按「触发档」归因（`playDeadQuality`）：三次失败同档则不摘整源、其他有成功史的档（含 128k）继续可用；跨档失败置 `"*"` 按源级摘除、永不豁免；豁免放行不消费半开 trial；归因档随快照 `playDead.quality` 持久化（旧快照按源级）。新增回归 `RF21`（21/0）。上一版 v8.16.3 为本地拦截码收口（6060 行 / 318733 bytes，R-13 / `PLAYBACK_FAILED` 一等码 / Y16 交叉断言）。
 > 行段为 **v8.16.0 产物**实测值；构建产物由 `scripts/build-source.js` 生成，`docs-audit` 规则 7 从 `var PROVIDER_CONTRACT` 校验末段边界 = EOF。
 > **v8.15.1 压测适配**：`stress-round4` 的 V18 预热计数按 `coldStartTimeoutMs` 双键隔离；冷启动超时被钳到总预算后，测试需同步抬高 `raceBudgetMs`，否则实际请求超时变成总预算、按 4321ms 计数会假红。
 
@@ -89,6 +89,7 @@ on(request musicUrl)
 - **`admit(input)` 五级短路**：`trialMark`（API 层试听标记）→ `ctx.probe.ok===true`（放行）→ `stage==='fallback' && attempts`（按 `CODE_RANK` 取最高 + 最强证据）→ `delivery`（429/非 200-206/字节分类）→ `error.code`；输出 `{verdict, code, deliverable, evidence, quality, ledger, reason}`。
 - **代表码优先级 `CODE_RANK`**：交付类 `NOT_AUDIO`/`PREVIEW_FRAGMENT`/`STREAM_PLAYLIST` = **3**；业务类 `NOT_FOUND`/`MISMATCH`/`LINK_EXPIRED`/`PARAM_ERROR`/`CONFIG_ERROR` = **2**；网络与限流 = **1**。**大者优先**——旧实现「业务码一旦出现即固定」会把 `NOT_AUDIO` 吞成 `NOT_FOUND`，用户二次点击秒回「该请求已知失败(缓存中)」。
 - **证据四档**：`none/weak/medium/strong`。`admissionLedger` 规定 **非 strong 证据 TTL 一律 `min(ttl, 60000)`**、`playDead` 只有 strong 才可置位（weak 不摘源）。
+- **裁决层收口（v9.9.1，2026-12-19，零行为变更）**：`05-verdict.js` 现在是纯策略唯一真源——码序/证据强度/质量失败分类与备档 TTL 表/代表码仲裁 `adjudicateAttempts`/记账账本 `admissionLedger`/全失败短缓存 `allFailCacheTtl`/单码失败 TTL `failCacheTtlForCode`/跨平台确定性无匹配 `isDefinitiveNoMatch`/B 方案试听判据 `classifyFragmentCandidate`+`evaluateFragmentFallback`/128k 预览守卫三判据（`isPreviewExemptQuality`/`isPreviewCooldownActive`/`shouldFilterKnownFragmentSources`）；`09-match` 只 re-export 兼容，`22-chain`/`07-net`/`19-dispatch` 不再各写一份策略分支。运行态采集、健康状态机、调度编排、缓存计时仍留在各自层。
 - **`skipReason()`**：`unknown-source` / `manual-off` / `play-dead` / `breaker` / `rate-limited`，统一回答「这个源为什么被跳过」。
 - **`clearSourceLedger()`**：按 `handler.platforms` 前缀清 `fail_<平台>`；`playDeadStreak`/`playDeadDeadline` 删除；`probeState` 四项复位；断路器 `state/failureCount/lastFailureTime/rateLimitUntil/rateLimited` 归零 + `byQuality` 各项归零。`toggle` 开启分支只调它一处。
 - **`applyAdmission(adm,ctx)`**：唯一允许把 ledger 翻成 `recordSuccess`/`recordBusinessFail`/`recordFailure`/`recordRateLimit` 的 reducer；`PREVIEW_FRAGMENT` 额外写 `rememberFragmentSource` + 片段 URL 映射，`LINK_EXPIRED` 额外 `byQuality.linkExpired++`。
@@ -549,11 +550,11 @@ node scripts/probe-identity.js --mid 228908 --quality flac        # flac 档看 
 
 ## 十一、配置键总表（v8.16.0 基线）
 
-> 单一真相仍是 `lx-source.js` 的 `USER_CONFIG`（默认值）、`ALLOWED_KEYS`（35 个数字可写）、`ALLOWED_BOOL_KEYS`（9 个布尔可写）与 `PARAM_LIMITS`（上限）。本表是镜像，配置面有改动时必须同步。v8.10.3 曾出现「死键在面板能写、运行时根本不读」，根因就是没有可对照的键表。
+> 单一真相仍是 `lx-source.js` 的 `USER_CONFIG`（默认值）、`ALLOWED_KEYS`（40 个数字可写）、`ALLOWED_BOOL_KEYS`（9 个布尔可写）与 `PARAM_LIMITS`（上限）。本表是镜像，配置面有改动时必须同步。v8.10.3 曾出现「死键在面板能写、运行时根本不读」，根因就是没有可对照的键表。
 
 ### 11.1 面板可写（`config` action 生效）
 
-#### 数字键（`ALLOWED_KEYS`，35 个）
+#### 数字键（`ALLOWED_KEYS`，40 个）
 
 | 键 | 默认 | 上限 | 说明 |
 | --- | --- | --- | --- |
@@ -588,6 +589,11 @@ node scripts/probe-identity.js --mid 228908 --quality flac        # flac 档看 
 | `verifyMinOriginalSec` | 90 | max 3600 | 原曲短于此不按比例判 |
 | `verifyDurRatio` | 0.6 | max 1 | 真实时长/原曲比例上限（0=关闭该门槛） |
 | `verifyDurGapSec` | 15 | max 300 | 绝对差上限（0=关闭该门槛） |
+| `verifyDurMaxRatio` | 1.5 | min 1 / max 3 | 过长护栏比例（真实时长/原曲超过即判 MISMATCH，v9.8 新增） |
+| `verifyDurMaxGapSec` | 180 | min 1 / max 1800 | 过长护栏绝对差（v9.8 新增） |
+| `verifyMinPlausibleSec` | 45 | min 1 / max 600 | 无原曲时长时的整曲可信下限（秒）；短于此判 `PREVIEW_FRAGMENT`（v9.9.1，source-only） |
+| `verifyRetryTimeoutMs` | 8000 | min 500 / max 20s | 首探无结论后的重试超时（v9.9.1，source-only） |
+| `fragmentFallbackMinSec` | 30 | 0~600（0=关闭） | 全档片段兜底时长下限（秒）；已知片段短于该值不按「试听版」交付、按失败返回；时长未知不受限（v9.9.1，source-only） |
 | `allFailShortTtlMs` | 30000 | max 10min | 全链网络类失败短缓存 |
 | `playDeadReviveMs` | 300000（5min） | max 2h | 播放摘除后的半开试探冷却 |
 | `memoryMapMax` | 2000 | min 1 / max 20000 | 按歌曲累积记忆表条目上限 |

@@ -4,9 +4,9 @@
 // ============================================================
 const { verifyDelivery } = require("./15-verify.js");
 const { deliveryConfidenceMap, getDeliveryMeta, setDeliveryMeta } = require("./16-chain-misc.js");
-const { qualityRank, classifyQualityFailureCode, getHashOrMid } = require("./09-match.js");
+const { qualityRank, getHashOrMid } = require("./09-match.js");
 const { HTTP_URL_REGEX } = require("./07-net.js");
-const { CODE_HINT, CODE_RANK, extractErrorCode } = require("./05-verdict.js");
+const { CODE_HINT, CODE_RANK, extractErrorCode, classifyQualityFailureCode, isPreviewCooldownActive } = require("./05-verdict.js");
 const { createCancelToken, throwIfCanceled, raceWithCancel } = require("./04-cancel.js");
 const { recordHealthEvent, healthTraceOf } = require("./03-events.js");
 const { ERROR_CODES } = require("./02-error-codes.js");
@@ -53,7 +53,7 @@ async function fallbackRace(chain, platform, songInfo, quality, deadline) {
       // v9.8：单链聚合曾丢掉 evidence/fragmentUrl/admission/sourceId——片段兜底拿不到 fragmentUrl，
       // 失败证据被降成默认 strong 以外的弱证据也丢失；原样复制到聚合错误。
       if (e && typeof e === "object") {
-        for (const k of ["evidence", "fragmentUrl", "fragmentQuality", "admission", "sourceId"]) {
+        for (const k of ["evidence", "fragmentUrl", "fragmentQuality", "fragmentDurationSec", "admission", "sourceId"]) {
           if (e[k] !== undefined) aggErr[k] = e[k];
         }
       }
@@ -126,8 +126,7 @@ async function wrapExecute(handler, platform, songInfo, quality, cancelToken) {
   }
   // v8.11：源级限流冷却……（同上）
   const previewCoolUntil = dep('previewCooldownMap').get(handler.id);
-  const is128k = String(quality || "").toLowerCase() === "128k";
-  if (previewCoolUntil && previewCoolUntil > Date.now() && !is128k) {
+  if (isPreviewCooldownActive(previewCoolUntil, quality)) {
     recordHealthEvent({ event: "source_skip", traceId, sourceId: handler.id, platform, quality, reason: "preview_cooldown" });
     const coolErr = new Error(`${ERROR_CODES.RATE_LIMIT}: 音源[${handler.name}]判定为源级限流，冷却中（128k 保底档除外）`);
     coolErr.code = ERROR_CODES.RATE_LIMIT;
@@ -212,6 +211,9 @@ async function wrapExecute(handler, platform, songInfo, quality, cancelToken) {
       if (verdict.code === ERROR_CODES.PREVIEW_FRAGMENT) {
         vErr.fragmentUrl = finalUrl;
         if (verdict.quality) vErr.fragmentQuality = verdict.quality;
+        // v9.9.1（念心 12 秒专项·兜底下限）：把探针量到的真实时长带出去——B 方案按它决定
+        // 这条片段还值不值得当「试听版」交付（短于 fragmentFallbackMinSec 宁可报错）。
+        if (typeof verdict.realDurationSec === "number" && verdict.realDurationSec > 0) vErr.fragmentDurationSec = verdict.realDurationSec;
       }
       throw vErr;
     }
@@ -220,9 +222,11 @@ async function wrapExecute(handler, platform, songInfo, quality, cancelToken) {
     const realConfidence = adm.qualityConfidence || (verdict && verdict.qualityConfidence) || "exact";
     const reqQ0 = String(quality || "").toLowerCase();
     // v9.8：lowBitrate/qualityConfidence 旁路回传（含实交付音质等于请求档的情况）。
+    // v9.9.1：unverified=探针始终没定论（放行但没验过），链层据此拒绝写 6h 成功缓存。
     setDeliveryMeta(handler.id, platform, songInfo, reqQ0, {
       lowBitrate: !!(verdict && verdict.lowBitrate),
       qualityConfidence: realConfidence,
+      unverified: !!(verdict && verdict.unverified),
     });
     if (realQuality) {
       const reqQ = reqQ0;
@@ -510,8 +514,10 @@ function applyAdmission(adm, ctx) {
   if (adm.code === ERROR_CODES.PREVIEW_FRAGMENT) {
     rememberFragmentSource(ctx.platform, ctx.songInfo, id, q);
     if (err.fragmentUrl) {
+      // v9.9.1（兜底下限）：dur 是探针量到的真实时长（秒），handler 侧试听标记/字节保底没有时长时记 null。
+      const fragDur = (typeof err.fragmentDurationSec === "number" && err.fragmentDurationSec > 0) ? Math.round(err.fragmentDurationSec * 100) / 100 : null;
       dep('boundedMapSet')(dep('fragmentUrlMap'), `${ctx.platform}|${getHashOrMid(ctx.songInfo)}|${String(q || "").toLowerCase()}`,
-        { url: err.fragmentUrl, quality: err.fragmentQuality || String(q || "128k").toLowerCase(), source: id, name: ctx.name, ts: Date.now() });
+        { url: err.fragmentUrl, quality: err.fragmentQuality || String(q || "128k").toLowerCase(), source: id, name: ctx.name, ts: Date.now(), dur: fragDur });
     }
   }
   if (adm.code === ERROR_CODES.LINK_EXPIRED) {

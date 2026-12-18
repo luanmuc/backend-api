@@ -115,11 +115,22 @@ function checkDeliveryIdentity(info, ctx) {
 
 async function verifyDelivery(audioUrl, ctx = {}, cancelToken = null) {
   if (!cfg("verifyDelivery", true)) return null;
-  const probe = await probeAudioDelivery(audioUrl, cfg("verifyTimeoutMs", 3000), cancelToken);
+  let probe = await probeAudioDelivery(audioUrl, cfg("verifyTimeoutMs", 3000), cancelToken);
   if (probe.ok === null) {
-    // 拿不准就放行（误杀代价高于听到片段）
-    logDebug(`[验真] 放行: ${probe.reason}`);
-    return null;
+    // v9.9.1：首探「没跑完」不等于内容有问题，但也可能是节点慢导致的假放行。
+    // 给一次更长超时的重试，仍无结论才走「拿不准就放行」。
+    const retryMs = cfg("verifyRetryTimeoutMs", 8000);
+    const firstMs = cfg("verifyTimeoutMs", 3000);
+    if (retryMs > firstMs) {
+      logDebug(`[验真] 首探未定论(${probe.reason || ""})，按 ${retryMs}ms 重试一次`);
+      probe = await probeAudioDelivery(audioUrl, retryMs, cancelToken);
+    }
+  }
+  if (probe.ok === null) {
+    // 拿不准就放行（误杀代价高于听到片段）。v9.9.1：放行要带 unverified 标记，
+    // 让调度层知道「这条没验过」——它不许进 6h 成功缓存，避免片段被缓存复用。
+    logDebug(`[验真] 放行(未验真): ${probe.reason}`);
+    return { ok: true, unverified: true, reason: probe.reason || "" };
   }
   if (probe.ok === false && probe.code) {
     const err = new Error(`${probe.code}: ${probe.reason}`);
@@ -145,8 +156,22 @@ async function verifyDelivery(audioUrl, ctx = {}, cancelToken = null) {
     const gap = origDur - realDur;
     if (ratio < cfg("verifyDurRatio", VERIFY_DUR_RATIO) && gap > cfg("verifyDurGapSec", VERIFY_DUR_GAP_SEC)) {
       // 即便是片段也带出真实格式——全档兜底时标签要写真话（实测 flac 档给的是 128kbps mp3）
-      return { ok: false, code: ERROR_CODES.PREVIEW_FRAGMENT, reason: `仅 ${realDur}s，原曲 ${origDur}s`, quality: qualityFromDelivery(probe.info, ctx.quality, originalDurationSec(ctx.songInfo)), qualityConfidence: qualityConfidenceOf(probe.info, originalDurationSec(ctx.songInfo)), evidence: probe.evidence || "strong" };
+      return { ok: false, code: ERROR_CODES.PREVIEW_FRAGMENT, reason: `仅 ${realDur}s，原曲 ${origDur}s`, quality: qualityFromDelivery(probe.info, ctx.quality, originalDurationSec(ctx.songInfo)), qualityConfidence: qualityConfidenceOf(probe.info, originalDurationSec(ctx.songInfo)), evidence: probe.evidence || "strong", realDurationSec: realDur };
     }
+  }
+  // v9.9.1（念心 12 秒专项，真实取证 2026-12-18）：原曲时长缺失时比例判据整条跳过。
+  // 实测：songInfo={name,singer} 无 interval、无检索期 hint 时，12.8s/76,766B 的酷我 lx 试听
+  // 被 verifyDelivery 判 ok:true 当整曲交付，App 不打「试听」标——用户只听到 12 秒且以为拦截失效。
+  // 修法：没有原曲时长可对照时，按「整曲可信下限」绝对判定（默认 45s，可配）。
+  if (!origDur && realDur && realDur < cfg("verifyMinPlausibleSec", 45)) {
+    return {
+      ok: false, code: ERROR_CODES.PREVIEW_FRAGMENT,
+      reason: `无原曲时长对照，交付仅 ${realDur}s（< ${cfg("verifyMinPlausibleSec", 45)}s 整曲可信下限）`,
+      quality: qualityFromDelivery(probe.info, ctx.quality, originalDurationSec(ctx.songInfo)),
+      qualityConfidence: qualityConfidenceOf(probe.info, originalDurationSec(ctx.songInfo)),
+      evidence: "medium",
+      realDurationSec: realDur,
+    };
   }
   // R87（2026-12-10 m4a 取证）：**过长的**同样是错曲，之前完全没人管。
   // 实测：点《晴天》（269s）→ `suyinKuwo` 给《晴天+告白气球》串烧 506.4s（HE-AAC 48kbps），

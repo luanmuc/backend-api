@@ -5,7 +5,7 @@
 // 来源：由 legacy.js 原样迁出（v9.0 第二刀）
 // ============================================================
 // v9.2 版本区间语义：唯一真相源 = package.json.version（构建期 define 注入；非 bundle 环境走 fallback）
-const SOURCE_VERSION = typeof __LX_SOURCE_VERSION__ === "string" ? __LX_SOURCE_VERSION__ : "9.9.0";
+const SOURCE_VERSION = typeof __LX_SOURCE_VERSION__ === "string" ? __LX_SOURCE_VERSION__ : "9.9.1";
 const DEFAULT_PROBE_SONG_POOL = ["晴天", "海阔天空", "稻香", "青花瓷", "七里香", "夜曲", "后来", "光年之外", "演员", "平凡之路", "成都", "小幸运"];
 function normalizeProbeSongPool(value) {
   if (!Array.isArray(value)) return null;
@@ -39,6 +39,10 @@ const USER_CONFIG = {
   // 开关等于不存在（helloworld 的试听URL预筛因此从未执行）。补进白名单，布尔用 ?? 防 false 被吞。
   previewUrlPreFilter: (typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.previewUrlPreFilter) ?? false,
   fragmentFallback: (typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.fragmentFallback) ?? true,
+  // v9.9.1（念心 12 秒专项·兜底下限）：B 方案「全档片段兜底」只交付已知时长 ≥ 该阈值（秒）的片段；
+  // 实测 12.04s 的酷我 lx 试听若还被当「试听版」交付，用户依旧只听到 12 秒。短于该值宁可报错不交付。
+  // 0 = 关闭下限（退回不设限的旧行为）；时长未知的片段（handler 侧试听标记/字节保底）不受此限。
+  fragmentFallbackMinSec: (typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.fragmentFallbackMinSec) ?? 30,
   // F57：持久化 v2 回滚开关；false 时导出旧 v1，旧宿主忽略 v2。
   // v8.11.2（D-35，V26c/d/f 实测暴露）：验真族阈值用 || 读配置时，传 0 会被吞成默认值（0 比例/0 间隔=不设限 是合法值），统一改 ?? 。
   verifyTimeoutMs: (typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.verifyTimeoutMs) ?? 3000,
@@ -47,6 +51,12 @@ const USER_CONFIG = {
   verifyDurGapSec: (typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.verifyDurGapSec) ?? 15,
   verifyDurMaxRatio: (typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.verifyDurMaxRatio) ?? 1.5,
   verifyDurMaxGapSec: (typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.verifyDurMaxGapSec) ?? 180,
+  // v9.9.1（念心 12 秒试听专项）：原曲时长缺失（App songInfo.interval 为 null、且没有检索期
+  // durationHint）时，比例判据整条跳过，实测 12.8s 片段被判 ok:true 当整曲交付。补一条绝对下限。
+  verifyMinPlausibleSec: (typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.verifyMinPlausibleSec) ?? 45,
+  // v9.9.1：探针首次「没跑完」（超时/断连/5xx → ok=null）时再给一次更长超时的机会，
+  // 仍然没结论才按「拿不准就放行」处理；放行的条目不进 6h 成功缓存（见 22-chain）。
+  verifyRetryTimeoutMs: (typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.verifyRetryTimeoutMs) ?? 8000,
   cacheTtlMs: (typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.cacheTtlMs) || 21600000,          // 成功缓存 TTL(6h，低音质用)
   cacheTtlHighQualityMs: (typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.cacheTtlHighQualityMs) || 1800000, // v8.10：高音质缓存 TTL(30min，flac/320k/24bit 用)
   failCacheNotFoundMs: (typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.failCacheNotFoundMs) || 3600000,  // 失败缓存 404→1h

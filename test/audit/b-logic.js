@@ -180,7 +180,8 @@ const restoreTime = () => { Date.now = REAL; };
     fresh(['suyinKuwo']); scene = oneSource(); probeFn = () => audio(flac(269.7, 44100), 'audio/flac', 55397039); reset();
     await req('flac', { name: '过期歌', singer: 'd', duration: 271000, songmid: 'c8b' }).catch(() => {});
     timeOffset += 6 * 3600 * 1000 + 1000; // 越过 6h 缓存
-    probeFn = () => audio(mp3(5.3), 'audio/mpeg', 84972); reset();
+    // v9.9.1 兜底片段下限 30s：片段夹具用 40s（<30s 会被下限拦成失败，不再是「可交付的试听版」）
+    probeFn = () => audio(mp3(40), 'audio/mpeg', 640000); reset();
     try {
       const r3 = await req('flac', { name: '过期歌', singer: 'd', duration: 271000, songmid: 'c8b' });
       // 设计取舍：片段(能播) 优先于 过期缓存(6h 前签名链，酷我 CDN 大概率已 410 = 死链)

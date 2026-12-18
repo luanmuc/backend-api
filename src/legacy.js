@@ -3,8 +3,8 @@ const { breakerMap, playDeadStreak, playDeadQuality, playDeadDeadline, resolveDe
 const { CROSS_FALLBACK_CACHE_TTL_MS, crossFallbackCache, getCrossFallbackCached, setCrossFallbackCached, deleteCrossFallbackCached } = require("./core/33-cross-cache.js");
 /*!
  * @name 豆包定制[聚合音源]
- * @description v9.9.0 R94 四新源接入版：念心MCP / 咪咕官方 / 汽水兜底 / 酷我高音质；FLAC 位深判档；19 登记 / 17 上链 / 2 观察，默认开启 13。
- * @version 9.9.0 R94 四新源接入版（19 登记 / 17 上链 / 2 观察，默认开启 13）
+ * @description v9.9.1 念心12秒试听闸门加固版：念心MCP / 咪咕官方 / 汽水兜底 / 酷我高音质；FLAC 位深判档；19 登记 / 17 上链 / 2 观察，默认开启 13。
+ * @version 9.9.1 念心12秒试听闸门加固版（19 登记 / 17 上链 / 2 观察，默认开启 13）
  * @author 豆包定制
  * @contribution 基线同v11.11(2026-10-15实测)；v11.12为代码加固(防错歌/https/熔断分类/探测一致性/清理)；v11.13(2026-10-28)：D11日志防御——vm无console沙箱验证通过(修复前加载抛TypeError复现)，真机装包待验证；v12.0(2026-10-28)：星海后端kw高音质——E10实测(128k/320k/flac/flac24bit四档code200、URL均Range 206、魔数正确、码率吻合、ID3歌名对应songmid)，解除仅128k限制并接入kw链双源，URL http→https升级(实测https 206可播)；v12.1-v13.4(2026-10-28)：失败缓存差异化+探测收敛+决策日志+updateAlert+自动化测试CI+端点巡检+音质表收敛+配置化，走验证链L0-L1(L2按需)
  */
@@ -1022,6 +1022,8 @@ on(EVENT_NAMES.request, ({ action, source, info }) => {
       "raceBatchSize", "raceBatchStaggerMs", "coldStartTimeoutMs", "coldStartProbeTimeoutMs",
       "coldStartWarmTtlMs", "qualityShortCircuitSamples", "qualityShortCircuitProbeMs", "qualityShortCircuitUniqueProbeMs",
       "verifyTimeoutMs", "verifyMinOriginalSec", "verifyDurRatio", "verifyDurGapSec", "verifyDurMaxRatio", "verifyDurMaxGapSec",
+      // v9.9.1：念心 12 秒专项三键（此前只在 USER_CONFIG 未登记白名单，config 写模式改不动）
+      "verifyMinPlausibleSec", "verifyRetryTimeoutMs", "fragmentFallbackMinSec",
       "allFailShortTtlMs", "playDeadReviveMs", "memoryMapMax",
       // v8.16.2（R-09）：跨平台 grace 窗口此前不在白名单，面板/巡检无法调整
       "crossPlatformGraceMs"];
@@ -1029,7 +1031,8 @@ on(EVENT_NAMES.request, ({ action, source, info }) => {
       "previewUrlPreFilter", "fragmentFallback", "qualityShortCircuit", "coldStartWarmEnabled",
       "crossPlatformEnabled"];
     // v8.11.7：这两个阈值 0 是合法值（0=不设比例/间隔门槛），不能被 <=0 校验吞掉
-    const ZERO_ALLOWED_KEYS = ["verifyDurRatio", "verifyDurGapSec"];
+    // v9.9.1：fragmentFallbackMinSec=0 亦合法（关闭全档片段兜底的时长下限）
+    const ZERO_ALLOWED_KEYS = ["verifyDurRatio", "verifyDurGapSec", "fragmentFallbackMinSec"];
     // v30.1：每个参数的合理上下限（防极端值触发上游风控/雪崩）
     const PARAM_LIMITS = {
       cacheTtlMs: { max: 7 * 24 * 3600 * 1000 },        // 最大 7 天
@@ -1065,6 +1068,9 @@ on(EVENT_NAMES.request, ({ action, source, info }) => {
       verifyDurGapSec: { max: 300 },                    // 绝对差上限
       verifyDurMaxRatio: { min: 1, max: 3 },            // v9.8：过长护栏比例（默认 1.5）
       verifyDurMaxGapSec: { min: 1, max: 1800 },        // v9.8：过长护栏绝对差（默认 180s）
+      verifyMinPlausibleSec: { min: 1, max: 600 },      // v9.9.1：无原曲时长时的整曲可信下限（默认 45s）
+      verifyRetryTimeoutMs: { min: 500, max: 20 * 1000 }, // v9.9.1：首探无结论后的重试超时（默认 8s）
+      fragmentFallbackMinSec: { max: 600 },             // v9.9.1：全档片段兜底时长下限（默认 30s，0=关闭）
       memoryMapMax: { min: 1, max: 20000 },              // 五轮 MEM：记忆表条数上限（默认 2000）
       allFailShortTtlMs: { max: 10 * 60 * 1000 },       // 最大 10 分钟
       playDeadReviveMs: { max: 2 * 3600 * 1000 },       // 最大 2 小时
@@ -1181,7 +1187,7 @@ send(EVENT_NAMES.inited, {
 // `/豆包定制聚合音源\s+v(\S+)/` 取第一个匹配并与 @version 比对，App 内置升级正则同理。
 // 因此：①不能改成模板变量；②本注释也不要写出被该正则命中的完整串（否则注释先于 logInfo
 // 被匹配到，会报「版本串不同步」）。升版本时这里和 `src/00-header.js` 的 @version 一起改。
-logInfo(`豆包定制聚合音源 v9.9.0 已加载（19 登记 / 17 上链 / 2 观察，默认开启 13（suyin163+huibq+ikun+juheTx 默认关闭）；Provider Contract + 生命周期治理 + 真取消；单文件构建），上报 ${Object.keys(sourceConfig).length} 个音源（历史版本见 docs/CHANGELOG.md）`);
+logInfo(`豆包定制聚合音源 v9.9.1 已加载（19 登记 / 17 上链 / 2 观察，默认开启 13（suyin163+huibq+ikun+juheTx 默认关闭）；Provider Contract + 生命周期治理 + 真取消；单文件构建），上报 ${Object.keys(sourceConfig).length} 个音源（历史版本见 docs/CHANGELOG.md）`);
 
 // 启动健康探测（全自动自愈）
 startHealthCheck();
