@@ -116,7 +116,7 @@ function buildProbeConfig() {
   const probeSong = probePool[(globalThis.__probeRound || 0) % probePool.length];
   const probe163Id = PROBE_163_IDS[(globalThis.__probeRound || 0) % PROBE_163_IDS.length];
   const cfg = {
-    // ---- 上链源：13 个（suyin163 默认暂停，未开启时被下方过滤） ----
+    // ---- 上链源：17 个（suyin163/huibq/ikun/juheTx 默认暂停，未开启时被下方过滤） ----
     suyinKuwo: {
       tier: "core",
       probes: [
@@ -218,6 +218,39 @@ function buildProbeConfig() {
       useHandler: true,
       handlerPlatform: "kw",
       handlerSong: { name: "晴天", singer: "周杰伦", songmid: "228908", id: "228908", duration: 271000 },
+    },
+    // ---- v9.9 新源（2026-12-18）----
+    nianxinMcp: {
+      tier: "core",
+      quality: "128k",
+      useHandler: true,
+      handlerPlatform: "kg",
+      // kg 用基础 FileHash（海阔天空 Beyond，324.86s），不要用 meta._types 的特定档 hash
+      handlerSong: { hash: "C41E80A18D1448FA47086372999C7F43", name: "海阔天空", singer: "Beyond", duration: 324860 },
+    },
+    miguOfficial: {
+      tier: "core",
+      quality: "128k",
+      useHandler: true,
+      handlerPlatform: "mg",
+      // 海阔天空 / Beyond：contentId 600914000002098075 + copyrightId 6005751RNVE（实测 PQ/HQ/SQ 206）
+      handlerSong: { songmid: "600914000002098075", copyrightId: "6005751RNVE", id: "600914000002098075", name: "海阔天空", singer: "Beyond", duration: 325000 },
+    },
+    qishuiFallback: {
+      tier: "secondary",
+      quality: "128k",
+      useHandler: true,
+      handlerPlatform: "kw",
+      // 成都 / 赵雷（328.36s；qs 搜索+highest/higher 实测可出链）
+      handlerSong: { id: "7058504108760401921", songmid: "7058504108760401921", name: "成都", singer: "赵雷", duration: 328000 },
+    },
+    kuwoStream: {
+      tier: "secondary",
+      quality: "flac",
+      useHandler: true,
+      handlerPlatform: "kw",
+      // 晴天 / 周杰伦（rid 228908）：atmos 44.1/16 2ch FLAC 实测 206
+      handlerSong: { rid: 228908, songmid: "228908", id: "228908", name: "晴天", singer: "周杰伦", duration: 269800 },
     },
     // ---- 观察源：2 个（只探测，不进链） ----
     suyinQQ: {

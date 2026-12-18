@@ -1,11 +1,11 @@
 {
   "name": "lx-music-source",
-  "version": "9.8.0",
+  "version": "9.9.0",
   "engines": {
     "node": ">= 18"
   },
   "private": true,
-  "description": "豆包定制聚合音源：15 登记源 / 13 上链 / 2 观察（ikun、juheTx 默认关闭），单文件构建",
+  "description": "豆包定制聚合音源：19 登记源 / 17 上链 / 2 观察（新增念心MCP、咪咕官方、汽水兜底、酷我高音质；suyin163/huibq/ikun/juheTx 默认关闭），单文件构建",
   "scripts": {
     "build": "node scripts/build-source.js",
     "verify:bundle": "node scripts/verify-bundle.js",

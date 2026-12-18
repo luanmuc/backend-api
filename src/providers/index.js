@@ -1,4 +1,4 @@
-// 12 个上链源 + 1 组观察源（2 个）
+// 17 个上链源 + 1 组观察源（2 个）
 const active = [
   require('./suyinKuwo.js'),
   require('./wyOuter.js'),
@@ -12,7 +12,11 @@ const active = [
   require('./qingliangTx.js'),
   require('./luoyueTx.js'),
   require('./audius.js'),
-  require('./ikun.js')
+  require('./ikun.js'),
+  require('./nianxinMcp.js'),
+  require('./miguOfficial.js'),
+  require('./qishuiFallback.js'),
+  require('./kuwoStream.js')
 ];
 const probation = require('./55-probation.js');
 module.exports = { active, probation, all: active.concat(Object.values(probation)) };

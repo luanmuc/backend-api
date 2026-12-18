@@ -18,7 +18,7 @@
  * sources：对应 lx-source.js 的 SOURCE_HANDLERS 键；多源共用端点时给数组（任一启用即参与判定）。
  */
 const ENDPOINTS = [
-  // ---- 源端点：14 条（对应 13 个登记源；helloworldKw 占通道①/②两条 + 3 条工具端点 = 全表 17 条）----
+  // ---- 源端点：v9.9 新增 5 条（念心 MCP / 咪咕搜索+listen / 汽水 qs.php / kwstream），对应 19 个登记源 ----
   { url: 'https://oiapi.net/api/QQ_Music', sources: ['suyinQQ'], kind: 'payload', note: '观察源：2026-11-11 HTTP 403，默认关闭、只探测' },
   { url: 'https://oiapi.net/api/Music_163', sources: ['suyin163'], kind: 'payload', note: '' },
   { url: 'https://oiapi.net/api/Kuwo', sources: ['suyinKuwo'], kind: 'payload', note: 'v8.5 实锤：端点 100% 可用但源曾返回 CDN 410 死链' },
@@ -32,7 +32,12 @@ const ENDPOINTS = [
   { url: 'https://api.audius.co/v1/tracks/QJpGKw/stream?app_name=LxSource', sources: ['audius'], kind: 'endpoint', note: 'R80 Audius 取链：302 → creatornode.audius.co，跟随得 206 audio/mpeg' },
   // R85（K44）：星海官方 v3.2.23 把 primary/middle/backup 全统一到 yy.kxwa.top，
   // 旧 yy1/yy.zddyr.top 已被注册局 serverHold（2026-12-09 07:09Z）。只登记新域一条。
-  { url: 'https://yy.kxwa.top/lx/api/', sources: ['xinghaiBackend'], kind: 'payload', note: 'R85 官方新域；kw 128k/320k/flac 三档实测 206 真音频（flac 55397039B）' },
+  { url: 'https://yy.kxwa.top/lx/api/', sources: ['xinghaiBackend', 'qishuiFallback'], kind: 'payload', note: 'R85 官方新域；kw 128k/320k/flac 三档实测 206 真音频（flac 55397039B）；v9.9 起 qs 通道也走此取链' },
+  { url: 'https://yy.kxwa.top/lx/api/qs.php', sources: ['qishuiFallback'], kind: 'param', note: 'v9.9 汽水 qs 搜索（需 action=search&keywords）；搜索结果按歌名+歌手过滤后走 /lx/api/?source=qs' },
+  { url: 'https://mcp.nianxinxz.com/share/ceshi/kg.php?id={id}&level={level}&type=mp3', sources: ['nianxinMcp'], kind: 'param', note: 'v9.9 念心 MCP 模板（wy/tx/kg.php；需真实 id+level，302 到 CDN）' },
+  { url: 'https://app.c.nf.migu.cn/MIGUM2.0/v1.0/content/search_all.do', sources: ['miguOfficial'], kind: 'param', note: 'v9.9 咪咕官方搜索（需 text/searchSwitch 参数）' },
+  { url: 'https://app.c.vip.migu.cn/MIGUM3.0/strategy/pc/listen/v1.0', sources: ['miguOfficial'], kind: 'param', note: 'v9.9 咪咕官方 PC listen（需 contentId/copyrightId/toneFlag，Channel 014X031）' },
+  { url: 'http://175.27.166.236:8928/kwstream', sources: ['kuwoStream'], kind: 'param', note: 'v9.9 酷我 kwstream（需 id+level+stream=1，仅 master/atmos_plus/atmos）' },
   { url: 'http://antiserver.kuwo.cn/anti.s', sources: ['kuwoOfficial'], kind: 'payload', note: '需带参 convert_url 取链才可判活' },
   { url: 'https://c.wwwweb.top', sources: ['ikun'], kind: 'payload', note: 'v8.1 迁移后的真实主端点；裸 GET 返回首页 200，需 payloadFetch 校验' },
   { url: 'http://nmobi.kuwo.cn/mobi.s', sources: ['helloworldKw'], kind: 'param', note: 'helloworldKw 通道①，真实调用为带参 convert_url_with_sign，裸 GET 恒 404' },

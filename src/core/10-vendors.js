@@ -42,11 +42,11 @@ const IKUN_API = "https://c.wwwweb.top";
 const HELLOWORLD_KW_CONVERT_API = "http://nmobi.kuwo.cn/mobi.s";
 
 const REPORT_QUALITIES = {
-  wy: ["128k", "320k", "flac"],   // outer/suyin163=128k；GD Studio=flac；suyinKuwo=flac兜底
-  tx: ["128k", "320k", "flac"],   // 仅 suyinKuwo 搜索酷我兜底
-  kw: ["128k", "320k", "flac"],   // kuwoOfficial/xinghaiBackend=128k；suyinKuwo=flac
-  kg: ["128k", "320k", "flac"],   // 仅 suyinKuwo 搜索酷我兜底
-  mg: ["128k", "320k", "flac"],   // 仅 suyinKuwo 搜索酷我兜底
+  wy: ["128k", "320k", "flac", "flac24bit"],   // v9.9：念心 MCP jymaster 96k/24bit；outer/suyin163=128k；suyinKuwo=flac兜底
+  tx: ["128k", "320k", "flac", "flac24bit"],   // v9.9：念心 MCP lossless 实测 44.1k/24bit；suyinKuwo 跨源兜底
+  kw: ["128k", "320k", "flac", "flac24bit"],   // v9.9：kwstream master 192k/24bit；kuwoOfficial/xinghaiBackend=128k；suyinKuwo=flac
+  kg: ["128k", "320k", "flac", "flac24bit"],   // v9.9：念心 MCP 基础 hash 出 16/24bit 整曲；suyinKuwo 跨源兜底
+  mg: ["128k", "320k", "flac", "flac24bit"],   // v9.9：咪咕官方 SQ/ZQ24；suyinKuwo 跨源兜底
   au: ["128k", "320k"]            // v9.8：Audius 只有 mp3 128k/320k；旧实现漏配导致 sourceConfig.au 无 name 且只报 128k
 };
 

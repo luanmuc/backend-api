@@ -165,7 +165,7 @@ async function test(name, fn) {
   const inited = sentEvents.find(e => e.name === 'inited');
   assert.ok(inited, '未收到 inited');
   assert.strictEqual(Object.keys(inited.payload.sources).length, 6, '应上报6平台（含 au）');
-  assert.deepStrictEqual(inited.payload.sources.wy.qualitys, ['128k', '320k', 'flac'], 'wy 上报音质应裁剪为真实能力');
+  assert.deepStrictEqual(inited.payload.sources.wy.qualitys, ['128k', '320k', 'flac', 'flac24bit'], 'wy 上报音质应裁剪为真实能力（v9.9 含 24bit）');
   assert.ok(inited.payload.status === true, 'inited status 应为 true');
 
   console.log('[T3] v4.0 updateAlert 已停用：不再发送发版通知（用户关闭弹窗）');
@@ -453,10 +453,13 @@ async function test(name, fn) {
   console.log('[T17] v4.0 失败归因分离：无版权404单独计数，不惩罚健康分/不计入成功率分母');
   resetMock();
   mockRoute = () => ({ statusCode: 404, body: '{"code":404,"msg":"no copyright"}' });
+  // v9.9：念心MCP 为 wy 首源且直接拼 URL（不先取链），其交付同样受 404 影响；探测路由必须一起 404 才符合真实网络。
+  probeRoute = () => ({ statusCode: 404, body: '{"code":404,"msg":"no copyright"}' });
   let copyrightRejected = false;
   try {
     await requestUrl('wy', 'flac', { name: '版权测试歌', singer: '测试', duration: 200000, songmid: '9999999' });
   } catch (e) { copyrightRejected = true; }
+  probeRoute = null;
   assert.ok(copyrightRejected, '全源404应整体失败');
   const snapV17 = mod.getHealthSnapshot();
   const totalCf = Object.values(snapV17).reduce((acc, s) => acc + (s.copyrightFail || 0), 0);
@@ -493,6 +496,7 @@ async function test(name, fn) {
   resetMock();
   // 全部源持续 429：首次请求所有源各记 1 次限流并进入 30s 退避
   mockRoute = () => ({ statusCode: 429, headers: {}, body: '' });
+  probeRoute = () => ({ statusCode: 429, headers: {}, body: '' });
   try { await requestUrl('wy', '128k', { name: '限流测试', singer: '测试', duration: 200000, songmid: '347230' }); } catch (e) { /* 预期失败 */ }
   const snapV19a = mod.getHealthSnapshot();
   let trippedV19 = 0, limitCountA = 0;
@@ -505,6 +509,7 @@ async function test(name, fn) {
   assert.ok(trippedV19 === 0, '429 不应触发熔断');
   // 退避期内立即再请求：源被 canExecute 跳过，限流计数不再增长
   try { await requestUrl('wy', '128k', { name: '限流测试2', singer: '测试', duration: 200000, songmid: '347230' }); } catch (e) { /* 预期失败 */ }
+  probeRoute = null;
   const snapV19b = mod.getHealthSnapshot();
   let limitCountB = 0;
   for (const s of Object.values(snapV19b)) limitCountB += s.rateLimitCount || 0;
@@ -530,9 +535,12 @@ async function test(name, fn) {
     return { error: 'ECONNREFUSED' };
   };
   mockRoute = juheRoute;
+  // v9.9：念心MCP（tx:5）直接拼 URL，其交付探针默认会成功抢答；本组只测 Juhe 303 路径，probeRoute 仅放行 Juhe 直链。
+  probeRoute = (u) => (String(u).includes('example.com/juhe-tx.flac') ? audioRoute(u) : { statusCode: 404, headers: {}, body: '' });
   // 2026-11-21：juheTx 能力声明由 flac 下调为 320k（flac 档实测实返 audio/mpeg），
   // 请求档位跟着改成 320k，否则它会被 maxQuality 过滤掉、链里根本没有它。
   const juheUrl = await requestUrl('tx', '320k', { name: 'Juhe链路测试曲', singer: '测试', duration: 200000, songmid: '004Z8Ihr0JIu5s' });
+  probeRoute = null;
   assert.ok(typeof juheUrl === 'object' && juheUrl.url.includes('example.com/juhe-tx.flac'), `Juhe tx 应经303校验返回直链，实际 ${JSON.stringify(juheUrl)}`);
   assert.ok(juheUrl.subSource === 'juheTx', `Juhe 路径应透出子源(juheTx): ${JSON.stringify(juheUrl)}`);
   const snapV20 = mod.getHealthSnapshot();
@@ -594,7 +602,10 @@ async function test(name, fn) {
   const modV25 = require(SRC);
   resetMock();
   mockRoute = buildRoutes('success');
+  // v9.9：念心MCP（wy:2）能出 flac，但本组语义是「flac 不可得时降档」；探针让念心 404 模拟其高质不可用。
+  probeRoute = (u) => (String(u).includes('mcp.nianxinxz.com') ? { statusCode: 404, headers: {}, body: '' } : audioRoute(u));
   const u24 = await requestUrl('wy', 'flac', { name: '降档测试曲', singer: '测试', duration: 200000, songmid: '555666' });
+  probeRoute = null;
   // v9.8：suyin163 默认暂停后 wy flac 降档至 128k 由 wyOuter 交付（URL 含 music.163.com），仍验证有序降档语义。
   assert.ok(typeof u24 === 'object' && u24.url.includes('163'), `flac 不可得时应有序降档至128k源，实际 ${JSON.stringify(u24)}`);
   assert.ok(u24.subSource, `降档路径应透出子源: ${JSON.stringify(u24)}`);
@@ -623,7 +634,9 @@ async function test(name, fn) {
     return { error: 'ECONNREFUSED' };
   };
   mockRoute = juheRoute26;
+  probeRoute = (u) => (String(u).includes('mcp.nianxinxz.com') ? { statusCode: 404, headers: {}, body: '' } : audioRoute(u));
   const txUrl = await requestUrl('tx', 'flac', { name: 'Juhe tx 测试曲', singer: '测试', duration: 200000, songmid: '004Z8Ihr0JIu5s' });
+  probeRoute = null;
   assert.ok(typeof txUrl === 'object' && txUrl.url.includes('example.com/juhe-tx.flac'), `Juhe tx 应经303校验返回直链，实际 ${JSON.stringify(txUrl)}`);
   assert.ok(txUrl.subSource, `Juhe tx 路径应透出子源(juheTx): ${JSON.stringify(txUrl)}`);
   const snapV26 = mod.getHealthSnapshot();
@@ -1032,14 +1045,14 @@ async function test(name, fn) {
     assert.ok(!urls41.some(u => /br=1(?!\d)/.test(u)), `flac(br=1) 死链档不应被实际请求（短路生效），实际请求 ${urls41.filter(u => u.includes('oiapi')).join(' | ')}`);
   }
 
-  console.log('[T42] v8.13 Provider Contract：15 登记 / 13 上链 / 2 观察 + 冷启动标签');
+  console.log('[T42] v9.9 Provider Contract：19 登记 / 17 上链 / 2 观察 + 冷启动标签');
   {
     const mod42 = require(SRC);
     const ids = Object.keys(mod42.SOURCE_HANDLERS);
-    assert.strictEqual(ids.length, 15, `登记源必须 15，实际 ${ids.length}`);
+    assert.strictEqual(ids.length, 19, `登记源必须 19，实际 ${ids.length}`);
     const active = ids.filter(id => mod42.SOURCE_HANDLERS[id].lifecycle === 'active');
     const probation = ids.filter(id => mod42.SOURCE_HANDLERS[id].lifecycle === 'probation');
-    assert.strictEqual(active.length, 13, `上链源必须 13，实际 ${active.length}`);
+    assert.strictEqual(active.length, 17, `上链源必须 17，实际 ${active.length}`);
     assert.strictEqual(probation.length, 2, `观察源必须 2，实际 ${probation.length}`);
     assert.deepStrictEqual(probation.sort(), ['suyinMigu', 'suyinQQ'].sort(), '观察源应为 suyinQQ/suyinMigu');
     assert.strictEqual(mod42.SOURCE_HANDLERS.huibq.coldStart, true, 'huibq 应带 coldStart:true');
@@ -1048,8 +1061,8 @@ async function test(name, fn) {
       assert.ok(chain.length >= 1, `${p} 128k 链不能为空`);
       assert.ok(!chain.some(h => h.lifecycle === 'probation'), `${p} 链不得含观察源`);
     }
-    assert.ok(mod42.KNOWN_COVERAGE_GAPS.some(g => g.platform === 'mg'), '必须显式登记 mg 单源缺口');
-    assert.ok(mod42.KNOWN_COVERAGE_GAPS.some(g => g.platform === 'kg'), '必须显式登记 kg 单源缺口');
+    assert.ok(!mod42.KNOWN_COVERAGE_GAPS.some(g => g.platform === 'mg'), 'v9.9 mg 缺口应解除');
+    assert.ok(!mod42.KNOWN_COVERAGE_GAPS.some(g => g.platform === 'kg'), 'v9.9 kg 缺口应解除');
   }
 
   console.log('[T43] v8.8 跨音质档总预算：源全慢时应到期快速失败，不被降档链拖到分钟级');
@@ -1430,7 +1443,7 @@ async function test(name, fn) {
     const re = /([A-Za-z_$][\w$]*)\s*:\s*(true|false)/g;
     let m;
     while ((m = re.exec(clean))) keys.add(m[1]);
-    assert.strictEqual(keys.size, 15, 'SOURCE_TOGGLES 必须为 15 个登记源，实际 ' + keys.size);
+    assert.strictEqual(keys.size, 19, 'SOURCE_TOGGLES 必须为 19 个登记源，实际 ' + keys.size);
     for (const ep of ENDPOINTS) {
       if (ep.toggleable === false) continue;
       for (const sid of ep.sources) {

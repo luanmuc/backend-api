@@ -1,6 +1,6 @@
 module.exports = String.raw`/*!
  * @name 豆包定制[聚合音源]
- * @description v9.8.0 R93 全量审计修复版（2026-12-17）：①调度与裁决：取消码独立不记健康账，4xx 分流（401/403→LINK_EXPIRED，其余≥400→PARAM_ERROR），桥信封/截断/不支持能力归 BROKEN 不摘除源；竞速 verified 等待、跨平台取消透传、酷我官方歌手优先匹配；②媒体验真：MP3/ID3 同步安全与 UTF-16BE、MP4 mvhd 扩窗、OGG/Opus granule 与 WAV 时长解析，首段不足时按格式补尾段 Range；m4a 分档 160/96kbps 与 lowBitrate 标记；③音源档位：suyinKuwo 按 data.types 动态选档（1-based）并回填时长，changqingVip 按请求映射 standard/higher/lossless 并开放 flac，晴亮主线路 200 无有效直链时切备用；④默认开关：suyin163 复核仅 30s/VIP + CDN 403 反盗链，默认暂停（保留 active 登记与链位次）；15 登记源 / 13 上链 / 2 观察，默认开启 9；⑤App 联动：musicUrl 透传 fragment/lowBitrate/qualityConfidence，App 真实显示子源/音质并支持新配置键 verifyDurMaxRatio/verifyDurMaxGapSec）
- * @version 9.8.0 R93 全量审计修复版（suyinKuwo 动态档位 / changqingVip 三档 / 晴亮备用 / 媒体验真加固 / 15 登记 13 上链 2 观察，默认开启 9）
+ * @description v9.9.0 R94 四新源接入版（2026-12-18）：①念心 MCP（nianxinMcp，wy/tx/kg 免 key 直链，wy jymaster 96k/24bit、tx/kg lossless 24bit）；②咪咕官方 PC listen v1.0（miguOfficial，mg 原生，PQ 路径替换 HQ/SQ/ZQ24）；③汽水兜底（qishuiFallback，星海后端 qs 通道，128k/320k，五平台链尾最后兜底）；④酷我高音质（kuwoStream，master/atmos_plus/atmos 逐档 Range 试探，kw 链尾）；⑤FLAC STREAMINFO 位深判档（24bit 不再按码率误判）；19 登记源 / 17 上链 / 2 观察，默认开启 13（suyin163/huibq/ikun/juheTx 默认关闭）；mg/kg 零源缺口解除；App 联动补 4 源名称/质量档 24bit
+ * @version 9.9.0 R94 四新源接入版（念心MCP / 咪咕官方 / 汽水兜底 / 酷我高音质；FLAC 位深判档；19 登记 17 上链 2 观察，默认开启 13）
  * @author 豆包定制
  */`;

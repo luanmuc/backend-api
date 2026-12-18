@@ -206,7 +206,14 @@ function qualityFromDelivery(info, requestedQuality, durationSec) {
   const bytes = Number(info?.totalBytes) || 0;
   const dur = Number(durationSec) || 0;
   const br = info?.bitrateKbps || (bytes && dur ? Math.round((bytes * 8) / dur / 1000) : 0);
-  if (fmt === "flac") return br >= 2500 ? "flac24bit" : "flac";
+  if (fmt === "flac") {
+    // v9.9：FLAC 位深是权威判据（44.1/48kHz 24bit 码率可低至 1.5Mbps；6ch 16bit 可超 2.5Mbps）。
+    // 拿不到 STREAMINFO 位深时才回落旧码率阈值。
+    const bits = Number(info?.bitsPerSample) || 0;
+    if (bits >= 24) return "flac24bit";
+    if (bits > 0) return "flac";
+    return br >= 2500 ? "flac24bit" : "flac";
+  }
   if (fmt === "wav") return "flac";
   if (fmt === "m4a") {
     if (br >= M4A_TIER_320_KBPS) return "320k";

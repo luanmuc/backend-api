@@ -26,12 +26,28 @@ const AUDIUS_TIMEOUT_MS = 8000;
 
 const WY_OUTER_API = "https://music.163.com/song/media/outer/url?id={id}.mp3";
 
+// v9.9 新源端点（出处与实测见 docs/SOURCE_REGISTRY.md / work/2026-12-18-source-hunt）
+const NIANXIN_MCP_BASE = "https://mcp.nianxinxz.com/share/ceshi/";
+const NIANXIN_MCP_LEVELS = { "128k": "standard", "320k": "exhigh", flac: "lossless", flac24bit: "jymaster" };
+const MIGU_SEARCH_API = "https://app.c.nf.migu.cn/MIGUM2.0/v1.0/content/search_all.do";
+const MIGU_LISTEN_API = "https://app.c.vip.migu.cn/MIGUM3.0/strategy/pc/listen/v1.0";
+const QISHUI_QS_SEARCH_API = "https://yy.kxwa.top/lx/api/qs.php";
+const QISHUI_QS_HOSTS = ["yy.kxwa.top", "zrcdy.dpdns.org"];
+const QISHUI_QS_QUALITY = { "128k": "higher", "320k": "highest", flac: "highest", flac24bit: "highest" };
+const KUWOSTREAM_API = "http://175.27.166.236:8928/kwstream";
+const KUWOSTREAM_LEVELS = {
+  flac24bit: ["master", "atmos_plus", "atmos"],
+  flac: ["atmos", "atmos_plus", "master"],
+  "320k": ["atmos", "atmos_plus", "master"],
+  "128k": ["atmos", "atmos_plus", "master"],
+};
+
 const HELLOWORLD_KW_BR = { "128k": "128kmp3", "320k": "320kmp3", flac: "2000kflac", flac24bit: "4000kflac" };
 const { wrapExecute } = require("./19-dispatch.js");
 const { getUrlWithFallback } = require("./22-chain.js");
 const { ERROR_CODES } = require("./02-error-codes.js");
 const { HTTP_URL_REGEX, TIMEOUT_CONFIG, getMobileUserAgent, httpRequest, httpRequestWithRetry, upgradeToHttps, RETRY_TIMES } = require("./07-net.js");
-const { getHashOrMid, isPreviewFragmentUrl, normalizeDurationSec } = require("./09-match.js");
+const { getHashOrMid, isPreviewFragmentUrl, normalizeDurationSec, titleMatch, artistMatch } = require("./09-match.js");
 const { HELLOWORLD_KW_CONVERT_API, IKUN_API, JUHE_API, XINGHAI_BACKEND_APIS } = require("./10-vendors.js");
 const { USER_CONFIG, cfg } = require("./02-config.js");
 const { createTemplateVipSource } = require("./16-chain-misc.js");
@@ -609,15 +625,285 @@ function notAudioError(ct) {
 
 const HUIBQ_FAIL_MSG_REGEX = /无法获取|获取失败|失败|错误|不存在|无效|error/i;
 
+// v9.9：念心 MCP（mcp.nianxinxz.com）—— wy/tx/kg 三平台直链（302 跳转），按档位 level 出链；
+// wy 全四档（standard/exhigh/lossless/jymaster），tx 只用 standard/exhigh/lossless（lossless 实测 24bit），
+// kg 必须用 songInfo.hash（App 的 128k 基础 FileHash），不能用 meta._types 里的特定档 hash（会出片段/错档）。
+async function nianxinMcpGetUrl(platform, songId, quality, songInfo) {
+  if (platform !== "wy" && platform !== "tx" && platform !== "kg") {
+    throw new Error(`${ERROR_CODES.PARAM_ERROR}: 念心MCP仅支持wy/tx/kg`);
+  }
+  const info = songInfo || {};
+  const q = String(quality || "128k").toLowerCase();
+  let level = NIANXIN_MCP_LEVELS[q] || "standard";
+  if (platform === "tx" && q === "flac24bit") level = "lossless";
+  let id = "";
+  if (platform === "wy") {
+    id = info.songmid || info.id || info.songId || info.hash || songId || "";
+  } else if (platform === "tx") {
+    let qq = null;
+    try { qq = dep("getQQSongId")(info); } catch (e) { qq = null; }
+    id = (qq && qq.type === "mid" ? qq.value : "") || info.songmid || info.id || info.hash || songId || "";
+  } else {
+    id = info.hash || info.songmid || info.id || songId || "";
+  }
+  if (id === undefined || id === null || String(id).trim() === "") {
+    throw new Error(`${ERROR_CODES.PARAM_ERROR}: 念心MCP缺少歌曲ID`);
+  }
+  return `${NIANXIN_MCP_BASE}${platform}.php?id=${encodeURIComponent(String(id).trim())}&level=${level}&type=mp3`;
+}
+
+// v9.9：咪咕官方 PC listen v1.0 —— mg 平台原生源。
+// 搜索补 copyrightId/contentId，取 PQ 基础链后按请求档位替换路径：
+// 320k → 标清高清/MP3_320_16_Stero（mp3）；flac → 歌曲下载/flac（.flac）；
+// flac24bit → 歌曲下载/flac_24bit（.flac）。PQ/ZQ 资源不存在的歌由外层验真/降档处理。
+async function miguSearchSong(name, singer, wantSec, cancelToken = null) {
+  if (!name) return null;
+  const searchSwitch = encodeURIComponent(JSON.stringify({ song: 1 }));
+  const url = `${MIGU_SEARCH_API}?text=${encodeURIComponent(String(name))}&pageNo=1&pageSize=12&searchSwitch=${searchSwitch}`;
+  const res = await httpRequestWithRetry(url, {
+    method: "GET",
+    headers: { "User-Agent": getMobileUserAgent(), "Accept": "application/json" },
+    timeout: TIMEOUT_CONFIG.parse,
+    cancelToken,
+  }, 1);
+  const body = res && res.body;
+  const arr = body && body.songResultData && body.songResultData.result;
+  if (!Array.isArray(arr) || !arr.length) return null;
+  const clean = (v) => String(v || "").replace(/<[^>]+>/g, "").trim();
+  const matched = arr.filter((it) => {
+    if (!it || typeof it !== "object") return false;
+    const t = clean(it.name);
+    if (!t || !titleMatch(t, name)) return false;
+    if (!singer) return true;
+    const singers = Array.isArray(it.singers) ? it.singers.map((x) => clean(x && x.name)).filter(Boolean).join("/") : "";
+    return !!singers && artistMatch(singer, singers);
+  });
+  if (!matched.length) return null;
+  const hit = matched.find((it) => {
+    const d = normalizeDurationSec(it.duration || it.length || it.interval);
+    return !wantSec || !d || Math.abs(d - wantSec) <= 5;
+  }) || matched[0];
+  return {
+    contentId: String(hit.contentId || hit.id || "").trim(),
+    copyrightId: String(hit.copyrightId || "").trim(),
+  };
+}
+
+function miguRewriteQualityUrl(rawUrl, quality) {
+  let u = "";
+  try { u = decodeURIComponent(String(rawUrl || "")).trim(); } catch (e) { u = String(rawUrl || "").trim(); }
+  if (!u) return "";
+  const q = String(quality || "128k").toLowerCase();
+  if (q === "320k") {
+    u = u.replace(/(?:标清高清\/)?MP3_(?:128|320)_16_Stero/ig, "标清高清/MP3_320_16_Stero");
+    u = u.replace(/\.flac(?=\?|$)/i, ".mp3");
+  } else if (q === "flac") {
+    u = u.replace(/(?:标清高清\/)?MP3_(?:128|320)_16_Stero|歌曲下载\/flac_24bit|歌曲下载\/flac/ig, "歌曲下载/flac");
+    u = u.replace(/\.mp3(?=\?|$)/i, ".flac");
+  } else if (q === "flac24bit") {
+    u = u.replace(/(?:标清高清\/)?MP3_(?:128|320)_16_Stero|歌曲下载\/flac_24bit|歌曲下载\/flac/ig, "歌曲下载/flac_24bit");
+    u = u.replace(/\.mp3(?=\?|$)/i, ".flac");
+  }
+  return encodeURI(u).replace(/^http:\/\//i, "https://");
+}
+
+async function miguOfficialGetUrl(platform, songId, quality, songInfo, cancelToken = null) {
+  if (platform !== "mg") throw new Error(`${ERROR_CODES.PARAM_ERROR}: 咪咕官方仅支持mg平台`);
+  const info = songInfo || {};
+  const wantSec = normalizeDurationSec(info.duration ?? info.interval);
+  let contentId = info.contentId || info.songmid || info.id || songId || "";
+  let copyrightId = info.copyrightId || (info.meta && info.meta.copyrightId) || "";
+  if (!contentId || !copyrightId) {
+    const found = await miguSearchSong(info.name, info.singer, wantSec, cancelToken);
+    if (found) {
+      if (!contentId) contentId = found.contentId;
+      if (!copyrightId) copyrightId = found.copyrightId;
+    }
+  }
+  contentId = String(contentId || "").trim();
+  copyrightId = String(copyrightId || "").trim();
+  if (!contentId || !copyrightId) {
+    throw new Error(`${ERROR_CODES.NOT_FOUND}: 咪咕缺少contentId/copyrightId且搜索未命中`);
+  }
+  const url = `${MIGU_LISTEN_API}?contentId=${encodeURIComponent(contentId)}&copyrightId=${encodeURIComponent(copyrightId)}&resourceType=2&toneFlag=PQ`;
+  const res = await httpRequestWithRetry(url, {
+    method: "GET",
+    headers: { "Channel": "014X031", "User-Agent": getMobileUserAgent(), "Accept": "application/json" },
+    timeout: TIMEOUT_CONFIG.parse,
+    cancelToken,
+  }, 1);
+  const body = res && res.body;
+  const baseUrl = body && body.data && body.data.url;
+  if (!body || String(body.code) !== "000000" || !baseUrl) {
+    throw new Error(`${ERROR_CODES.NOT_FOUND}: 咪咕官方未返回可用URL${body && body.info ? `(${String(body.info).slice(0, 30)})` : ""}`);
+  }
+  const out = miguRewriteQualityUrl(baseUrl, quality);
+  if (!out) throw new Error(`${ERROR_CODES.NOT_FOUND}: 咪咕官方URL改写失败`);
+  return out;
+}
+
+// v9.9：汽水音乐（星海后端 qs 通道）—— 五平台链尾最后兜底。
+// 只出 128k/320k（higher/highest，实测 AAC ~132/260kbps）；flac 请求经外层降档到 320k 才会走到这里。
+// 不新增 App 平台枚举：可按歌名+歌手在五平台任意失败后兜底；返回星海 redirect 代理链，播放器/验真自行跟随。
+function qishuiToken() {
+  const payload = JSON.stringify({
+    device_id: QISHUI_DEVICE_ID,
+    ip: "0.0.0.0",
+    timestamp: Math.floor(Date.now() / 1000),
+    random: Math.random().toString(36).slice(2, 12),
+  });
+  try {
+    const u = globalThis.lx && globalThis.lx.utils && globalThis.lx.utils.buffer;
+    if (u && typeof u.from === "function" && typeof u.bufToString === "function") {
+      return u.bufToString(u.from(payload, "utf-8"), "base64");
+    }
+  } catch (e) { /* 走下一兜底 */ }
+  // QuickJS 真机没有全局 Buffer/btoa，纯手动 UTF-8 → base64（Q3 静态门禁禁止 Buffer.xxx）
+  const b64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  const bytes = [];
+  for (const ch of String(payload)) {
+    const cp = ch.codePointAt(0) || 0;
+    if (cp < 0x80) bytes.push(cp);
+    else if (cp < 0x800) bytes.push(0xC0 | (cp >> 6), 0x80 | (cp & 0x3F));
+    else if (cp < 0x10000) bytes.push(0xE0 | (cp >> 12), 0x80 | ((cp >> 6) & 0x3F), 0x80 | (cp & 0x3F));
+    else bytes.push(0xF0 | (cp >> 18), 0x80 | ((cp >> 12) & 0x3F), 0x80 | ((cp >> 6) & 0x3F), 0x80 | (cp & 0x3F));
+  }
+  let out = "";
+  for (let i = 0; i < bytes.length; i += 3) {
+    const a = bytes[i], b = i + 1 < bytes.length ? bytes[i + 1] : 0, c = i + 2 < bytes.length ? bytes[i + 2] : 0;
+    out += b64[a >> 2] + b64[((a & 3) << 4) | (b >> 4)] + (i + 1 < bytes.length ? b64[((b & 15) << 2) | (c >> 6)] : "=") + (i + 2 < bytes.length ? b64[c & 63] : "=");
+  }
+  return out;
+}
+
+const QISHUI_DEVICE_ID = "lx-source-" + Math.random().toString(36).slice(2, 10);
+
+function qsNormText(v) {
+  return String(v || "")
+    .replace(/[\s()\[\]（）【】·\-_.,!！，。、'"“”‘’~～:：;；/\\|]/g, "")
+    .toLowerCase();
+}
+
+async function qishuiFallbackGetUrl(platform, songId, quality, songInfo, cancelToken = null) {
+  if (!platform || !["kw", "wy", "tx", "mg", "kg"].includes(platform)) {
+    throw new Error(`${ERROR_CODES.PARAM_ERROR}: 汽水兜底不支持该平台`);
+  }
+  const info = songInfo || {};
+  const name = String(info.name || "").trim();
+  const singer = String(info.singer || "").trim();
+  if (!name) throw new Error(`${ERROR_CODES.PARAM_ERROR}: 汽水兜底缺少歌名`);
+  const q = String(quality || "128k").toLowerCase();
+  const qsQuality = QISHUI_QS_QUALITY[q] || "highest";
+  const wantName = qsNormText(name);
+  const wantSinger = qsNormText(singer);
+  const wantSec = normalizeDurationSec(info.duration ?? info.interval);
+  let lastErr = null;
+  for (const host of QISHUI_QS_HOSTS) {
+    try {
+      const searchUrl = `https://${host}/lx/api/qs.php?action=search&keywords=${encodeURIComponent(name)}&page=1`;
+      const sRes = await httpRequest(searchUrl, {
+        method: "GET",
+        headers: { "User-Agent": "lx-music", "Accept": "application/json" },
+        timeout: 6000,
+        cancelToken,
+      });
+      const sb = sRes && sRes.body;
+      const list = sb && sb.list;
+      if (!sb || Number(sb.code) !== 200 || !Array.isArray(list) || !list.length) {
+        throw new Error("汽水搜索无结果");
+      }
+      const matched = list.filter((it) => {
+        if (!it || typeof it !== "object") return false;
+        const n = qsNormText(it.name);
+        if (!n) return false;
+        if (wantName && n !== wantName && !n.includes(wantName) && !wantName.includes(n)) return false;
+        if (wantSinger) {
+          const a = qsNormText(it.artist);
+          if (!a || (!a.includes(wantSinger) && !wantSinger.includes(a))) return false;
+        }
+        return it.id !== undefined && it.id !== null && String(it.id).trim() !== "";
+      });
+      if (!matched.length) throw new Error("汽水搜索未命中同名歌手匹配");
+      const hit = matched.find((it) => {
+        const sec = Number(it.duration) / 1000;
+        return !wantSec || !sec || Math.abs(sec - wantSec) <= 30;
+      }) || matched[0];
+      const chainUrl = `https://${host}/lx/api/?source=qs&quality=${encodeURIComponent(qsQuality)}&songmid=${encodeURIComponent(String(hit.id))}&name=${encodeURIComponent(name)}&singer=${encodeURIComponent(singer)}`;
+      const pRes = await httpRequest(chainUrl, {
+        method: "GET",
+        headers: { "User-Agent": "lx-music", "X-Token": qishuiToken(), "X-Client": "MultiLineSource/v1.0.11" },
+        timeout: 6000,
+        cancelToken,
+      });
+      const d = pRes && pRes.body;
+      const url = d && (typeof d.url === "string" ? d.url
+        : (d.data && typeof d.data.url === "string" ? d.data.url
+          : (d.data && typeof d.data.stream_url === "string" ? d.data.stream_url : "")));
+      if (!d || Number(d.code) !== 200 || !url) {
+        throw new Error("汽水取链失败" + (d && d.msg ? `: ${String(d.msg).slice(0, 30)}` : ""));
+      }
+      const bitrate = Number(d.bitrate || (d.data && d.data.bitrate) || 0);
+      const sec = Number(hit.duration) / 1000 || wantSec;
+      if (bitrate > 0 && sec > 0 && (bitrate / 8) * sec < Math.max(128000, sec * 3000)) {
+        throw new Error(`${ERROR_CODES.PREVIEW_FRAGMENT}: 汽水返回的是短片段/占位文件`);
+      }
+      if (/^http:\/\/(?:[^/]+\.)?(?:kxwa\.top|dpdns\.org)(?::\d+)?\//i.test(url)) {
+        return url.replace(/^http:/i, "https:");
+      }
+      return url;
+    } catch (e) {
+      lastErr = e;
+      if (e && (e.canceled || e.code === ERROR_CODES.CANCELED)) throw e;
+    }
+  }
+  throw lastErr || new Error(`${ERROR_CODES.NOT_FOUND}: 汽水兜底不可用`);
+}
+
+// v9.9：酷我 kwstream（175.27.166.236:8928）—— 仅 master / atmos_plus / atmos 三档，
+// 不支持 128k/320k/flac。按请求档位依次用 1 字节 Range 试探可用 level，命中 206 才返回直链；
+// 由于它只出 FLAC，在 128k/320k 请求中只作 kw 链尾兜底（外层验真会按实际容器回填 flac/flac24bit）。
+async function kuwoStreamGetUrl(platform, songId, quality, songInfo, cancelToken = null) {
+  if (platform !== "kw") throw new Error(`${ERROR_CODES.PARAM_ERROR}: 酷我高音质仅支持kw平台`);
+  const info = songInfo || {};
+  const rid = info.rid !== undefined && info.rid !== null && info.rid !== "" ? info.rid
+    : (info.songmid !== undefined && info.songmid !== null && info.songmid !== "" ? info.songmid
+      : (info.id !== undefined && info.id !== null && info.id !== "" ? info.id : songId));
+  if (rid === undefined || rid === null || String(rid).trim() === "") {
+    throw new Error(`${ERROR_CODES.PARAM_ERROR}: 酷我高音质缺少kw rid`);
+  }
+  const q = String(quality || "128k").toLowerCase();
+  const levels = KUWOSTREAM_LEVELS[q] || KUWOSTREAM_LEVELS["128k"];
+  let lastErr = null;
+  for (const level of levels) {
+    const url = `${KUWOSTREAM_API}?id=${encodeURIComponent(String(rid).trim())}&level=${level}&stream=1`;
+    try {
+      const res = await httpRequest(url, {
+        method: "GET",
+        headers: { "Range": "bytes=0-0", "User-Agent": getMobileUserAgent() },
+        timeout: 5000,
+        follow_max: 0,
+        cancelToken,
+      });
+      const cr = String((res && res.headers && res.headers["content-range"]) || "");
+      if (res && res.statusCode === 206 && /bytes\s+0-0\/\d+/i.test(cr)) return url;
+      lastErr = new Error(`${ERROR_CODES.NOT_FOUND}: 酷我高音质 ${level} 不可用(HTTP ${res && res.statusCode})`);
+    } catch (e) {
+      lastErr = e;
+      if (e && (e.canceled || e.code === ERROR_CODES.CANCELED)) throw e;
+    }
+  }
+  throw lastErr || new Error(`${ERROR_CODES.NOT_FOUND}: 酷我高音质无可用档位`);
+}
+
 const SOURCE_HANDLERS = {
-  // ---- 上链源：13 个（其中 suyin163 默认暂停但保留登记与链位次） ----
+  // ---- 上链源：17 个（其中 suyin163/huibq/ikun/juheTx 默认暂停但保留登记与链位次） ----
   suyinKuwo: provider("suyinKuwo", "溯音酷我", (platform, songId, quality, songInfo, cancelToken) => suyinKuwoGetUrl(songInfo, quality, cancelToken), "flac", {
     platforms: ["kw", "wy", "tx", "mg", "kg"],
     // v9.1.6（K30，B 方案）：这个源**完全按歌名+歌手搜索**（实现签名只有 songInfo，不读 songId），
     // 原来那句 anchors: ["rid","songmid","id"] 是错的——字段没人读，错声明就一直没被发现。
     // 声明为空 = 不依赖任何 id 键，链构建阶段不会因为「没 id」把它剔掉。
     anchors: [],
-    chain: { kw: 1, wy: 6, tx: 1, mg: 1, kg: 1 },
+    chain: { kw: 1, wy: 6, tx: 1, mg: 2, kg: 2 },
     upstreamGroup: "oiapi-kuwo",
     verified: true,
     note: "五平台兜底；v9.8（2026-12-17）：按 data.types 动态选 1-based br（128k/320k/flac），时长回填 data.time；旧固定映射 128k=9 已修",
@@ -684,6 +970,26 @@ const SOURCE_HANDLERS = {
     maxQualityByPlatform: { wy: "320k" },
     note: "公益版免卡密；卡密可选",
   }),
+  nianxinMcp: provider("nianxinMcp", "念心MCP", nianxinMcpGetUrl, "flac24bit", {
+    platforms: ["wy", "tx", "kg"], anchors: ["hash", "songmid", "id"], chain: { wy: 2, tx: 5, kg: 1 },
+    upstreamGroup: "nianxin-mcp", reviewAt: "2026-12-18", reviewEveryDays: 30,
+    note: "v9.9（2026-12-18 实测）：mcp.nianxinxz.com 免 key 直链（302）；wy 128k/320k/flac/flac24bit(jymaster 96k/24bit)，tx 128k/320k/flac(44.1k/24bit)，kg 用 songInfo.hash 可出 16/24bit 整曲；mg.php 空 body 不接入，kw lossless 仅片段不接入",
+  }),
+  miguOfficial: provider("miguOfficial", "咪咕官方", miguOfficialGetUrl, "flac24bit", {
+    platforms: ["mg"], anchors: ["songmid", "copyrightId", "id"], chain: { mg: 1 },
+    upstreamGroup: "migu-official", reviewAt: "2026-12-18", reviewEveryDays: 30,
+    note: "v9.9（2026-12-18 实测）：PC listen v1.0（Channel 014X031）取 PQ 后路径替换 HQ/SQ/ZQ24；海阔天空/起风了/晴天Live 四档 206；VIP 受限曲无 url；搜索用 content/search_all.do 补 copyrightId",
+  }),
+  qishuiFallback: provider("qishuiFallback", "汽水兜底", qishuiFallbackGetUrl, "320k", {
+    platforms: ["kw", "wy", "tx", "mg", "kg"], anchors: [], chain: { kw: 10, wy: 9, tx: 6, mg: 3, kg: 3 },
+    upstreamGroup: "xinghai-qs", reviewAt: "2026-12-18", reviewEveryDays: 30,
+    note: "v9.9（2026-12-18 实测）：星海后端 qs.php 搜索 + /lx/api/?source=qs 取链（X-Token/X-Client），按歌名+歌手匹配，320k highest 实测 AAC ~260kbps；五平台链尾最后兜底，不改 App 平台枚举；汽水官方直连仍只有 30s 预览",
+  }),
+  kuwoStream: provider("kuwoStream", "酷我高音质", kuwoStreamGetUrl, "flac24bit", {
+    platforms: ["kw"], anchors: ["rid", "songmid", "id"], chain: { kw: 9 },
+    upstreamGroup: "kwstream", reviewAt: "2026-12-18", reviewEveryDays: 30,
+    note: "v9.9（2026-12-18 实测）：kwstream 仅 master/atmos_plus/atmos（128/320/flac 参数 400）；master 192kHz/24bit FLAC、atmos 44.1/16 2ch、atmos_plus 6ch；逐档 Range 206 探测，按请求档位选候选",
+  }),
   // ---- 观察源：2 个（probation，只探测、不进链） ----
   suyinQQ: provider("suyinQQ", "溯音QQ", (platform, songId, quality, songInfo, cancelToken) => suyinGetUrl("tx", songId, quality, songInfo, cancelToken), "flac", {
     platforms: ["tx"], anchors: ["songmid", "id"], lifecycle: PROVIDER_LIFECYCLE.PROBATION,
@@ -712,11 +1018,22 @@ module.exports = {
   luoyueTxGetUrl,
   audiusGetUrl,
   ikunGetUrl,
+  nianxinMcpGetUrl,
+  miguOfficialGetUrl,
+  miguSearchSong,
+  miguRewriteQualityUrl,
+  qishuiFallbackGetUrl,
+  kuwoStreamGetUrl,
   providerQualitys,
   WY_OUTER_API,
   HELLOWORLD_KW_BR,
   assertDeliverableUrl,
   isAudioPlayable,
+  NIANXIN_MCP_BASE,
+  MIGU_SEARCH_API,
+  MIGU_LISTEN_API,
+  QISHUI_QS_SEARCH_API,
+  KUWOSTREAM_API,
   HELLOWORLD_HTW_API,
   CHANGQING_KW_URL_TEMPLATE,
   HUIBQ_API,

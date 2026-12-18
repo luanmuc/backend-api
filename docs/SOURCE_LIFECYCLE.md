@@ -1,13 +1,13 @@
-# 源生命周期治理（v9.3.0）
+# 源生命周期治理（v9.9.0）
 
-> 目标：把“加源/砍源”从临时决定变成可复核流程。预算固定 **15 登记 = 13 上链 + 2 观察**；一进一出，不允许预算无声膨胀。
+> 目标：把“加源/砍源”从临时决定变成可复核流程。预算固定 **19 登记 = 17 上链 + 2 观察**（v9.9 新源接入后预算由 15/13/2 扩至 19/17/2）；一进一出，不允许预算无声膨胀。
 
 ## 1. 预算与名额
 
 | 项 | 数量 | 规则 |
 |---|---:|---|
-| 登记源 | 12 | `SOURCE_HANDLERS` / `SOURCE_TOGGLES` 必须等量 |
-| 上链源 | 10 | 必须有 `lifecycle=active` + `chain` 位次 |
+| 登记源 | 19 | `SOURCE_HANDLERS` / `SOURCE_TOGGLES` 必须等量 |
+| 上链源 | 17 | 必须有 `lifecycle=active` + `chain` 位次 |
 | 观察源 | 2 | 默认关闭、无链位次、必须 `reviewAt` |
 | 同上游族 | 1 | 同 `upstreamGroup` 只允许一条在册 |
 
@@ -52,7 +52,7 @@
 ## 4. 一进一出
 
 - 任何新增 active 必须绑定一次退役或降级；提交说明必须写“进：X / 出：Y”。
-- 只加观察源不触发一进一出，但登记总数仍不得超过 12。
+- 只加观察源不触发一进一出，但登记总数仍不得超过 19。
 - 紧急故障可先 `manualOff`/运行时关闭，不得直接改预算；正式退役仍走五条退出线。
 
 ## 5. 复核节奏
@@ -60,15 +60,15 @@
 | 对象 | 周期 | 动作 |
 |---|---|---|
 | probation 源 | 到期日 | 转正 / 退役 / 最多一次 14 天续期（需记录理由） |
-| 单源平台（mg/kg） | 每周 | 寻找第二源；无候选则保留 high 风险登记 |
+| 覆盖缺口平台（2026-12-18 起仅 tx） | 每 60 天 | 按 `KNOWN_COVERAGE_GAPS` 滚动复核；mg/kg 已补源（miguOfficial/nianxinMcp + qishuiFallback）解除缺口 |
 | 限流型基础设施源（juheTx） | 7 天 | 连续失败则降为 probation 或退役 |
 | 全量源 | 每月 | 跑 `source-audit` + `probe --quick`，更新健康日报 |
 
 ## 6. 机器闸门
 
 ```bash
-node scripts/source-inventory.js --check   # 15/13/2、同族唯一、probation 规则
-node test/audit/y-provider-contract.js     # 契约 15 条
+node scripts/source-inventory.js --check   # 19/17/2、同族唯一、probation 规则
+node test/audit/y-provider-contract.js     # 契约 16 条
 node test/audit/s-source-lifecycle.js      # 生命周期 14 条
 node test/lx-source-smoke-test.js          # 端到端冒烟
 ```

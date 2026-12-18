@@ -4,7 +4,7 @@
 // ============================================================
 
 const SOURCE_TOGGLES = {
-  // v9.8：15 个登记源 / 13 个上链源 / 2 个观察源，默认开启 9 个。
+  // v9.9：19 个登记源 / 17 个上链源 / 2 个观察源，默认开启 13 个。
   // 观察源（probation）默认关闭，只探测、不进播放链：suyinQQ(tx)、suyinMigu(mg)。
   suyinKuwo: true,      // 溯音酷我：五平台兜底（kw/wy/tx/mg/kg）
   wyOuter: true,        // 网易云官方 outer 直连：固定 128k 免费歌直链
@@ -37,11 +37,15 @@ const SOURCE_TOGGLES = {
                         // 2026-11-11 实测 HTTP 403；2026-11-21 复测升级结论：oiapi.net/api/QQ_Music
                         // 返回 HTTP 404 + code -13001「接口不存在或已下线」，br=4/5/7 三档响应完全一致
                         //（51~296ms）→ 这是端点级下线，不是歌级 404。接口若恢复，改回 true 即可复活
-  suyinMigu: false      // 观察源 suyinMigu(mg)：【保留，等复核】
+  suyinMigu: false,     // 观察源 suyinMigu(mg)：【保留，等复核】
                         // 2026-11-11 实测上游 502；2026-11-21 复测真实上游 api.xcvts.cn/api/music/migu：
                         // HTTP 200 但 body code 502「咪咕搜索接口均不可用（服务器 IP 可能被咪咕限制）」，
                         //《海阔天空》《晴天》两首一致（140~162ms）→ 是上游中转 IP 被咪咕限，非我方问题。
                         // 注意 oiapi.net/api/Migu 也已 404，但该端点不在本源链路上，不据此定案。复核 2026-11-26
+  nianxinMcp: true,     // v9.9 念心MCP：wy/tx/kg 直链（wy jymaster 24bit、tx/kg lossless）；mg.php 空、kw 片段不接入
+  miguOfficial: true,   // v9.9 咪咕官方 PC listen v1.0：mg 原生四档（PQ/HQ/SQ/ZQ24）
+  qishuiFallback: true, // v9.9 汽水兜底：星海后端 qs 通道（128k/320k），五平台链尾最后兜底
+  kuwoStream: true      // v9.9 酷我高音质：kwstream master/atmos_plus/atmos 逐档试探，kw 链尾
 };
 
 const userEnabled = { ...SOURCE_TOGGLES };

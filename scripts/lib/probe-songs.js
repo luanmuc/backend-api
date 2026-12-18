@@ -25,9 +25,12 @@ const SONGS = {
   wy: { name: '海阔天空', singer: 'Beyond', album: '', duration: 326000, interval: 326, id: 347230, songmid: '347230', hash: '347230' },
   // v9.1.6（K31 后续）：补 id。tx 家族的 anchors 是 songmid/id 两个键，样本只给 songmid 时
   // 无法验证「只给 id」的路径，也无法覆盖将来把 id 优先读的实现。
-  tx: { name: '晴天', singer: '周杰伦', album: '叶惠美', duration: 271000, interval: 271, songmid: '004Z8Ihr0JIu5s', id: '004Z8Ihr0JIu5s' },
-  mg: { name: '晴天', singer: '周杰伦', album: '叶惠美', duration: 271000, interval: 271, songmid: '228908', id: '228908' },
-  kg: { name: '晴天', singer: '周杰伦', album: '叶惠美', duration: 271000, interval: 271, hash: '228908', songmid: '228908' },
+  // v9.9：补 hash（念心 MCP 的 anchors 并集要求），统一用实测可用的《晴天》mid 0039MnYb0qxYhV（269s）
+  tx: { name: '晴天', singer: '周杰伦', album: '叶惠美', duration: 269000, interval: 269, songmid: '0039MnYb0qxYhV', id: '0039MnYb0qxYhV', hash: '0039MnYb0qxYhV' },
+  // v9.9：mg 改用咪咕官方可实测的《海阔天空》/Beyond（contentId 600914000002098075 + copyrightId 6005751RNVE）
+  mg: { name: '海阔天空', singer: 'Beyond', album: '', duration: 324830, interval: 325, songmid: '600914000002098075', id: '600914000002098075', copyrightId: '6005751RNVE' },
+  // v9.9：kg 改用真实酷狗 FileHash（《海阔天空》/Beyond，基础 hash 可出全曲 16/24bit），并补 id
+  kg: { name: '海阔天空', singer: 'Beyond', album: '', duration: 324860, interval: 325, hash: 'C41E80A18D1448FA47086372999C7F43', songmid: 'C41E80A18D1448FA47086372999C7F43', id: 'C41E80A18D1448FA47086372999C7F43' },
   // R80：Audius 只有 mp3，QJpGKw（YAN MI - HELLO，192s）为实测可流式曲；
   // qRgvP 实测 is_streamable=false（/stream 404），不可当探针。songmid 与 id 同值，供 audiusGetUrl 读取。
   au: { name: 'HELLO', singer: 'YAN MI', album: '', duration: 192000, interval: 192, songmid: 'QJpGKw', id: 'QJpGKw' },

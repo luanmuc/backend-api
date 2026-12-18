@@ -47,6 +47,7 @@ node test/mutation/run.js --full --strict  # 变异 22 killed/0 survived（不�
 > 车机版相关项已移出本计划。
 
 
+> **v9.9.0 新增压测关注点（2026-12-18）**：①四新源 mock 链路：`nianxinMcp` 302 URL / tx `standard` 超时重试 / kg 基础 hash vs 档位 hash；②`miguOfficial` 搜索补 copyrightId（title/artist/时长容差）、PQ 响应 URL 路径替换（320k/flac/flac24bit）与 VIP 无 url；③`qishuiFallback` X-Token 生成、歌名+歌手过滤防翻唱、`higher/highest`、五平台链尾；④`kuwoStream` 逐档 Range 206 判定与 400 切下一档；⑤FLAC STREAMINFO 位深判档（44.1/48k 24bit、6ch 16bit、截断头）；⑥契约 19/17/2、默认开 13、`chain-golden` 9.9.0、`REPORT_QUALITIES` 24bit。
 > **v9.8.0 R93 新增压测关注点（2026-12-17）**：①动态档位（suyinKuwo types 1-based 缺档/越界/未知 type）与 changqingVip level 映射三档；②媒体验真极端长度（超大/截断/非音频/错误 Range 尾段）与 `verifyDurMaxRatio`/`verifyDurMaxGapSec` 边界；③取消/超时在竞速与跨平台下不串账；④4xx 分流（401/403/404/410/429）与分级 TTL；⑤健康快照限流三字段跨重启保留；⑥`chain-golden` 9.8.0 含 kw/320k `changqingVip`；⑦bundle 431931 bytes / 8275 行与契约 15/13/2（默认开 9）。
 
 ---

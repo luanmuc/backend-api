@@ -1,6 +1,6 @@
 # 音源能力矩阵与适配要求
 
-> 实测日期：2026-11-21（R79 增量 2026-11-23；R80 增量 2026-11-23；R85 星海域名增量 2026-12-10；R86 ikun 关源 2026-12-10；R87 juheTx 关源 + 晴亮备用线路 2026-12-10）　基线：`lx-source.js` v9.6.0（15 登记源 / 13 上链 / 2 观察；`ikun` 默认关闭，下表能力为 11-21 关源前实测存档，复活后按同表复核）
+> 实测日期：2026-11-21（R79 2026-11-23；R80 2026-11-23；R85 2026-12-10；R86 ikun 关源 2026-12-10；R87 2026-12-10；**v9.9 四新源 2026-12-18**）　基线：`lx-source.js` v9.9.0（**19 登记源 / 17 上链 / 2 观察，默认开启 13**；下表历史行保留关源前实测存档，v9.9 新源见 §2.1）
 > 方法：mock `lx` 宿主后逐个源调用 `SOURCE_HANDLERS[id].fn`，对返回 URL 发 `Range: bytes=0-1023` 验真
 > 出口网络：本机直连（`yy.kxwa.top` 本机直连正常；旧 yy.zddyr.top 已被注册局 serverHold，不可解析）
 
@@ -12,21 +12,25 @@
 
 | 源 | 名称 | 平台 | 声明音质 | 生命周期 | 链位置 |
 |---|---|---|---|---|---|
-| `suyinKuwo` | 溯音酷我 | kw/wy/tx/mg/kg | 128k·320k·flac | active | kw:1 / wy:6 / tx:1 / mg:1 / kg:1 |
+| `suyinKuwo` | 溯音酷我 | kw/wy/tx/mg/kg | 128k·320k·flac | active | kw:1 / wy:6 / tx:1 / mg:2 / kg:2 |
 | `wyOuter` | 网易云官方 | wy | 128k | active | wy:4 |
 | `kuwoOfficial` | 酷我官方直连 | kw | 128k | active | kw:5 |
 | `suyin163` | 溯音163 | wy | 128k | active（默认关） | wy:3 |
 | `xinghaiBackend` | 星海后端 | kw | 128k·320k·flac | active | kw:2 |
 | `helloworldKw` | helloworld(kw) | kw | 128k·320k·flac | active | kw:4 |
 | `changqingVip` | 长青kw | kw | 128k | active | kw:6 |
-| `huibq` | Huibq | kw/wy | 128k·320k | active | kw:8 / wy:8 |
-| `juheTx` | Juhe聚合(tx) | tx | 128k·320k·flac | active | tx:4 |
+| `huibq` | Huibq | kw/wy | 128k·320k | active（默认关） | kw:8 / wy:8 |
+| `juheTx` | Juhe聚合(tx) | tx | 128k·320k | active（默认关） | tx:4 |
 | `qingliangTx` | 晴亮(tx) | tx | 128k·320k | active | tx:2 |
 | `luoyueTx` | 落月(tx) | tx | 128k·320k·flac | active | tx:3 |
 | `audius` | Audius | au | 128k·320k（同文件） | active | au:1 |
 | `ikun` | ikun | kw/wy | 128k·320k·flac | active（默认关，2026-12-10 关源） | kw:7 / wy:5 |
 | `suyinQQ` | 溯音QQ | tx | 128k·320k·flac | probation | — |
 | `suyinMigu` | 溯音咪咕 | mg | 128k·320k·flac | probation | — |
+| `nianxinMcp` | 念心MCP | wy/tx/kg | 128k·320k·flac·flac24bit | active | wy:2 / tx:5 / kg:1 |
+| `miguOfficial` | 咪咕官方 | mg | 128k·320k·flac·flac24bit | active | mg:1 |
+| `qishuiFallback` | 汽水兜底 | kw/wy/tx/mg/kg | 128k·320k（AAC） | active | kw:10 / wy:9 / tx:6 / mg:3 / kg:3 |
+| `kuwoStream` | 酷我高音质 | kw | 128k·320k·flac·flac24bit（实交 24bit/多声道） | active | kw:9 |
 
 ## 2. 实测矩阵（46 组样本）
 
@@ -56,6 +60,19 @@
 
 可用 12 / 失效 3。所有可用档位都满足 `HTTP 206` 且 `content-type` 命中音频。
 
+### 2.1 v9.9 四新源实测（2026-12-18，原记录见 `work/2026-12-18-source-hunt/notes/verified-findings.md`）
+
+| 源 | 平台 | 128k | 320k | flac | flac24bit | 交付域名/说明 |
+|---|---|---|---|---|---|---|
+| `nianxinMcp` | wy | 5.2MB 128k | 13.0MB 320k | 32.5MB FLAC 44.1/16 | 112.3MB FLAC 96k/24bit（jymaster） | `mcp.nianxinxz.com` 302→CDN |
+| `nianxinMcp` | tx | standard（偶发超时需重试） | 10.8MB 320k | 55.4MB FLAC 44.1/24bit | 同 flac（lossless 即 24bit） | 同上；`standard` 用 `standard` |
+| `nianxinMcp` | kg | 5.2MB 128k | 13.0MB 320k | 32.9MB FLAC 44.1/16 | 另有 48k/24bit 曲目 53.3MB | 必须用基础 `songInfo.hash`，用档位 hash 仅 76KB 片段 |
+| `miguOfficial` | mg | 5.2MB PQ | 13.0MB HQ | 33.0MB SQ FLAC 44.1/16 | 73.2MB ZQ24（《起风了》，《晴天 Live》四档全过） | `freetyst.nf.migu.cn`；VIP 曲无 url；PQ 响应后按档替换 URL 路径 |
+| `qishuiFallback` | kw/wy/tx/mg/kg | higher ~132kbps AAC | highest ~260kbps AAC | — | — | `yy.kxwa.top` 星海 `/lx/api/` qs 通道（`X-Token` 自签），302→`stream` 200 `audio/mp4`；`zrcdy.dpdns.org` 备域 |
+| `kuwoStream` | kw | 仅 128k/320k/flac 参数 400（外层 128k 请求最终可交 flac） | 同左 | atmos/atmos_plus 实为 FLAC（44.1/16 2ch 或 6ch） | master 192kHz/24bit FLAC（《晴天》186,980,254B / 5.55Mbps） | `175.27.166.236:8928`；逐档 Range 206 探测；atmos_plus 80.4MB / atmos 31.2MB |
+
+**验证结论**：念心 MCP、咪咕官方、酷我高音质的 flac/flac24bit 均拿到 `fLaC` 魔数经 `sniffAudioBytes` 判档；汽水 qs 为 AAC（m4a/MP4 容器，ftypM4A）真全曲，故 `qishuiFallback` 最高声明 320k，且作为五平台链尾兜底，不改 App 平台枚举。
+
 R80 实测（2026-11-23）：`audius` 两档（128k/320k）交付同一 `/stream` 链，跟随 302 → `creatornode.audius.co`，`Range: bytes=0-4095` → `206 audio/mpeg` 4096 字节 `ID3`；原文件多为 320k mp3，低档拿到原文件不低于声明。`is_streamable=false` 的曲（如 qRgvP）`/stream` 直接 404，handler 已按此拒收。中文歌能搜到但多为翻唱/不可流式。
 
 R79 复核（2026-11-23）：`luoyueTx` 三档均 `Range: bytes=0-4095` → `206`，128k 4.31MB / 320k 10.79MB / flac 55.39MB（`fLaC` 命中），落 QQ 官方 CDN（M500/M800/F000 前缀）；同站 `/v2/music/tencent/geturl` 只给 960,887 字节试听片段，故只接 v3 `song/link`。mg 侧：`suyinMigu` 两首仍 `code 502`，`xinghaiBackend` mg 分支对任意 mid 恒定返回同一首（`name=晴天`/`name=演员` URL 完全相同、3.9MB `ID3v2.3`）→ **mg 仍无可用源**。
@@ -67,20 +84,20 @@ R79 复核（2026-11-23）：`luoyueTx` 三档均 `Range: bytes=0-4095` → `206
 | `juheTx` | tx | flac | `audio/mpeg` | flac 档交付 mp3 |
 | `ikun` | wy | flac | `audio/mpeg` | flac 档交付 mp3 |
 
-其余 6 个 flac 档（`suyinKuwo` 五平台 + `xinghaiBackend` + `helloworldKw` + `ikun` kw）实测均为 `audio/x-flac`。
+其余 flac 档（`suyinKuwo` 五平台 + `xinghaiBackend` + `helloworldKw` + `ikun` kw）实测均为 `audio/x-flac`。**v9.9（2026-12-18）**：新增 `parseFlacStreamInfo` 解析 FLAC STREAMINFO 的位深/采样率/声道/时长，`sniffAudioBytes` 回填 `bitsPerSample`，`qualityFromDelivery` 对 flac 先按位深判档（≥24 → `flac24bit`，否则 `flac`），不再用 2500kbps 阈值误判 44.1/48k 24bit（约 1.5~1.8Mbps）或 6ch 16bit（约 2.39Mbps）。
 
 `ikun` 的分档能力是不对称的：kw 通道给 flac，wy 通道最高只到 mp3。而 `qualitys` 字段是源级别的，无法表达这种差异。
 
 ## 4. 三种取链模型
 
-### 4.1 按 id 直取（11 个源）
+### 4.1 按 id 直取（14 个源）
 
 把平台 id 直接投给上游，能否出链取决于该 id 在对方库里是否有效。
-`wyOuter` / `kuwoOfficial` / `suyin163` / `xinghaiBackend` / `helloworldKw` / `changqingVip` / `huibq` / `juheTx` / `qingliangTx` / `ikun` / `suyinQQ` / `suyinMigu`。
+`wyOuter` / `kuwoOfficial` / `suyin163` / `xinghaiBackend` / `helloworldKw` / `changqingVip` / `huibq` / `juheTx` / `qingliangTx` / `ikun` / `suyinQQ` / `suyinMigu` / `nianxinMcp` / `kuwoStream`。另有 `miguOfficial` 按 contentId/copyrightId 直取 listen 接口（缺 copyrightId 时按歌名搜索补齐，属搜索+直取混合）。
 
-### 4.2 按歌名搜索（仅 `suyinKuwo`）
+### 4.2 按歌名搜索（`suyinKuwo`；`qishuiFallback` 按歌名+歌手过滤）
 
-`lx-source.js:2794` 的签名是 `suyinKuwoGetUrl(songInfo, quality)`，**没有 platform 参数**，缓存键 `buildCacheKey("kw", ...)` 里平台固定写死。实测同一时刻三个不同 id 拿到的是同一条 URL：
+`suyinKuwoGetUrl(songInfo, quality)` **没有 platform 参数**，缓存键 `buildCacheKey("kw", ...)` 里平台固定写死（源码搜索匹配委托给 `qishuiFallback`）。实测同一时刻三个不同 id 拿到的是同一条 URL：
 
 ```
 kw  id=228908          → kw-er.kuwo.cn/015a8218…/6b013925/…F0000
@@ -92,7 +109,9 @@ kg  id=228908          → kw-er.kuwo.cn/015a8218…/6b013925/…F0000
 
 说明：它声明的“支持 5 平台”语义是**可作任意平台的兜底**，不是“给出该平台的文件”。它靠 `buildSearchKeywords` 搜出来的第一条命中，**不保证是用户点的那一版**（同名翻唱/live/不同编曲都可能命中）。
 
-它在链里的位置是 `kw:1`、`tx:1`、`mg:1`、`kg:1`——四个平台的第一顺位。
+v9.9 起它在链里的位置是 `kw:1`、`tx:1`，`mg:2` / `kg:2`（原生新源占第一顺位），`wy:6`。
+
+`qishuiFallback` 用 `qs.php?action=search` 搜索后按归一化歌名包含 + 歌手匹配 + 时长 ≤30s 优选（防同名翻唱），再请求 `/lx/api/?source=qs&quality=higher|highest`；它是五平台链尾（kw:10/wy:9/tx:6/mg:3/kg:3）的最后兜底，不保证原生平台文件，但音频为完整 AAC。
 
 ### 4.3 平台代理
 
@@ -104,13 +123,18 @@ kg  id=228908          → kw-er.kuwo.cn/015a8218…/6b013925/…F0000
 2. **必须发 `Range: bytes=0-1023`**。所有 206 都依赖 Range；不带 Range 时服务端可能返回 200 全量，验真逻辑会落到另一个分支。
 3. **音质按平台分别声明**。`ikun` 的 kw/wy 能力不同，源级 `qualitys` 表达不了。
 4. **`suyinKuwo` 只可作兜底，且应走 `strict`（带歌手校验）**。非 strict 分支只校验歌名+时长，会放大同名错配。
+5. **24bit 判档看位深**：FLAC 44.1/48k 24bit 码率部分低于 2500kbps，必须由 `parseFlacStreamInfo` 的 `bitsPerSample` 判定，避免把 Hi-Res 降标成普通 flac 或把 6ch 16bit 虚标成 24bit。
+6. **`kuwoStream` 直连 HTTP IP**：`175.27.166.236:8928` 不走 hosts 放行清单；App `network_security_config.xml` 已允许明文。
+7. **`qishuiFallback` 强制携带 X-Token/X-Client**：缺任一 header 会被星海后端拒绝；搜索必须过滤同名翻唱。
 
 ## 6. 失败源现状
 
 - **`huibq`**：HTTP 503，根路径同样 503、0.8s 即返回。`provider()` 的 note 已记录“2026-11-16 起服务被 owner 主动暂停”。当前占 `kw:8` / `wy:8` 末位。
 - **`suyinQQ`**：三档全 404，`reviewAt` 为 2026-11-23。**R78（2026-11-23 复核）**：`404 code -13001「接口不存在或已下线」`——路由已移除，不再是借权的 403。
 - **`suyinMigu`**：三档全 `NOT_FOUND: 溯音咪咕失败`，`reviewAt` 为 2026-11-23。**R78 复核：`200 code=1` 能出直链（911ms）**，是 mg 平台当前唯一可用候选。
-- **`suyinKuwo`（2026-12-17 已恢复动态 types）/ `suyin163`（2026-12-17 实测 30s/VIP + CDN 403，默认暂停；R78 复核记录）**：`/api/Kuwo_Music`、`/api/163_Music` 均 `404 code -13001`「接口不存在或已下线」，前者是 mg/kg 唯一上链源 → 这两平台当前零可用源。
+- **`suyin163`**：2026-12-17 实测 30s/VIP + CDN 403，默认暂停；`/api/163_Music` 复核记录 404 -13001。
+- **`suyinKuwo`**：2026-12-17 已恢复动态 `data.types` 选档；v9.9 起 mg/kg 首源让位 `miguOfficial`/`nianxinMcp`，五平台仍可作兜底。
+- **mg/kg 缺口解除（2026-12-18）**：`miguOfficial`（mg 首源）与 `nianxinMcp`（kg 首源、wy/tx 增援）+ `qishuiFallback` 链尾兜底接入；`KNOWN_COVERAGE_GAPS` 移除 mg/kg，仅剩 tx medium。
 
 ## 7. 探测用例与源真实能力不一致
 

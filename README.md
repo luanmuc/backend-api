@@ -12,9 +12,9 @@
 
 | 事项 | 说明 |
 |---|---|
-| 当前版本 | **v9.8.0** R93 全量审计修复版（2026-12-17）：调度/裁决（取消码独立、4xx 分流、BROKEN 不摘源、竞速 verified 等待、跨平台取消透传、酷我官方匹配）、媒体验真（MP3/ID3/MP4/OGG/WAV 时长解析与尾段 Range 补时长、m4a 160/96kbps 分档与 lowBitrate）、音源档位（suyinKuwo 按 data.types 动态选档并回填时长、changqingVip 按 level 映射三档并开放 flac、晴亮主备切换）、suyin163 复核仅 30s/VIP + CDN 403 反盗链默认暂停（保留登记与链位次）；**15 登记 / 13 上链 / 2 观察，默认开启 9**；产物 **431931 bytes**，lx-source.js 内 `@version 9.8.0` |
+| 当前版本 | **v9.9.0** 四新源接入版（2026-12-18）：①`nianxinMcp`（念心MCP，wy/tx/kg，wy 96k/24bit、tx 24bit、kg 基础 hash 全曲）；②`miguOfficial`（咪咕官方 PC listen v1.0，PQ→HQ/SQ/ZQ24 路径替换，mg 首源）；③`qishuiFallback`（汽水音乐经星海后端 qs 通道，五平台链尾兜底，真全曲 AAC 260kbps，不改 App 平台枚举）；④`kuwoStream`（酷我 kwstream，master 192k/24bit + atmos/atmos_plus，kw9）；⑤FLAC STREAMINFO 位深判档（≥24→flac24bit，修 44.1/48k 24bit 与 6ch 16bit 误判）、`REPORT_QUALITIES` 五平台补 `flac24bit`；**19 登记 / 17 上链 / 2 观察，默认开启 13**；产物 **454169 bytes / 8769 行**，lx-source.js 内 `@version 9.9.0` |
 | 支持平台 | 网易云(wy) / QQ(tx) / 酷我(kw) / 酷狗(kg) / 咪咕(mg) / Audius(au) |
-| 音质能力 | flac / 320k / 128k（按真实来源能力裁剪上报） |
+| 音质能力 | flac24bit / flac / 320k / 128k（按真实来源能力裁剪上报；FLAC 按 STREAMINFO 位深判 flac24bit） |
 | 集成方式 | App CI 用 GitHub Contents API 拉 `luanmuc/backend-api/contents/lx-source.js` |
 | 发布入口 | 本仓库 **Releases 页**（归档入口）：发布 SOP 要求每次迭代出 tag + 附 `lx-source.js` 产物；`v8.12.1`~`v8.12.5` 与 `v8.11.7` 资产均已归档；`v8.13.0` 已推送 master、b116 已发布；`v8.13.1` 随 b125 发布、未单独归档；**`v8.14.0` 已归档**；`v8.12.2` tag CI 文档门禁红见上 |
 | 迭代机制 | 任何豆包账号说「**迭代**」即按 [docs/ITERATION_ROADMAP.md](./docs/ITERATION_ROADMAP.md) 自动推进下一版本；规则见 [docs/AGENTS.md](./docs/AGENTS.md) |
@@ -40,12 +40,13 @@ https://ghproxy.net/raw.githubusercontent.com/luanmuc/backend-api/master/lx-sour
 
 | 平台 | 可用音质 | 主路子源 | 交叉验证 |
 |---|---|---|---|
-| 网易云 wy | 128k / 320k / flac | wyOuter（溯音163 默认暂停） | oiapi.net ✅；music.163.com ✅ |
-| 酷我 kw | 128k / 320k / flac | 溯音酷我（动态档位）+ 星海后端 | oiapi.net ✅；yy.kxwa.top ✅；search.kuwo.cn ✅；antiserver.kuwo.cn ✅；nmobi.kuwo.cn ❌ HTTP 404 |
-| QQ tx | 128k / 320k / flac | suyinKuwo / 晴亮(tx) 主备 / 落月(tx) | music.lzmhhh.com ❌ 超时不稳定；api.xunhuisi.store ✅；api.vkeys.cn ✅ |
-| 酷狗 kg | 128k（走溯音酷我兜底） | — | —（无独立源，走 kw 兜底） |
-| 咪咕 mg | 128k（走溯音酷我兜底） | 溯音咪咕（观察态） | api.xcvts.cn ✅ |
-| Audius au | 128k / 320k | Audius（独立平台，默认搜索/播放关闭） | api.audius.co ✅ |
+| 网易云 wy | 128k / 320k / flac / flac24bit | nianxinMcp（wy2，96k/24bit）→ wyOuter（128k）→ suyinKuwo（兜底）→ qishuiFallback（链尾）；suyin163 默认暂停 | 念心 MCP 实测 lossless/jymaster；oiapi.net ⚠️ 仅 30s/VIP + CDN 403；music.163.com ✅ |
+| 酷我 kw | 128k / 320k / flac / flac24bit | suyinKuwo + xinghaiBackend + kuwoStream（master 192k/24bit）→ qishuiFallback；huibq 默认关 | yy.kxwa.top ✅；175.27.166.236:8928 ✅；search.kuwo.cn ✅；antiserver.kuwo.cn ✅ |
+| QQ tx | 128k / 320k / flac / flac24bit | suyinKuwo → qingliangTx（主备）→ luoyueTx → nianxinMcp（tx5，24bit）→ qishuiFallback；juheTx 默认关 | 念心 MCP《晴天》lossless 55.4MB 44.1/24bit；vkeys / 落月 200 ✅ |
+| 酷狗 kg | 128k / 320k / flac / flac24bit | nianxinMcp（kg1）→ suyinKuwo → qishuiFallback | 念心 MCP 基础 hash 全曲（海阔天空 16bit / 孤勇者 48k/24bit） |
+| 咪咕 mg | 128k / 320k / flac / flac24bit | miguOfficial（mg1，PQ/HQ/SQ/ZQ24）→ suyinKuwo → qishuiFallback | 官方 listen v1.0 四档实测 206（起风了 24bit 73MB） |
+| Audius au | 128k / 320k（mp3） | audius | api.audius.co/v1 实测 206 ✅ |
+>>>>>>> 0d02f7f (feat(v9.9.0): 接入念心MCP/咪咕官方/汽水兜底/酷我高音质并修 FLAC 位深判档)
 
 > 详细对照表、缺陷与**各版本当前状态（以 docs/ITERATION_ROADMAP.md 与 DEV_GUIDE 为准）**见 [DEV_GUIDE.md](./docs/DEV_GUIDE.md)。
 ## 版本历史
@@ -58,7 +59,8 @@ https://ghproxy.net/raw.githubusercontent.com/luanmuc/backend-api/master/lx-sour
 
 | 版本 | 核心功能 |
 |---|---|
-| **v9.8.0**（当前，2026-12-17，R93） | **全量审计修复** | CR-01~CR-25 与治理项：4xx 分流与分级缓存 TTL、MP3/ID3/MP4/OGG/WAV 时长解析与尾段 Range 补时长、CANCELED/BROKEN 裁决、调度三态/取消/缓存槽/失败账本、晴亮备用、Audius 平台与跨平台评分、酷我官方匹配、探针逐档复位与健康持久化、suyinKuwo 按 `data.types` 动态选档并回填时长、changqingVip `level` 三档映射与 flac 开放、suyin163 默认暂停（2026-12-17 实测 30s/VIP + CDN 403）；契约 15 登记 / 13 上链 / 2 观察，默认开启 9；产物 431931 bytes / 8275 行 |
+| **v9.9.0**（当前，2026-12-18，四新源接入） | **新源接入 + 24bit 判档** | 新增 `nianxinMcp`（wy/tx/kg，wy 96k/24bit、tx 44.1k/24bit、kg 基础 hash 全曲）、`miguOfficial`（mg 官方 listen PQ/HQ/SQ/ZQ24，mg 首源）、`qishuiFallback`（星海 qs 通道五平台链尾兜底，全曲 AAC ~260kbps，不改 App 枚举）、`kuwoStream`（kw master 192k/24bit + atmos）；`suyinKuwo` mg/kg 退居第 2 位；FLAC 由 STREAMINFO 位深判 flac24bit 并补 `REPORT_QUALITIES`；契约 **19 登记 / 17 上链 / 2 观察，默认开启 13**；产物 454169 bytes / 8769 行 |
+| **v9.8.0**（2026-12-17，R93） | **全量审计修复** | CR-01~CR-25 与治理项：4xx 分流与分级缓存 TTL、MP3/ID3/MP4/OGG/WAV 时长解析与尾段 Range 补时长、CANCELED/BROKEN 裁决、调度三态/取消/缓存槽/失败账本、晴亮备用、Audius 平台与跨平台评分、酷我官方匹配、探针逐档复位与健康持久化、suyinKuwo 按 `data.types` 动态选档并回填时长、changqingVip `level` 三档映射与 flac 开放、suyin163 默认暂停（2026-12-17 实测 30s/VIP + CDN 403）；契约 15 登记 / 13 上链 / 2 观察，默认开启 9；产物 431931 bytes / 8275 行 |
 | **v9.7.0**（2026-12-10，R92） | **m4a 真时长 + 过长护栏** | 真网络取证：`suyinKuwo` 把《晴天+告白气球》串烧（506.4s / 3,085,464B / HE-AAC 48kbps，标签已写明）当《晴天》269s 交付，`m4a` 不解析时长 + 判据只看更短，两处同时放行。修：`parseMp4Duration` 读 `mvhd`（1KB 探针够用；v0/v1），`sniffAudioBytes` 给 m4a 回填时长与码率；`verifyDelivery` 增过长护栏（>150% 且 +180s → `MISMATCH`）。回归 R87a/R87b 双向红绿；真网络复测改由 `luoyueTx` 交付 320k。另登记 K48（m4a 码率分档）。产物 408960 bytes |
 | **v9.6.0**（2026-12-10，R87） | **juheTx 关源 + 晴亮备用线路** | `juheTx`：CF 1027 站点挂起（全域 429，含 `/init.conf` 与根路径），上游 v3 仅单域名 → 默认关闭，tx 链改 `suyinKuwo → qingliangTx → luoyueTx`；`qingliangTx`：主线路 `NEED_PASS`，移植上游 `qq-dedicated`（`api.xunhuisi.store`）为备用线路，实测 m4a 206 6.5MB，主失败才切、取消/超时上抛。另修 `docs-audit` W2 竞态（新鲜度阈值 28h→48h，容忍错过一个日更周期；34h/60h 红绿双向实测）。产物 406019 bytes / 7769 行 |
 | **v9.5.0**（2026-12-10，R86） | **ikun 关源** | 上游 `pdone/lx-music-source` 2026-12-05 commit `a7bead4` 归档 ikun（关联 issue #19）；端点 `POST c.wwwweb.top/music/url` → `HTTP 404` + `code 404`，备域三域 `NXDOMAIN`；`SOURCE_TOGGLES.ikun: true → false`（保留 handler/链位次，复活改回 true）；巡检按「已关源」跳过取链、健康表分母剔除。契约仍 15 登记 / 13 上链 / 2 观察（ikun 与 huibq 同为「登记但默认关」）。产物 402230 bytes / 7730 行 |

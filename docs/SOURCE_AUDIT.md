@@ -8,18 +8,21 @@
 
 > 最近一次巡检：**2026-11-06**（v8.4 修复后）；**2026-11-07 未巡检**——v8.10.3 只改了链路逻辑（状态机收口/缓存槽/预算/探针），不改变任何上游端点，且沙箱出口 IP 被三平台风控（L4 不可达），故本基线不回填。真实网络下请跑 `node scripts/source-audit.js` 后对照。
 
-## 〇、v9.6.0 当前口径（15 登记 / 13 上链 / 2 观察，默认开启 10）
+## 〇、v9.9.0 当前口径（19 登记 / 17 上链 / 2 观察，默认开启 13）
 
-- 登记源：**15 个登记源**；上链源：**13**（其中 `huibq`、`ikun` 默认关闭）；观察源：**2**（`suyinQQ` / `suyinMigu`，默认关闭、只探测、不进链）。
-- 默认开启 10 个：巡检只跑这 10 个；观察源与三个默认关源（`huibq` / `ikun` / `juheTx`）用 `node scripts/source-audit.js --include-probation` 单独取证。
-- 平台结构：kw 7 源 / wy 5 源 / tx 3 源（`suyinKuwo` → `qingliangTx`[qq-lzm 主 + qq-dedicated 备] → `luoyueTx`；`juheTx` 默认关） / mg 1 源（高风险单源） / kg 1 源（高风险单源）。
-- 单源缺口与复核日期见 `docs/SOURCE_REGISTRY.md` 与 `KNOWN_COVERAGE_GAPS`；本文件下方的 21/35 是 v8.4 历史时点基线，不代表 v8.13 源表。
+- 登记源：**19 个登记源**；上链源：**17**；观察源：**2**（`suyinQQ` / `suyinMigu`，默认关闭、只探测、不进链）。
+- 默认开启 13 个：`suyinKuwo` `wyOuter` `kuwoOfficial` `xinghaiBackend` `helloworldKw` `changqingVip` `qingliangTx` `luoyueTx` `audius` `nianxinMcp` `miguOfficial` `qishuiFallback` `kuwoStream`。
+- 默认关闭 6 个：观察源 `suyinQQ` / `suyinMigu`；关源保留 `suyin163`（30s/VIP + CDN 403）/ `huibq`（503）/ `ikun`（404）/ `juheTx`（429 挂起）。`source-audit.js` 默认全开 `runtimeToggles` 后按链逐源取证；日常巡检默认开关口径以 `SOURCE_TOGGLES` 为准。
+- 平台结构（v9.9）：kw 9 源（+`kuwoStream` kw9、`qishuiFallback` kw10）；wy 7 源（+`nianxinMcp` wy2、`qishuiFallback` wy9）；tx 6 源（+`nianxinMcp` tx5、`qishuiFallback` tx6）；mg 3 源（`miguOfficial` mg1 + `suyinKuwo` mg2 + `qishuiFallback` mg3）；kg 3 源（`nianxinMcp` kg1 + `suyinKuwo` kg2 + `qishuiFallback` kg3）；au 1 源（audius）。**mg/kg 零源缺口已解除**，`KNOWN_COVERAGE_GAPS` 仅余 tx medium。
+- 24bit 判档：v9.9 起 FLAC 由 `parseFlacStreamInfo`（STREAMINFO 位深）判 `flac` / `flac24bit`，不再用 2500kbps 码率阈值；`REPORT_QUALITIES` 的 wy/tx/kw/kg/mg 均含 `flac24bit`（au 仅 128k/320k）。
+- 本节以下“21/35 可用”等为 v8.4 及更早历史时点基线，不代表 v9.9 源表。
+
 
 ## 一、巡检方法
 
 ```bash
 node scripts/source-audit.js            # 表格输出（默认只跑 10 个上链源）
-node scripts/source-audit.js --include-probation  # 追加 2 个观察源取证
+node scripts/source-audit.js --include-probation  # 兼容旧参数（v9.9 默认已全开 runtimeToggles）
 node scripts/source-audit.js --only=kw  # 只测单平台
 node scripts/source-audit.js --json     # 机器可读，供对比基线
 ```

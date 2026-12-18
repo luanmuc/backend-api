@@ -59,7 +59,10 @@ function parseMpegFrameHeader(buf, off) {
   return { bitrateKbps, sampleRate, samplesPerFrame: verBits === 3 ? 1152 : 576, version: verBits, channelMode };
 }
 
-function parseFlacDuration(buf) {
+// v9.9：FLAC STREAMINFO 同时给出采样率 / 声道 / 位深（bitsPerSample）。
+// 仅按码率 >=2500kbps 判 24bit 会把 44.1/48kHz 24bit（约 1.5~1.8Mbps）误报成 16bit flac，
+// 也会把 6 声道 16bit（如 atmos_plus 2.39Mbps）误报成 24bit；位深才是权威判据。
+function parseFlacStreamInfo(buf) {
   if ((buf.length || 0) < 8 || !asciiAt(buf, 0, "fLaC")) return null;
   let p = 4;
   let guard = 0;
@@ -71,14 +74,26 @@ function parseFlacDuration(buf) {
       const q = p + 4 + 10;
       if (q + 8 > buf.length) return null;
       const sampleRate = (bAt(buf, q) << 12) | (bAt(buf, q + 1) << 4) | (bAt(buf, q + 2) >> 4);
+      const channels = ((bAt(buf, q + 2) >> 1) & 0x07) + 1;
+      const bitsPerSample = (((bAt(buf, q + 2) & 0x01) << 4) | (bAt(buf, q + 3) >> 4)) + 1;
       const totalSamples = ((bAt(buf, q + 3) & 0x0F) * 4294967296) + (bAt(buf, q + 4) * 16777216) +
         (bAt(buf, q + 5) * 65536) + (bAt(buf, q + 6) * 256) + bAt(buf, q + 7);
-      return (sampleRate > 0 && totalSamples > 0) ? +(totalSamples / sampleRate).toFixed(1) : null;
+      return {
+        sampleRate,
+        channels,
+        bitsPerSample,
+        durationSec: (sampleRate > 0 && totalSamples > 0) ? +(totalSamples / sampleRate).toFixed(1) : null,
+      };
     }
     p += 4 + len;
     if (last) break;
   }
   return null;
+}
+
+function parseFlacDuration(buf) {
+  const info = parseFlacStreamInfo(buf);
+  return info ? info.durationSec : null;
 }
 
 // ---- v9.1.6（K31）：音频自带的身份标签（ID3v2 / FLAC Vorbis） ----
@@ -415,7 +430,13 @@ function sniffAudioBytes(body, headers, totalBytes, fullBody = false) {
   // 2. 音频魔数
   if (asciiAt(body, 0, "fLaC")) {
     out.kind = "audio"; out.format = "flac";
-    out.durationSec = parseFlacDuration(body);
+    const flacInfo = parseFlacStreamInfo(body);
+    out.durationSec = flacInfo ? flacInfo.durationSec : null;
+    if (flacInfo) {
+      out.bitsPerSample = flacInfo.bitsPerSample;
+      out.flacChannels = flacInfo.channels;
+      out.flacSampleRate = flacInfo.sampleRate;
+    }
     out.bitrateKbps = out.durationSec && totalBytes
       ? Math.round((totalBytes * 8) / out.durationSec / 1000)
       : 1000;
@@ -640,6 +661,7 @@ module.exports = {
   parseId3Tags,
   parseFlacTags,
   parseFlacDuration,
+  parseFlacStreamInfo,
   parseMp3Info,
   parseMp4Duration,
   parseMpegFrameHeader,

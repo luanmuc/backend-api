@@ -109,8 +109,8 @@ function validateProviderContracts(nowMs = Date.now()) {
   const active = ids.filter(id => SOURCE_HANDLERS[id].lifecycle === PROVIDER_LIFECYCLE.ACTIVE);
   const probation = ids.filter(id => SOURCE_HANDLERS[id].lifecycle === PROVIDER_LIFECYCLE.PROBATION);
 
-  if (registered !== 15) errors.push(`登记源必须为 15，实际 ${registered}`);
-  if (active.length !== 13) errors.push(`上链源必须为 13，实际 ${active.length}`);
+  if (registered !== 19) errors.push(`登记源必须为 19，实际 ${registered}`);
+  if (active.length !== 17) errors.push(`上链源必须为 17，实际 ${active.length}`);
   if (probation.length !== 2) errors.push(`观察源必须为 2，实际 ${probation.length}`);
   if (toggleIds.length !== registered) errors.push(`dep('SOURCE_TOGGLES') 必须与 SOURCE_HANDLERS 等量，toggles=${toggleIds.length}, handlers=${registered}`);
   for (const id of toggleIds) if (!SOURCE_HANDLERS[id]) errors.push(`dep('SOURCE_TOGGLES') 存在未登记源 ${id}`);
@@ -151,9 +151,7 @@ function validateProviderContracts(nowMs = Date.now()) {
   for (const gap of KNOWN_COVERAGE_GAPS) {
     checkFresh(`覆盖缺口 ${gap.platform}`, gap.reviewAt, gap.reviewEveryDays);
     const count = active.filter(id => SOURCE_HANDLERS[id].platforms.includes(gap.platform) && SOURCE_HANDLERS[id].chain[gap.platform] != null).length;
-    if (gap.platform === "mg" || gap.platform === "kg") {
-      if (count !== 1) errors.push(`${gap.platform}: 覆盖缺口登记为单源，实际 ${count} 源`);
-    }
+    if (!count) errors.push(`${gap.platform}: 登记为覆盖缺口，但实际没有任何上链源`);
   }
 
   if (errors.length) {
@@ -166,23 +164,12 @@ function validateProviderContracts(nowMs = Date.now()) {
 }
 
 const KNOWN_COVERAGE_GAPS = Object.freeze([
-  // R78（2026-11-23 真实复核，把 R77 顺延到未来的日期改回真实复核日；顺延不等于复核已做）：
-  // 本轮实测结论 —— oiapi 的 Kuwo_Music / QQ_Music / 163_Music 三接口均 `404 code -13001
-  // 接口不存在或已下线`；Migu_Music 仍活（`200 code=1` 能出直链）；juhe 全域 `429`（根路径也
-  // 429，CF 层限流/挂维护页）；qingliangTx `200 code=1` 能出直链。故 mg/kg 的「单源」已变成
-  // 「零可用源」，tx 的「三源」实际只剩 qingliangTx 单点，风险档与文案随之改写。
-  // R79（2026-11-23 实测纠正）：R78 写的「suyinMigu 200 code=1 可出链」已被推翻 ——
-  // 2026-11-21 与 R79 复测均为 `code 502「咪咕搜索接口均不可用（服务器 IP 可能被咪咕限制）」`；
-  // 且 R79 实测 `xinghaiBackend` 的 mg 分支对任意 mid 恒定返回同一首音频（`name` 传「晴天」「演员」
-  // 返回完全相同的 URL，3.9MB ID3v2.3），无法证明身份 → 不能接。mg 仍是零可用源。
-  Object.freeze({ platform: "mg", reason: "2026-12-17 复核：唯一上链登记源为 suyinKuwo（按歌名跨源搜索酷我 CDN 兜底，非 mg 原生）；观察源 suyinMigu 仍 HTTP 200/code 502（上游 IP 被咪咕限）；xinghaiBackend mg 分支不可证身份 → 无 mg 原生第二源", risk: "high", reviewAt: "2026-12-17", reviewEveryDays: 30 }),
-  Object.freeze({ platform: "kg", reason: "2026-12-17 复核：唯一上链登记源为 suyinKuwo（按歌名跨源搜索酷我 CDN 兜底），无 kg 原生第二源", risk: "high", reviewAt: "2026-12-17", reviewEveryDays: 30 }),
-  // v9.1.2（B04-001）：原写「suyinKuwo + juheTx 双源」漏记了链位次更靠前的 qingliangTx，
-  // 且 reviewAt 与 docs/SOURCE_REGISTRY.md 的「覆盖缺口」表（2026-11-18）不一致。
-  // 现按登记表对齐为三源 + 同日期，两处口径必须同步改。
-  // R78：三源里 juheTx 全域 429、suyinKuwo 与 suyinQQ 已下线，实际只剩 qingliangTx 一个点。
-  // R79：接入 luoyueTx 后实测可用 2 源（qingliangTx + 落月），单点故障已消除，风险档由 high 下调 medium。
-  Object.freeze({ platform: "tx", reason: "2026-12-17 复核：登记四源，qingliangTx 主域 401 NEED_PASS 但备用 xunhuisi.store 200 可解析；luoyueTx 200 code:0 可用；juheTx 默认关闭（全域 429 挂起）；suyinKuwo 跨源兜底可用但不稳 → 风险维持 medium", risk: "medium", reviewAt: "2026-12-17", reviewEveryDays: 60 }),
+  // v9.9（2026-12-18）：mg 已接入原生咪咕官方 PC listen v1.0（miguOfficial，mg:1）+
+  // 汽水 qs 兜底（qishuiFallback，mg:3），kg 已接入念心 MCP（nianxinMcp，kg:1）+
+  // 汽水 qs 兜底（qishuiFallback，kg:3）；mg/kg 零源/单源缺口解除，从缺口表移除。
+  // tx：登记 6 源（suyinKuwo/qingliangTx/luoyueTx/juheTx/nianxinMcp/qishuiFallback），
+  // juheTx 默认关闭（全域 429 挂起），实际可用 5 源，保留 tx 风险提示。
+  Object.freeze({ platform: "tx", reason: "2026-12-18 复核：登记六源，qingliangTx 备用 xunhuisi.store 可解析；luoyueTx 可用；nianxinMcp（tx 链尾）与 qishuiFallback（qs 兜底）已接入；suyinKuwo 跨源兜底不稳；juheTx 默认关闭（全域 429 挂起）→ 风险 medium", risk: "medium", reviewAt: "2026-12-18", reviewEveryDays: 60 }),
 ]);
 
 module.exports = {

@@ -1,6 +1,6 @@
 {
-  "version": "9.8.0",
-  "sourceHead": "290f009",
+  "version": "9.9.0",
+  "sourceHead": "238f673",
   "platforms": {
     "kw": {
       "128k": [
@@ -10,7 +10,9 @@
         "kuwoOfficial",
         "changqingVip",
         "ikun",
-        "huibq"
+        "huibq",
+        "kuwoStream",
+        "qishuiFallback"
       ],
       "320k": [
         "suyinKuwo",
@@ -18,77 +20,110 @@
         "helloworldKw",
         "changqingVip",
         "ikun",
-        "huibq"
+        "huibq",
+        "kuwoStream",
+        "qishuiFallback"
       ],
       "flac": [
         "suyinKuwo",
         "xinghaiBackend",
         "helloworldKw",
         "changqingVip",
-        "ikun"
+        "ikun",
+        "kuwoStream"
       ],
-      "flac24bit": []
+      "flac24bit": [
+        "kuwoStream"
+      ]
     },
     "wy": {
       "128k": [
+        "nianxinMcp",
         "suyin163",
         "wyOuter",
         "ikun",
         "suyinKuwo",
-        "huibq"
+        "huibq",
+        "qishuiFallback"
       ],
       "320k": [
+        "nianxinMcp",
         "ikun",
         "suyinKuwo",
-        "huibq"
+        "huibq",
+        "qishuiFallback"
       ],
       "flac": [
+        "nianxinMcp",
         "suyinKuwo"
       ],
-      "flac24bit": []
+      "flac24bit": [
+        "nianxinMcp"
+      ]
     },
     "tx": {
       "128k": [
         "suyinKuwo",
         "qingliangTx",
         "luoyueTx",
-        "juheTx"
+        "juheTx",
+        "nianxinMcp",
+        "qishuiFallback"
       ],
       "320k": [
         "suyinKuwo",
         "qingliangTx",
         "luoyueTx",
-        "juheTx"
+        "juheTx",
+        "nianxinMcp",
+        "qishuiFallback"
       ],
       "flac": [
         "suyinKuwo",
-        "luoyueTx"
+        "luoyueTx",
+        "nianxinMcp"
       ],
-      "flac24bit": []
+      "flac24bit": [
+        "nianxinMcp"
+      ]
     },
     "mg": {
       "128k": [
-        "suyinKuwo"
+        "miguOfficial",
+        "suyinKuwo",
+        "qishuiFallback"
       ],
       "320k": [
-        "suyinKuwo"
+        "miguOfficial",
+        "suyinKuwo",
+        "qishuiFallback"
       ],
       "flac": [
+        "miguOfficial",
         "suyinKuwo"
       ],
-      "flac24bit": []
+      "flac24bit": [
+        "miguOfficial"
+      ]
     },
     "kg": {
       "128k": [
-        "suyinKuwo"
+        "nianxinMcp",
+        "suyinKuwo",
+        "qishuiFallback"
       ],
       "320k": [
-        "suyinKuwo"
+        "nianxinMcp",
+        "suyinKuwo",
+        "qishuiFallback"
       ],
       "flac": [
+        "nianxinMcp",
         "suyinKuwo"
       ],
-      "flac24bit": []
+      "flac24bit": [
+        "nianxinMcp"
+      ]
     },
     "au": {
       "128k": [

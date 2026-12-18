@@ -1,7 +1,7 @@
 /*!
  * @name 豆包定制[聚合音源]
- * @description v9.8.0 R93 全量审计修复版（2026-12-17）：①调度与裁决：取消码独立不记健康账，4xx 分流（401/403→LINK_EXPIRED，其余≥400→PARAM_ERROR），桥信封/截断/不支持能力归 BROKEN 不摘除源；竞速 verified 等待、跨平台取消透传、酷我官方歌手优先匹配；②媒体验真：MP3/ID3 同步安全与 UTF-16BE、MP4 mvhd 扩窗、OGG/Opus granule 与 WAV 时长解析，首段不足时按格式补尾段 Range；m4a 分档 160/96kbps 与 lowBitrate 标记；③音源档位：suyinKuwo 按 data.types 动态选档（1-based）并回填时长，changqingVip 按请求映射 standard/higher/lossless 并开放 flac，晴亮主线路 200 无有效直链时切备用；④默认开关：suyin163 复核仅 30s/VIP + CDN 403 反盗链，默认暂停（保留 active 登记与链位次）；15 登记源 / 13 上链 / 2 观察，默认开启 9；⑤App 联动：musicUrl 透传 fragment/lowBitrate/qualityConfidence，App 真实显示子源/音质并支持新配置键 verifyDurMaxRatio/verifyDurMaxGapSec）
- * @version 9.8.0 R93 全量审计修复版（suyinKuwo 动态档位 / changqingVip 三档 / 晴亮备用 / 媒体验真加固 / 15 登记 13 上链 2 观察，默认开启 9）
+ * @description v9.9.0 R94 四新源接入版（2026-12-18）：①念心 MCP（nianxinMcp，wy/tx/kg 免 key 直链，wy jymaster 96k/24bit、tx/kg lossless 24bit）；②咪咕官方 PC listen v1.0（miguOfficial，mg 原生，PQ 路径替换 HQ/SQ/ZQ24）；③汽水兜底（qishuiFallback，星海后端 qs 通道，128k/320k，五平台链尾最后兜底）；④酷我高音质（kuwoStream，master/atmos_plus/atmos 逐档 Range 试探，kw 链尾）；⑤FLAC STREAMINFO 位深判档（24bit 不再按码率误判）；19 登记源 / 17 上链 / 2 观察，默认开启 13（suyin163/huibq/ikun/juheTx 默认关闭）；mg/kg 零源缺口解除；App 联动补 4 源名称/质量档 24bit
+ * @version 9.9.0 R94 四新源接入版（念心MCP / 咪咕官方 / 汽水兜底 / 酷我高音质；FLAC 位深判档；19 登记 17 上链 2 观察，默认开启 13）
  * @author 豆包定制
  */
 var __lxSourceBundle = (() => {
@@ -49,7 +49,7 @@ var __lxSourceBundle = (() => {
   var require_source_switch = __commonJS({
     "src/core/35-source-switch.js"(exports, module) {
       var SOURCE_TOGGLES = {
-        // v9.8：15 个登记源 / 13 个上链源 / 2 个观察源，默认开启 9 个。
+        // v9.9：19 个登记源 / 17 个上链源 / 2 个观察源，默认开启 13 个。
         // 观察源（probation）默认关闭，只探测、不进播放链：suyinQQ(tx)、suyinMigu(mg)。
         suyinKuwo: true,
         // 溯音酷我：五平台兜底（kw/wy/tx/mg/kg）
@@ -96,12 +96,20 @@ var __lxSourceBundle = (() => {
         // 2026-11-11 实测 HTTP 403；2026-11-21 复测升级结论：oiapi.net/api/QQ_Music
         // 返回 HTTP 404 + code -13001「接口不存在或已下线」，br=4/5/7 三档响应完全一致
         //（51~296ms）→ 这是端点级下线，不是歌级 404。接口若恢复，改回 true 即可复活
-        suyinMigu: false
+        suyinMigu: false,
         // 观察源 suyinMigu(mg)：【保留，等复核】
         // 2026-11-11 实测上游 502；2026-11-21 复测真实上游 api.xcvts.cn/api/music/migu：
         // HTTP 200 但 body code 502「咪咕搜索接口均不可用（服务器 IP 可能被咪咕限制）」，
         //《海阔天空》《晴天》两首一致（140~162ms）→ 是上游中转 IP 被咪咕限，非我方问题。
         // 注意 oiapi.net/api/Migu 也已 404，但该端点不在本源链路上，不据此定案。复核 2026-11-26
+        nianxinMcp: true,
+        // v9.9 念心MCP：wy/tx/kg 直链（wy jymaster 24bit、tx/kg lossless）；mg.php 空、kw 片段不接入
+        miguOfficial: true,
+        // v9.9 咪咕官方 PC listen v1.0：mg 原生四档（PQ/HQ/SQ/ZQ24）
+        qishuiFallback: true,
+        // v9.9 汽水兜底：星海后端 qs 通道（128k/320k），五平台链尾最后兜底
+        kuwoStream: true
+        // v9.9 酷我高音质：kwstream master/atmos_plus/atmos 逐档试探，kw 链尾
       };
       var userEnabled = __spreadValues({}, SOURCE_TOGGLES);
       var autoOff = {};
@@ -528,7 +536,7 @@ var __lxSourceBundle = (() => {
   // src/core/02-config.js
   var require_config = __commonJS({
     "src/core/02-config.js"(exports, module) {
-      var SOURCE_VERSION = true ? "9.8.0" : "9.8.0";
+      var SOURCE_VERSION = true ? "9.9.0" : "9.9.0";
       var DEFAULT_PROBE_SONG_POOL = ["\u6674\u5929", "\u6D77\u9614\u5929\u7A7A", "\u7A3B\u9999", "\u9752\u82B1\u74F7", "\u4E03\u91CC\u9999", "\u591C\u66F2", "\u540E\u6765", "\u5149\u5E74\u4E4B\u5916", "\u6F14\u5458", "\u5E73\u51E1\u4E4B\u8DEF", "\u6210\u90FD", "\u5C0F\u5E78\u8FD0"];
       function normalizeProbeSongPool(value) {
         if (!Array.isArray(value)) return null;
@@ -1168,16 +1176,16 @@ var __lxSourceBundle = (() => {
       var IKUN_API = "https://c.wwwweb.top";
       var HELLOWORLD_KW_CONVERT_API = "http://nmobi.kuwo.cn/mobi.s";
       var REPORT_QUALITIES = {
-        wy: ["128k", "320k", "flac"],
-        // outer/suyin163=128k；GD Studio=flac；suyinKuwo=flac兜底
-        tx: ["128k", "320k", "flac"],
-        // 仅 suyinKuwo 搜索酷我兜底
-        kw: ["128k", "320k", "flac"],
-        // kuwoOfficial/xinghaiBackend=128k；suyinKuwo=flac
-        kg: ["128k", "320k", "flac"],
-        // 仅 suyinKuwo 搜索酷我兜底
-        mg: ["128k", "320k", "flac"],
-        // 仅 suyinKuwo 搜索酷我兜底
+        wy: ["128k", "320k", "flac", "flac24bit"],
+        // v9.9：念心 MCP jymaster 96k/24bit；outer/suyin163=128k；suyinKuwo=flac兜底
+        tx: ["128k", "320k", "flac", "flac24bit"],
+        // v9.9：念心 MCP lossless 实测 44.1k/24bit；suyinKuwo 跨源兜底
+        kw: ["128k", "320k", "flac", "flac24bit"],
+        // v9.9：kwstream master 192k/24bit；kuwoOfficial/xinghaiBackend=128k；suyinKuwo=flac
+        kg: ["128k", "320k", "flac", "flac24bit"],
+        // v9.9：念心 MCP 基础 hash 出 16/24bit 整曲；suyinKuwo 跨源兜底
+        mg: ["128k", "320k", "flac", "flac24bit"],
+        // v9.9：咪咕官方 SQ/ZQ24；suyinKuwo 跨源兜底
         au: ["128k", "320k"]
         // v9.8：Audius 只有 mp3 128k/320k；旧实现漏配导致 sourceConfig.au 无 name 且只报 128k
       };
@@ -1315,7 +1323,7 @@ var __lxSourceBundle = (() => {
         const channelMode = b3 >> 6 & 3;
         return { bitrateKbps, sampleRate, samplesPerFrame: verBits === 3 ? 1152 : 576, version: verBits, channelMode };
       }
-      function parseFlacDuration(buf) {
+      function parseFlacStreamInfo(buf) {
         if ((buf.length || 0) < 8 || !asciiAt(buf, 0, "fLaC")) return null;
         let p = 4;
         let guard = 0;
@@ -1327,13 +1335,24 @@ var __lxSourceBundle = (() => {
             const q = p + 4 + 10;
             if (q + 8 > buf.length) return null;
             const sampleRate = bAt(buf, q) << 12 | bAt(buf, q + 1) << 4 | bAt(buf, q + 2) >> 4;
+            const channels = (bAt(buf, q + 2) >> 1 & 7) + 1;
+            const bitsPerSample = ((bAt(buf, q + 2) & 1) << 4 | bAt(buf, q + 3) >> 4) + 1;
             const totalSamples = (bAt(buf, q + 3) & 15) * 4294967296 + bAt(buf, q + 4) * 16777216 + bAt(buf, q + 5) * 65536 + bAt(buf, q + 6) * 256 + bAt(buf, q + 7);
-            return sampleRate > 0 && totalSamples > 0 ? +(totalSamples / sampleRate).toFixed(1) : null;
+            return {
+              sampleRate,
+              channels,
+              bitsPerSample,
+              durationSec: sampleRate > 0 && totalSamples > 0 ? +(totalSamples / sampleRate).toFixed(1) : null
+            };
           }
           p += 4 + len;
           if (last) break;
         }
         return null;
+      }
+      function parseFlacDuration(buf) {
+        const info = parseFlacStreamInfo(buf);
+        return info ? info.durationSec : null;
       }
       function id3Synchsafe(buf, o) {
         return (bAt(buf, o) & 127) << 21 | (bAt(buf, o + 1) & 127) << 14 | (bAt(buf, o + 2) & 127) << 7 | bAt(buf, o + 3) & 127;
@@ -1640,7 +1659,13 @@ var __lxSourceBundle = (() => {
         if (asciiAt(body, 0, "fLaC")) {
           out.kind = "audio";
           out.format = "flac";
-          out.durationSec = parseFlacDuration(body);
+          const flacInfo = parseFlacStreamInfo(body);
+          out.durationSec = flacInfo ? flacInfo.durationSec : null;
+          if (flacInfo) {
+            out.bitsPerSample = flacInfo.bitsPerSample;
+            out.flacChannels = flacInfo.channels;
+            out.flacSampleRate = flacInfo.sampleRate;
+          }
           out.bitrateKbps = out.durationSec && totalBytes ? Math.round(totalBytes * 8 / out.durationSec / 1e3) : 1e3;
           return out;
         }
@@ -1865,6 +1890,7 @@ var __lxSourceBundle = (() => {
         parseId3Tags,
         parseFlacTags,
         parseFlacDuration,
+        parseFlacStreamInfo,
         parseMp3Info,
         parseMp4Duration,
         parseMpegFrameHeader,
@@ -2043,7 +2069,12 @@ var __lxSourceBundle = (() => {
         const bytes = Number(info == null ? void 0 : info.totalBytes) || 0;
         const dur = Number(durationSec) || 0;
         const br = (info == null ? void 0 : info.bitrateKbps) || (bytes && dur ? Math.round(bytes * 8 / dur / 1e3) : 0);
-        if (fmt === "flac") return br >= 2500 ? "flac24bit" : "flac";
+        if (fmt === "flac") {
+          const bits = Number(info == null ? void 0 : info.bitsPerSample) || 0;
+          if (bits >= 24) return "flac24bit";
+          if (bits > 0) return "flac";
+          return br >= 2500 ? "flac24bit" : "flac";
+        }
         if (fmt === "wav") return "flac";
         if (fmt === "m4a") {
           if (br >= M4A_TIER_320_KBPS) return "320k";
@@ -4532,12 +4563,26 @@ var __lxSourceBundle = (() => {
       var AUDIUS_APP_NAME = "LxSource";
       var AUDIUS_TIMEOUT_MS = 8e3;
       var WY_OUTER_API = "https://music.163.com/song/media/outer/url?id={id}.mp3";
+      var NIANXIN_MCP_BASE = "https://mcp.nianxinxz.com/share/ceshi/";
+      var NIANXIN_MCP_LEVELS = { "128k": "standard", "320k": "exhigh", flac: "lossless", flac24bit: "jymaster" };
+      var MIGU_SEARCH_API = "https://app.c.nf.migu.cn/MIGUM2.0/v1.0/content/search_all.do";
+      var MIGU_LISTEN_API = "https://app.c.vip.migu.cn/MIGUM3.0/strategy/pc/listen/v1.0";
+      var QISHUI_QS_SEARCH_API = "https://yy.kxwa.top/lx/api/qs.php";
+      var QISHUI_QS_HOSTS = ["yy.kxwa.top", "zrcdy.dpdns.org"];
+      var QISHUI_QS_QUALITY = { "128k": "higher", "320k": "highest", flac: "highest", flac24bit: "highest" };
+      var KUWOSTREAM_API = "http://175.27.166.236:8928/kwstream";
+      var KUWOSTREAM_LEVELS = {
+        flac24bit: ["master", "atmos_plus", "atmos"],
+        flac: ["atmos", "atmos_plus", "master"],
+        "320k": ["atmos", "atmos_plus", "master"],
+        "128k": ["atmos", "atmos_plus", "master"]
+      };
       var HELLOWORLD_KW_BR = { "128k": "128kmp3", "320k": "320kmp3", flac: "2000kflac", flac24bit: "4000kflac" };
       var { wrapExecute } = require_dispatch();
       var { getUrlWithFallback } = require_chain();
       var { ERROR_CODES } = require_error_codes();
       var { HTTP_URL_REGEX, TIMEOUT_CONFIG, getMobileUserAgent, httpRequest, httpRequestWithRetry, upgradeToHttps, RETRY_TIMES } = require_net();
-      var { getHashOrMid, isPreviewFragmentUrl, normalizeDurationSec } = require_match();
+      var { getHashOrMid, isPreviewFragmentUrl, normalizeDurationSec, titleMatch, artistMatch } = require_match();
       var { HELLOWORLD_KW_CONVERT_API, IKUN_API, JUHE_API, XINGHAI_BACKEND_APIS } = require_vendors();
       var { USER_CONFIG, cfg } = require_config();
       var { createTemplateVipSource } = require_chain_misc();
@@ -5012,15 +5057,267 @@ var __lxSourceBundle = (() => {
         return err;
       }
       var HUIBQ_FAIL_MSG_REGEX = /无法获取|获取失败|失败|错误|不存在|无效|error/i;
+      async function nianxinMcpGetUrl(platform, songId, quality, songInfo) {
+        if (platform !== "wy" && platform !== "tx" && platform !== "kg") {
+          throw new Error(`${ERROR_CODES.PARAM_ERROR}: \u5FF5\u5FC3MCP\u4EC5\u652F\u6301wy/tx/kg`);
+        }
+        const info = songInfo || {};
+        const q = String(quality || "128k").toLowerCase();
+        let level = NIANXIN_MCP_LEVELS[q] || "standard";
+        if (platform === "tx" && q === "flac24bit") level = "lossless";
+        let id = "";
+        if (platform === "wy") {
+          id = info.songmid || info.id || info.songId || info.hash || songId || "";
+        } else if (platform === "tx") {
+          let qq = null;
+          try {
+            qq = dep("getQQSongId")(info);
+          } catch (e) {
+            qq = null;
+          }
+          id = (qq && qq.type === "mid" ? qq.value : "") || info.songmid || info.id || info.hash || songId || "";
+        } else {
+          id = info.hash || info.songmid || info.id || songId || "";
+        }
+        if (id === void 0 || id === null || String(id).trim() === "") {
+          throw new Error(`${ERROR_CODES.PARAM_ERROR}: \u5FF5\u5FC3MCP\u7F3A\u5C11\u6B4C\u66F2ID`);
+        }
+        return `${NIANXIN_MCP_BASE}${platform}.php?id=${encodeURIComponent(String(id).trim())}&level=${level}&type=mp3`;
+      }
+      async function miguSearchSong(name, singer, wantSec, cancelToken = null) {
+        if (!name) return null;
+        const searchSwitch = encodeURIComponent(JSON.stringify({ song: 1 }));
+        const url = `${MIGU_SEARCH_API}?text=${encodeURIComponent(String(name))}&pageNo=1&pageSize=12&searchSwitch=${searchSwitch}`;
+        const res = await httpRequestWithRetry(url, {
+          method: "GET",
+          headers: { "User-Agent": getMobileUserAgent(), "Accept": "application/json" },
+          timeout: TIMEOUT_CONFIG.parse,
+          cancelToken
+        }, 1);
+        const body = res && res.body;
+        const arr = body && body.songResultData && body.songResultData.result;
+        if (!Array.isArray(arr) || !arr.length) return null;
+        const clean = (v) => String(v || "").replace(/<[^>]+>/g, "").trim();
+        const matched = arr.filter((it) => {
+          if (!it || typeof it !== "object") return false;
+          const t = clean(it.name);
+          if (!t || !titleMatch(t, name)) return false;
+          if (!singer) return true;
+          const singers = Array.isArray(it.singers) ? it.singers.map((x) => clean(x && x.name)).filter(Boolean).join("/") : "";
+          return !!singers && artistMatch(singer, singers);
+        });
+        if (!matched.length) return null;
+        const hit = matched.find((it) => {
+          const d = normalizeDurationSec(it.duration || it.length || it.interval);
+          return !wantSec || !d || Math.abs(d - wantSec) <= 5;
+        }) || matched[0];
+        return {
+          contentId: String(hit.contentId || hit.id || "").trim(),
+          copyrightId: String(hit.copyrightId || "").trim()
+        };
+      }
+      function miguRewriteQualityUrl(rawUrl, quality) {
+        let u = "";
+        try {
+          u = decodeURIComponent(String(rawUrl || "")).trim();
+        } catch (e) {
+          u = String(rawUrl || "").trim();
+        }
+        if (!u) return "";
+        const q = String(quality || "128k").toLowerCase();
+        if (q === "320k") {
+          u = u.replace(/(?:标清高清\/)?MP3_(?:128|320)_16_Stero/ig, "\u6807\u6E05\u9AD8\u6E05/MP3_320_16_Stero");
+          u = u.replace(/\.flac(?=\?|$)/i, ".mp3");
+        } else if (q === "flac") {
+          u = u.replace(/(?:标清高清\/)?MP3_(?:128|320)_16_Stero|歌曲下载\/flac_24bit|歌曲下载\/flac/ig, "\u6B4C\u66F2\u4E0B\u8F7D/flac");
+          u = u.replace(/\.mp3(?=\?|$)/i, ".flac");
+        } else if (q === "flac24bit") {
+          u = u.replace(/(?:标清高清\/)?MP3_(?:128|320)_16_Stero|歌曲下载\/flac_24bit|歌曲下载\/flac/ig, "\u6B4C\u66F2\u4E0B\u8F7D/flac_24bit");
+          u = u.replace(/\.mp3(?=\?|$)/i, ".flac");
+        }
+        return encodeURI(u).replace(/^http:\/\//i, "https://");
+      }
+      async function miguOfficialGetUrl(platform, songId, quality, songInfo, cancelToken = null) {
+        var _a;
+        if (platform !== "mg") throw new Error(`${ERROR_CODES.PARAM_ERROR}: \u54AA\u5495\u5B98\u65B9\u4EC5\u652F\u6301mg\u5E73\u53F0`);
+        const info = songInfo || {};
+        const wantSec = normalizeDurationSec((_a = info.duration) != null ? _a : info.interval);
+        let contentId = info.contentId || info.songmid || info.id || songId || "";
+        let copyrightId = info.copyrightId || info.meta && info.meta.copyrightId || "";
+        if (!contentId || !copyrightId) {
+          const found = await miguSearchSong(info.name, info.singer, wantSec, cancelToken);
+          if (found) {
+            if (!contentId) contentId = found.contentId;
+            if (!copyrightId) copyrightId = found.copyrightId;
+          }
+        }
+        contentId = String(contentId || "").trim();
+        copyrightId = String(copyrightId || "").trim();
+        if (!contentId || !copyrightId) {
+          throw new Error(`${ERROR_CODES.NOT_FOUND}: \u54AA\u5495\u7F3A\u5C11contentId/copyrightId\u4E14\u641C\u7D22\u672A\u547D\u4E2D`);
+        }
+        const url = `${MIGU_LISTEN_API}?contentId=${encodeURIComponent(contentId)}&copyrightId=${encodeURIComponent(copyrightId)}&resourceType=2&toneFlag=PQ`;
+        const res = await httpRequestWithRetry(url, {
+          method: "GET",
+          headers: { "Channel": "014X031", "User-Agent": getMobileUserAgent(), "Accept": "application/json" },
+          timeout: TIMEOUT_CONFIG.parse,
+          cancelToken
+        }, 1);
+        const body = res && res.body;
+        const baseUrl = body && body.data && body.data.url;
+        if (!body || String(body.code) !== "000000" || !baseUrl) {
+          throw new Error(`${ERROR_CODES.NOT_FOUND}: \u54AA\u5495\u5B98\u65B9\u672A\u8FD4\u56DE\u53EF\u7528URL${body && body.info ? `(${String(body.info).slice(0, 30)})` : ""}`);
+        }
+        const out = miguRewriteQualityUrl(baseUrl, quality);
+        if (!out) throw new Error(`${ERROR_CODES.NOT_FOUND}: \u54AA\u5495\u5B98\u65B9URL\u6539\u5199\u5931\u8D25`);
+        return out;
+      }
+      function qishuiToken() {
+        const payload = JSON.stringify({
+          device_id: QISHUI_DEVICE_ID,
+          ip: "0.0.0.0",
+          timestamp: Math.floor(Date.now() / 1e3),
+          random: Math.random().toString(36).slice(2, 12)
+        });
+        try {
+          const u = globalThis.lx && globalThis.lx.utils && globalThis.lx.utils.buffer;
+          if (u && typeof u.from === "function" && typeof u.bufToString === "function") {
+            return u.bufToString(u.from(payload, "utf-8"), "base64");
+          }
+        } catch (e) {
+        }
+        const b64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+        const bytes = [];
+        for (const ch of String(payload)) {
+          const cp = ch.codePointAt(0) || 0;
+          if (cp < 128) bytes.push(cp);
+          else if (cp < 2048) bytes.push(192 | cp >> 6, 128 | cp & 63);
+          else if (cp < 65536) bytes.push(224 | cp >> 12, 128 | cp >> 6 & 63, 128 | cp & 63);
+          else bytes.push(240 | cp >> 18, 128 | cp >> 12 & 63, 128 | cp >> 6 & 63, 128 | cp & 63);
+        }
+        let out = "";
+        for (let i = 0; i < bytes.length; i += 3) {
+          const a = bytes[i], b = i + 1 < bytes.length ? bytes[i + 1] : 0, c = i + 2 < bytes.length ? bytes[i + 2] : 0;
+          out += b64[a >> 2] + b64[(a & 3) << 4 | b >> 4] + (i + 1 < bytes.length ? b64[(b & 15) << 2 | c >> 6] : "=") + (i + 2 < bytes.length ? b64[c & 63] : "=");
+        }
+        return out;
+      }
+      var QISHUI_DEVICE_ID = "lx-source-" + Math.random().toString(36).slice(2, 10);
+      function qsNormText(v) {
+        return String(v || "").replace(/[\s()\[\]（）【】·\-_.,!！，。、'"“”‘’~～:：;；/\\|]/g, "").toLowerCase();
+      }
+      async function qishuiFallbackGetUrl(platform, songId, quality, songInfo, cancelToken = null) {
+        var _a;
+        if (!platform || !["kw", "wy", "tx", "mg", "kg"].includes(platform)) {
+          throw new Error(`${ERROR_CODES.PARAM_ERROR}: \u6C7D\u6C34\u515C\u5E95\u4E0D\u652F\u6301\u8BE5\u5E73\u53F0`);
+        }
+        const info = songInfo || {};
+        const name = String(info.name || "").trim();
+        const singer = String(info.singer || "").trim();
+        if (!name) throw new Error(`${ERROR_CODES.PARAM_ERROR}: \u6C7D\u6C34\u515C\u5E95\u7F3A\u5C11\u6B4C\u540D`);
+        const q = String(quality || "128k").toLowerCase();
+        const qsQuality = QISHUI_QS_QUALITY[q] || "highest";
+        const wantName = qsNormText(name);
+        const wantSinger = qsNormText(singer);
+        const wantSec = normalizeDurationSec((_a = info.duration) != null ? _a : info.interval);
+        let lastErr = null;
+        for (const host of QISHUI_QS_HOSTS) {
+          try {
+            const searchUrl = `https://${host}/lx/api/qs.php?action=search&keywords=${encodeURIComponent(name)}&page=1`;
+            const sRes = await httpRequest(searchUrl, {
+              method: "GET",
+              headers: { "User-Agent": "lx-music", "Accept": "application/json" },
+              timeout: 6e3,
+              cancelToken
+            });
+            const sb = sRes && sRes.body;
+            const list = sb && sb.list;
+            if (!sb || Number(sb.code) !== 200 || !Array.isArray(list) || !list.length) {
+              throw new Error("\u6C7D\u6C34\u641C\u7D22\u65E0\u7ED3\u679C");
+            }
+            const matched = list.filter((it) => {
+              if (!it || typeof it !== "object") return false;
+              const n = qsNormText(it.name);
+              if (!n) return false;
+              if (wantName && n !== wantName && !n.includes(wantName) && !wantName.includes(n)) return false;
+              if (wantSinger) {
+                const a = qsNormText(it.artist);
+                if (!a || !a.includes(wantSinger) && !wantSinger.includes(a)) return false;
+              }
+              return it.id !== void 0 && it.id !== null && String(it.id).trim() !== "";
+            });
+            if (!matched.length) throw new Error("\u6C7D\u6C34\u641C\u7D22\u672A\u547D\u4E2D\u540C\u540D\u6B4C\u624B\u5339\u914D");
+            const hit = matched.find((it) => {
+              const sec2 = Number(it.duration) / 1e3;
+              return !wantSec || !sec2 || Math.abs(sec2 - wantSec) <= 30;
+            }) || matched[0];
+            const chainUrl = `https://${host}/lx/api/?source=qs&quality=${encodeURIComponent(qsQuality)}&songmid=${encodeURIComponent(String(hit.id))}&name=${encodeURIComponent(name)}&singer=${encodeURIComponent(singer)}`;
+            const pRes = await httpRequest(chainUrl, {
+              method: "GET",
+              headers: { "User-Agent": "lx-music", "X-Token": qishuiToken(), "X-Client": "MultiLineSource/v1.0.11" },
+              timeout: 6e3,
+              cancelToken
+            });
+            const d = pRes && pRes.body;
+            const url = d && (typeof d.url === "string" ? d.url : d.data && typeof d.data.url === "string" ? d.data.url : d.data && typeof d.data.stream_url === "string" ? d.data.stream_url : "");
+            if (!d || Number(d.code) !== 200 || !url) {
+              throw new Error("\u6C7D\u6C34\u53D6\u94FE\u5931\u8D25" + (d && d.msg ? `: ${String(d.msg).slice(0, 30)}` : ""));
+            }
+            const bitrate = Number(d.bitrate || d.data && d.data.bitrate || 0);
+            const sec = Number(hit.duration) / 1e3 || wantSec;
+            if (bitrate > 0 && sec > 0 && bitrate / 8 * sec < Math.max(128e3, sec * 3e3)) {
+              throw new Error(`${ERROR_CODES.PREVIEW_FRAGMENT}: \u6C7D\u6C34\u8FD4\u56DE\u7684\u662F\u77ED\u7247\u6BB5/\u5360\u4F4D\u6587\u4EF6`);
+            }
+            if (/^http:\/\/(?:[^/]+\.)?(?:kxwa\.top|dpdns\.org)(?::\d+)?\//i.test(url)) {
+              return url.replace(/^http:/i, "https:");
+            }
+            return url;
+          } catch (e) {
+            lastErr = e;
+            if (e && (e.canceled || e.code === ERROR_CODES.CANCELED)) throw e;
+          }
+        }
+        throw lastErr || new Error(`${ERROR_CODES.NOT_FOUND}: \u6C7D\u6C34\u515C\u5E95\u4E0D\u53EF\u7528`);
+      }
+      async function kuwoStreamGetUrl(platform, songId, quality, songInfo, cancelToken = null) {
+        if (platform !== "kw") throw new Error(`${ERROR_CODES.PARAM_ERROR}: \u9177\u6211\u9AD8\u97F3\u8D28\u4EC5\u652F\u6301kw\u5E73\u53F0`);
+        const info = songInfo || {};
+        const rid = info.rid !== void 0 && info.rid !== null && info.rid !== "" ? info.rid : info.songmid !== void 0 && info.songmid !== null && info.songmid !== "" ? info.songmid : info.id !== void 0 && info.id !== null && info.id !== "" ? info.id : songId;
+        if (rid === void 0 || rid === null || String(rid).trim() === "") {
+          throw new Error(`${ERROR_CODES.PARAM_ERROR}: \u9177\u6211\u9AD8\u97F3\u8D28\u7F3A\u5C11kw rid`);
+        }
+        const q = String(quality || "128k").toLowerCase();
+        const levels = KUWOSTREAM_LEVELS[q] || KUWOSTREAM_LEVELS["128k"];
+        let lastErr = null;
+        for (const level of levels) {
+          const url = `${KUWOSTREAM_API}?id=${encodeURIComponent(String(rid).trim())}&level=${level}&stream=1`;
+          try {
+            const res = await httpRequest(url, {
+              method: "GET",
+              headers: { "Range": "bytes=0-0", "User-Agent": getMobileUserAgent() },
+              timeout: 5e3,
+              follow_max: 0,
+              cancelToken
+            });
+            const cr = String(res && res.headers && res.headers["content-range"] || "");
+            if (res && res.statusCode === 206 && /bytes\s+0-0\/\d+/i.test(cr)) return url;
+            lastErr = new Error(`${ERROR_CODES.NOT_FOUND}: \u9177\u6211\u9AD8\u97F3\u8D28 ${level} \u4E0D\u53EF\u7528(HTTP ${res && res.statusCode})`);
+          } catch (e) {
+            lastErr = e;
+            if (e && (e.canceled || e.code === ERROR_CODES.CANCELED)) throw e;
+          }
+        }
+        throw lastErr || new Error(`${ERROR_CODES.NOT_FOUND}: \u9177\u6211\u9AD8\u97F3\u8D28\u65E0\u53EF\u7528\u6863\u4F4D`);
+      }
       var SOURCE_HANDLERS = {
-        // ---- 上链源：13 个（其中 suyin163 默认暂停但保留登记与链位次） ----
+        // ---- 上链源：17 个（其中 suyin163/huibq/ikun/juheTx 默认暂停但保留登记与链位次） ----
         suyinKuwo: provider("suyinKuwo", "\u6EAF\u97F3\u9177\u6211", (platform, songId, quality, songInfo, cancelToken) => suyinKuwoGetUrl(songInfo, quality, cancelToken), "flac", {
           platforms: ["kw", "wy", "tx", "mg", "kg"],
           // v9.1.6（K30，B 方案）：这个源**完全按歌名+歌手搜索**（实现签名只有 songInfo，不读 songId），
           // 原来那句 anchors: ["rid","songmid","id"] 是错的——字段没人读，错声明就一直没被发现。
           // 声明为空 = 不依赖任何 id 键，链构建阶段不会因为「没 id」把它剔掉。
           anchors: [],
-          chain: { kw: 1, wy: 6, tx: 1, mg: 1, kg: 1 },
+          chain: { kw: 1, wy: 6, tx: 1, mg: 2, kg: 2 },
           upstreamGroup: "oiapi-kuwo",
           verified: true,
           note: "\u4E94\u5E73\u53F0\u515C\u5E95\uFF1Bv9.8\uFF082026-12-17\uFF09\uFF1A\u6309 data.types \u52A8\u6001\u9009 1-based br\uFF08128k/320k/flac\uFF09\uFF0C\u65F6\u957F\u56DE\u586B data.time\uFF1B\u65E7\u56FA\u5B9A\u6620\u5C04 128k=9 \u5DF2\u4FEE"
@@ -5126,6 +5423,42 @@ var __lxSourceBundle = (() => {
           maxQualityByPlatform: { wy: "320k" },
           note: "\u516C\u76CA\u7248\u514D\u5361\u5BC6\uFF1B\u5361\u5BC6\u53EF\u9009"
         }),
+        nianxinMcp: provider("nianxinMcp", "\u5FF5\u5FC3MCP", nianxinMcpGetUrl, "flac24bit", {
+          platforms: ["wy", "tx", "kg"],
+          anchors: ["hash", "songmid", "id"],
+          chain: { wy: 2, tx: 5, kg: 1 },
+          upstreamGroup: "nianxin-mcp",
+          reviewAt: "2026-12-18",
+          reviewEveryDays: 30,
+          note: "v9.9\uFF082026-12-18 \u5B9E\u6D4B\uFF09\uFF1Amcp.nianxinxz.com \u514D key \u76F4\u94FE\uFF08302\uFF09\uFF1Bwy 128k/320k/flac/flac24bit(jymaster 96k/24bit)\uFF0Ctx 128k/320k/flac(44.1k/24bit)\uFF0Ckg \u7528 songInfo.hash \u53EF\u51FA 16/24bit \u6574\u66F2\uFF1Bmg.php \u7A7A body \u4E0D\u63A5\u5165\uFF0Ckw lossless \u4EC5\u7247\u6BB5\u4E0D\u63A5\u5165"
+        }),
+        miguOfficial: provider("miguOfficial", "\u54AA\u5495\u5B98\u65B9", miguOfficialGetUrl, "flac24bit", {
+          platforms: ["mg"],
+          anchors: ["songmid", "copyrightId", "id"],
+          chain: { mg: 1 },
+          upstreamGroup: "migu-official",
+          reviewAt: "2026-12-18",
+          reviewEveryDays: 30,
+          note: "v9.9\uFF082026-12-18 \u5B9E\u6D4B\uFF09\uFF1APC listen v1.0\uFF08Channel 014X031\uFF09\u53D6 PQ \u540E\u8DEF\u5F84\u66FF\u6362 HQ/SQ/ZQ24\uFF1B\u6D77\u9614\u5929\u7A7A/\u8D77\u98CE\u4E86/\u6674\u5929Live \u56DB\u6863 206\uFF1BVIP \u53D7\u9650\u66F2\u65E0 url\uFF1B\u641C\u7D22\u7528 content/search_all.do \u8865 copyrightId"
+        }),
+        qishuiFallback: provider("qishuiFallback", "\u6C7D\u6C34\u515C\u5E95", qishuiFallbackGetUrl, "320k", {
+          platforms: ["kw", "wy", "tx", "mg", "kg"],
+          anchors: [],
+          chain: { kw: 10, wy: 9, tx: 6, mg: 3, kg: 3 },
+          upstreamGroup: "xinghai-qs",
+          reviewAt: "2026-12-18",
+          reviewEveryDays: 30,
+          note: "v9.9\uFF082026-12-18 \u5B9E\u6D4B\uFF09\uFF1A\u661F\u6D77\u540E\u7AEF qs.php \u641C\u7D22 + /lx/api/?source=qs \u53D6\u94FE\uFF08X-Token/X-Client\uFF09\uFF0C\u6309\u6B4C\u540D+\u6B4C\u624B\u5339\u914D\uFF0C320k highest \u5B9E\u6D4B AAC ~260kbps\uFF1B\u4E94\u5E73\u53F0\u94FE\u5C3E\u6700\u540E\u515C\u5E95\uFF0C\u4E0D\u6539 App \u5E73\u53F0\u679A\u4E3E\uFF1B\u6C7D\u6C34\u5B98\u65B9\u76F4\u8FDE\u4ECD\u53EA\u6709 30s \u9884\u89C8"
+        }),
+        kuwoStream: provider("kuwoStream", "\u9177\u6211\u9AD8\u97F3\u8D28", kuwoStreamGetUrl, "flac24bit", {
+          platforms: ["kw"],
+          anchors: ["rid", "songmid", "id"],
+          chain: { kw: 9 },
+          upstreamGroup: "kwstream",
+          reviewAt: "2026-12-18",
+          reviewEveryDays: 30,
+          note: "v9.9\uFF082026-12-18 \u5B9E\u6D4B\uFF09\uFF1Akwstream \u4EC5 master/atmos_plus/atmos\uFF08128/320/flac \u53C2\u6570 400\uFF09\uFF1Bmaster 192kHz/24bit FLAC\u3001atmos 44.1/16 2ch\u3001atmos_plus 6ch\uFF1B\u9010\u6863 Range 206 \u63A2\u6D4B\uFF0C\u6309\u8BF7\u6C42\u6863\u4F4D\u9009\u5019\u9009"
+        }),
         // ---- 观察源：2 个（probation，只探测、不进链） ----
         suyinQQ: provider("suyinQQ", "\u6EAF\u97F3QQ", (platform, songId, quality, songInfo, cancelToken) => suyinGetUrl("tx", songId, quality, songInfo, cancelToken), "flac", {
           platforms: ["tx"],
@@ -5161,11 +5494,22 @@ var __lxSourceBundle = (() => {
         luoyueTxGetUrl,
         audiusGetUrl,
         ikunGetUrl,
+        nianxinMcpGetUrl,
+        miguOfficialGetUrl,
+        miguSearchSong,
+        miguRewriteQualityUrl,
+        qishuiFallbackGetUrl,
+        kuwoStreamGetUrl,
         providerQualitys,
         WY_OUTER_API,
         HELLOWORLD_KW_BR,
         assertDeliverableUrl,
         isAudioPlayable,
+        NIANXIN_MCP_BASE,
+        MIGU_SEARCH_API,
+        MIGU_LISTEN_API,
+        QISHUI_QS_SEARCH_API,
+        KUWOSTREAM_API,
         HELLOWORLD_HTW_API,
         CHANGQING_KW_URL_TEMPLATE,
         HUIBQ_API,
@@ -5390,7 +5734,7 @@ var __lxSourceBundle = (() => {
         const probeSong = probePool[(globalThis.__probeRound || 0) % probePool.length];
         const probe163Id = PROBE_163_IDS[(globalThis.__probeRound || 0) % PROBE_163_IDS.length];
         const cfg2 = {
-          // ---- 上链源：13 个（suyin163 默认暂停，未开启时被下方过滤） ----
+          // ---- 上链源：17 个（suyin163/huibq/ikun/juheTx 默认暂停，未开启时被下方过滤） ----
           suyinKuwo: {
             tier: "core",
             probes: [
@@ -5492,6 +5836,39 @@ var __lxSourceBundle = (() => {
             useHandler: true,
             handlerPlatform: "kw",
             handlerSong: { name: "\u6674\u5929", singer: "\u5468\u6770\u4F26", songmid: "228908", id: "228908", duration: 271e3 }
+          },
+          // ---- v9.9 新源（2026-12-18）----
+          nianxinMcp: {
+            tier: "core",
+            quality: "128k",
+            useHandler: true,
+            handlerPlatform: "kg",
+            // kg 用基础 FileHash（海阔天空 Beyond，324.86s），不要用 meta._types 的特定档 hash
+            handlerSong: { hash: "C41E80A18D1448FA47086372999C7F43", name: "\u6D77\u9614\u5929\u7A7A", singer: "Beyond", duration: 324860 }
+          },
+          miguOfficial: {
+            tier: "core",
+            quality: "128k",
+            useHandler: true,
+            handlerPlatform: "mg",
+            // 海阔天空 / Beyond：contentId 600914000002098075 + copyrightId 6005751RNVE（实测 PQ/HQ/SQ 206）
+            handlerSong: { songmid: "600914000002098075", copyrightId: "6005751RNVE", id: "600914000002098075", name: "\u6D77\u9614\u5929\u7A7A", singer: "Beyond", duration: 325e3 }
+          },
+          qishuiFallback: {
+            tier: "secondary",
+            quality: "128k",
+            useHandler: true,
+            handlerPlatform: "kw",
+            // 成都 / 赵雷（328.36s；qs 搜索+highest/higher 实测可出链）
+            handlerSong: { id: "7058504108760401921", songmid: "7058504108760401921", name: "\u6210\u90FD", singer: "\u8D75\u96F7", duration: 328e3 }
+          },
+          kuwoStream: {
+            tier: "secondary",
+            quality: "flac",
+            useHandler: true,
+            handlerPlatform: "kw",
+            // 晴天 / 周杰伦（rid 228908）：atmos 44.1/16 2ch FLAC 实测 206
+            handlerSong: { rid: 228908, songmid: "228908", id: "228908", name: "\u6674\u5929", singer: "\u5468\u6770\u4F26", duration: 269800 }
           },
           // ---- 观察源：2 个（只探测，不进链） ----
           suyinQQ: {
@@ -6683,8 +7060,8 @@ var __lxSourceBundle = (() => {
         const registered = ids.length;
         const active = ids.filter((id) => SOURCE_HANDLERS[id].lifecycle === PROVIDER_LIFECYCLE.ACTIVE);
         const probation = ids.filter((id) => SOURCE_HANDLERS[id].lifecycle === PROVIDER_LIFECYCLE.PROBATION);
-        if (registered !== 15) errors.push(`\u767B\u8BB0\u6E90\u5FC5\u987B\u4E3A 15\uFF0C\u5B9E\u9645 ${registered}`);
-        if (active.length !== 13) errors.push(`\u4E0A\u94FE\u6E90\u5FC5\u987B\u4E3A 13\uFF0C\u5B9E\u9645 ${active.length}`);
+        if (registered !== 19) errors.push(`\u767B\u8BB0\u6E90\u5FC5\u987B\u4E3A 19\uFF0C\u5B9E\u9645 ${registered}`);
+        if (active.length !== 17) errors.push(`\u4E0A\u94FE\u6E90\u5FC5\u987B\u4E3A 17\uFF0C\u5B9E\u9645 ${active.length}`);
         if (probation.length !== 2) errors.push(`\u89C2\u5BDF\u6E90\u5FC5\u987B\u4E3A 2\uFF0C\u5B9E\u9645 ${probation.length}`);
         if (toggleIds.length !== registered) errors.push(`dep('SOURCE_TOGGLES') \u5FC5\u987B\u4E0E SOURCE_HANDLERS \u7B49\u91CF\uFF0Ctoggles=${toggleIds.length}, handlers=${registered}`);
         for (const id of toggleIds) if (!SOURCE_HANDLERS[id]) errors.push(`dep('SOURCE_TOGGLES') \u5B58\u5728\u672A\u767B\u8BB0\u6E90 ${id}`);
@@ -6724,9 +7101,7 @@ var __lxSourceBundle = (() => {
         for (const gap of KNOWN_COVERAGE_GAPS) {
           checkFresh(`\u8986\u76D6\u7F3A\u53E3 ${gap.platform}`, gap.reviewAt, gap.reviewEveryDays);
           const count = active.filter((id) => SOURCE_HANDLERS[id].platforms.includes(gap.platform) && SOURCE_HANDLERS[id].chain[gap.platform] != null).length;
-          if (gap.platform === "mg" || gap.platform === "kg") {
-            if (count !== 1) errors.push(`${gap.platform}: \u8986\u76D6\u7F3A\u53E3\u767B\u8BB0\u4E3A\u5355\u6E90\uFF0C\u5B9E\u9645 ${count} \u6E90`);
-          }
+          if (!count) errors.push(`${gap.platform}: \u767B\u8BB0\u4E3A\u8986\u76D6\u7F3A\u53E3\uFF0C\u4F46\u5B9E\u9645\u6CA1\u6709\u4EFB\u4F55\u4E0A\u94FE\u6E90`);
         }
         if (errors.length) {
           const err = new Error(`${ERROR_CODES.CONTRACT_ERROR}: Provider Contract \u6821\u9A8C\u5931\u8D25 -> ${errors.join(" | ")}`);
@@ -6737,23 +7112,12 @@ var __lxSourceBundle = (() => {
         return { ok: true, registered, active: active.length, probation: probation.length, platforms: Object.keys(PLATFORM_QUALITIES) };
       }
       var KNOWN_COVERAGE_GAPS = Object.freeze([
-        // R78（2026-11-23 真实复核，把 R77 顺延到未来的日期改回真实复核日；顺延不等于复核已做）：
-        // 本轮实测结论 —— oiapi 的 Kuwo_Music / QQ_Music / 163_Music 三接口均 `404 code -13001
-        // 接口不存在或已下线`；Migu_Music 仍活（`200 code=1` 能出直链）；juhe 全域 `429`（根路径也
-        // 429，CF 层限流/挂维护页）；qingliangTx `200 code=1` 能出直链。故 mg/kg 的「单源」已变成
-        // 「零可用源」，tx 的「三源」实际只剩 qingliangTx 单点，风险档与文案随之改写。
-        // R79（2026-11-23 实测纠正）：R78 写的「suyinMigu 200 code=1 可出链」已被推翻 ——
-        // 2026-11-21 与 R79 复测均为 `code 502「咪咕搜索接口均不可用（服务器 IP 可能被咪咕限制）」`；
-        // 且 R79 实测 `xinghaiBackend` 的 mg 分支对任意 mid 恒定返回同一首音频（`name` 传「晴天」「演员」
-        // 返回完全相同的 URL，3.9MB ID3v2.3），无法证明身份 → 不能接。mg 仍是零可用源。
-        Object.freeze({ platform: "mg", reason: "2026-12-17 \u590D\u6838\uFF1A\u552F\u4E00\u4E0A\u94FE\u767B\u8BB0\u6E90\u4E3A suyinKuwo\uFF08\u6309\u6B4C\u540D\u8DE8\u6E90\u641C\u7D22\u9177\u6211 CDN \u515C\u5E95\uFF0C\u975E mg \u539F\u751F\uFF09\uFF1B\u89C2\u5BDF\u6E90 suyinMigu \u4ECD HTTP 200/code 502\uFF08\u4E0A\u6E38 IP \u88AB\u54AA\u5495\u9650\uFF09\uFF1BxinghaiBackend mg \u5206\u652F\u4E0D\u53EF\u8BC1\u8EAB\u4EFD \u2192 \u65E0 mg \u539F\u751F\u7B2C\u4E8C\u6E90", risk: "high", reviewAt: "2026-12-17", reviewEveryDays: 30 }),
-        Object.freeze({ platform: "kg", reason: "2026-12-17 \u590D\u6838\uFF1A\u552F\u4E00\u4E0A\u94FE\u767B\u8BB0\u6E90\u4E3A suyinKuwo\uFF08\u6309\u6B4C\u540D\u8DE8\u6E90\u641C\u7D22\u9177\u6211 CDN \u515C\u5E95\uFF09\uFF0C\u65E0 kg \u539F\u751F\u7B2C\u4E8C\u6E90", risk: "high", reviewAt: "2026-12-17", reviewEveryDays: 30 }),
-        // v9.1.2（B04-001）：原写「suyinKuwo + juheTx 双源」漏记了链位次更靠前的 qingliangTx，
-        // 且 reviewAt 与 docs/SOURCE_REGISTRY.md 的「覆盖缺口」表（2026-11-18）不一致。
-        // 现按登记表对齐为三源 + 同日期，两处口径必须同步改。
-        // R78：三源里 juheTx 全域 429、suyinKuwo 与 suyinQQ 已下线，实际只剩 qingliangTx 一个点。
-        // R79：接入 luoyueTx 后实测可用 2 源（qingliangTx + 落月），单点故障已消除，风险档由 high 下调 medium。
-        Object.freeze({ platform: "tx", reason: "2026-12-17 \u590D\u6838\uFF1A\u767B\u8BB0\u56DB\u6E90\uFF0CqingliangTx \u4E3B\u57DF 401 NEED_PASS \u4F46\u5907\u7528 xunhuisi.store 200 \u53EF\u89E3\u6790\uFF1BluoyueTx 200 code:0 \u53EF\u7528\uFF1BjuheTx \u9ED8\u8BA4\u5173\u95ED\uFF08\u5168\u57DF 429 \u6302\u8D77\uFF09\uFF1BsuyinKuwo \u8DE8\u6E90\u515C\u5E95\u53EF\u7528\u4F46\u4E0D\u7A33 \u2192 \u98CE\u9669\u7EF4\u6301 medium", risk: "medium", reviewAt: "2026-12-17", reviewEveryDays: 60 })
+        // v9.9（2026-12-18）：mg 已接入原生咪咕官方 PC listen v1.0（miguOfficial，mg:1）+
+        // 汽水 qs 兜底（qishuiFallback，mg:3），kg 已接入念心 MCP（nianxinMcp，kg:1）+
+        // 汽水 qs 兜底（qishuiFallback，kg:3）；mg/kg 零源/单源缺口解除，从缺口表移除。
+        // tx：登记 6 源（suyinKuwo/qingliangTx/luoyueTx/juheTx/nianxinMcp/qishuiFallback），
+        // juheTx 默认关闭（全域 429 挂起），实际可用 5 源，保留 tx 风险提示。
+        Object.freeze({ platform: "tx", reason: "2026-12-18 \u590D\u6838\uFF1A\u767B\u8BB0\u516D\u6E90\uFF0CqingliangTx \u5907\u7528 xunhuisi.store \u53EF\u89E3\u6790\uFF1BluoyueTx \u53EF\u7528\uFF1BnianxinMcp\uFF08tx \u94FE\u5C3E\uFF09\u4E0E qishuiFallback\uFF08qs \u515C\u5E95\uFF09\u5DF2\u63A5\u5165\uFF1BsuyinKuwo \u8DE8\u6E90\u515C\u5E95\u4E0D\u7A33\uFF1BjuheTx \u9ED8\u8BA4\u5173\u95ED\uFF08\u5168\u57DF 429 \u6302\u8D77\uFF09\u2192 \u98CE\u9669 medium", risk: "medium", reviewAt: "2026-12-18", reviewEveryDays: 60 })
       ]);
       module.exports = {
         validateProviderContracts,
@@ -7629,7 +7993,7 @@ var __lxSourceBundle = (() => {
         mediaEnvelope: 2,
         sources: sourceConfig
       });
-      logInfo(`\u8C46\u5305\u5B9A\u5236\u805A\u5408\u97F3\u6E90 v9.8.0 \u5DF2\u52A0\u8F7D\uFF0815 \u767B\u8BB0 / 13 \u4E0A\u94FE / 2 \u89C2\u5BDF\uFF0C\u9ED8\u8BA4\u5F00\u542F 9\uFF08ikun+juheTx+huibq+suyin163 \u9ED8\u8BA4\u5173\u95ED\uFF09\uFF1BProvider Contract + \u751F\u547D\u5468\u671F\u6CBB\u7406 + \u771F\u53D6\u6D88\uFF1B\u5355\u6587\u4EF6\u6784\u5EFA\uFF09\uFF0C\u4E0A\u62A5 ${Object.keys(sourceConfig).length} \u4E2A\u97F3\u6E90\uFF08\u5386\u53F2\u7248\u672C\u89C1 docs/CHANGELOG.md\uFF09`);
+      logInfo(`\u8C46\u5305\u5B9A\u5236\u805A\u5408\u97F3\u6E90 v9.9.0 \u5DF2\u52A0\u8F7D\uFF0819 \u767B\u8BB0 / 17 \u4E0A\u94FE / 2 \u89C2\u5BDF\uFF0C\u9ED8\u8BA4\u5F00\u542F 13\uFF08suyin163+huibq+ikun+juheTx \u9ED8\u8BA4\u5173\u95ED\uFF09\uFF1BProvider Contract + \u751F\u547D\u5468\u671F\u6CBB\u7406 + \u771F\u53D6\u6D88\uFF1B\u5355\u6587\u4EF6\u6784\u5EFA\uFF09\uFF0C\u4E0A\u62A5 ${Object.keys(sourceConfig).length} \u4E2A\u97F3\u6E90\uFF08\u5386\u53F2\u7248\u672C\u89C1 docs/CHANGELOG.md\uFF09`);
       startHealthCheck();
       if (typeof module !== "undefined" && module.exports) {
         module.exports = {
@@ -7831,8 +8195,8 @@ var __lxSourceBundle = (() => {
           "kw": 1,
           "wy": 6,
           "tx": 1,
-          "mg": 1,
-          "kg": 1
+          "mg": 2,
+          "kg": 2
         },
         "upstreamGroup": "oiapi-kuwo",
         "auth": "none",
@@ -8184,6 +8548,132 @@ var __lxSourceBundle = (() => {
     }
   });
 
+  // src/providers/nianxinMcp.js
+  var require_nianxinMcp = __commonJS({
+    "src/providers/nianxinMcp.js"(exports, module) {
+      module.exports = {
+        "id": "nianxinMcp",
+        "name": "\u5FF5\u5FC3MCP",
+        "lifecycle": "active",
+        "platforms": [
+          "wy",
+          "tx",
+          "kg"
+        ],
+        "chain": {
+          "wy": 2,
+          "tx": 5,
+          "kg": 1
+        },
+        "upstreamGroup": "nianxin-mcp",
+        "auth": "none",
+        "maxQuality": "flac24bit",
+        "qualitys": [
+          "128k",
+          "320k",
+          "flac",
+          "flac24bit"
+        ],
+        "coldStart": false,
+        "reviewAt": "2026-12-18",
+        "reviewEveryDays": 30
+      };
+    }
+  });
+
+  // src/providers/miguOfficial.js
+  var require_miguOfficial = __commonJS({
+    "src/providers/miguOfficial.js"(exports, module) {
+      module.exports = {
+        "id": "miguOfficial",
+        "name": "\u54AA\u5495\u5B98\u65B9",
+        "lifecycle": "active",
+        "platforms": [
+          "mg"
+        ],
+        "chain": {
+          "mg": 1
+        },
+        "upstreamGroup": "migu-official",
+        "auth": "none",
+        "maxQuality": "flac24bit",
+        "qualitys": [
+          "128k",
+          "320k",
+          "flac",
+          "flac24bit"
+        ],
+        "coldStart": false,
+        "reviewAt": "2026-12-18",
+        "reviewEveryDays": 30
+      };
+    }
+  });
+
+  // src/providers/qishuiFallback.js
+  var require_qishuiFallback = __commonJS({
+    "src/providers/qishuiFallback.js"(exports, module) {
+      module.exports = {
+        "id": "qishuiFallback",
+        "name": "\u6C7D\u6C34\u515C\u5E95",
+        "lifecycle": "active",
+        "platforms": [
+          "kw",
+          "wy",
+          "tx",
+          "mg",
+          "kg"
+        ],
+        "chain": {
+          "kw": 10,
+          "wy": 9,
+          "tx": 6,
+          "mg": 3,
+          "kg": 3
+        },
+        "upstreamGroup": "xinghai-qs",
+        "auth": "none",
+        "maxQuality": "320k",
+        "qualitys": [
+          "128k",
+          "320k"
+        ],
+        "coldStart": false,
+        "reviewAt": "2026-12-18",
+        "reviewEveryDays": 30
+      };
+    }
+  });
+
+  // src/providers/kuwoStream.js
+  var require_kuwoStream = __commonJS({
+    "src/providers/kuwoStream.js"(exports, module) {
+      module.exports = {
+        "id": "kuwoStream",
+        "name": "\u9177\u6211\u9AD8\u97F3\u8D28",
+        "lifecycle": "active",
+        "platforms": [
+          "kw"
+        ],
+        "chain": {
+          "kw": 9
+        },
+        "upstreamGroup": "kwstream",
+        "auth": "none",
+        "maxQuality": "flac24bit",
+        "qualitys": [
+          "128k",
+          "320k",
+          "flac",
+          "flac24bit"
+        ],
+        "coldStart": false,
+        "reviewAt": "2026-12-18",
+        "reviewEveryDays": 30
+      };
+    }
+  });
+
   // src/providers/55-probation.js
   var require_probation = __commonJS({
     "src/providers/55-probation.js"(exports, module) {
@@ -8248,7 +8738,11 @@ var __lxSourceBundle = (() => {
         require_qingliangTx(),
         require_luoyueTx(),
         require_audius(),
-        require_ikun()
+        require_ikun(),
+        require_nianxinMcp(),
+        require_miguOfficial(),
+        require_qishuiFallback(),
+        require_kuwoStream()
       ];
       var probation = require_probation();
       module.exports = { active, probation, all: active.concat(Object.values(probation)) };

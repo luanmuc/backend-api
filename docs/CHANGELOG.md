@@ -1,5 +1,17 @@
 # 版本历史（CHANGELOG）
 
+## v9.9.0 — 四新源接入版（2026-12-18，本地提交未推送）
+
+**范围**：在完成第三轮全球社区/仓库真网络取链验真（`work/2026-12-18-source-hunt/notes/verified-findings.md`）后，按优先级落地 4 个新 active 源并修复 FLAC 位深判档；契约 **19 登记 / 17 上链 / 2 观察，默认开启 13**，产物 `lx-source.js` 454169 bytes / 8769 行。
+
+- **念心 MCP（`nianxinMcp`，wy/tx/kg）**：`https://mcp.nianxinxz.com/share/ceshi/{platform}.php?id=...&level=...&type=mp3`（GET 302 到 CDN，免 key）；wy 映射 standard/exhigh/lossless/jymaster（实测《海阔天空》jymaster 112.3MB FLAC 96k/24bit），tx 映射 standard/exhigh/lossless（《晴天》55.4MB FLAC 44.1/24bit），kg 优先基础 `songInfo.hash`（严禁 `meta._types` 档位 hash，否则 76KB 片段）；`mg.php` 200 空 body、kw lossless 片段不接入。链位 wy:2 / tx:5 / kg:1。
+- **咪咕官方（`miguOfficial`，mg）**：`app.c.nf.migu.cn/MIGUM2.0/v1.0/content/search_all.do` 搜索补 contentId/copyrightId（歌名+歌手+时长容差），`app.c.vip.migu.cn/MIGUM3.0/strategy/pc/listen/v1.0?contentId=...&copyrightId=...&resourceType=2&toneFlag=PQ` + `Channel:014X031` 取 PQ，按请求档替换 URL 路径：320k→`标清高清/MP3_320_16_Stero`、flac→`歌曲下载/flac`、flac24bit→`歌曲下载/flac_24bit`；实测《海阔天空》PQ/HQ/SQ、《起风了》SQ/ZQ24、《晴天 Live》四档 206；VIP 曲无 url。链位 mg:1。
+- **汽水兜底（`qishuiFallback`，kw/wy/tx/mg/kg）**：经星海后端 `yy.kxwa.top/lx/api/qs.php?action=search` 搜索（备域 `zrcdy.dpdns.org`）后按归一化歌名包含 + 歌手 + 时长 ±30s 过滤，再请求 `/lx/api/?source=qs&quality=higher|highest`（自动带 `X-Token` base64 JSON 与 `X-Client: MultiLineSource/v1.0.11`）；128k→higher（~132kbps AAC）、320k→highest（~260kbps AAC），实测《成都》328s 全曲 `audio/mp4` 200/206；仅作五平台链尾兜底，不改 App 平台枚举；官方直连 30s 预览限制不变（K51）。
+- **酷我高音质（`kuwoStream`，kw）**：`http://175.27.166.236:8928/kwstream?id=&level=&stream=1`，逐档对 `master/atmos_plus/atmos` 发 `Range: bytes=0-0`，仅 206 且 `Content-Range` 匹配才返回；master 实测 192kHz/24bit FLAC（《晴天》186.9MB/5.55Mbps），atmos_plus 6ch 44.1/16、atmos 2ch 44.1/16；128k/320k/flac 参数上游 400，外层实际交付按验真位深回填；链位 kw:9。
+- **FLAC 位深判档修复**：新增 `parseFlacStreamInfo`（STREAMINFO 采样率/声道/位深/时长），`sniffAudioBytes` 回填 `bitsPerSample/flacChannels/flacSampleRate`，`qualityFromDelivery` 对 flac 先按位深（≥24→flac24bit，>0→flac，未知回落旧 2500kbps 阈值）；避免 44.1/48k 24bit（约 1.5~1.8Mbps）被降标为 flac、6ch 16bit（2.39Mbps）虚标 24bit。
+- **契约/开关/探针/端点/测试**：`PROVIDER_CONTRACT` 19/17/2，`KNOWN_COVERAGE_GAPS` 移除 mg/kg 仅保留 tx medium；`SOURCE_TOGGLES` 新增 4 源默认 true，默认开启 13（关闭 6：suyin163/huibq/ikun/juheTx/suyinQQ/suyinMigu）；`suyinKuwo` 链位 mg2/kg2；新增 4 探针与端点登记；`REPORT_QUALITIES` wy/tx/kw/kg/mg 补 `flac24bit`；`chain-golden.json` 升 9.9.0；审计/smoke/契约/文档同步；App 语言包与指南联动同步（见 App 仓本轮提交）。
+- **已知边界**：念心 MCP `standard` 偶发超时需重试；汽水官方直连仍不可免签全曲；酷我 kwstream 仅高音质档，无普通 128/320；`chain-golden` 重建后 `sourceHead` 记录为提交前 HEAD `238f673`。
+
 ## v9.8.0 — R93 全量审计修复版（2026-12-17，2026-12-18 已推送）
 
 **范围**：2026-12-17 全仓逐行/审计 CR-01~CR-25 + 治理项 + 音源档位（`changqingVip`/`suyinKuwo`/`suyin163`）真实复核修复；已同步 App 联动文档与契约（App 侧 R94）。

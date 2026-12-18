@@ -14,6 +14,7 @@
 > - 本文件对应变更：v9.0「6272 行单文件 → 1290 行装配层 + 33 个 `src/core` 模块（`bindDep/dep` 110 条注册）」；`18-health-persist` 改纯区间判定（撤 7 元素白名单）；`02-config` 增 `SOURCE_VERSION`；RF18 去硬编码改「package.json 与产物 `@version` 一致」
 
 
+> - **v9.9.0 新增审计面（2026-12-18）**：四新源契约/链位/开关（19/17/2，默认 13）与 handler 实现审计（`nianxinMcp`/`miguOfficial`/`qishuiFallback`/`kuwoStream`）、FLAC STREAMINFO 位深判档与 `REPORT_QUALITIES` 24bit、探针样本/端点表/文档同步、App 三语词条与指南联动；新增源不改变 App 平台枚举（qs 为源侧五平台兜底）。
 > - **R93/v9.8.0 新增审计面（2026-12-17）**：CR-01~CR-25 全修并回归：4xx 分流与分级缓存 TTL、媒体验真（MP3/ID3/MP4/OGG/WAV、尾段 Range、过长护栏双配置键）、CANCELED/BROKEN 裁决、调度三态/取消/缓存槽/失败账本、晴亮备用、Audius/跨平台评分、酷我官方匹配、探针逐档复位、健康持久化补 `byQuality.rateLimitCount/rateLimitUntil`、`suyinKuwo` 动态档位与时长、`changqingVip` 三档映射 + flac、`suyin163` 默认暂停；Provider 契约复核日 2026-12-17；`chain-golden.json` 升 9.8.0。
 
 ---
