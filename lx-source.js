@@ -180,6 +180,15 @@ var __lxSourceBundle = (() => {
     }
   });
 
+  // src/core/00-host.js
+  var require_host = __commonJS({
+    "src/core/00-host.js"(exports, module) {
+      var lx = globalThis.lx;
+      var { EVENT_NAMES, request, on, send, utils, env, version } = lx;
+      module.exports = { lx, EVENT_NAMES, request, on, send, utils, env, version };
+    }
+  });
+
   // src/core/02-error-codes.js
   var require_error_codes = __commonJS({
     "src/core/02-error-codes.js"(exports, module) {
@@ -497,15 +506,6 @@ var __lxSourceBundle = (() => {
         });
       }
       module.exports = { createCancelToken, canceledError, throwIfCanceled, raceWithCancel };
-    }
-  });
-
-  // src/core/00-host.js
-  var require_host = __commonJS({
-    "src/core/00-host.js"(exports, module) {
-      var lx = globalThis.lx;
-      var { EVENT_NAMES, request, on, send, utils, env, version } = lx;
-      module.exports = { lx, EVENT_NAMES, request, on, send, utils, env, version };
     }
   });
 
@@ -4551,6 +4551,7 @@ var __lxSourceBundle = (() => {
   // src/core/25-handlers.js
   var require_handlers = __commonJS({
     "src/core/25-handlers.js"(exports, module) {
+      var { utils } = require_host();
       var PROVIDER_QUALITY_ORDER = ["128k", "320k", "flac", "flac24bit"];
       var HELLOWORLD_HTW_API = "https://musicserver.haitangw.cc/v1/music/resolve-url";
       var CHANGQING_KW_URL_TEMPLATE = "https://musicapi.haitangw.net/music/kw.php?type=mp3&id={id}&level={level}";
@@ -5180,7 +5181,7 @@ var __lxSourceBundle = (() => {
           random: Math.random().toString(36).slice(2, 12)
         });
         try {
-          const u = globalThis.lx && globalThis.lx.utils && globalThis.lx.utils.buffer;
+          const u = utils && utils.buffer;
           if (u && typeof u.from === "function" && typeof u.bufToString === "function") {
             return u.bufToString(u.from(payload, "utf-8"), "base64");
           }

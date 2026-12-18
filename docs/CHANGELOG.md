@@ -2,7 +2,7 @@
 
 ## v9.9.0 — 四新源接入版（2026-12-18，本地提交未推送）
 
-**范围**：在完成第三轮全球社区/仓库真网络取链验真（`work/2026-12-18-source-hunt/notes/verified-findings.md`）后，按优先级落地 4 个新 active 源并修复 FLAC 位深判档；契约 **19 登记 / 17 上链 / 2 观察，默认开启 13**，产物 `lx-source.js` 454169 bytes / 8769 行。
+**范围**：在完成第三轮全球社区/仓库真网络取链验真（`work/2026-12-18-source-hunt/notes/verified-findings.md`）后，按优先级落地 4 个新 active 源并修复 FLAC 位深判档；契约 **19 登记 / 17 上链 / 2 观察，默认开启 13**，产物 `lx-source.js` 454162 bytes / 8770 行。
 
 - **念心 MCP（`nianxinMcp`，wy/tx/kg）**：`https://mcp.nianxinxz.com/share/ceshi/{platform}.php?id=...&level=...&type=mp3`（GET 302 到 CDN，免 key）；wy 映射 standard/exhigh/lossless/jymaster（实测《海阔天空》jymaster 112.3MB FLAC 96k/24bit），tx 映射 standard/exhigh/lossless（《晴天》55.4MB FLAC 44.1/24bit），kg 优先基础 `songInfo.hash`（严禁 `meta._types` 档位 hash，否则 76KB 片段）；`mg.php` 200 空 body、kw lossless 片段不接入。链位 wy:2 / tx:5 / kg:1。
 - **咪咕官方（`miguOfficial`，mg）**：`app.c.nf.migu.cn/MIGUM2.0/v1.0/content/search_all.do` 搜索补 contentId/copyrightId（歌名+歌手+时长容差），`app.c.vip.migu.cn/MIGUM3.0/strategy/pc/listen/v1.0?contentId=...&copyrightId=...&resourceType=2&toneFlag=PQ` + `Channel:014X031` 取 PQ，按请求档替换 URL 路径：320k→`标清高清/MP3_320_16_Stero`、flac→`歌曲下载/flac`、flac24bit→`歌曲下载/flac_24bit`；实测《海阔天空》PQ/HQ/SQ、《起风了》SQ/ZQ24、《晴天 Live》四档 206；VIP 曲无 url。链位 mg:1。

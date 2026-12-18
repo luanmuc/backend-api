@@ -2,6 +2,8 @@
 // v9.0 业务层 · 25-handlers（平台处理器表（SOURCE_HANDLERS 与各平台取链/搜索入口））
 // 反向闭包裁剪簇；对遗留 legacy 符号走 dep(name) 依赖注入
 // ============================================================
+const { utils } = require("./00-host.js");
+
 const PROVIDER_QUALITY_ORDER = ["128k", "320k", "flac", "flac24bit"];
 
 const HELLOWORLD_HTW_API = "https://musicserver.haitangw.cc/v1/music/resolve-url";
@@ -753,7 +755,7 @@ function qishuiToken() {
     random: Math.random().toString(36).slice(2, 12),
   });
   try {
-    const u = globalThis.lx && globalThis.lx.utils && globalThis.lx.utils.buffer;
+    const u = utils && utils.buffer;
     if (u && typeof u.from === "function" && typeof u.bufToString === "function") {
       return u.bufToString(u.from(payload, "utf-8"), "base64");
     }
