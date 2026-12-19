@@ -3,6 +3,7 @@ module.exports = {
   "id": "huibq",
   "name": "Huibq",
   "lifecycle": "active",
+  "defaultEnabled": false,
   "platforms": [
     "kw",
     "wy"
@@ -18,7 +19,18 @@ module.exports = {
     "128k",
     "320k"
   ],
+  "anchors": [
+    "hash",
+    "songmid",
+    "id"
+  ],
+  "batch": 1,
+  "verified": false,
   "coldStart": true,
+  "minQuality": null,
+  "maxQualityByPlatform": null,
+  "identityStrict": false,
   "reviewAt": null,
-  "reviewEveryDays": null
+  "reviewEveryDays": null,
+  "note": "onrender；**2026-11-16 起服务被 owner 主动暂停**（503 「This service has been suspended by its owner.」，根路径同样 503，0.8s 即返回）；11-04~11-15 连续 12 天 200 曾完全可用，冷启动只解释 11-01~11-03 的连接超时"
 };

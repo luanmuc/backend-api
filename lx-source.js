@@ -1,7 +1,7 @@
 /*!
  * @name 豆包定制[聚合音源]
- * @description v9.9.1 念心12秒试听闸门加固版（2026-12-18）：①念心 MCP（nianxinMcp，wy/tx/kg 免 key 直链，wy jymaster 96k/24bit、tx/kg lossless 24bit）；②咪咕官方 PC listen v1.0（miguOfficial，mg 原生，PQ 路径替换 HQ/SQ/ZQ24）；③汽水兜底（qishuiFallback，星海后端 qs 通道，128k/320k，五平台链尾最后兜底）；④酷我高音质（kuwoStream，master/atmos_plus/atmos 逐档 Range 试探，kw 链尾）；⑤FLAC STREAMINFO 位深判档（24bit 不再按码率误判）；19 登记源 / 17 上链 / 2 观察，默认开启 13（suyin163/huibq/ikun/juheTx 默认关闭）；mg/kg 零源缺口解除；App 联动补 4 源名称/质量档 24bit
- * @version 9.9.1 念心12秒试听闸门加固版（念心MCP / 咪咕官方 / 汽水兜底 / 酷我高音质；FLAC 位深判档；19 登记 17 上链 2 观察，默认开启 13）
+ * @description v9.11.0 框架续作版（2026-12-19）：①源发现/复活/转正/维护统一流水线（scripts/source-pipeline.js + lib/pdone-map 单一映射）；②源×档位统计驱动排序（computeQualityHealthScore + sortChainByHealth 0.5/0.5 混合，无样本保持旧序）；③配置热更新白名单/校验抽离 core/40-config-admin.js（legacy 1320→1210 行）；19 登记源 / 17 上链 / 2 观察，默认开启 13（suyin163/huibq/ikun/juheTx 默认关闭）
+ * @version 9.11.0 框架续作版（流水线 / 源×档位排序 / config-admin 抽离；19 登记 17 上链 2 观察，默认开启 13）
  * @author 豆包定制
  */
 var __lxSourceBundle = (() => {
@@ -189,6 +189,782 @@ var __lxSourceBundle = (() => {
     }
   });
 
+  // src/providers/suyinKuwo.js
+  var require_suyinKuwo = __commonJS({
+    "src/providers/suyinKuwo.js"(exports, module) {
+      module.exports = {
+        "id": "suyinKuwo",
+        "name": "\u6EAF\u97F3\u9177\u6211",
+        "lifecycle": "active",
+        "defaultEnabled": true,
+        "platforms": [
+          "kw",
+          "wy",
+          "tx",
+          "mg",
+          "kg"
+        ],
+        "chain": {
+          "kw": 1,
+          "wy": 6,
+          "tx": 1,
+          "mg": 2,
+          "kg": 2
+        },
+        "upstreamGroup": "oiapi-kuwo",
+        "auth": "none",
+        "maxQuality": "flac",
+        "qualitys": [
+          "128k",
+          "320k",
+          "flac"
+        ],
+        "anchors": [],
+        "batch": 1,
+        "verified": true,
+        "coldStart": false,
+        "minQuality": null,
+        "maxQualityByPlatform": null,
+        "identityStrict": false,
+        "reviewAt": null,
+        "reviewEveryDays": null,
+        "note": "\u4E94\u5E73\u53F0\u515C\u5E95\uFF1Bv9.8\uFF082026-12-17\uFF09\uFF1A\u6309 data.types \u52A8\u6001\u9009 1-based br\uFF08128k/320k/flac\uFF09\uFF0C\u65F6\u957F\u56DE\u586B data.time\uFF1B\u65E7\u56FA\u5B9A\u6620\u5C04 128k=9 \u5DF2\u4FEE"
+      };
+    }
+  });
+
+  // src/providers/wyOuter.js
+  var require_wyOuter = __commonJS({
+    "src/providers/wyOuter.js"(exports, module) {
+      module.exports = {
+        "id": "wyOuter",
+        "name": "\u7F51\u6613\u4E91\u5B98\u65B9",
+        "lifecycle": "active",
+        "defaultEnabled": true,
+        "platforms": [
+          "wy"
+        ],
+        "chain": {
+          "wy": 4
+        },
+        "upstreamGroup": "wy-official",
+        "auth": "none",
+        "maxQuality": "128k",
+        "qualitys": [
+          "128k"
+        ],
+        "anchors": [
+          "songmid",
+          "id"
+        ],
+        "batch": 1,
+        "verified": false,
+        "coldStart": false,
+        "minQuality": null,
+        "maxQualityByPlatform": null,
+        "identityStrict": false,
+        "reviewAt": null,
+        "reviewEveryDays": null,
+        "note": "\u5B98\u65B9 outer \u76F4\u8FDE\uFF0C\u9ED8\u8BA4\u53EA\u505A 128k"
+      };
+    }
+  });
+
+  // src/providers/kuwoOfficial.js
+  var require_kuwoOfficial = __commonJS({
+    "src/providers/kuwoOfficial.js"(exports, module) {
+      module.exports = {
+        "id": "kuwoOfficial",
+        "name": "\u9177\u6211\u5B98\u65B9\u76F4\u8FDE",
+        "lifecycle": "active",
+        "defaultEnabled": true,
+        "platforms": [
+          "kw"
+        ],
+        "chain": {
+          "kw": 5
+        },
+        "upstreamGroup": "kuwo-official",
+        "auth": "none",
+        "maxQuality": "128k",
+        "qualitys": [
+          "128k"
+        ],
+        "anchors": [],
+        "batch": 1,
+        "verified": false,
+        "coldStart": false,
+        "minQuality": null,
+        "maxQualityByPlatform": null,
+        "identityStrict": false,
+        "reviewAt": null,
+        "reviewEveryDays": null,
+        "note": ""
+      };
+    }
+  });
+
+  // src/providers/suyin163.js
+  var require_suyin163 = __commonJS({
+    "src/providers/suyin163.js"(exports, module) {
+      module.exports = {
+        "id": "suyin163",
+        "name": "\u6EAF\u97F3163",
+        "lifecycle": "active",
+        "defaultEnabled": false,
+        "platforms": [
+          "wy"
+        ],
+        "chain": {
+          "wy": 3
+        },
+        "upstreamGroup": "oiapi-163",
+        "auth": "none",
+        "maxQuality": "128k",
+        "qualitys": [
+          "128k"
+        ],
+        "anchors": [
+          "songmid",
+          "id"
+        ],
+        "batch": 1,
+        "verified": false,
+        "coldStart": false,
+        "minQuality": null,
+        "maxQualityByPlatform": null,
+        "identityStrict": false,
+        "reviewAt": null,
+        "reviewEveryDays": null,
+        "note": "2026-12-17 \u590D\u6838\uFF1A\u70ED\u95E8/VIP \u6B4C\u4EC5\u8FD4\u56DE 30s \u8BD5\u542C\u7247\u6BB5\u4E14 CDN 403 \u53CD\u76D7\u94FE\uFF08oiapi 163 \u63A5\u53E3\u5F53\u524D\u5F62\u6001\u65E0\u6CD5\u4FDD\u8BC1\u6574\u66F2\uFF09\uFF0C\u9ED8\u8BA4\u6682\u505C\uFF1B\u4FDD\u7559\u767B\u8BB0\u4E0E\u94FE\u4F4D\u6B21\uFF0C\u4E0A\u6E38\u6062\u590D\u540E\u628A SOURCE_TOGGLES.suyin163 \u6539\u56DE true"
+      };
+    }
+  });
+
+  // src/providers/xinghaiBackend.js
+  var require_xinghaiBackend = __commonJS({
+    "src/providers/xinghaiBackend.js"(exports, module) {
+      module.exports = {
+        "id": "xinghaiBackend",
+        "name": "\u661F\u6D77\u540E\u7AEF",
+        "lifecycle": "active",
+        "defaultEnabled": true,
+        "platforms": [
+          "kw"
+        ],
+        "chain": {
+          "kw": 2
+        },
+        "upstreamGroup": "xinghai-backend",
+        "auth": "none",
+        "maxQuality": "flac",
+        "qualitys": [
+          "128k",
+          "320k",
+          "flac"
+        ],
+        "anchors": [
+          "hash",
+          "songmid",
+          "id"
+        ],
+        "batch": 1,
+        "verified": false,
+        "coldStart": false,
+        "minQuality": null,
+        "maxQualityByPlatform": null,
+        "identityStrict": true,
+        "reviewAt": null,
+        "reviewEveryDays": null,
+        "note": ""
+      };
+    }
+  });
+
+  // src/providers/helloworldKw.js
+  var require_helloworldKw = __commonJS({
+    "src/providers/helloworldKw.js"(exports, module) {
+      module.exports = {
+        "id": "helloworldKw",
+        "name": "helloworld(kw)",
+        "lifecycle": "active",
+        "defaultEnabled": true,
+        "platforms": [
+          "kw"
+        ],
+        "chain": {
+          "kw": 4
+        },
+        "upstreamGroup": "kuwo-convert",
+        "auth": "none",
+        "maxQuality": "flac",
+        "qualitys": [
+          "128k",
+          "320k",
+          "flac"
+        ],
+        "anchors": [
+          "rid",
+          "songmid",
+          "id"
+        ],
+        "batch": 1,
+        "verified": false,
+        "coldStart": false,
+        "minQuality": null,
+        "maxQualityByPlatform": null,
+        "identityStrict": false,
+        "reviewAt": null,
+        "reviewEveryDays": null,
+        "note": "kw 128k/320k/flac\uFF1B\u90E8\u5206 VIP \u6B4C\u53EF\u80FD\u53EA\u7ED9\u7247\u6BB5\uFF0C\u9A8C\u771F\u95F8\u95E8\u515C\u5E95"
+      };
+    }
+  });
+
+  // src/providers/changqingVip.js
+  var require_changqingVip = __commonJS({
+    "src/providers/changqingVip.js"(exports, module) {
+      module.exports = {
+        "id": "changqingVip",
+        "name": "\u957F\u9752kw",
+        "lifecycle": "active",
+        "defaultEnabled": true,
+        "platforms": [
+          "kw"
+        ],
+        "chain": {
+          "kw": 6
+        },
+        "upstreamGroup": "changqing-kw",
+        "auth": "none",
+        "maxQuality": "flac",
+        "qualitys": [
+          "128k",
+          "320k",
+          "flac"
+        ],
+        "anchors": [
+          "rid",
+          "songmid",
+          "songId",
+          "hash",
+          "id"
+        ],
+        "batch": 1,
+        "verified": false,
+        "coldStart": false,
+        "minQuality": null,
+        "maxQualityByPlatform": null,
+        "identityStrict": false,
+        "reviewAt": "2026-12-17",
+        "reviewEveryDays": 30,
+        "note": "2026-12-17 \u5B9E\u6D4B\uFF1A\u6309\u8BF7\u6C42\u6863\u6620\u5C04 level=standard/higher/lossless\uFF0C302 \u5206\u522B\u843D M500 mp3(128k)/M800 mp3(320k)/F000 flac\uFF1B\u65E7\u5B9E\u73B0\u5199\u6B7B standard \u5BFC\u81F4\u9AD8\u6863\u8BF7\u6C42\u9000 128k"
+      };
+    }
+  });
+
+  // src/providers/huibq.js
+  var require_huibq = __commonJS({
+    "src/providers/huibq.js"(exports, module) {
+      module.exports = {
+        "id": "huibq",
+        "name": "Huibq",
+        "lifecycle": "active",
+        "defaultEnabled": false,
+        "platforms": [
+          "kw",
+          "wy"
+        ],
+        "chain": {
+          "kw": 8,
+          "wy": 8
+        },
+        "upstreamGroup": "huibq",
+        "auth": "none",
+        "maxQuality": "320k",
+        "qualitys": [
+          "128k",
+          "320k"
+        ],
+        "anchors": [
+          "hash",
+          "songmid",
+          "id"
+        ],
+        "batch": 1,
+        "verified": false,
+        "coldStart": true,
+        "minQuality": null,
+        "maxQualityByPlatform": null,
+        "identityStrict": false,
+        "reviewAt": null,
+        "reviewEveryDays": null,
+        "note": "onrender\uFF1B**2026-11-16 \u8D77\u670D\u52A1\u88AB owner \u4E3B\u52A8\u6682\u505C**\uFF08503 \u300CThis service has been suspended by its owner.\u300D\uFF0C\u6839\u8DEF\u5F84\u540C\u6837 503\uFF0C0.8s \u5373\u8FD4\u56DE\uFF09\uFF1B11-04~11-15 \u8FDE\u7EED 12 \u5929 200 \u66FE\u5B8C\u5168\u53EF\u7528\uFF0C\u51B7\u542F\u52A8\u53EA\u89E3\u91CA 11-01~11-03 \u7684\u8FDE\u63A5\u8D85\u65F6"
+      };
+    }
+  });
+
+  // src/providers/juheTx.js
+  var require_juheTx = __commonJS({
+    "src/providers/juheTx.js"(exports, module) {
+      module.exports = {
+        "id": "juheTx",
+        "name": "Juhe\u805A\u5408(tx)",
+        "lifecycle": "active",
+        "defaultEnabled": false,
+        "platforms": [
+          "tx"
+        ],
+        "chain": {
+          "tx": 4
+        },
+        "upstreamGroup": "juhe",
+        "auth": "none",
+        "maxQuality": "320k",
+        "qualitys": [
+          "128k",
+          "320k"
+        ],
+        "anchors": [
+          "songmid",
+          "id"
+        ],
+        "batch": 1,
+        "verified": false,
+        "coldStart": false,
+        "minQuality": null,
+        "maxQualityByPlatform": null,
+        "identityStrict": false,
+        "reviewAt": "2026-11-23",
+        "reviewEveryDays": 60,
+        "note": "2026-11-11 \u6062\u590D\uFF1B7 \u5929\u590D\u6838\uFF0C\u964D\u4E3A tx \u7B2C\u4E09\u6E90\u30022026-11-21\uFF1Aflac \u6863\u5B9E\u6D4B\u5B9E\u8FD4 audio/mpeg\uFF0C\u80FD\u529B\u58F0\u660E\u7531 flac \u4E0B\u8C03\u4E3A 320k\u3002R78\uFF0811-23 \u771F\u5B9E\u590D\u6838\uFF09\uFF1A\u4E0A\u6E38\u5168\u57DF HTTP 429\uFF08\u6839\u8DEF\u5F84\u540C\u6837 429\uFF0CCF \u5C42\u9650\u6D41/\u7EF4\u62A4\u9875\uFF09\uFF0Ctx \u4E0E kw \u5747\u4E0D\u53EF\u7528"
+      };
+    }
+  });
+
+  // src/providers/qingliangTx.js
+  var require_qingliangTx = __commonJS({
+    "src/providers/qingliangTx.js"(exports, module) {
+      module.exports = {
+        "id": "qingliangTx",
+        "name": "\u6674\u4EAE(tx)",
+        "lifecycle": "active",
+        "defaultEnabled": true,
+        "platforms": [
+          "tx"
+        ],
+        "chain": {
+          "tx": 2
+        },
+        "upstreamGroup": "qingliang-tx",
+        "auth": "none",
+        "maxQuality": "320k",
+        "qualitys": [
+          "128k",
+          "320k"
+        ],
+        "anchors": [
+          "songmid",
+          "id"
+        ],
+        "batch": 1,
+        "verified": false,
+        "coldStart": false,
+        "minQuality": null,
+        "maxQualityByPlatform": null,
+        "identityStrict": false,
+        "reviewAt": "2026-12-17",
+        "reviewEveryDays": 60,
+        "note": "2026-11-15 \u5B9E\u6D4B 5/5 \u5168\u66F2 320k\u30022026-12-17 \u590D\u6838\uFF1A\u4E3B\u57DF music.lzmhhh.com \u8FD4\u56DE 401 NEED_PASS\uFF0C\u5907\u7528 xunhuisi.store 200 code:200 \u53EF\u89E3\u6790\uFF1Bv9.8 \u4FEE\u4E3B\u7EBF\u8DEF 200 \u65E0\u6709\u6548\u76F4\u94FE\u65F6\u4E0D\u5207\u5907\u7528\u7684\u7F3A\u9677"
+      };
+    }
+  });
+
+  // src/providers/luoyueTx.js
+  var require_luoyueTx = __commonJS({
+    "src/providers/luoyueTx.js"(exports, module) {
+      module.exports = {
+        "id": "luoyueTx",
+        "name": "\u843D\u6708(tx)",
+        "lifecycle": "active",
+        "defaultEnabled": true,
+        "platforms": [
+          "tx"
+        ],
+        "chain": {
+          "tx": 3
+        },
+        "upstreamGroup": "vkeys-luoyue",
+        "auth": "none",
+        "maxQuality": "flac",
+        "qualitys": [
+          "128k",
+          "320k",
+          "flac"
+        ],
+        "anchors": [
+          "songmid",
+          "id"
+        ],
+        "batch": 1,
+        "verified": false,
+        "coldStart": false,
+        "minQuality": null,
+        "maxQualityByPlatform": null,
+        "identityStrict": false,
+        "reviewAt": "2026-12-17",
+        "reviewEveryDays": 60,
+        "note": "R79\uFF082026-11-23 \u5B9E\u6D4B\uFF09\uFF1A`api.vkeys.cn` \u843D\u6708\u7EBF\u8DEF\uFF0C128k 4.31MB / 320k 10.79MB / flac 55.39MB\uFF08\u771F `fLaC`\uFF09\uFF0C\u4E09\u6863\u5747\u4E3A QQ \u5B98\u65B9 CDN `ws.stream.qqmusic.qq.com`\uFF08M500/M800/F000 \u524D\u7F00\uFF09\u3002\u53EA\u63A5 v3 `song/link`\u2014\u2014\u540C\u7AD9 `/v2/music/tencent/geturl` \u53EA\u7ED9 960KB \u8BD5\u542C\u7247\u6BB5\u30022026-12-17 \u590D\u6838\uFF1Asong/link 200 code:0 128kbps \u6B63\u5E38"
+      };
+    }
+  });
+
+  // src/providers/audius.js
+  var require_audius = __commonJS({
+    "src/providers/audius.js"(exports, module) {
+      module.exports = {
+        "id": "audius",
+        "name": "Audius",
+        "lifecycle": "active",
+        "defaultEnabled": true,
+        "platforms": [
+          "au"
+        ],
+        "chain": {
+          "au": 1
+        },
+        "upstreamGroup": "audius",
+        "auth": "none",
+        "maxQuality": "320k",
+        "qualitys": [
+          "128k",
+          "320k"
+        ],
+        "anchors": [
+          "songmid",
+          "id"
+        ],
+        "batch": 1,
+        "verified": false,
+        "coldStart": false,
+        "minQuality": null,
+        "maxQualityByPlatform": null,
+        "identityStrict": false,
+        "reviewAt": "2026-12-17",
+        "reviewEveryDays": 30,
+        "note": "R80\uFF082026-11-23 \u5B9E\u6D4B\uFF09\uFF1A\u56FD\u5916\u5F00\u6E90\u66F2\u5E93\uFF0C\u514D key\u3002`/v1/tracks/{id}` 200 + `is_streamable` \u5224\u5B9A\uFF08false \u7684\u66F2 /stream \u5B9E\u6D4B 404\uFF09\uFF1B`/stream` 302 \u2192 `creatornode.audius.co`\uFF0C\u8DDF\u968F\u5F97 `206 audio/mpeg` 8.49MB `ID3v2.4`\u30022026-12-17 \u590D\u6838 /tracks/{id} \u4E0E /stream \u6B63\u5E38\u3002\u4E2D\u6587\u6B4C\u80FD\u641C\u5230\u4F46\u591A\u4E3A\u7FFB\u5531/\u4E0D\u53EF\u6D41\u5F0F\uFF1Bau \u4E3A\u72EC\u7ACB\u5E73\u53F0\u7EF4\u5EA6\uFF0C\u4E0D\u53C2\u4E0E tx/wy/kw \u8DE8\u5E73\u53F0\u515C\u5E95"
+      };
+    }
+  });
+
+  // src/providers/ikun.js
+  var require_ikun = __commonJS({
+    "src/providers/ikun.js"(exports, module) {
+      module.exports = {
+        "id": "ikun",
+        "name": "ikun",
+        "lifecycle": "active",
+        "defaultEnabled": false,
+        "platforms": [
+          "kw",
+          "wy"
+        ],
+        "chain": {
+          "kw": 7,
+          "wy": 5
+        },
+        "upstreamGroup": "ikun",
+        "auth": "optional",
+        "maxQuality": "flac",
+        "qualitys": [
+          "128k",
+          "320k",
+          "flac"
+        ],
+        "anchors": [
+          "hash",
+          "songmid",
+          "id"
+        ],
+        "batch": 1,
+        "verified": false,
+        "coldStart": false,
+        "minQuality": null,
+        "maxQualityByPlatform": {
+          "wy": "320k"
+        },
+        "identityStrict": false,
+        "reviewAt": null,
+        "reviewEveryDays": null,
+        "note": "\u516C\u76CA\u7248\u514D\u5361\u5BC6\uFF1B\u5361\u5BC6\u53EF\u9009"
+      };
+    }
+  });
+
+  // src/providers/nianxinMcp.js
+  var require_nianxinMcp = __commonJS({
+    "src/providers/nianxinMcp.js"(exports, module) {
+      module.exports = {
+        "id": "nianxinMcp",
+        "name": "\u5FF5\u5FC3MCP",
+        "lifecycle": "active",
+        "defaultEnabled": true,
+        "platforms": [
+          "wy",
+          "tx",
+          "kg"
+        ],
+        "chain": {
+          "wy": 2,
+          "tx": 5,
+          "kg": 1
+        },
+        "upstreamGroup": "nianxin-mcp",
+        "auth": "none",
+        "maxQuality": "flac24bit",
+        "qualitys": [
+          "128k",
+          "320k",
+          "flac",
+          "flac24bit"
+        ],
+        "anchors": [
+          "hash",
+          "songmid",
+          "id"
+        ],
+        "batch": 1,
+        "verified": false,
+        "coldStart": false,
+        "minQuality": null,
+        "maxQualityByPlatform": null,
+        "identityStrict": false,
+        "reviewAt": "2026-12-18",
+        "reviewEveryDays": 30,
+        "note": "v9.9\uFF082026-12-18 \u5B9E\u6D4B\uFF09\uFF1Amcp.nianxinxz.com \u514D key \u76F4\u94FE\uFF08302\uFF09\uFF1Bwy 128k/320k/flac/flac24bit(jymaster 96k/24bit)\uFF0Ctx 128k/320k/flac(44.1k/24bit)\uFF0Ckg \u7528 songInfo.hash \u53EF\u51FA 16/24bit \u6574\u66F2\uFF1Bmg.php \u7A7A body \u4E0D\u63A5\u5165\uFF0Ckw lossless \u4EC5\u7247\u6BB5\u4E0D\u63A5\u5165"
+      };
+    }
+  });
+
+  // src/providers/miguOfficial.js
+  var require_miguOfficial = __commonJS({
+    "src/providers/miguOfficial.js"(exports, module) {
+      module.exports = {
+        "id": "miguOfficial",
+        "name": "\u54AA\u5495\u5B98\u65B9",
+        "lifecycle": "active",
+        "defaultEnabled": true,
+        "platforms": [
+          "mg"
+        ],
+        "chain": {
+          "mg": 1
+        },
+        "upstreamGroup": "migu-official",
+        "auth": "none",
+        "maxQuality": "flac24bit",
+        "qualitys": [
+          "128k",
+          "320k",
+          "flac",
+          "flac24bit"
+        ],
+        "anchors": [
+          "songmid",
+          "copyrightId",
+          "id"
+        ],
+        "batch": 1,
+        "verified": false,
+        "coldStart": false,
+        "minQuality": null,
+        "maxQualityByPlatform": null,
+        "identityStrict": false,
+        "reviewAt": "2026-12-18",
+        "reviewEveryDays": 30,
+        "note": "v9.9\uFF082026-12-18 \u5B9E\u6D4B\uFF09\uFF1APC listen v1.0\uFF08Channel 014X031\uFF09\u53D6 PQ \u540E\u8DEF\u5F84\u66FF\u6362 HQ/SQ/ZQ24\uFF1B\u6D77\u9614\u5929\u7A7A/\u8D77\u98CE\u4E86/\u6674\u5929Live \u56DB\u6863 206\uFF1BVIP \u53D7\u9650\u66F2\u65E0 url\uFF1B\u641C\u7D22\u7528 content/search_all.do \u8865 copyrightId"
+      };
+    }
+  });
+
+  // src/providers/qishuiFallback.js
+  var require_qishuiFallback = __commonJS({
+    "src/providers/qishuiFallback.js"(exports, module) {
+      module.exports = {
+        "id": "qishuiFallback",
+        "name": "\u6C7D\u6C34\u515C\u5E95",
+        "lifecycle": "active",
+        "defaultEnabled": true,
+        "platforms": [
+          "kw",
+          "wy",
+          "tx",
+          "mg",
+          "kg"
+        ],
+        "chain": {
+          "kw": 10,
+          "wy": 9,
+          "tx": 6,
+          "mg": 3,
+          "kg": 3
+        },
+        "upstreamGroup": "xinghai-qs",
+        "auth": "none",
+        "maxQuality": "320k",
+        "qualitys": [
+          "128k",
+          "320k"
+        ],
+        "anchors": [],
+        "batch": 1,
+        "verified": false,
+        "coldStart": false,
+        "minQuality": null,
+        "maxQualityByPlatform": null,
+        "identityStrict": false,
+        "reviewAt": "2026-12-18",
+        "reviewEveryDays": 30,
+        "note": "v9.9\uFF082026-12-18 \u5B9E\u6D4B\uFF09\uFF1A\u661F\u6D77\u540E\u7AEF qs.php \u641C\u7D22 + /lx/api/?source=qs \u53D6\u94FE\uFF08X-Token/X-Client\uFF09\uFF0C\u6309\u6B4C\u540D+\u6B4C\u624B\u5339\u914D\uFF0C320k highest \u5B9E\u6D4B AAC ~260kbps\uFF1B\u4E94\u5E73\u53F0\u94FE\u5C3E\u6700\u540E\u515C\u5E95\uFF0C\u4E0D\u6539 App \u5E73\u53F0\u679A\u4E3E\uFF1B\u6C7D\u6C34\u5B98\u65B9\u76F4\u8FDE\u4ECD\u53EA\u6709 30s \u9884\u89C8"
+      };
+    }
+  });
+
+  // src/providers/kuwoStream.js
+  var require_kuwoStream = __commonJS({
+    "src/providers/kuwoStream.js"(exports, module) {
+      module.exports = {
+        "id": "kuwoStream",
+        "name": "\u9177\u6211\u9AD8\u97F3\u8D28",
+        "lifecycle": "active",
+        "defaultEnabled": true,
+        "platforms": [
+          "kw"
+        ],
+        "chain": {
+          "kw": 9
+        },
+        "upstreamGroup": "kwstream",
+        "auth": "none",
+        "maxQuality": "flac24bit",
+        "qualitys": [
+          "128k",
+          "320k",
+          "flac",
+          "flac24bit"
+        ],
+        "anchors": [
+          "rid",
+          "songmid",
+          "id"
+        ],
+        "batch": 1,
+        "verified": false,
+        "coldStart": false,
+        "minQuality": null,
+        "maxQualityByPlatform": null,
+        "identityStrict": false,
+        "reviewAt": "2026-12-18",
+        "reviewEveryDays": 30,
+        "note": "v9.9\uFF082026-12-18 \u5B9E\u6D4B\uFF09\uFF1Akwstream \u4EC5 master/atmos_plus/atmos\uFF08128/320/flac \u53C2\u6570 400\uFF09\uFF1Bmaster 192kHz/24bit FLAC\u3001atmos 44.1/16 2ch\u3001atmos_plus 6ch\uFF1B\u9010\u6863 Range 206 \u63A2\u6D4B\uFF0C\u6309\u8BF7\u6C42\u6863\u4F4D\u9009\u5019\u9009"
+      };
+    }
+  });
+
+  // src/providers/55-probation.js
+  var require_probation = __commonJS({
+    "src/providers/55-probation.js"(exports, module) {
+      module.exports = {
+        "suyinQQ": {
+          "id": "suyinQQ",
+          "name": "\u6EAF\u97F3QQ",
+          "lifecycle": "probation",
+          "defaultEnabled": false,
+          "platforms": [
+            "tx"
+          ],
+          "chain": {},
+          "upstreamGroup": "oiapi-qq",
+          "auth": "none",
+          "maxQuality": "flac",
+          "qualitys": [
+            "128k",
+            "320k",
+            "flac"
+          ],
+          "anchors": [
+            "songmid",
+            "id"
+          ],
+          "batch": 1,
+          "verified": false,
+          "coldStart": false,
+          "minQuality": null,
+          "maxQualityByPlatform": null,
+          "identityStrict": false,
+          "reviewAt": "2026-11-23",
+          "reviewEveryDays": 90,
+          "note": "2026-11-11 \u5B9E\u6D4B HTTP 403\u3002R78\uFF0811-23 \u771F\u5B9E\u590D\u6838\uFF09\uFF1A\u63A5\u53E3\u5DF2\u4E0B\u7EBF\uFF0C404 code -13001\u300C\u63A5\u53E3\u4E0D\u5B58\u5728\u6216\u5DF2\u4E0B\u7EBF\u300D\uFF08oiapi \u7684 QQ_Music \u8DEF\u7531\u5DF2\u79FB\u9664\uFF09"
+        },
+        "suyinMigu": {
+          "id": "suyinMigu",
+          "name": "\u6EAF\u97F3\u54AA\u5495",
+          "lifecycle": "probation",
+          "defaultEnabled": false,
+          "platforms": [
+            "mg"
+          ],
+          "chain": {},
+          "upstreamGroup": "xcvts-migu",
+          "auth": "none",
+          "maxQuality": "flac",
+          "qualitys": [
+            "128k",
+            "320k",
+            "flac"
+          ],
+          "anchors": [],
+          "batch": 1,
+          "verified": true,
+          "coldStart": false,
+          "minQuality": null,
+          "maxQualityByPlatform": null,
+          "identityStrict": false,
+          "reviewAt": "2026-12-17",
+          "reviewEveryDays": 90,
+          "note": "2026-11-11 \u5B9E\u6D4B\u4E0A\u6E38 502\u30022026-12-17 \u590D\u6838\uFF1AHTTP 200 \u4F46 body code:502\u300C\u54AA\u5495\u641C\u7D22\u63A5\u53E3\u5747\u4E0D\u53EF\u7528\uFF08\u670D\u52A1\u5668 IP \u53EF\u80FD\u88AB\u54AA\u5495\u9650\u5236\uFF09\u300D\uFF1Bmg \u5F53\u524D\u4EC5\u9760 suyinKuwo \u6309\u6B4C\u540D\u8DE8\u6E90\u515C\u5E95\uFF0C\u89C2\u5BDF\u6E90\u4FDD\u6301\u5173\u95ED"
+        }
+      };
+    }
+  });
+
+  // src/providers/index.js
+  var require_providers = __commonJS({
+    "src/providers/index.js"(exports, module) {
+      var active = [
+        require_suyinKuwo(),
+        require_wyOuter(),
+        require_kuwoOfficial(),
+        require_suyin163(),
+        require_xinghaiBackend(),
+        require_helloworldKw(),
+        require_changqingVip(),
+        require_huibq(),
+        require_juheTx(),
+        require_qingliangTx(),
+        require_luoyueTx(),
+        require_audius(),
+        require_ikun(),
+        require_nianxinMcp(),
+        require_miguOfficial(),
+        require_qishuiFallback(),
+        require_kuwoStream()
+      ];
+      var probation = require_probation();
+      module.exports = { active, probation, all: active.concat(Object.values(probation)) };
+    }
+  });
+
   // src/core/02-error-codes.js
   var require_error_codes = __commonJS({
     "src/core/02-error-codes.js"(exports, module) {
@@ -234,7 +1010,7 @@ var __lxSourceBundle = (() => {
   // src/core/02-config.js
   var require_config = __commonJS({
     "src/core/02-config.js"(exports, module) {
-      var SOURCE_VERSION = true ? "9.9.1" : "9.9.1";
+      var SOURCE_VERSION = true ? "9.11.0" : "9.11.0";
       var DEFAULT_PROBE_SONG_POOL = ["\u6674\u5929", "\u6D77\u9614\u5929\u7A7A", "\u7A3B\u9999", "\u9752\u82B1\u74F7", "\u4E03\u91CC\u9999", "\u591C\u66F2", "\u540E\u6765", "\u5149\u5E74\u4E4B\u5916", "\u6F14\u5458", "\u5E73\u51E1\u4E4B\u8DEF", "\u6210\u90FD", "\u5C0F\u5E78\u8FD0"];
       function normalizeProbeSongPool(value) {
         if (!Array.isArray(value)) return null;
@@ -1416,12 +2192,9 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/core/08-media.js
-  var require_media = __commonJS({
-    "src/core/08-media.js"(exports, module) {
-      var { version } = require_host();
-      var { logWarn, logDebug } = require_log();
-      var { ERROR_CODES } = require_error_codes();
+  // src/core/08-media-parse.js
+  var require_media_parse = __commonJS({
+    "src/core/08-media-parse.js"(exports, module) {
       var MPEG_BR_V1_L3 = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 0];
       var MPEG_BR_V2_L3 = [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160, 0];
       var MPEG_SR_V1 = [44100, 48e3, 32e3];
@@ -1761,6 +2534,66 @@ var __lxSourceBundle = (() => {
         }
         return null;
       }
+      module.exports = {
+        MPEG_BR_V1_L3,
+        MPEG_BR_V2_L3,
+        MPEG_SR_V1,
+        MPEG_SR_V2,
+        MPEG_SR_V25,
+        bAt,
+        asciiAt,
+        u32At,
+        u32Le,
+        latin1Decode,
+        parseMpegFrameHeader,
+        parseFlacStreamInfo,
+        parseFlacDuration,
+        id3Synchsafe,
+        utf8Decode,
+        utf16leDecode,
+        utf16beDecode,
+        decodeId3Text,
+        parseId3Tags,
+        parseFlacTags,
+        parseAudioTags,
+        parseMp4Duration,
+        parseMp3Info,
+        readU64Le,
+        parseOggInfo,
+        parseOggLastGranule,
+        parseWavInfo
+      };
+    }
+  });
+
+  // src/core/08-media.js
+  var require_media = __commonJS({
+    "src/core/08-media.js"(exports, module) {
+      var { version } = require_host();
+      var { logWarn, logDebug } = require_log();
+      var { ERROR_CODES } = require_error_codes();
+      var {
+        MPEG_BR_V1_L3,
+        MPEG_BR_V2_L3,
+        MPEG_SR_V1,
+        MPEG_SR_V2,
+        MPEG_SR_V25,
+        bAt,
+        asciiAt,
+        u32At,
+        latin1Decode,
+        parseMpegFrameHeader,
+        parseFlacStreamInfo,
+        parseFlacDuration,
+        parseId3Tags,
+        parseFlacTags,
+        parseAudioTags,
+        parseMp4Duration,
+        parseMp3Info,
+        parseOggInfo,
+        parseOggLastGranule,
+        parseWavInfo
+      } = require_media_parse();
       function sniffAudioBytes(body, headers, totalBytes, fullBody = false) {
         const ct = String(headers && headers["content-type"] || "").toLowerCase();
         const out = { kind: "unknown", format: null, durationSec: null, bitrateKbps: null, totalBytes: 0 };
@@ -2698,6 +3531,143 @@ var __lxSourceBundle = (() => {
     }
   });
 
+  // src/core/20-race-first.js
+  var require_race_first = __commonJS({
+    "src/core/20-race-first.js"(exports, module) {
+      var { ERROR_CODES } = require_error_codes();
+      var { cfg } = require_config();
+      var { logDebug } = require_log();
+      var { createCancelToken } = require_cancel();
+      function raceFirst(launchers, opts = {}) {
+        const batchSize = Math.max(1, Number(opts.batchSize || cfg("raceBatchSize", 3)));
+        const staggerMs = Math.max(0, Number(opts.staggerMs !== void 0 ? opts.staggerMs : cfg("raceBatchStaggerMs", 300)));
+        const matchWaitMs = Math.max(0, Number(opts.matchWaitMs !== void 0 ? opts.matchWaitMs : cfg("raceMatchWaitMs", 600)));
+        const deadline = Number(opts.deadline || Date.now() + cfg("raceBudgetMs", 12e3));
+        if (!launchers || launchers.length === 0) {
+          const emptyErr = new Error(`${ERROR_CODES.PARAM_ERROR}: \u65E0\u53EF\u7ADE\u901F\u7684\u97F3\u6E90\uFF08\u8BE5\u5E73\u53F0\u6240\u6709\u6E90\u90FD\u7F3A\u5C11\u672C\u9996\u6B4C\u6240\u9700\u7684\u6807\u8BC6\uFF09`);
+          emptyErr.code = ERROR_CODES.PARAM_ERROR;
+          return Promise.reject(emptyErr);
+        }
+        return new Promise((resolve, reject) => {
+          const enteredAt = Date.now();
+          const budgetMs = Math.max(0, Math.round(deadline - enteredAt));
+          let settled = false;
+          const cancelTokens = launchers.map(() => createCancelToken());
+          const cancelAll = (why) => {
+            for (const t of cancelTokens) t.cancel(why);
+          };
+          let started = 0;
+          let pending = 0;
+          let verifiedPending = 0;
+          let verifiedStarted = 0;
+          const verifiedTotal = launchers.filter((item) => item && item.handler && item.handler.verified).length;
+          let batchTimer = null;
+          let candidate = null;
+          let waiter = null;
+          let budgetTimer = null;
+          const errs = [];
+          const total = launchers.length;
+          const settle = (val) => {
+            if (settled) return;
+            settled = true;
+            cancelAll("race_winner");
+            if (waiter) {
+              clearTimeout(waiter);
+              waiter = null;
+            }
+            if (batchTimer) {
+              clearTimeout(batchTimer);
+              batchTimer = null;
+            }
+            if (budgetTimer) {
+              clearTimeout(budgetTimer);
+              budgetTimer = null;
+            }
+            resolve(val);
+          };
+          const fail = (err) => {
+            if (settled) return;
+            settled = true;
+            cancelAll("race_failed");
+            if (waiter) {
+              clearTimeout(waiter);
+              waiter = null;
+            }
+            if (batchTimer) {
+              clearTimeout(batchTimer);
+              batchTimer = null;
+            }
+            if (budgetTimer) {
+              clearTimeout(budgetTimer);
+              budgetTimer = null;
+            }
+            reject(err);
+          };
+          const startOne = (i) => {
+            const item = launchers[i];
+            const h = item && item.handler || null;
+            const run = typeof item === "function" ? item : item && item.run;
+            const isVerified = !!(h && h.verified);
+            started += 1;
+            pending += 1;
+            if (isVerified) {
+              verifiedPending += 1;
+              verifiedStarted += 1;
+            }
+            Promise.resolve().then(() => run(cancelTokens[i])).then(
+              (res) => {
+                pending -= 1;
+                if (isVerified) verifiedPending -= 1;
+                if (settled) return;
+                const url = res && typeof res === "object" && res.url ? res.url : res;
+                const source = res && typeof res === "object" && res.source ? res.source : h && h.id || "";
+                logDebug(`[\u7ADE\u901F] \u5019\u9009\u6210\u529F: \u6E90=${source || "\u672A\u77E5"} verified=${isVerified}`);
+                if (isVerified) return settle({ url, source: source || "" });
+                if (!candidate) {
+                  candidate = { url, source: source || "" };
+                  const shouldWait = matchWaitMs > 0 && (verifiedPending > 0 || verifiedStarted < verifiedTotal);
+                  if (shouldWait) {
+                    waiter = setTimeout(() => {
+                      waiter = null;
+                      if (!settled && candidate) settle(candidate);
+                    }, matchWaitMs);
+                  } else {
+                    settle(candidate);
+                  }
+                }
+              },
+              (e) => {
+                pending -= 1;
+                if (isVerified) verifiedPending -= 1;
+                errs.push(e);
+                if (settled) return;
+                if (candidate && (matchWaitMs <= 0 || verifiedPending === 0 && verifiedStarted >= verifiedTotal)) return settle(candidate);
+                if (pending === 0 && started >= total) {
+                  logDebug(`[\u7ADE\u901F] \u5019\u9009\u5168\u8D25: ${errs.length} \u4E2A: ${errs.map((x) => String(x && x.message || "")).join(" | ")}`);
+                  return fail({ allFailed: true, errors: errs });
+                }
+              }
+            );
+          };
+          const launchBatch = () => {
+            if (settled) return;
+            const endIdx = Math.min(started + batchSize, total);
+            while (started < endIdx) startOne(started);
+            if (started < total) batchTimer = setTimeout(launchBatch, staggerMs);
+          };
+          launchBatch();
+          budgetTimer = setTimeout(() => {
+            budgetTimer = null;
+            if (settled) return;
+            if (candidate) return settle(candidate);
+            fail(new Error(`${ERROR_CODES.BUDGET_EXHAUSTED}: \u7ADE\u901F\u9884\u7B97\u8017\u5C3D(${budgetMs}ms)`));
+          }, Math.max(deadline - Date.now(), 0));
+        });
+      }
+      module.exports = { raceFirst };
+    }
+  });
+
   // src/core/19-dispatch.js
   var require_dispatch = __commonJS({
     "src/core/19-dispatch.js"(exports, module) {
@@ -2712,6 +3682,7 @@ var __lxSourceBundle = (() => {
       var { cfg } = require_config();
       var { logInfo, logWarn, logDebug } = require_log();
       var { dep } = require_binding();
+      var { raceFirst } = require_race_first();
       async function fallbackRace(chain, platform, songInfo, quality, deadline) {
         if (deadline && Date.now() >= deadline) {
           const budgetErr = new Error(`${ERROR_CODES.BUDGET_EXHAUSTED}: \u7ADE\u901F\u9884\u7B97\u8017\u5C3D\uFF08\u672C\u6863\u5DF2\u5230\u671F\uFF09\uFF0C\u8DF3\u8FC7\u672C\u6863`);
@@ -2930,132 +3901,6 @@ var __lxSourceBundle = (() => {
         } finally {
           inflightCount.set(handler.id, Math.max((inflightCount.get(handler.id) || 0) - 1, 0));
         }
-      }
-      function raceFirst(launchers, opts = {}) {
-        const batchSize = Math.max(1, Number(opts.batchSize || cfg("raceBatchSize", 3)));
-        const staggerMs = Math.max(0, Number(opts.staggerMs !== void 0 ? opts.staggerMs : cfg("raceBatchStaggerMs", 300)));
-        const matchWaitMs = Math.max(0, Number(opts.matchWaitMs !== void 0 ? opts.matchWaitMs : cfg("raceMatchWaitMs", 600)));
-        const deadline = Number(opts.deadline || Date.now() + cfg("raceBudgetMs", 12e3));
-        if (!launchers || launchers.length === 0) {
-          const emptyErr = new Error(`${ERROR_CODES.PARAM_ERROR}: \u65E0\u53EF\u7ADE\u901F\u7684\u97F3\u6E90\uFF08\u8BE5\u5E73\u53F0\u6240\u6709\u6E90\u90FD\u7F3A\u5C11\u672C\u9996\u6B4C\u6240\u9700\u7684\u6807\u8BC6\uFF09`);
-          emptyErr.code = ERROR_CODES.PARAM_ERROR;
-          return Promise.reject(emptyErr);
-        }
-        return new Promise((resolve, reject) => {
-          const enteredAt = Date.now();
-          const budgetMs = Math.max(0, Math.round(deadline - enteredAt));
-          let settled = false;
-          const cancelTokens = launchers.map(() => createCancelToken());
-          const cancelAll = (why) => {
-            for (const t of cancelTokens) t.cancel(why);
-          };
-          let started = 0;
-          let pending = 0;
-          let verifiedPending = 0;
-          let verifiedStarted = 0;
-          const verifiedTotal = launchers.filter((item) => item && item.handler && item.handler.verified).length;
-          let batchTimer = null;
-          let candidate = null;
-          let waiter = null;
-          let budgetTimer = null;
-          const errs = [];
-          const total = launchers.length;
-          const settle = (val) => {
-            if (settled) return;
-            settled = true;
-            cancelAll("race_winner");
-            if (waiter) {
-              clearTimeout(waiter);
-              waiter = null;
-            }
-            if (batchTimer) {
-              clearTimeout(batchTimer);
-              batchTimer = null;
-            }
-            if (budgetTimer) {
-              clearTimeout(budgetTimer);
-              budgetTimer = null;
-            }
-            resolve(val);
-          };
-          const fail = (err) => {
-            if (settled) return;
-            settled = true;
-            cancelAll("race_failed");
-            if (waiter) {
-              clearTimeout(waiter);
-              waiter = null;
-            }
-            if (batchTimer) {
-              clearTimeout(batchTimer);
-              batchTimer = null;
-            }
-            if (budgetTimer) {
-              clearTimeout(budgetTimer);
-              budgetTimer = null;
-            }
-            reject(err);
-          };
-          const startOne = (i) => {
-            const item = launchers[i];
-            const h = item && item.handler || null;
-            const run = typeof item === "function" ? item : item && item.run;
-            const isVerified = !!(h && h.verified);
-            started += 1;
-            pending += 1;
-            if (isVerified) {
-              verifiedPending += 1;
-              verifiedStarted += 1;
-            }
-            Promise.resolve().then(() => run(cancelTokens[i])).then(
-              (res) => {
-                pending -= 1;
-                if (isVerified) verifiedPending -= 1;
-                if (settled) return;
-                const url = res && typeof res === "object" && res.url ? res.url : res;
-                const source = res && typeof res === "object" && res.source ? res.source : h && h.id || "";
-                logDebug(`[\u7ADE\u901F] \u5019\u9009\u6210\u529F: \u6E90=${source || "\u672A\u77E5"} verified=${isVerified}`);
-                if (isVerified) return settle({ url, source: source || "" });
-                if (!candidate) {
-                  candidate = { url, source: source || "" };
-                  const shouldWait = matchWaitMs > 0 && (verifiedPending > 0 || verifiedStarted < verifiedTotal);
-                  if (shouldWait) {
-                    waiter = setTimeout(() => {
-                      waiter = null;
-                      if (!settled && candidate) settle(candidate);
-                    }, matchWaitMs);
-                  } else {
-                    settle(candidate);
-                  }
-                }
-              },
-              (e) => {
-                pending -= 1;
-                if (isVerified) verifiedPending -= 1;
-                errs.push(e);
-                if (settled) return;
-                if (candidate && (matchWaitMs <= 0 || verifiedPending === 0 && verifiedStarted >= verifiedTotal)) return settle(candidate);
-                if (pending === 0 && started >= total) {
-                  logDebug(`[\u7ADE\u901F] \u5019\u9009\u5168\u8D25: ${errs.length} \u4E2A: ${errs.map((x) => String(x && x.message || "")).join(" | ")}`);
-                  return fail({ allFailed: true, errors: errs });
-                }
-              }
-            );
-          };
-          const launchBatch = () => {
-            if (settled) return;
-            const endIdx = Math.min(started + batchSize, total);
-            while (started < endIdx) startOne(started);
-            if (started < total) batchTimer = setTimeout(launchBatch, staggerMs);
-          };
-          launchBatch();
-          budgetTimer = setTimeout(() => {
-            budgetTimer = null;
-            if (settled) return;
-            if (candidate) return settle(candidate);
-            fail(new Error(`${ERROR_CODES.BUDGET_EXHAUSTED}: \u7ADE\u901F\u9884\u7B97\u8017\u5C3D(${budgetMs}ms)`));
-          }, Math.max(deadline - Date.now(), 0));
-        });
       }
       function revertHalfOpenOnSkip(sourceId, quality) {
         const b = dep("getBreaker")(sourceId);
@@ -3550,6 +4395,130 @@ var __lxSourceBundle = (() => {
     }
   });
 
+  // src/core/17-health-score.js
+  var require_health_score = __commonJS({
+    "src/core/17-health-score.js"(exports, module) {
+      var { cfg } = require_config();
+      var { dep } = require_binding();
+      var probeSchedule = { lastStartedAt: 0, nextAt: 0 };
+      var qualityLastProbeAt = /* @__PURE__ */ new Map();
+      var PROBE_WAKE_EVERY_ROUND = 10;
+      function getSourceStats(sourceId) {
+        const b = dep("getBreaker")(sourceId);
+        const reqCount = b.totalRequests || 0;
+        const probeCount = b.probeRequests || 0;
+        const validCount = Math.max(reqCount - (b.copyrightFail || 0), 0);
+        return {
+          successRate: validCount === 0 ? null : b.totalSuccess / validCount,
+          avgTime: b.totalSuccess === 0 ? null : b.totalTime / b.totalSuccess,
+          state: b.state,
+          reqCount,
+          probeCount,
+          copyrightFail: b.copyrightFail || 0,
+          // v4.0：按音质分档 { quality: {rate, avgTime, req, success, businessFail} }——flac 坏但 128k 好的源可精确呈现
+          byQuality: Object.fromEntries(Object.entries(b.byQuality || {}).map(([quality, q]) => {
+            const valid = Math.max(q.req - q.businessFail, 0);
+            return [quality, {
+              rate: valid === 0 ? null : q.success / valid,
+              avgTime: q.success === 0 ? null : q.time / q.success,
+              req: q.req,
+              success: q.success,
+              fail: q.fail,
+              businessFail: q.businessFail,
+              // F39/F41：按档熔断/限流状态必须能被快照/诊断读到，不再只看源级 state。
+              state: q.breaker ? q.breaker.state : "closed",
+              rateLimited: !!q.rateLimited,
+              rateLimitUntil: Number(q.rateLimitUntil || 0)
+            }];
+          }))
+        };
+      }
+      var QUALITY_STAT_MIN_SAMPLES = 2;
+      function computeQualityHealthScore(sourceId, quality) {
+        const b = dep("getBreaker")(sourceId);
+        const qKey = String(quality || "128k").toLowerCase();
+        const q = b && b.byQuality ? b.byQuality[qKey] : null;
+        if (!q) return { score: null, rate: null, avgTime: null, samples: 0, applied: false };
+        const req = Number(q.req || 0);
+        const businessFail = Number(q.businessFail || 0);
+        const valid = Math.max(req - businessFail, 0);
+        const success = Number(q.success || 0);
+        const avgTime = success > 0 ? Number(q.time || 0) / success : null;
+        if (valid < QUALITY_STAT_MIN_SAMPLES) {
+          return { score: null, rate: null, avgTime, samples: valid, applied: false };
+        }
+        const rate = (success + HEALTH_PRIOR_K * 0.5) / (valid + HEALTH_PRIOR_K);
+        const timePenalty = Math.min((avgTime === null ? 9999 : avgTime) / 5e3, 1) * HEALTH_TIME_PENALTY;
+        const streak = q.breaker ? Number(q.breaker.failureCount || 0) : 0;
+        const streakPenalty = Math.min(streak * HEALTH_STREAK_STEP, HEALTH_STREAK_CAP);
+        const score = rate - timePenalty - streakPenalty;
+        return { score, rate, avgTime, samples: valid, applied: true };
+      }
+      function computeHealthScore(sourceId) {
+        const b = dep("getBreaker")(sourceId);
+        const realReq = Math.max(b.totalRequests - (b.copyrightFail || 0), 0);
+        const realSuccess = b.totalSuccess;
+        const rateReal = realReq === 0 ? 0.5 : (realSuccess + HEALTH_PRIOR_K * 0.5) / (realReq + HEALTH_PRIOR_K);
+        const probeReq = b.probeRequests || 0;
+        const probeSuccess = b.probeSuccess || 0;
+        const rateProbe = probeReq === 0 ? 0.5 : (probeSuccess + HEALTH_PRIOR_K * 0.5) / (probeReq + HEALTH_PRIOR_K);
+        const rate = realReq > 0 ? rateReal : rateProbe;
+        const avgTime = realSuccess > 0 ? b.totalTime / realSuccess : probeSuccess > 0 ? (b.probeTime || 0) / probeSuccess : 9999;
+        const timePenalty = Math.min(avgTime / 5e3, 1) * HEALTH_TIME_PENALTY;
+        const streakPenalty = Math.min(b.failureCount * HEALTH_STREAK_STEP, HEALTH_STREAK_CAP);
+        const score = rate - timePenalty - streakPenalty;
+        return { score, rate, avgTime, state: b.state };
+      }
+      function getHealthOffState(id, h) {
+        if (dep("manualOff")[id]) return { offReason: "USER_OFF", offAt: Number(dep("manualOffAt")[id] || 0) };
+        if (!dep("isUserEnabled")(id)) return { offReason: "DEFAULT_OFF", offAt: 0 };
+        if (dep("autoOff")[id]) return { offReason: "AUTO_OFF_PROBE", offAt: Number(dep("autoOffAt")[id] || 0) };
+        if (dep("probeState").sleeping[id]) return { offReason: "SLEEPING", offAt: Number(dep("probeState").sleepAt[id] || 0) };
+        if (dep("isPlayDead")(id)) return { offReason: "PLAY_DEAD", offAt: 0 };
+        return { offReason: null, offAt: 0 };
+      }
+      function peekThrottle(sourceId) {
+        const now = Date.now();
+        const inflight = dep("inflightCount").get(sourceId) || 0;
+        const maxConc = cfg("maxConcurrency", dep("SOURCE_MAX_CONCURRENCY"));
+        const winMs = cfg("rateWindowMs", dep("RATE_WINDOW_MS"));
+        const winMax = cfg("rateWindowMax", dep("RATE_WINDOW_MAX"));
+        const original = dep("reqTimestamps").get(sourceId) || [];
+        const ts = original.filter((t) => now - t < winMs);
+        const concurrent = inflight >= maxConc;
+        const windowFull = ts.length >= winMax;
+        return {
+          active: concurrent || windowFull,
+          reason: concurrent ? "LOCAL_THROTTLE_CONCURRENCY" : windowFull ? "LOCAL_THROTTLE_WINDOW" : null,
+          inflight,
+          maxConcurrency: maxConc,
+          windowCount: ts.length,
+          windowMax: winMax,
+          untilMs: windowFull ? Number(ts[0] || now) + winMs : 0
+        };
+      }
+      var HEALTH_PRIOR_K = 4;
+      var HEALTH_TIME_PENALTY = 0.5;
+      var HEALTH_STREAK_STEP = 0.08;
+      var HEALTH_STREAK_CAP = 0.5;
+      module.exports = {
+        probeSchedule,
+        PROBE_WAKE_EVERY_ROUND,
+        qualityLastProbeAt,
+        getSourceStats,
+        computeHealthScore,
+        computeQualityHealthScore,
+        QUALITY_STAT_MIN_SAMPLES,
+        getHealthOffState,
+        peekThrottle,
+        HEALTH_PRIOR_K,
+        HEALTH_TIME_PENALTY,
+        HEALTH_STREAK_STEP,
+        HEALTH_STREAK_CAP
+      };
+    }
+  });
+
   // src/core/13-chain-helpers.js
   var require_chain_helpers = __commonJS({
     "src/core/13-chain-helpers.js"(exports, module) {
@@ -3563,6 +4532,7 @@ var __lxSourceBundle = (() => {
       var { QUALITY_TO_X } = require_match();
       var { buildCacheKey, getCachedUrl, upgradeToHttps, failCache } = require_net();
       var { dep } = require_binding();
+      var { computeQualityHealthScore } = require_health_score();
       function throwIfCanceledLocal(token) {
         if (token && token.canceled) {
           const e = new Error(`${ERROR_CODES.CANCELED}: \u5DF2\u53D6\u6D88(${token.reason || "outer_canceled"})`);
@@ -3624,15 +4594,26 @@ var __lxSourceBundle = (() => {
         if (e.eligible) return null;
         return { reason: e.reason, code: e.code, untilMs: e.untilMs };
       }
-      function sortChainByHealth(chain) {
-        return chain.slice().filter((x) => x && x.eligible !== false && !x.skipReason).sort((a, b) => {
-          const av = a.verified ? 0.15 : 0;
-          const bv = b.verified ? 0.15 : 0;
-          const ha = dep("computeHealthScore")(a.id).score + av;
-          const hb = dep("computeHealthScore")(b.id).score + bv;
-          if (Math.abs(hb - ha) > 0.05) return hb - ha;
-          return dep("computeHealthScore")(a.id).avgTime - dep("computeHealthScore")(b.id).avgTime;
-        });
+      function chainSortMetric(h, quality) {
+        const source = dep("computeHealthScore")(h.id);
+        const verifiedBoost = h.verified ? 0.15 : 0;
+        if (!quality) return { score: source.score + verifiedBoost, avgTime: source.avgTime };
+        const qs = computeQualityHealthScore(h.id, quality);
+        if (!qs.applied) return { score: source.score + verifiedBoost, avgTime: source.avgTime };
+        return {
+          score: source.score * 0.5 + qs.score * 0.5 + verifiedBoost,
+          avgTime: qs.avgTime !== null ? qs.avgTime : source.avgTime
+        };
+      }
+      function sortChainByHealth(chain, quality = null) {
+        return chain.slice().filter((x) => x && x.eligible !== false && !x.skipReason).map((h, index) => ({ h, index })).sort((a, b) => {
+          const ma = chainSortMetric(a.h, quality);
+          const mb = chainSortMetric(b.h, quality);
+          if (Math.abs(mb.score - ma.score) > 0.05) return mb.score - ma.score;
+          const dt = (ma.avgTime === null ? 9999 : ma.avgTime) - (mb.avgTime === null ? 9999 : mb.avgTime);
+          if (Math.abs(dt) > 1e-3) return dt;
+          return a.index - b.index;
+        }).map((x) => x.h);
       }
       async function getUrlWithCrossPlatformFallback(platform, songInfo, quality, traceId, cancelToken = null) {
         if (cancelToken) throwIfCanceledLocal(cancelToken);
@@ -3761,6 +4742,155 @@ var __lxSourceBundle = (() => {
         structuralSkipReason,
         sortChainByHealth,
         getUrlWithCrossPlatformFallback
+      };
+    }
+  });
+
+  // src/core/23-chain-state.js
+  var require_chain_state = __commonJS({
+    "src/core/23-chain-state.js"(exports, module) {
+      var { cfg } = require_config();
+      var { logDebug } = require_log();
+      var { dep } = require_binding();
+      var { qualityRank } = require_match();
+      function isResolveDead(sourceId, quality, consume) {
+        const streak = dep("resolveDeadStreak").get(sourceId) || 0;
+        if (streak < PLAY_DEAD_STREAK) return false;
+        const reviveMs = cfg("playDeadReviveMs", 5 * 60 * 1e3);
+        const age = Date.now() - (dep("resolveDeadDeadline").get(sourceId) || 0);
+        if (age < reviveMs) return true;
+        const trialKey = sourceId;
+        const lastTrial = dep("resolveDeadTrialAt").get(trialKey) || 0;
+        if (Date.now() - lastTrial < RESOLVE_DEAD_TRIAL_TTL_MS) return true;
+        if (!consume) return false;
+        dep("resolveDeadTrialAt").set(trialKey, Date.now());
+        logDebug(`[\u53D6\u94FE\u6458\u9664] ${sourceId} \u534A\u5F00\u8BD5\u63A2\u653E\u884C quality=${quality || "default"} age=${age}ms revive=${reviveMs}ms`);
+        return false;
+      }
+      function isPlayDead(sourceId, quality, consume) {
+        const streak = dep("playDeadStreak").get(sourceId) || 0;
+        if (streak < PLAY_DEAD_STREAK) return false;
+        const deadQ = dep("playDeadQuality").get(sourceId);
+        const reqQ = String(quality || "").toLowerCase();
+        if (deadQ && deadQ !== "*" && reqQ && reqQ !== deadQ) {
+          const slot = dep("getBreaker")(sourceId).byQuality[reqQ];
+          if (slot && Number(slot.success || 0) > 0) return false;
+        }
+        const reviveMs = cfg("playDeadReviveMs", 5 * 60 * 1e3);
+        const age = Date.now() - (dep("playDeadDeadline").get(sourceId) || 0);
+        if (age < reviveMs) return true;
+        const trialKey = sourceId;
+        const lastTrial = dep("playDeadTrialAt").get(trialKey) || 0;
+        if (Date.now() - lastTrial < PLAY_DEAD_TRIAL_TTL_MS) return true;
+        if (!consume) return false;
+        dep("playDeadTrialAt").set(trialKey, Date.now());
+        logDebug(`[\u6458\u9664\u5224\u5B9A] ${sourceId} \u534A\u5F00\u8BD5\u63A2\u653E\u884C quality=${quality || "default"} age=${age}ms revive=${reviveMs}ms`);
+        return false;
+      }
+      var BREAKER_COOLDOWN_MS = 18e4;
+      function canExecute(sourceId, quality) {
+        const b = dep("getBreaker")(sourceId);
+        if (quality) {
+          const qSlot = qualityLedger(b, quality);
+          const qb = qSlot.breaker;
+          if (qSlot.rateLimitUntil > 0) {
+            if (Date.now() < qSlot.rateLimitUntil) return false;
+            qSlot.rateLimitUntil = 0;
+            qSlot.rateLimited = false;
+          }
+          if (qb.state === "closed") return true;
+          if (qb.state === "open") {
+            if (Date.now() - qb.lastFailureTime >= cfg("breakerCooldownMs", BREAKER_COOLDOWN_MS)) {
+              qb.state = "half-open";
+              qb.trialInFlight = true;
+              return true;
+            }
+            return false;
+          }
+          if (!qb.trialInFlight) {
+            qb.trialInFlight = true;
+            return true;
+          }
+          return false;
+        }
+        if (b.rateLimitUntil > 0) {
+          if (Date.now() < b.rateLimitUntil) return false;
+          b.rateLimitUntil = 0;
+          b.rateLimited = false;
+        }
+        if (b.state === "closed") return true;
+        if (b.state === "open") {
+          if (Date.now() - b.lastFailureTime >= cfg("breakerCooldownMs", BREAKER_COOLDOWN_MS)) {
+            b.state = "half-open";
+            b.trialInFlight = true;
+            return true;
+          }
+          return false;
+        }
+        if (b.state === "half-open") {
+          if (!b.trialInFlight) {
+            b.trialInFlight = true;
+            return true;
+          }
+          return false;
+        }
+        return false;
+      }
+      function isQualityHopeless(sourceId, quality, platform, opts) {
+        const o = opts || {};
+        const b = dep("breakerMap").get(sourceId);
+        if (!b || !b.byQuality) return false;
+        const q = b.byQuality[String(quality)];
+        if (!q) return false;
+        if ((q.success || 0) > 0) return false;
+        const definitive = q.definitiveFail === void 0 ? q.fail || 0 : q.definitiveFail;
+        if (definitive + (q.linkExpired || 0) < cfg("qualityShortCircuitSamples", 3)) return false;
+        const key = dep("qualityShortCircuitKey")(sourceId, quality);
+        const uniqueQualitySource = !!platform && countActiveQualitySources(platform, quality) <= 1;
+        const probeMs = uniqueQualitySource ? cfg("qualityShortCircuitUniqueProbeMs", 6e5) : cfg("qualityShortCircuitProbeMs", 216e5);
+        if (!dep("qualitySkipProbeAt").has(key)) {
+          if (o.setProbe !== false) dep("qualitySkipProbeAt").set(key, Date.now() + probeMs);
+          return true;
+        }
+        if (Date.now() >= dep("qualitySkipProbeAt").get(key)) {
+          dep("qualitySkipProbeAt").set(key, Date.now() + probeMs);
+          return false;
+        }
+        return true;
+      }
+      var previewCooldownMap = /* @__PURE__ */ new Map();
+      var deliveryQualityMap = /* @__PURE__ */ new Map();
+      var PLAY_DEAD_STREAK = 3;
+      var RESOLVE_DEAD_TRIAL_TTL_MS = 60 * 1e3;
+      var PLAY_DEAD_TRIAL_TTL_MS = 60 * 1e3;
+      function qualityLedger(b, quality) {
+        const key = String(quality || "default");
+        let q = b.byQuality[key];
+        if (!q) q = b.byQuality[key] = { req: 0, success: 0, time: 0, fail: 0, businessFail: 0, definitiveFail: 0, linkExpired: 0 };
+        if (!q.breaker) q.breaker = { state: "closed", failureCount: 0, lastFailureTime: 0, trialInFlight: false };
+        if (typeof q.rateLimitCount !== "number") q.rateLimitCount = 0;
+        if (typeof q.rateLimitUntil !== "number") q.rateLimitUntil = 0;
+        if (typeof q.rateLimited !== "boolean") q.rateLimited = false;
+        return q;
+      }
+      function countActiveQualitySources(platform, quality) {
+        if (!platform) return 0;
+        const q = String(quality || "128k").toLowerCase();
+        return Object.values(dep("SOURCE_HANDLERS")).filter((h) => h && h.lifecycle === "active" && h.platforms && h.platforms.includes(platform) && h.chain && h.chain[platform] != null && qualityRank(h.maxQualityByPlatform && h.maxQualityByPlatform[platform] || h.maxQuality) >= qualityRank(q)).length;
+      }
+      module.exports = {
+        isResolveDead,
+        isPlayDead,
+        BREAKER_COOLDOWN_MS,
+        canExecute,
+        isQualityHopeless,
+        previewCooldownMap,
+        deliveryQualityMap,
+        PLAY_DEAD_STREAK,
+        RESOLVE_DEAD_TRIAL_TTL_MS,
+        PLAY_DEAD_TRIAL_TTL_MS,
+        qualityLedger,
+        countActiveQualitySources
       };
     }
   });
@@ -3948,7 +5078,7 @@ var __lxSourceBundle = (() => {
           const q = qualityChain[qi];
           const isLast = qi === qualityChain.length - 1;
           const selectedQuality = q;
-          const chainAll = sortChainByHealth(buildSourceChain(platform, selectedQuality, songInfo));
+          const chainAll = sortChainByHealth(buildSourceChain(platform, selectedQuality, songInfo), selectedQuality);
           let chain = chainAll;
           if (shouldFilterKnownFragmentSources(selectedQuality, chain.length, { enabled: !!cfg("qualityFloor", true) })) {
             const frag = getFragmentSources(platform, songInfo);
@@ -4424,131 +5554,20 @@ var __lxSourceBundle = (() => {
       var BUDGET_TOTAL_HARD_LIMIT_MS = 16e3;
       var fragmentSourceMap = /* @__PURE__ */ new Map();
       var FRAGMENT_SOURCE_TTL_MS = 3e5;
-      function isResolveDead(sourceId, quality, consume) {
-        const streak = dep("resolveDeadStreak").get(sourceId) || 0;
-        if (streak < PLAY_DEAD_STREAK) return false;
-        const reviveMs = cfg("playDeadReviveMs", 5 * 60 * 1e3);
-        const age = Date.now() - (dep("resolveDeadDeadline").get(sourceId) || 0);
-        if (age < reviveMs) return true;
-        const trialKey = sourceId;
-        const lastTrial = dep("resolveDeadTrialAt").get(trialKey) || 0;
-        if (Date.now() - lastTrial < RESOLVE_DEAD_TRIAL_TTL_MS) return true;
-        if (!consume) return false;
-        dep("resolveDeadTrialAt").set(trialKey, Date.now());
-        logDebug(`[\u53D6\u94FE\u6458\u9664] ${sourceId} \u534A\u5F00\u8BD5\u63A2\u653E\u884C quality=${quality || "default"} age=${age}ms revive=${reviveMs}ms`);
-        return false;
-      }
-      function isPlayDead(sourceId, quality, consume) {
-        const streak = dep("playDeadStreak").get(sourceId) || 0;
-        if (streak < PLAY_DEAD_STREAK) return false;
-        const deadQ = dep("playDeadQuality").get(sourceId);
-        const reqQ = String(quality || "").toLowerCase();
-        if (deadQ && deadQ !== "*" && reqQ && reqQ !== deadQ) {
-          const slot = dep("getBreaker")(sourceId).byQuality[reqQ];
-          if (slot && Number(slot.success || 0) > 0) return false;
-        }
-        const reviveMs = cfg("playDeadReviveMs", 5 * 60 * 1e3);
-        const age = Date.now() - (dep("playDeadDeadline").get(sourceId) || 0);
-        if (age < reviveMs) return true;
-        const trialKey = sourceId;
-        const lastTrial = dep("playDeadTrialAt").get(trialKey) || 0;
-        if (Date.now() - lastTrial < PLAY_DEAD_TRIAL_TTL_MS) return true;
-        if (!consume) return false;
-        dep("playDeadTrialAt").set(trialKey, Date.now());
-        logDebug(`[\u6458\u9664\u5224\u5B9A] ${sourceId} \u534A\u5F00\u8BD5\u63A2\u653E\u884C quality=${quality || "default"} age=${age}ms revive=${reviveMs}ms`);
-        return false;
-      }
-      var BREAKER_COOLDOWN_MS = 18e4;
-      function canExecute(sourceId, quality) {
-        const b = dep("getBreaker")(sourceId);
-        if (quality) {
-          const qSlot = qualityLedger(b, quality);
-          const qb = qSlot.breaker;
-          if (qSlot.rateLimitUntil > 0) {
-            if (Date.now() < qSlot.rateLimitUntil) return false;
-            qSlot.rateLimitUntil = 0;
-            qSlot.rateLimited = false;
-          }
-          if (qb.state === "closed") return true;
-          if (qb.state === "open") {
-            if (Date.now() - qb.lastFailureTime >= cfg("breakerCooldownMs", BREAKER_COOLDOWN_MS)) {
-              qb.state = "half-open";
-              qb.trialInFlight = true;
-              return true;
-            }
-            return false;
-          }
-          if (!qb.trialInFlight) {
-            qb.trialInFlight = true;
-            return true;
-          }
-          return false;
-        }
-        if (b.rateLimitUntil > 0) {
-          if (Date.now() < b.rateLimitUntil) return false;
-          b.rateLimitUntil = 0;
-          b.rateLimited = false;
-        }
-        if (b.state === "closed") return true;
-        if (b.state === "open") {
-          if (Date.now() - b.lastFailureTime >= cfg("breakerCooldownMs", BREAKER_COOLDOWN_MS)) {
-            b.state = "half-open";
-            b.trialInFlight = true;
-            return true;
-          }
-          return false;
-        }
-        if (b.state === "half-open") {
-          if (!b.trialInFlight) {
-            b.trialInFlight = true;
-            return true;
-          }
-          return false;
-        }
-        return false;
-      }
-      function isQualityHopeless(sourceId, quality, platform, opts) {
-        const o = opts || {};
-        const b = dep("breakerMap").get(sourceId);
-        if (!b || !b.byQuality) return false;
-        const q = b.byQuality[String(quality)];
-        if (!q) return false;
-        if ((q.success || 0) > 0) return false;
-        const definitive = q.definitiveFail === void 0 ? q.fail || 0 : q.definitiveFail;
-        if (definitive + (q.linkExpired || 0) < cfg("qualityShortCircuitSamples", 3)) return false;
-        const key = dep("qualityShortCircuitKey")(sourceId, quality);
-        const uniqueQualitySource = !!platform && countActiveQualitySources(platform, quality) <= 1;
-        const probeMs = uniqueQualitySource ? cfg("qualityShortCircuitUniqueProbeMs", 6e5) : cfg("qualityShortCircuitProbeMs", 216e5);
-        if (!dep("qualitySkipProbeAt").has(key)) {
-          if (o.setProbe !== false) dep("qualitySkipProbeAt").set(key, Date.now() + probeMs);
-          return true;
-        }
-        if (Date.now() >= dep("qualitySkipProbeAt").get(key)) {
-          dep("qualitySkipProbeAt").set(key, Date.now() + probeMs);
-          return false;
-        }
-        return true;
-      }
-      var previewCooldownMap = /* @__PURE__ */ new Map();
-      var deliveryQualityMap = /* @__PURE__ */ new Map();
-      var PLAY_DEAD_STREAK = 3;
-      var RESOLVE_DEAD_TRIAL_TTL_MS = 60 * 1e3;
-      var PLAY_DEAD_TRIAL_TTL_MS = 60 * 1e3;
-      function qualityLedger(b, quality) {
-        const key = String(quality || "default");
-        let q = b.byQuality[key];
-        if (!q) q = b.byQuality[key] = { req: 0, success: 0, time: 0, fail: 0, businessFail: 0, definitiveFail: 0, linkExpired: 0 };
-        if (!q.breaker) q.breaker = { state: "closed", failureCount: 0, lastFailureTime: 0, trialInFlight: false };
-        if (typeof q.rateLimitCount !== "number") q.rateLimitCount = 0;
-        if (typeof q.rateLimitUntil !== "number") q.rateLimitUntil = 0;
-        if (typeof q.rateLimited !== "boolean") q.rateLimited = false;
-        return q;
-      }
-      function countActiveQualitySources(platform, quality) {
-        if (!platform) return 0;
-        const q = String(quality || "128k").toLowerCase();
-        return Object.values(dep("SOURCE_HANDLERS")).filter((h) => h && h.lifecycle === "active" && h.platforms && h.platforms.includes(platform) && h.chain && h.chain[platform] != null && qualityRank(h.maxQualityByPlatform && h.maxQualityByPlatform[platform] || h.maxQuality) >= qualityRank(q)).length;
-      }
+      var {
+        isResolveDead,
+        isPlayDead,
+        BREAKER_COOLDOWN_MS,
+        canExecute,
+        isQualityHopeless,
+        previewCooldownMap,
+        deliveryQualityMap,
+        PLAY_DEAD_STREAK,
+        RESOLVE_DEAD_TRIAL_TTL_MS,
+        PLAY_DEAD_TRIAL_TTL_MS,
+        qualityLedger,
+        countActiveQualitySources
+      } = require_chain_state();
       module.exports = {
         tryCrossPlatformFallback,
         CROSS_PLATFORM_ORDER,
@@ -4691,6 +5710,7 @@ var __lxSourceBundle = (() => {
   var require_handlers = __commonJS({
     "src/core/25-handlers.js"(exports, module) {
       var { utils } = require_host();
+      var PROVIDER_SPECS = require_providers();
       var PROVIDER_QUALITY_ORDER = ["128k", "320k", "flac", "flac24bit"];
       var HELLOWORLD_HTW_API = "https://musicserver.haitangw.cc/v1/music/resolve-url";
       var CHANGQING_KW_URL_TEMPLATE = "https://musicapi.haitangw.net/music/kw.php?type=mp3&id={id}&level={level}";
@@ -4730,35 +5750,35 @@ var __lxSourceBundle = (() => {
       var { kuwoOfficialGetUrl } = require_kuwo_official();
       var { PROVIDER_AUTH, PROVIDER_LIFECYCLE } = require_provider_meta();
       var { dep } = require_binding();
-      function provider(id, name, fn, maxQuality, opts = {}) {
-        const platforms = opts.platforms || ["kw", "wy", "tx", "mg", "kg"];
-        const lifecycle = opts.lifecycle || PROVIDER_LIFECYCLE.ACTIVE;
+      var PROVIDER_SPEC_BY_ID = Object.fromEntries(
+        (PROVIDER_SPECS.all || []).map((spec) => [spec.id, spec])
+      );
+      function provider(id, fn) {
+        const spec = PROVIDER_SPEC_BY_ID[id];
+        if (!spec) throw new Error(`\u672A\u767B\u8BB0\u7684\u4F9B\u5E94\u5546\u89C4\u683C: ${id}`);
+        const lifecycle = spec.lifecycle || PROVIDER_LIFECYCLE.ACTIVE;
+        const maxQuality = spec.maxQuality;
         return {
           id,
-          name,
+          name: spec.name,
           fn,
           maxQuality,
           qualitys: providerQualitys(maxQuality),
-          platforms,
-          anchors: opts.anchors || ["songmid", "id"],
-          chain: lifecycle === PROVIDER_LIFECYCLE.ACTIVE ? Object.freeze(Object.assign({}, opts.chain || {})) : Object.freeze({}),
-          upstreamGroup: opts.upstreamGroup || id,
-          auth: opts.auth || PROVIDER_AUTH.NONE,
+          platforms: Array.isArray(spec.platforms) ? spec.platforms.slice() : ["kw", "wy", "tx", "mg", "kg"],
+          anchors: Array.isArray(spec.anchors) ? spec.anchors.slice() : ["songmid", "id"],
+          chain: lifecycle === PROVIDER_LIFECYCLE.ACTIVE ? Object.freeze(Object.assign({}, spec.chain || {})) : Object.freeze({}),
+          upstreamGroup: spec.upstreamGroup || id,
+          auth: spec.auth || PROVIDER_AUTH.NONE,
           lifecycle,
-          reviewAt: opts.reviewAt || null,
-          // R83（K43）：按源滚动复核窗口（天）。未声明则回落契约层默认 14 天。
-          reviewEveryDays: opts.reviewEveryDays || null,
-          batch: opts.batch || 1,
-          verified: !!opts.verified,
-          coldStart: !!opts.coldStart,
-          minQuality: opts.minQuality || null,
-          // 2026-11-21：同一源在不同平台的真实上限可以不同（ikun 实测 kw 到 flac、
-          // wy 只到 mp3）。maxQuality 保留全局声明供契约校验与上报，按平台的过滤
-          // 走 chain 层，否则「请求 flac 时把 wy 通道也选进候选」是虚的。
-          maxQualityByPlatform: opts.maxQualityByPlatform || null,
-          // v9.1.6（K31）：该源只按 id 中转、上游不校验 id 有效性时，必须要求交付音频自带身份标签。
-          identityStrict: opts.identityStrict === true,
-          note: opts.note || ""
+          reviewAt: spec.reviewAt || null,
+          reviewEveryDays: spec.reviewEveryDays || null,
+          batch: spec.batch || 1,
+          verified: !!spec.verified,
+          coldStart: !!spec.coldStart,
+          minQuality: spec.minQuality || null,
+          maxQualityByPlatform: spec.maxQualityByPlatform ? Object.assign({}, spec.maxQualityByPlatform) : null,
+          identityStrict: spec.identityStrict === true,
+          note: spec.note || ""
         };
       }
       async function wyOuterGetUrl(platform, songId, quality, songInfo, cancelToken = null) {
@@ -5450,176 +6470,29 @@ var __lxSourceBundle = (() => {
         throw lastErr || new Error(`${ERROR_CODES.NOT_FOUND}: \u9177\u6211\u9AD8\u97F3\u8D28\u65E0\u53EF\u7528\u6863\u4F4D`);
       }
       var SOURCE_HANDLERS = {
+        // 元数据（名称/平台/链/质量档/anchors/生命周期/开关默认值）全部定义在 src/providers/*.js，
+        // 这里只登记每个源的实现函数；19 个登记源 = 17 个上链源 + 2 个观察源。
         // ---- 上链源：17 个（其中 suyin163/huibq/ikun/juheTx 默认暂停但保留登记与链位次） ----
-        suyinKuwo: provider("suyinKuwo", "\u6EAF\u97F3\u9177\u6211", (platform, songId, quality, songInfo, cancelToken) => suyinKuwoGetUrl(songInfo, quality, cancelToken), "flac", {
-          platforms: ["kw", "wy", "tx", "mg", "kg"],
-          // v9.1.6（K30，B 方案）：这个源**完全按歌名+歌手搜索**（实现签名只有 songInfo，不读 songId），
-          // 原来那句 anchors: ["rid","songmid","id"] 是错的——字段没人读，错声明就一直没被发现。
-          // 声明为空 = 不依赖任何 id 键，链构建阶段不会因为「没 id」把它剔掉。
-          anchors: [],
-          chain: { kw: 1, wy: 6, tx: 1, mg: 2, kg: 2 },
-          upstreamGroup: "oiapi-kuwo",
-          verified: true,
-          note: "\u4E94\u5E73\u53F0\u515C\u5E95\uFF1Bv9.8\uFF082026-12-17\uFF09\uFF1A\u6309 data.types \u52A8\u6001\u9009 1-based br\uFF08128k/320k/flac\uFF09\uFF0C\u65F6\u957F\u56DE\u586B data.time\uFF1B\u65E7\u56FA\u5B9A\u6620\u5C04 128k=9 \u5DF2\u4FEE"
-        }),
-        wyOuter: provider("wyOuter", "\u7F51\u6613\u4E91\u5B98\u65B9", wyOuterGetUrl, "128k", {
-          platforms: ["wy"],
-          anchors: ["songmid", "id"],
-          chain: { wy: 4 },
-          upstreamGroup: "wy-official",
-          note: "\u5B98\u65B9 outer \u76F4\u8FDE\uFF0C\u9ED8\u8BA4\u53EA\u505A 128k"
-        }),
-        kuwoOfficial: provider("kuwoOfficial", "\u9177\u6211\u5B98\u65B9\u76F4\u8FDE", kuwoOfficialGetUrl, "128k", {
-          platforms: ["kw"],
-          // v9.1.6（K30）：酷我官方是**按歌名搜索**（kuwoOfficialSearch + 歌名精确/包含/歌手时长辅助），
-          // 不读任何 id 键。原声明写好听的 rid/songmid/id，但字段没人读，错了好几年没暴露。
-          anchors: [],
-          chain: { kw: 5 },
-          upstreamGroup: "kuwo-official"
-        }),
-        suyin163: provider("suyin163", "\u6EAF\u97F3163", (platform, songId, quality, songInfo, cancelToken) => suyinGetUrl("wy", songId, quality, songInfo, cancelToken), "128k", {
-          platforms: ["wy"],
-          anchors: ["songmid", "id"],
-          chain: { wy: 3 },
-          upstreamGroup: "oiapi-163",
-          note: "2026-12-17 \u590D\u6838\uFF1A\u70ED\u95E8/VIP \u6B4C\u4EC5\u8FD4\u56DE 30s \u8BD5\u542C\u7247\u6BB5\u4E14 CDN 403 \u53CD\u76D7\u94FE\uFF08oiapi 163 \u63A5\u53E3\u5F53\u524D\u5F62\u6001\u65E0\u6CD5\u4FDD\u8BC1\u6574\u66F2\uFF09\uFF0C\u9ED8\u8BA4\u6682\u505C\uFF1B\u4FDD\u7559\u767B\u8BB0\u4E0E\u94FE\u4F4D\u6B21\uFF0C\u4E0A\u6E38\u6062\u590D\u540E\u628A SOURCE_TOGGLES.suyin163 \u6539\u56DE true"
-        }),
-        xinghaiBackend: provider("xinghaiBackend", "\u661F\u6D77\u540E\u7AEF", xinghaiBackendGetUrl, "flac", {
-          platforms: ["kw"],
-          anchors: ["hash", "songmid", "id"],
-          chain: { kw: 2 },
-          upstreamGroup: "xinghai-backend",
-          // v9.1.6（K31）：实测它对**任意 mid** 都返回可播音频（mid=999999999 落地 181KB 裸 mp3 帧、
-          // 无任何 ID3；真曲目 228908 才有 TIT2/TPE1）。它自己无法证明交付的是这首歌，故要求身份标签。
-          identityStrict: true
-        }),
-        helloworldKw: provider("helloworldKw", "helloworld(kw)", helloworldKwGetUrl, "flac", {
-          platforms: ["kw"],
-          anchors: ["rid", "songmid", "id"],
-          chain: { kw: 4 },
-          upstreamGroup: "kuwo-convert",
-          note: "kw 128k/320k/flac\uFF1B\u90E8\u5206 VIP \u6B4C\u53EF\u80FD\u53EA\u7ED9\u7247\u6BB5\uFF0C\u9A8C\u771F\u95F8\u95E8\u515C\u5E95"
-        }),
-        changqingVip: provider("changqingVip", "\u957F\u9752kw", changqingGetUrl, "flac", {
-          platforms: ["kw"],
-          anchors: ["rid", "songmid", "songId", "hash", "id"],
-          chain: { kw: 6 },
-          upstreamGroup: "changqing-kw",
-          reviewAt: "2026-12-17",
-          reviewEveryDays: 30,
-          note: "2026-12-17 \u5B9E\u6D4B\uFF1A\u6309\u8BF7\u6C42\u6863\u6620\u5C04 level=standard/higher/lossless\uFF0C302 \u5206\u522B\u843D M500 mp3(128k)/M800 mp3(320k)/F000 flac\uFF1B\u65E7\u5B9E\u73B0\u5199\u6B7B standard \u5BFC\u81F4\u9AD8\u6863\u8BF7\u6C42\u9000 128k"
-        }),
-        huibq: provider("huibq", "Huibq", huibqGetUrl, "320k", {
-          platforms: ["kw", "wy"],
-          anchors: ["hash", "songmid", "id"],
-          chain: { kw: 8, wy: 8 },
-          upstreamGroup: "huibq",
-          coldStart: true,
-          note: "onrender\uFF1B**2026-11-16 \u8D77\u670D\u52A1\u88AB owner \u4E3B\u52A8\u6682\u505C**\uFF08503 \u300CThis service has been suspended by its owner.\u300D\uFF0C\u6839\u8DEF\u5F84\u540C\u6837 503\uFF0C0.8s \u5373\u8FD4\u56DE\uFF09\uFF1B11-04~11-15 \u8FDE\u7EED 12 \u5929 200 \u66FE\u5B8C\u5168\u53EF\u7528\uFF0C\u51B7\u542F\u52A8\u53EA\u89E3\u91CA 11-01~11-03 \u7684\u8FDE\u63A5\u8D85\u65F6"
-        }),
-        luoyueTx: provider("luoyueTx", "\u843D\u6708(tx)", luoyueTxGetUrl, "flac", {
-          platforms: ["tx"],
-          anchors: ["songmid", "id"],
-          chain: { tx: 3 },
-          upstreamGroup: "vkeys-luoyue",
-          reviewAt: "2026-12-17",
-          reviewEveryDays: 60,
-          note: "R79\uFF082026-11-23 \u5B9E\u6D4B\uFF09\uFF1A`api.vkeys.cn` \u843D\u6708\u7EBF\u8DEF\uFF0C128k 4.31MB / 320k 10.79MB / flac 55.39MB\uFF08\u771F `fLaC`\uFF09\uFF0C\u4E09\u6863\u5747\u4E3A QQ \u5B98\u65B9 CDN `ws.stream.qqmusic.qq.com`\uFF08M500/M800/F000 \u524D\u7F00\uFF09\u3002\u53EA\u63A5 v3 `song/link`\u2014\u2014\u540C\u7AD9 `/v2/music/tencent/geturl` \u53EA\u7ED9 960KB \u8BD5\u542C\u7247\u6BB5\u30022026-12-17 \u590D\u6838\uFF1Asong/link 200 code:0 128kbps \u6B63\u5E38"
-        }),
-        audius: provider("audius", "Audius", audiusGetUrl, "320k", {
-          platforms: ["au"],
-          anchors: ["songmid", "id"],
-          chain: { au: 1 },
-          upstreamGroup: "audius",
-          reviewAt: "2026-12-17",
-          reviewEveryDays: 30,
-          note: "R80\uFF082026-11-23 \u5B9E\u6D4B\uFF09\uFF1A\u56FD\u5916\u5F00\u6E90\u66F2\u5E93\uFF0C\u514D key\u3002`/v1/tracks/{id}` 200 + `is_streamable` \u5224\u5B9A\uFF08false \u7684\u66F2 /stream \u5B9E\u6D4B 404\uFF09\uFF1B`/stream` 302 \u2192 `creatornode.audius.co`\uFF0C\u8DDF\u968F\u5F97 `206 audio/mpeg` 8.49MB `ID3v2.4`\u30022026-12-17 \u590D\u6838 /tracks/{id} \u4E0E /stream \u6B63\u5E38\u3002\u4E2D\u6587\u6B4C\u80FD\u641C\u5230\u4F46\u591A\u4E3A\u7FFB\u5531/\u4E0D\u53EF\u6D41\u5F0F\uFF1Bau \u4E3A\u72EC\u7ACB\u5E73\u53F0\u7EF4\u5EA6\uFF0C\u4E0D\u53C2\u4E0E tx/wy/kw \u8DE8\u5E73\u53F0\u515C\u5E95"
-        }),
-        juheTx: provider("juheTx", "Juhe\u805A\u5408(tx)", juheGetUrl, "320k", {
-          platforms: ["tx"],
-          anchors: ["songmid", "id"],
-          chain: { tx: 4 },
-          upstreamGroup: "juhe",
-          reviewAt: "2026-11-23",
-          reviewEveryDays: 60,
-          note: "2026-11-11 \u6062\u590D\uFF1B7 \u5929\u590D\u6838\uFF0C\u964D\u4E3A tx \u7B2C\u4E09\u6E90\u30022026-11-21\uFF1Aflac \u6863\u5B9E\u6D4B\u5B9E\u8FD4 audio/mpeg\uFF0C\u80FD\u529B\u58F0\u660E\u7531 flac \u4E0B\u8C03\u4E3A 320k\u3002R78\uFF0811-23 \u771F\u5B9E\u590D\u6838\uFF09\uFF1A\u4E0A\u6E38\u5168\u57DF HTTP 429\uFF08\u6839\u8DEF\u5F84\u540C\u6837 429\uFF0CCF \u5C42\u9650\u6D41/\u7EF4\u62A4\u9875\uFF09\uFF0Ctx \u4E0E kw \u5747\u4E0D\u53EF\u7528"
-        }),
-        qingliangTx: provider("qingliangTx", "\u6674\u4EAE(tx)", qingliangTxGetUrl, "320k", {
-          platforms: ["tx"],
-          anchors: ["songmid", "id"],
-          chain: { tx: 2 },
-          upstreamGroup: "qingliang-tx",
-          reviewAt: "2026-12-17",
-          reviewEveryDays: 60,
-          note: "2026-11-15 \u5B9E\u6D4B 5/5 \u5168\u66F2 320k\u30022026-12-17 \u590D\u6838\uFF1A\u4E3B\u57DF music.lzmhhh.com \u8FD4\u56DE 401 NEED_PASS\uFF0C\u5907\u7528 xunhuisi.store 200 code:200 \u53EF\u89E3\u6790\uFF1Bv9.8 \u4FEE\u4E3B\u7EBF\u8DEF 200 \u65E0\u6709\u6548\u76F4\u94FE\u65F6\u4E0D\u5207\u5907\u7528\u7684\u7F3A\u9677"
-        }),
-        ikun: provider("ikun", "ikun", ikunGetUrl, "flac", {
-          platforms: ["kw", "wy"],
-          anchors: ["hash", "songmid", "id"],
-          chain: { kw: 7, wy: 5 },
-          upstreamGroup: "ikun",
-          auth: PROVIDER_AUTH.OPTIONAL,
-          // 2026-11-21 实测：kw 到 flac、wy 只到 mp3（320k 档返 audio/mpeg）。
-          maxQualityByPlatform: { wy: "320k" },
-          note: "\u516C\u76CA\u7248\u514D\u5361\u5BC6\uFF1B\u5361\u5BC6\u53EF\u9009"
-        }),
-        nianxinMcp: provider("nianxinMcp", "\u5FF5\u5FC3MCP", nianxinMcpGetUrl, "flac24bit", {
-          platforms: ["wy", "tx", "kg"],
-          anchors: ["hash", "songmid", "id"],
-          chain: { wy: 2, tx: 5, kg: 1 },
-          upstreamGroup: "nianxin-mcp",
-          reviewAt: "2026-12-18",
-          reviewEveryDays: 30,
-          note: "v9.9\uFF082026-12-18 \u5B9E\u6D4B\uFF09\uFF1Amcp.nianxinxz.com \u514D key \u76F4\u94FE\uFF08302\uFF09\uFF1Bwy 128k/320k/flac/flac24bit(jymaster 96k/24bit)\uFF0Ctx 128k/320k/flac(44.1k/24bit)\uFF0Ckg \u7528 songInfo.hash \u53EF\u51FA 16/24bit \u6574\u66F2\uFF1Bmg.php \u7A7A body \u4E0D\u63A5\u5165\uFF0Ckw lossless \u4EC5\u7247\u6BB5\u4E0D\u63A5\u5165"
-        }),
-        miguOfficial: provider("miguOfficial", "\u54AA\u5495\u5B98\u65B9", miguOfficialGetUrl, "flac24bit", {
-          platforms: ["mg"],
-          anchors: ["songmid", "copyrightId", "id"],
-          chain: { mg: 1 },
-          upstreamGroup: "migu-official",
-          reviewAt: "2026-12-18",
-          reviewEveryDays: 30,
-          note: "v9.9\uFF082026-12-18 \u5B9E\u6D4B\uFF09\uFF1APC listen v1.0\uFF08Channel 014X031\uFF09\u53D6 PQ \u540E\u8DEF\u5F84\u66FF\u6362 HQ/SQ/ZQ24\uFF1B\u6D77\u9614\u5929\u7A7A/\u8D77\u98CE\u4E86/\u6674\u5929Live \u56DB\u6863 206\uFF1BVIP \u53D7\u9650\u66F2\u65E0 url\uFF1B\u641C\u7D22\u7528 content/search_all.do \u8865 copyrightId"
-        }),
-        qishuiFallback: provider("qishuiFallback", "\u6C7D\u6C34\u515C\u5E95", qishuiFallbackGetUrl, "320k", {
-          platforms: ["kw", "wy", "tx", "mg", "kg"],
-          anchors: [],
-          chain: { kw: 10, wy: 9, tx: 6, mg: 3, kg: 3 },
-          upstreamGroup: "xinghai-qs",
-          reviewAt: "2026-12-18",
-          reviewEveryDays: 30,
-          note: "v9.9\uFF082026-12-18 \u5B9E\u6D4B\uFF09\uFF1A\u661F\u6D77\u540E\u7AEF qs.php \u641C\u7D22 + /lx/api/?source=qs \u53D6\u94FE\uFF08X-Token/X-Client\uFF09\uFF0C\u6309\u6B4C\u540D+\u6B4C\u624B\u5339\u914D\uFF0C320k highest \u5B9E\u6D4B AAC ~260kbps\uFF1B\u4E94\u5E73\u53F0\u94FE\u5C3E\u6700\u540E\u515C\u5E95\uFF0C\u4E0D\u6539 App \u5E73\u53F0\u679A\u4E3E\uFF1B\u6C7D\u6C34\u5B98\u65B9\u76F4\u8FDE\u4ECD\u53EA\u6709 30s \u9884\u89C8"
-        }),
-        kuwoStream: provider("kuwoStream", "\u9177\u6211\u9AD8\u97F3\u8D28", kuwoStreamGetUrl, "flac24bit", {
-          platforms: ["kw"],
-          anchors: ["rid", "songmid", "id"],
-          chain: { kw: 9 },
-          upstreamGroup: "kwstream",
-          reviewAt: "2026-12-18",
-          reviewEveryDays: 30,
-          note: "v9.9\uFF082026-12-18 \u5B9E\u6D4B\uFF09\uFF1Akwstream \u4EC5 master/atmos_plus/atmos\uFF08128/320/flac \u53C2\u6570 400\uFF09\uFF1Bmaster 192kHz/24bit FLAC\u3001atmos 44.1/16 2ch\u3001atmos_plus 6ch\uFF1B\u9010\u6863 Range 206 \u63A2\u6D4B\uFF0C\u6309\u8BF7\u6C42\u6863\u4F4D\u9009\u5019\u9009"
-        }),
+        suyinKuwo: provider("suyinKuwo", (platform, songId, quality, songInfo, cancelToken) => suyinKuwoGetUrl(songInfo, quality, cancelToken)),
+        wyOuter: provider("wyOuter", wyOuterGetUrl),
+        kuwoOfficial: provider("kuwoOfficial", kuwoOfficialGetUrl),
+        suyin163: provider("suyin163", (platform, songId, quality, songInfo, cancelToken) => suyinGetUrl("wy", songId, quality, songInfo, cancelToken)),
+        xinghaiBackend: provider("xinghaiBackend", xinghaiBackendGetUrl),
+        helloworldKw: provider("helloworldKw", helloworldKwGetUrl),
+        changqingVip: provider("changqingVip", changqingGetUrl),
+        huibq: provider("huibq", huibqGetUrl),
+        luoyueTx: provider("luoyueTx", luoyueTxGetUrl),
+        audius: provider("audius", audiusGetUrl),
+        juheTx: provider("juheTx", juheGetUrl),
+        qingliangTx: provider("qingliangTx", qingliangTxGetUrl),
+        ikun: provider("ikun", ikunGetUrl),
+        nianxinMcp: provider("nianxinMcp", nianxinMcpGetUrl),
+        miguOfficial: provider("miguOfficial", miguOfficialGetUrl),
+        qishuiFallback: provider("qishuiFallback", qishuiFallbackGetUrl),
+        kuwoStream: provider("kuwoStream", kuwoStreamGetUrl),
         // ---- 观察源：2 个（probation，只探测、不进链） ----
-        suyinQQ: provider("suyinQQ", "\u6EAF\u97F3QQ", (platform, songId, quality, songInfo, cancelToken) => suyinGetUrl("tx", songId, quality, songInfo, cancelToken), "flac", {
-          platforms: ["tx"],
-          anchors: ["songmid", "id"],
-          lifecycle: PROVIDER_LIFECYCLE.PROBATION,
-          upstreamGroup: "oiapi-qq",
-          reviewAt: "2026-11-23",
-          reviewEveryDays: 90,
-          note: "2026-11-11 \u5B9E\u6D4B HTTP 403\u3002R78\uFF0811-23 \u771F\u5B9E\u590D\u6838\uFF09\uFF1A\u63A5\u53E3\u5DF2\u4E0B\u7EBF\uFF0C404 code -13001\u300C\u63A5\u53E3\u4E0D\u5B58\u5728\u6216\u5DF2\u4E0B\u7EBF\u300D\uFF08oiapi \u7684 QQ_Music \u8DEF\u7531\u5DF2\u79FB\u9664\uFF09"
-        }),
-        suyinMigu: provider("suyinMigu", "\u6EAF\u97F3\u54AA\u5495", (platform, songId, quality, songInfo, cancelToken) => suyinGetUrl("mg", songId, quality, songInfo, cancelToken), "flac", {
-          platforms: ["mg"],
-          // v9.1.6（K30）：溯音咪咕同样按歌名搜索（SUYIN_MIGU_API 传 gm=关键词），不读 copyrightId。
-          anchors: [],
-          lifecycle: PROVIDER_LIFECYCLE.PROBATION,
-          upstreamGroup: "xcvts-migu",
-          reviewAt: "2026-12-17",
-          reviewEveryDays: 90,
-          note: "2026-11-11 \u5B9E\u6D4B\u4E0A\u6E38 502\u30022026-12-17 \u590D\u6838\uFF1AHTTP 200 \u4F46 body code:502\u300C\u54AA\u5495\u641C\u7D22\u63A5\u53E3\u5747\u4E0D\u53EF\u7528\uFF08\u670D\u52A1\u5668 IP \u53EF\u80FD\u88AB\u54AA\u5495\u9650\u5236\uFF09\u300D\uFF1Bmg \u5F53\u524D\u4EC5\u9760 suyinKuwo \u6309\u6B4C\u540D\u8DE8\u6E90\u515C\u5E95\uFF0C\u89C2\u5BDF\u6E90\u4FDD\u6301\u5173\u95ED",
-          verified: true
-        })
+        suyinQQ: provider("suyinQQ", (platform, songId, quality, songInfo, cancelToken) => suyinGetUrl("tx", songId, quality, songInfo, cancelToken)),
+        suyinMigu: provider("suyinMigu", (platform, songId, quality, songInfo, cancelToken) => suyinGetUrl("mg", songId, quality, songInfo, cancelToken))
       };
       module.exports = {
         SOURCE_HANDLERS,
@@ -5770,6 +6643,368 @@ var __lxSourceBundle = (() => {
     }
   });
 
+  // src/core/40-config-admin.js
+  var require_config_admin = __commonJS({
+    "src/core/40-config-admin.js"(exports, module) {
+      var { normalizeProbeSongPool } = require_config();
+      var ALLOWED_KEYS = [
+        "cacheTtlMs",
+        "cacheTtlHighQualityMs",
+        "failCacheNotFoundMs",
+        "failCacheExpiredMs",
+        "breakerThreshold",
+        "breakerCooldownMs",
+        "rateLimitBackoffMs",
+        "maxConcurrency",
+        "rateWindowMs",
+        "rateWindowMax",
+        "healthCheckIntervalMs",
+        "healthCheckJitterRatio",
+        "healthCheckPauseRetryMs",
+        "probeConcurrency",
+        "probeTierCoreInterval",
+        "probeTierSecondaryInterval",
+        "raceMatchWaitMs",
+        "raceBudgetMs",
+        "raceBudgetFloorMs",
+        "raceBatchSize",
+        "raceBatchStaggerMs",
+        "coldStartTimeoutMs",
+        "coldStartProbeTimeoutMs",
+        "coldStartWarmTtlMs",
+        "qualityShortCircuitSamples",
+        "qualityShortCircuitProbeMs",
+        "qualityShortCircuitUniqueProbeMs",
+        "verifyTimeoutMs",
+        "verifyMinOriginalSec",
+        "verifyDurRatio",
+        "verifyDurGapSec",
+        "verifyDurMaxRatio",
+        "verifyDurMaxGapSec",
+        // v9.9.1：念心 12 秒专项三键（此前只在 USER_CONFIG 未登记白名单，config 写模式改不动）
+        "verifyMinPlausibleSec",
+        "verifyRetryTimeoutMs",
+        "fragmentFallbackMinSec",
+        "allFailShortTtlMs",
+        "playDeadReviveMs",
+        "memoryMapMax",
+        // v8.16.2（R-09）：跨平台 grace 窗口此前不在白名单，面板/巡检无法调整
+        "crossPlatformGraceMs"
+      ];
+      var ALLOWED_BOOL_KEYS = [
+        "verifyDelivery",
+        "truthfulQuality",
+        "qualityFloor",
+        "verifyOnCacheHit",
+        "previewUrlPreFilter",
+        "fragmentFallback",
+        "qualityShortCircuit",
+        "coldStartWarmEnabled",
+        "crossPlatformEnabled"
+      ];
+      var ZERO_ALLOWED_KEYS = ["verifyDurRatio", "verifyDurGapSec", "fragmentFallbackMinSec"];
+      var PARAM_LIMITS = {
+        cacheTtlMs: { max: 7 * 24 * 3600 * 1e3 },
+        // 最大 7 天
+        cacheTtlHighQualityMs: { max: 7 * 24 * 3600 * 1e3 },
+        // 高音质缓存上限 7 天
+        failCacheNotFoundMs: { max: 24 * 3600 * 1e3 },
+        // 最大 1 天
+        failCacheExpiredMs: { max: 3600 * 1e3 },
+        // 最大 1 小时
+        breakerThreshold: { max: 20 },
+        // 最大 20 次
+        breakerCooldownMs: { max: 30 * 60 * 1e3 },
+        // 最大 30 分钟
+        rateLimitBackoffMs: { max: 5 * 60 * 1e3 },
+        // 最大 5 分钟
+        maxConcurrency: { max: 5 },
+        // 最大 5（单源并发，太大触发风控）
+        rateWindowMs: { max: 10 * 1e3 },
+        // 最大 10 秒
+        rateWindowMax: { max: 20 },
+        // 最大 20 次
+        healthCheckIntervalMs: { min: 60 * 1e3 },
+        // 最小 1 分钟（防频繁探测）
+        healthCheckJitterRatio: { min: 0, max: 0.5 },
+        // F06：抖动比例 0~0.5
+        healthCheckPauseRetryMs: { min: 1e3, max: 5 * 60 * 1e3 },
+        // F06：暂停重试 1s~5min
+        probeTierCoreInterval: { min: 1, max: 10 },
+        // F22：核心源间隔 1~10 轮
+        probeTierSecondaryInterval: { min: 1, max: 20 },
+        // F22：次要源间隔 1~20 轮
+        probeConcurrency: { min: 1, max: 8 },
+        // v8.14 探测并发上限 1~8
+        raceBudgetMs: { max: 15 * 1e3 },
+        // v8.10.3：总预算（死键 raceOverallTimeoutMs 已移除，唯一真相；运行时与 floor 合计钳制 16s）
+        raceBudgetFloorMs: { max: 15 * 1e3 },
+        // 末档保底；与总预算合计不得超过 16s，超出部分运行时钳掉
+        raceBatchSize: { max: 10 },
+        // 每批并发源数
+        raceBatchStaggerMs: { max: 2e3 },
+        // 批间错峰
+        raceMatchWaitMs: { max: 5 * 1e3 },
+        // 最大 5 秒
+        coldStartTimeoutMs: { max: 30 * 1e3 },
+        // 冷启动单源超时
+        coldStartProbeTimeoutMs: { max: 60 * 1e3 },
+        // 冷启动探针超时
+        coldStartWarmTtlMs: { max: 60 * 60 * 1e3 },
+        // 预热间隔上限 1 小时
+        qualityShortCircuitSamples: { max: 20 },
+        // 档位短路样本门槛
+        qualityShortCircuitProbeMs: { max: 24 * 3600 * 1e3 },
+        // 短路放行探路间隔上限 1 天
+        qualityShortCircuitUniqueProbeMs: { min: 60 * 1e3, max: 24 * 3600 * 1e3 },
+        // 唯一高质源探路 1min~1天
+        verifyTimeoutMs: { min: 500, max: 10 * 1e3 },
+        // 验真 Range 超时
+        verifyMinOriginalSec: { max: 3600 },
+        // 原曲短于此不按比例判
+        verifyDurRatio: { max: 1 },
+        // 真实时长/原曲 比例上限
+        verifyDurGapSec: { max: 300 },
+        // 绝对差上限
+        verifyDurMaxRatio: { min: 1, max: 3 },
+        // v9.8：过长护栏比例（默认 1.5）
+        verifyDurMaxGapSec: { min: 1, max: 1800 },
+        // v9.8：过长护栏绝对差（默认 180s）
+        verifyMinPlausibleSec: { min: 1, max: 600 },
+        // v9.9.1：无原曲时长时的整曲可信下限（默认 45s）
+        verifyRetryTimeoutMs: { min: 500, max: 20 * 1e3 },
+        // v9.9.1：首探无结论后的重试超时（默认 8s）
+        fragmentFallbackMinSec: { max: 600 },
+        // v9.9.1：全档片段兜底时长下限（默认 30s，0=关闭）
+        memoryMapMax: { min: 1, max: 2e4 },
+        // 五轮 MEM：记忆表条数上限（默认 2000）
+        allFailShortTtlMs: { max: 10 * 60 * 1e3 },
+        // 最大 10 分钟
+        playDeadReviveMs: { max: 2 * 3600 * 1e3 },
+        // 最大 2 小时
+        crossPlatformGraceMs: { max: 30 * 1e3 }
+        // v8.16.2（R-09）：grace 窗口上限 30s
+      };
+      var ALLOWED_ARRAY_KEYS = ["probeSongPool"];
+      function publicConfig(userConfig) {
+        const _a = userConfig, { ikunApiKey, lingchuanApiKey, xinghaiDeviceId } = _a, safeConfig = __objRest(_a, ["ikunApiKey", "lingchuanApiKey", "xinghaiDeviceId"]);
+        return __spreadProps(__spreadValues({}, safeConfig), {
+          ikunApiKey: ikunApiKey ? "***\u5DF2\u8BBE\u7F6E***" : "",
+          lingchuanApiKey: lingchuanApiKey ? "***\u5DF2\u8BBE\u7F6E***" : "",
+          xinghaiDeviceId: xinghaiDeviceId ? "***\u5DF2\u8BBE\u7F6E***" : ""
+        });
+      }
+      function applyConfigUpdate(info, userConfig) {
+        const updated = {};
+        for (const [key, value] of Object.entries(info)) {
+          if (ALLOWED_ARRAY_KEYS.includes(key)) {
+            const pool = normalizeProbeSongPool(value);
+            if (!pool) continue;
+            userConfig[key] = pool;
+            updated[key] = pool;
+            continue;
+          }
+          if (ALLOWED_BOOL_KEYS.includes(key)) {
+            if (typeof value !== "boolean") continue;
+            userConfig[key] = value;
+            updated[key] = value;
+            continue;
+          }
+          if (!ALLOWED_KEYS.includes(key)) continue;
+          if (typeof value !== "number" || !Number.isFinite(value)) continue;
+          if (value < 0 || value === 0 && !ZERO_ALLOWED_KEYS.includes(key)) continue;
+          const limits = PARAM_LIMITS[key];
+          if (limits) {
+            if (limits.min !== void 0 && value < limits.min) continue;
+            if (limits.max !== void 0 && value > limits.max) continue;
+          }
+          userConfig[key] = value;
+          updated[key] = value;
+        }
+        return updated;
+      }
+      module.exports = {
+        ALLOWED_KEYS,
+        ALLOWED_BOOL_KEYS,
+        ZERO_ALLOWED_KEYS,
+        PARAM_LIMITS,
+        ALLOWED_ARRAY_KEYS,
+        publicConfig,
+        applyConfigUpdate
+      };
+    }
+  });
+
+  // src/core/17-health-snapshot.js
+  var require_health_snapshot = __commonJS({
+    "src/core/17-health-snapshot.js"(exports, module) {
+      var { PLATFORM_QUALITIES } = require_match();
+      var { successCache, failCache } = require_net();
+      var { qualityCeilingMap } = require_match();
+      var { cfg } = require_config();
+      var { dep } = require_binding();
+      var { probeSchedule, PROBE_WAKE_EVERY_ROUND, qualityLastProbeAt, getSourceStats, computeHealthScore, getHealthOffState, peekThrottle } = require_health_score();
+      function getHealthSnapshot() {
+        var _a;
+        const snapshot = {};
+        for (const id of Object.keys(dep("SOURCE_HANDLERS"))) {
+          const h = dep("SOURCE_HANDLERS")[id];
+          const stats = getSourceStats(id);
+          const score = computeHealthScore(id);
+          const gatePlatforms = (h.platforms || []).filter((p) => h.chain && h.chain[p] != null);
+          const gatePlatform = gatePlatforms[0] || (h.platforms || [])[0] || null;
+          const gate = dep("computeEligibility")(id, gatePlatform, "128k", { runtime: true, peekRuntime: true, consumePlayDeadTrial: false, setProbe: false });
+          const platformEligibility = {};
+          for (const p of gatePlatforms) {
+            const pe = p === gatePlatform ? gate : dep("computeEligibility")(id, p, "128k", { runtime: true, peekRuntime: true, consumePlayDeadTrial: false, setProbe: false });
+            platformEligibility[p] = { eligible: pe.eligible, reason: pe.reason, code: pe.code };
+          }
+          const offState = getHealthOffState(id, h);
+          snapshot[id] = {
+            name: h.name,
+            maxQuality: h.maxQuality,
+            lifecycle: h.lifecycle,
+            upstreamGroup: h.upstreamGroup,
+            auth: h.auth,
+            reviewAt: h.reviewAt,
+            platforms: h.platforms,
+            enabled: dep("effectiveEnabled")(id),
+            // v8.14：开关权威拆分。App 必须能区分“用户关闭 / 系统自动关闭 / 休眠 / 默认关闭”，
+            // 不能再只拿 enabled=false 猜原因。
+            userEnabled: dep("isUserEnabled")(id),
+            autoOff: !!dep("autoOff")[id],
+            offReason: offState.offReason,
+            offAt: offState.offAt,
+            // 方案 6.2 I1：allowed/reason/code/until 与 computeEligibility 同源，只读不写状态。
+            eligible: gate.eligible,
+            eligibilityReason: gate.reason,
+            eligibilityCode: gate.code,
+            eligibilityUntilMs: gate.untilMs,
+            // R-12④：多平台源的逐平台只读资格（键=该源真正有链的平台）
+            platformEligibility,
+            autoOffReason: dep("autoOffReason")[id] || null,
+            autoOffAt: dep("autoOffAt")[id] || 0,
+            probeTargets: (dep("probeState").lastTargets && dep("probeState").lastTargets[id] || []).map((t) => __spreadProps(__spreadValues({}, t), { at: Number(dep("probeState").lastProbeAt[id] || 0) })),
+            // F35：最近一次探测、下次探测时间与 ETA；没有调度时均为 0，UI 不编造时间。
+            lastProbe: Number(dep("probeState").lastProbeAt && dep("probeState").lastProbeAt[id] || 0),
+            nextProbe: Number(probeSchedule.nextAt || 0),
+            probeEtaMs: probeSchedule.nextAt ? Math.max(0, probeSchedule.nextAt - Date.now()) : 0,
+            // F45/F46：本地限速/冷启动只读可见，不参与 eligible，更不触发自动关闭。
+            localThrottle: peekThrottle(id),
+            coldStart: h.coldStart ? (() => {
+              const warmAt = Number(dep("coldStartWarmAt").get(id) || 0);
+              const warmUntil = warmAt ? warmAt + cfg("coldStartWarmTtlMs", 3e5) : 0;
+              return { active: warmAt > 0 && Date.now() < warmUntil, reason: "COLD_START", warmUntil };
+            })() : null,
+            successRate: stats.successRate,
+            avgTime: stats.avgTime,
+            state: stats.state,
+            // v6.0：真实播放请求最后使用时间戳（App 五级分区'使用中'判定；0=从未用过）
+            lastUsedAt: dep("lastUsedAt").get(id) || 0,
+            // v4.0：样本计数（App 显示采样数；无样本的 successRate/avgTime 为 null → 显示"-"）
+            reqCount: stats.reqCount,
+            probeCount: stats.probeCount,
+            // v4.0：休眠状态（连续失败轮休眠，每 PROBE_WAKE_EVERY_ROUND 轮复活试探；App 显示"休眠中"）
+            sleeping: !!dep("probeState").sleeping[id],
+            wakeEtaMs: (() => {
+              if (!dep("probeState").sleeping[id]) return 0;
+              const since = dep("probeState").sleepRound[id] || 0;
+              const round = globalThis.__probeRound || 0;
+              const remain = Math.max(0, PROBE_WAKE_EVERY_ROUND - (round - since));
+              return remain * cfg("healthCheckIntervalMs", 6e5);
+            })(),
+            // v4.0：版权/业务失败计数（无版权歌等；App 面板可在后续版本展示）
+            copyrightFail: stats.copyrightFail,
+            // v4.0：按音质分档统计（面板后续版本可消费）
+            byQuality: Object.fromEntries(Object.entries(stats.byQuality || {}).map(([q, v]) => [q, Object.assign({}, v, { lastProbeAt: Number(qualityLastProbeAt.get(`${id}|${q}`) || 0) })])),
+            // v8.14（F43）：质量档短路必须可见，不再只存在于链构建内部判断
+            // R-12④：用与 gate 同一平台（旧实现固定 platforms[0]，多平台源测的平台与 gate 不是同一个）
+            qualityShortCircuit: Object.fromEntries(["128k", "320k", "flac", "flac24bit"].map((q) => [q, dep("isQualityHopeless")(id, q, gatePlatform, { setProbe: false })])),
+            // v7.0：播放实时摘除状态（连续播放失败被摘除；App 可显示"已摘除"）
+            playDead: dep("isPlayDead")(id),
+            resolveDead: dep("isResolveDead")(id),
+            // v4.0：限流状态（被限=连续429，App 显示"被限"而非"熔断"）
+            rateLimited: !!dep("getBreaker")(id).rateLimited,
+            rateLimitCount: dep("getBreaker")(id).rateLimitCount || 0,
+            // 第五轮审计：面板"限流中"必须能亮。rateLimited（连续 3 次被上游真拒）在串行使用中不可达——
+            // 第一次 429 就把 rateLimitUntil 推后 30s，后续请求被 canExecute 本地拦下、不构成新证据。
+            // 所以另给"当前是否处于退避期"的派生值供面板用，与"已被风控"这个强标记分开：
+            // rateLimitActive=true 表示"现在这个源不参与竞速"，rateLimited=true 表示"历史上被拒多次"。
+            rateLimitUntil: dep("getBreaker")(id).rateLimitUntil || 0,
+            rateLimitActive: (dep("getBreaker")(id).rateLimitUntil || 0) > Date.now(),
+            // v6.0：最近成功交付音质（音质协商链降档后诊断用）
+            lastQuality: dep("getBreaker")(id).lastQuality || null,
+            // v7.0：健康分输出改 10 分制（0~10，一位小数）——内部评分仍为 0~1（排序/熔断逻辑不变），
+            // 仅快照输出 ×10 换算，配合 App 健康面板直观显示；负分保留（异常源 App 标红）
+            healthScore: Number((score.score * 10).toFixed(1))
+          };
+        }
+        const PLATFORM_GROUPS = {};
+        const eligibleByPlatform = {};
+        for (const p of Object.keys(PLATFORM_QUALITIES)) {
+          const all = /* @__PURE__ */ new Set();
+          const eligible = /* @__PURE__ */ new Set();
+          for (const q of ["128k", "320k", "flac", "flac24bit"]) {
+            for (const h of dep("buildSourceChain")(p, q, null, { setProbe: false })) eligible.add(h.id);
+          }
+          for (const id of Object.keys(dep("SOURCE_HANDLERS"))) if (dep("SOURCE_HANDLERS")[id] && (dep("SOURCE_HANDLERS")[id].platforms || []).includes(p)) all.add(id);
+          PLATFORM_GROUPS[p] = [...all];
+          eligibleByPlatform[p] = eligible;
+        }
+        const platformSummary = {};
+        const healthyPlatforms = [];
+        for (const [platform, sourceIds] of Object.entries(PLATFORM_GROUPS)) {
+          const enabledSources = sourceIds.filter((id) => snapshot[id] && snapshot[id].enabled);
+          if (!enabledSources.length) {
+            platformSummary[platform] = { degraded: false, reason: "no_active_sources", activeCount: 0, eligibleCount: 0, deadCount: 0, offCount: sourceIds.length, blockedCount: 0, degradedCount: 0 };
+            continue;
+          }
+          const eligible = eligibleByPlatform[platform] || /* @__PURE__ */ new Set();
+          const eligibleSources = enabledSources.filter((id) => eligible.has(id));
+          const blockedCount = enabledSources.length - eligibleSources.length;
+          const offCount = sourceIds.length - enabledSources.length;
+          const degradedCount = eligibleSources.filter((id) => (snapshot[id].healthScore || 0) < 3).length;
+          const deadCount = blockedCount;
+          const allDead = eligibleSources.length === 0;
+          const avgScore = eligibleSources.length ? eligibleSources.reduce((sum, id) => sum + (snapshot[id].healthScore || 0), 0) / eligibleSources.length : 0;
+          platformSummary[platform] = {
+            degraded: allDead,
+            reason: allDead ? "no_eligible_sources" : null,
+            activeCount: eligibleSources.length,
+            eligibleCount: eligibleSources.length,
+            deadCount,
+            offCount,
+            blockedCount,
+            degradedCount,
+            totalCount: sourceIds.length,
+            avgScore: Math.round(avgScore * 10) / 10
+          };
+          if (!allDead) healthyPlatforms.push({ platform, avgScore });
+        }
+        snapshot._coverageGaps = dep("KNOWN_COVERAGE_GAPS").map((g) => Object.assign({}, g));
+        snapshot._platformRisk = {};
+        for (const g of dep("KNOWN_COVERAGE_GAPS")) {
+          snapshot._platformRisk[g.platform] = { risk: g.risk, reason: g.reason, reviewAt: g.reviewAt || null };
+        }
+        snapshot._platformSummary = platformSummary;
+        healthyPlatforms.sort((a, b) => b.avgScore - a.avgScore);
+        snapshot._fallbackPlatform = ((_a = healthyPlatforms[0]) == null ? void 0 : _a.platform) || null;
+        snapshot._memory = {
+          successCache: successCache.size(),
+          failCache: failCache.size(),
+          deliveryQuality: dep("deliveryQualityMap").size,
+          fragmentSource: dep("fragmentSourceMap").size,
+          qualityCeiling: qualityCeilingMap.size,
+          fragmentUrl: dep("fragmentUrlMap").size,
+          handlerSongs: [...dep("fragmentHandlerSongsMap").values()].reduce((n, e) => n + (e && e.mids ? e.mids.size : 0), 0),
+          limit: Math.max(1, Number(cfg("memoryMapMax", dep("MEMORY_MAP_MAX"))) || dep("MEMORY_MAP_MAX"))
+        };
+        return snapshot;
+      }
+      module.exports = { getHealthSnapshot };
+    }
+  });
+
   // src/core/17-health-check.js
   var require_health_check = __commonJS({
     "src/core/17-health-check.js"(exports, module) {
@@ -5788,6 +7023,21 @@ var __lxSourceBundle = (() => {
       var { extractErrorCode } = require_verdict();
       var { verifyDelivery } = require_verify();
       var { dep } = require_binding();
+      var {
+        probeSchedule,
+        PROBE_WAKE_EVERY_ROUND,
+        qualityLastProbeAt,
+        getSourceStats,
+        computeHealthScore,
+        computeQualityHealthScore,
+        getHealthOffState,
+        peekThrottle,
+        HEALTH_PRIOR_K,
+        HEALTH_TIME_PENALTY,
+        HEALTH_STREAK_STEP,
+        HEALTH_STREAK_CAP
+      } = require_health_score();
+      var { getHealthSnapshot } = require_health_snapshot();
       function startHealthCheck() {
         const schedule = (delay) => {
           probeSchedule.nextAt = Date.now() + delay;
@@ -5810,7 +7060,6 @@ var __lxSourceBundle = (() => {
         };
         schedule(HEALTH_CHECK_INITIAL_DELAY_MS);
       }
-      var probeSchedule = { lastStartedAt: 0, nextAt: 0 };
       function hasActiveWork() {
         let active = inflightUrl.size;
         for (const n of dep("inflightCount").values()) active += Number(n) || 0;
@@ -6337,163 +7586,6 @@ var __lxSourceBundle = (() => {
         }
         return { outcome, enabled: dep("effectiveEnabled")(id), autoOff: !!dep("autoOff")[id], reason: dep("autoOffReason")[id] || null };
       }
-      function getHealthSnapshot() {
-        var _a;
-        const snapshot = {};
-        for (const id of Object.keys(dep("SOURCE_HANDLERS"))) {
-          const h = dep("SOURCE_HANDLERS")[id];
-          const stats = getSourceStats(id);
-          const score = computeHealthScore(id);
-          const gatePlatforms = (h.platforms || []).filter((p) => h.chain && h.chain[p] != null);
-          const gatePlatform = gatePlatforms[0] || (h.platforms || [])[0] || null;
-          const gate = dep("computeEligibility")(id, gatePlatform, "128k", { runtime: true, peekRuntime: true, consumePlayDeadTrial: false, setProbe: false });
-          const platformEligibility = {};
-          for (const p of gatePlatforms) {
-            const pe = p === gatePlatform ? gate : dep("computeEligibility")(id, p, "128k", { runtime: true, peekRuntime: true, consumePlayDeadTrial: false, setProbe: false });
-            platformEligibility[p] = { eligible: pe.eligible, reason: pe.reason, code: pe.code };
-          }
-          const offState = getHealthOffState(id, h);
-          snapshot[id] = {
-            name: h.name,
-            maxQuality: h.maxQuality,
-            lifecycle: h.lifecycle,
-            upstreamGroup: h.upstreamGroup,
-            auth: h.auth,
-            reviewAt: h.reviewAt,
-            platforms: h.platforms,
-            enabled: dep("effectiveEnabled")(id),
-            // v8.14：开关权威拆分。App 必须能区分“用户关闭 / 系统自动关闭 / 休眠 / 默认关闭”，
-            // 不能再只拿 enabled=false 猜原因。
-            userEnabled: dep("isUserEnabled")(id),
-            autoOff: !!dep("autoOff")[id],
-            offReason: offState.offReason,
-            offAt: offState.offAt,
-            // 方案 6.2 I1：allowed/reason/code/until 与 computeEligibility 同源，只读不写状态。
-            eligible: gate.eligible,
-            eligibilityReason: gate.reason,
-            eligibilityCode: gate.code,
-            eligibilityUntilMs: gate.untilMs,
-            // R-12④：多平台源的逐平台只读资格（键=该源真正有链的平台）
-            platformEligibility,
-            autoOffReason: dep("autoOffReason")[id] || null,
-            autoOffAt: dep("autoOffAt")[id] || 0,
-            probeTargets: (dep("probeState").lastTargets && dep("probeState").lastTargets[id] || []).map((t) => __spreadProps(__spreadValues({}, t), { at: Number(dep("probeState").lastProbeAt[id] || 0) })),
-            // F35：最近一次探测、下次探测时间与 ETA；没有调度时均为 0，UI 不编造时间。
-            lastProbe: Number(dep("probeState").lastProbeAt && dep("probeState").lastProbeAt[id] || 0),
-            nextProbe: Number(probeSchedule.nextAt || 0),
-            probeEtaMs: probeSchedule.nextAt ? Math.max(0, probeSchedule.nextAt - Date.now()) : 0,
-            // F45/F46：本地限速/冷启动只读可见，不参与 eligible，更不触发自动关闭。
-            localThrottle: peekThrottle(id),
-            coldStart: h.coldStart ? (() => {
-              const warmAt = Number(dep("coldStartWarmAt").get(id) || 0);
-              const warmUntil = warmAt ? warmAt + cfg("coldStartWarmTtlMs", 3e5) : 0;
-              return { active: warmAt > 0 && Date.now() < warmUntil, reason: "COLD_START", warmUntil };
-            })() : null,
-            successRate: stats.successRate,
-            avgTime: stats.avgTime,
-            state: stats.state,
-            // v6.0：真实播放请求最后使用时间戳（App 五级分区'使用中'判定；0=从未用过）
-            lastUsedAt: dep("lastUsedAt").get(id) || 0,
-            // v4.0：样本计数（App 显示采样数；无样本的 successRate/avgTime 为 null → 显示"-"）
-            reqCount: stats.reqCount,
-            probeCount: stats.probeCount,
-            // v4.0：休眠状态（连续失败轮休眠，每 PROBE_WAKE_EVERY_ROUND 轮复活试探；App 显示"休眠中"）
-            sleeping: !!dep("probeState").sleeping[id],
-            wakeEtaMs: (() => {
-              if (!dep("probeState").sleeping[id]) return 0;
-              const since = dep("probeState").sleepRound[id] || 0;
-              const round = globalThis.__probeRound || 0;
-              const remain = Math.max(0, PROBE_WAKE_EVERY_ROUND - (round - since));
-              return remain * cfg("healthCheckIntervalMs", 6e5);
-            })(),
-            // v4.0：版权/业务失败计数（无版权歌等；App 面板可在后续版本展示）
-            copyrightFail: stats.copyrightFail,
-            // v4.0：按音质分档统计（面板后续版本可消费）
-            byQuality: Object.fromEntries(Object.entries(stats.byQuality || {}).map(([q, v]) => [q, Object.assign({}, v, { lastProbeAt: Number(qualityLastProbeAt.get(`${id}|${q}`) || 0) })])),
-            // v8.14（F43）：质量档短路必须可见，不再只存在于链构建内部判断
-            // R-12④：用与 gate 同一平台（旧实现固定 platforms[0]，多平台源测的平台与 gate 不是同一个）
-            qualityShortCircuit: Object.fromEntries(["128k", "320k", "flac", "flac24bit"].map((q) => [q, dep("isQualityHopeless")(id, q, gatePlatform, { setProbe: false })])),
-            // v7.0：播放实时摘除状态（连续播放失败被摘除；App 可显示"已摘除"）
-            playDead: dep("isPlayDead")(id),
-            resolveDead: dep("isResolveDead")(id),
-            // v4.0：限流状态（被限=连续429，App 显示"被限"而非"熔断"）
-            rateLimited: !!dep("getBreaker")(id).rateLimited,
-            rateLimitCount: dep("getBreaker")(id).rateLimitCount || 0,
-            // 第五轮审计：面板"限流中"必须能亮。rateLimited（连续 3 次被上游真拒）在串行使用中不可达——
-            // 第一次 429 就把 rateLimitUntil 推后 30s，后续请求被 canExecute 本地拦下、不构成新证据。
-            // 所以另给"当前是否处于退避期"的派生值供面板用，与"已被风控"这个强标记分开：
-            // rateLimitActive=true 表示"现在这个源不参与竞速"，rateLimited=true 表示"历史上被拒多次"。
-            rateLimitUntil: dep("getBreaker")(id).rateLimitUntil || 0,
-            rateLimitActive: (dep("getBreaker")(id).rateLimitUntil || 0) > Date.now(),
-            // v6.0：最近成功交付音质（音质协商链降档后诊断用）
-            lastQuality: dep("getBreaker")(id).lastQuality || null,
-            // v7.0：健康分输出改 10 分制（0~10，一位小数）——内部评分仍为 0~1（排序/熔断逻辑不变），
-            // 仅快照输出 ×10 换算，配合 App 健康面板直观显示；负分保留（异常源 App 标红）
-            healthScore: Number((score.score * 10).toFixed(1))
-          };
-        }
-        const PLATFORM_GROUPS = {};
-        const eligibleByPlatform = {};
-        for (const p of Object.keys(PLATFORM_QUALITIES)) {
-          const all = /* @__PURE__ */ new Set();
-          const eligible = /* @__PURE__ */ new Set();
-          for (const q of ["128k", "320k", "flac", "flac24bit"]) {
-            for (const h of dep("buildSourceChain")(p, q, null, { setProbe: false })) eligible.add(h.id);
-          }
-          for (const id of Object.keys(dep("SOURCE_HANDLERS"))) if (dep("SOURCE_HANDLERS")[id] && (dep("SOURCE_HANDLERS")[id].platforms || []).includes(p)) all.add(id);
-          PLATFORM_GROUPS[p] = [...all];
-          eligibleByPlatform[p] = eligible;
-        }
-        const platformSummary = {};
-        const healthyPlatforms = [];
-        for (const [platform, sourceIds] of Object.entries(PLATFORM_GROUPS)) {
-          const enabledSources = sourceIds.filter((id) => snapshot[id] && snapshot[id].enabled);
-          if (!enabledSources.length) {
-            platformSummary[platform] = { degraded: false, reason: "no_active_sources", activeCount: 0, eligibleCount: 0, deadCount: 0, offCount: sourceIds.length, blockedCount: 0, degradedCount: 0 };
-            continue;
-          }
-          const eligible = eligibleByPlatform[platform] || /* @__PURE__ */ new Set();
-          const eligibleSources = enabledSources.filter((id) => eligible.has(id));
-          const blockedCount = enabledSources.length - eligibleSources.length;
-          const offCount = sourceIds.length - enabledSources.length;
-          const degradedCount = eligibleSources.filter((id) => (snapshot[id].healthScore || 0) < 3).length;
-          const deadCount = blockedCount;
-          const allDead = eligibleSources.length === 0;
-          const avgScore = eligibleSources.length ? eligibleSources.reduce((sum, id) => sum + (snapshot[id].healthScore || 0), 0) / eligibleSources.length : 0;
-          platformSummary[platform] = {
-            degraded: allDead,
-            reason: allDead ? "no_eligible_sources" : null,
-            activeCount: eligibleSources.length,
-            eligibleCount: eligibleSources.length,
-            deadCount,
-            offCount,
-            blockedCount,
-            degradedCount,
-            totalCount: sourceIds.length,
-            avgScore: Math.round(avgScore * 10) / 10
-          };
-          if (!allDead) healthyPlatforms.push({ platform, avgScore });
-        }
-        snapshot._coverageGaps = dep("KNOWN_COVERAGE_GAPS").map((g) => Object.assign({}, g));
-        snapshot._platformRisk = {};
-        for (const g of dep("KNOWN_COVERAGE_GAPS")) {
-          snapshot._platformRisk[g.platform] = { risk: g.risk, reason: g.reason, reviewAt: g.reviewAt || null };
-        }
-        snapshot._platformSummary = platformSummary;
-        healthyPlatforms.sort((a, b) => b.avgScore - a.avgScore);
-        snapshot._fallbackPlatform = ((_a = healthyPlatforms[0]) == null ? void 0 : _a.platform) || null;
-        snapshot._memory = {
-          successCache: successCache.size(),
-          failCache: failCache.size(),
-          deliveryQuality: dep("deliveryQualityMap").size,
-          fragmentSource: dep("fragmentSourceMap").size,
-          qualityCeiling: qualityCeilingMap.size,
-          fragmentUrl: dep("fragmentUrlMap").size,
-          handlerSongs: [...dep("fragmentHandlerSongsMap").values()].reduce((n, e) => n + (e && e.mids ? e.mids.size : 0), 0),
-          limit: Math.max(1, Number(cfg("memoryMapMax", dep("MEMORY_MAP_MAX"))) || dep("MEMORY_MAP_MAX"))
-        };
-        return snapshot;
-      }
       var healthHistory = [];
       var HEALTH_HISTORY_MAX = 1008;
       var PROBE_163_IDS = ["347230"];
@@ -6506,7 +7598,6 @@ var __lxSourceBundle = (() => {
           handlerSong: __spreadValues({ name: "\u6674\u5929", singer: "\u5468\u6770\u4F26", duration: 271e3 }, ids)
         };
       }
-      var PROBE_WAKE_EVERY_ROUND = 10;
       var PROBE_TIER_SECONDARY_INTERVAL = 3;
       var PROBE_TIER_CORE_INTERVAL = 1;
       var HEALTH_CHECK_TIMEOUT = 6e3;
@@ -6517,7 +7608,6 @@ var __lxSourceBundle = (() => {
         if (code === ERROR_CODES.NETWORK_ERROR && !/NETWORK_ERROR:\s*HTTP\s+\d+/i.test(msg)) return { outcome: "UNKNOWN", code };
         return { outcome: "FAIL", code };
       }
-      var qualityLastProbeAt = /* @__PURE__ */ new Map();
       function recordProbeResult(id, usable, avgDuration) {
         const b = dep("getBreaker")(id);
         b.probeRequests = (b.probeRequests || 0) + 1;
@@ -6529,83 +7619,6 @@ var __lxSourceBundle = (() => {
       var PROBE_PASS_REQUIRED = 2;
       var PROBE_FAIL_REQUIRED = 2;
       var PROBE_SLEEP_AFTER_DEAD = 3;
-      function getSourceStats(sourceId) {
-        const b = dep("getBreaker")(sourceId);
-        const reqCount = b.totalRequests || 0;
-        const probeCount = b.probeRequests || 0;
-        const validCount = Math.max(reqCount - (b.copyrightFail || 0), 0);
-        return {
-          successRate: validCount === 0 ? null : b.totalSuccess / validCount,
-          avgTime: b.totalSuccess === 0 ? null : b.totalTime / b.totalSuccess,
-          state: b.state,
-          reqCount,
-          probeCount,
-          copyrightFail: b.copyrightFail || 0,
-          // v4.0：按音质分档 { quality: {rate, avgTime, req, success, businessFail} }——flac 坏但 128k 好的源可精确呈现
-          byQuality: Object.fromEntries(Object.entries(b.byQuality || {}).map(([quality, q]) => {
-            const valid = Math.max(q.req - q.businessFail, 0);
-            return [quality, {
-              rate: valid === 0 ? null : q.success / valid,
-              avgTime: q.success === 0 ? null : q.time / q.success,
-              req: q.req,
-              success: q.success,
-              fail: q.fail,
-              businessFail: q.businessFail,
-              // F39/F41：按档熔断/限流状态必须能被快照/诊断读到，不再只看源级 state。
-              state: q.breaker ? q.breaker.state : "closed",
-              rateLimited: !!q.rateLimited,
-              rateLimitUntil: Number(q.rateLimitUntil || 0)
-            }];
-          }))
-        };
-      }
-      function computeHealthScore(sourceId) {
-        const b = dep("getBreaker")(sourceId);
-        const realReq = Math.max(b.totalRequests - (b.copyrightFail || 0), 0);
-        const realSuccess = b.totalSuccess;
-        const rateReal = realReq === 0 ? 0.5 : (realSuccess + HEALTH_PRIOR_K * 0.5) / (realReq + HEALTH_PRIOR_K);
-        const probeReq = b.probeRequests || 0;
-        const probeSuccess = b.probeSuccess || 0;
-        const rateProbe = probeReq === 0 ? 0.5 : (probeSuccess + HEALTH_PRIOR_K * 0.5) / (probeReq + HEALTH_PRIOR_K);
-        const rate = realReq > 0 ? rateReal : rateProbe;
-        const avgTime = realSuccess > 0 ? b.totalTime / realSuccess : probeSuccess > 0 ? (b.probeTime || 0) / probeSuccess : 9999;
-        const timePenalty = Math.min(avgTime / 5e3, 1) * HEALTH_TIME_PENALTY;
-        const streakPenalty = Math.min(b.failureCount * HEALTH_STREAK_STEP, HEALTH_STREAK_CAP);
-        const score = rate - timePenalty - streakPenalty;
-        return { score, rate, avgTime, state: b.state };
-      }
-      function getHealthOffState(id, h) {
-        if (dep("manualOff")[id]) return { offReason: "USER_OFF", offAt: Number(dep("manualOffAt")[id] || 0) };
-        if (!dep("isUserEnabled")(id)) return { offReason: "DEFAULT_OFF", offAt: 0 };
-        if (dep("autoOff")[id]) return { offReason: "AUTO_OFF_PROBE", offAt: Number(dep("autoOffAt")[id] || 0) };
-        if (dep("probeState").sleeping[id]) return { offReason: "SLEEPING", offAt: Number(dep("probeState").sleepAt[id] || 0) };
-        if (dep("isPlayDead")(id)) return { offReason: "PLAY_DEAD", offAt: 0 };
-        return { offReason: null, offAt: 0 };
-      }
-      function peekThrottle(sourceId) {
-        const now = Date.now();
-        const inflight = dep("inflightCount").get(sourceId) || 0;
-        const maxConc = cfg("maxConcurrency", dep("SOURCE_MAX_CONCURRENCY"));
-        const winMs = cfg("rateWindowMs", dep("RATE_WINDOW_MS"));
-        const winMax = cfg("rateWindowMax", dep("RATE_WINDOW_MAX"));
-        const original = dep("reqTimestamps").get(sourceId) || [];
-        const ts = original.filter((t) => now - t < winMs);
-        const concurrent = inflight >= maxConc;
-        const windowFull = ts.length >= winMax;
-        return {
-          active: concurrent || windowFull,
-          reason: concurrent ? "LOCAL_THROTTLE_CONCURRENCY" : windowFull ? "LOCAL_THROTTLE_WINDOW" : null,
-          inflight,
-          maxConcurrency: maxConc,
-          windowCount: ts.length,
-          windowMax: winMax,
-          untilMs: windowFull ? Number(ts[0] || now) + winMs : 0
-        };
-      }
-      var HEALTH_PRIOR_K = 4;
-      var HEALTH_TIME_PENALTY = 0.5;
-      var HEALTH_STREAK_STEP = 0.08;
-      var HEALTH_STREAK_CAP = 0.5;
       module.exports = {
         startHealthCheck,
         probeSchedule,
@@ -6634,6 +7647,7 @@ var __lxSourceBundle = (() => {
         PROBE_SLEEP_AFTER_DEAD,
         getSourceStats,
         computeHealthScore,
+        computeQualityHealthScore,
         getHealthOffState,
         peekThrottle,
         HEALTH_PRIOR_K,
@@ -7112,8 +8126,8 @@ var __lxSourceBundle = (() => {
   // src/core/12-provider-contract.js
   var require_provider_contract = __commonJS({
     "src/core/12-provider-contract.js"(exports, module) {
-      var { provider } = require_handlers();
       var { SOURCE_HANDLERS } = require_handlers();
+      var PROVIDER_SPECS = require_providers();
       var { PROVIDER_AUTH, PROVIDER_LIFECYCLE } = require_provider_meta();
       var { PLATFORM_QUALITIES } = require_match();
       var { ERROR_CODES } = require_error_codes();
@@ -7205,6 +8219,22 @@ var __lxSourceBundle = (() => {
         if (probation.length !== 2) errors.push(`\u89C2\u5BDF\u6E90\u5FC5\u987B\u4E3A 2\uFF0C\u5B9E\u9645 ${probation.length}`);
         if (toggleIds.length !== registered) errors.push(`dep('SOURCE_TOGGLES') \u5FC5\u987B\u4E0E SOURCE_HANDLERS \u7B49\u91CF\uFF0Ctoggles=${toggleIds.length}, handlers=${registered}`);
         for (const id of toggleIds) if (!SOURCE_HANDLERS[id]) errors.push(`dep('SOURCE_TOGGLES') \u5B58\u5728\u672A\u767B\u8BB0\u6E90 ${id}`);
+        const manifest = Array.isArray(PROVIDER_SPECS.all) ? PROVIDER_SPECS.all : [];
+        if (manifest.length !== registered) errors.push(`PROVIDER_MANIFEST \u6570\u91CF ${manifest.length} \u4E0E SOURCE_HANDLERS ${registered} \u4E0D\u4E00\u81F4`);
+        const manifestIds = /* @__PURE__ */ new Set();
+        for (const spec of manifest) {
+          if (!spec || !spec.id) {
+            errors.push("PROVIDER_MANIFEST \u5B58\u5728\u7F3A\u5C11 id \u7684\u89C4\u683C");
+            continue;
+          }
+          if (manifestIds.has(spec.id)) errors.push(`PROVIDER_MANIFEST \u91CD\u590D id ${spec.id}`);
+          manifestIds.add(spec.id);
+          if (!SOURCE_HANDLERS[spec.id]) errors.push(`PROVIDER_MANIFEST \u5B58\u5728\u672A\u767B\u8BB0 handler ${spec.id}`);
+          if (dep("SOURCE_TOGGLES")[spec.id] !== spec.defaultEnabled) {
+            errors.push(`${spec.id}: defaultEnabled=${spec.defaultEnabled} \u4E0E SOURCE_TOGGLES \u4E0D\u4E00\u81F4`);
+          }
+        }
+        for (const id of ids) if (!manifestIds.has(id)) errors.push(`${id}: \u7F3A\u5C11 PROVIDER_MANIFEST \u89C4\u683C`);
         const upstreamGroups = /* @__PURE__ */ new Set();
         for (const id of ids) {
           const h = SOURCE_HANDLERS[id];
@@ -7384,6 +8414,28 @@ var __lxSourceBundle = (() => {
         SUYIN_QQ_KEY,
         SUYIN_QQ_API
       };
+    }
+  });
+
+  // src/core/32-suyin163.js
+  var require_suyin1632 = __commonJS({
+    "src/core/32-suyin163.js"(exports, module) {
+      var { ERROR_CODES } = require_error_codes();
+      var { RETRY_TIMES } = require_net();
+      var { httpGet } = require_lyric();
+      var SUYIN_163_API = "https://oiapi.net/api/Music_163";
+      async function suyin163GetUrl(songInfo, cancelToken = null) {
+        const id = (songInfo == null ? void 0 : songInfo.songmid) || (songInfo == null ? void 0 : songInfo.id);
+        if (!id) throw new Error(`${ERROR_CODES.PARAM_ERROR}: \u6EAF\u97F3163\u7F3A\u5C11songmid/id`);
+        const res = await httpGet(SUYIN_163_API, { id }, "parse", null, RETRY_TIMES, cancelToken);
+        if ((res == null ? void 0 : res.code) === 0 && (res == null ? void 0 : res.data)) {
+          const payload = res.data;
+          const item = Array.isArray(payload) ? payload[0] : Array.isArray(payload.items) ? payload.items[0] : payload;
+          if (item == null ? void 0 : item.url) return item.url;
+        }
+        throw new Error(`${ERROR_CODES.NOT_FOUND}: \u6EAF\u97F3163\u83B7\u53D6\u5931\u8D25`);
+      }
+      module.exports = { SUYIN_163_API, suyin163GetUrl };
     }
   });
 
@@ -7653,6 +8705,7 @@ var __lxSourceBundle = (() => {
       var { PROVIDER_LIFECYCLE } = require_provider_meta();
       var { bindDep } = require_binding();
       var { normalizeProbeSongPool, USER_CONFIG, cfg } = require_config();
+      var { publicConfig, applyConfigUpdate } = require_config_admin();
       var { originalDurationSec, durationHints, verifyDelivery, qualityConfidenceOf, qualityFromDelivery, probeAudioDelivery, probeByHeaders } = require_verify();
       var { nextHealthCheckDelay, QUALITY_FIRST, buildQualityChain } = require_chain_misc();
       var { SOURCE_HANDLERS, provider, wyOuterGetUrl, helloworldKwGetUrl, changqingGetUrl, huibqGetUrl, qingliangTxGetUrl, providerQualitys, assertDeliverableUrl, isAudioPlayable, resolveColdStartTimeout, isHuibqFailMsg, trialMarkOf } = require_handlers();
@@ -7660,18 +8713,6 @@ var __lxSourceBundle = (() => {
       var { exportHealthState, HEALTH_QUALITIES, HEALTH_QUALITY_NUMBER_FIELDS, HEALTH_STATES, HEALTH_STATE_SOURCE_VERSION } = require_health_export();
       var { suyinKuwoSearch, setDurationHint, boundedMapSet, MEMORY_MAP_MAX } = require_search();
       bindDep("MEMORY_MAP_MAX", MEMORY_MAP_MAX);
-      async function suyin163GetUrl(songInfo, cancelToken = null) {
-        const id = (songInfo == null ? void 0 : songInfo.songmid) || (songInfo == null ? void 0 : songInfo.id);
-        if (!id) throw new Error(`${ERROR_CODES.PARAM_ERROR}: \u6EAF\u97F3163\u7F3A\u5C11songmid/id`);
-        const res = await httpGet(SUYIN_163_API, { id }, "parse", null, RETRY_TIMES, cancelToken);
-        if ((res == null ? void 0 : res.code) === 0 && (res == null ? void 0 : res.data)) {
-          const payload = res.data;
-          const item = Array.isArray(payload) ? payload[0] : Array.isArray(payload.items) ? payload.items[0] : payload;
-          if (item == null ? void 0 : item.url) return item.url;
-        }
-        throw new Error(`${ERROR_CODES.NOT_FOUND}: \u6EAF\u97F3163\u83B7\u53D6\u5931\u8D25`);
-      }
-      bindDep("suyin163GetUrl", suyin163GetUrl);
       var { fallbackRace, wrapExecute, raceFirst, throttleCheck, inflightCount, reqTimestamps, lastUsedAt, validateUrl, recordSuccess, noteQualityDowngrade, applyAdmission, SOURCE_MAX_CONCURRENCY, RATE_WINDOW_MS, RATE_WINDOW_MAX, recordRateLimit, recordFailure, recordBusinessFail, rememberFragmentSource, bumpPlayDead, bumpResolveDead, fragmentHandlerSongsMap } = require_dispatch();
       var { resolveCrossPlatformCandidate, crossSearchPlatform, pickCrossCandidate, scoreCrossCandidate, crossVariantCompatible, crossVariantWords } = require_cross_search();
       var { tryCrossPlatformFallback, CROSS_PLATFORM_ORDER, buildCrossTargetInfo, getUrlWithFallback, actualDeliveryPlatform, resolveBudgetBounds, buildSourceChain, computeEligibility, noteQualityCeiling, fragmentUrlMap, admit, coldStartWarmAt, fragmentSourceMap, FRAGMENT_SOURCE_TTL_MS, isResolveDead, isPlayDead, BREAKER_COOLDOWN_MS, canExecute, isQualityHopeless, previewCooldownMap, deliveryQualityMap, admissionLedger, PLAY_DEAD_STREAK, qualityLedger } = require_chain();
@@ -7686,7 +8727,8 @@ var __lxSourceBundle = (() => {
       var { validateProviderContracts, probeEngineCapabilities, KNOWN_COVERAGE_GAPS } = require_provider_contract();
       var { suyinMiguGetUrl, buildSearchKeywords } = require_suyin_extra();
       var { suyinQQGetUrl, getQQSongId } = require_suyin_qq();
-      var SUYIN_163_API = "https://oiapi.net/api/Music_163";
+      var { suyin163GetUrl } = require_suyin1632();
+      bindDep("suyin163GetUrl", suyin163GetUrl);
       var { REPORT_QUALITIES, INFLIGHT_URL_MAX, buildInflightKey, sourceConfig, PLATFORM_NAMES } = require_vendors();
       var { getLyricForPlatform, httpGet, getPicForPlatform } = require_lyric();
       bindDep("actualDeliveryPlatform", actualDeliveryPlatform);
@@ -7699,7 +8741,7 @@ var __lxSourceBundle = (() => {
       bindDep("effectiveEnabled", effectiveEnabled);
       bindDep("manualOff", manualOff);
       bindDep("manualOffAt", manualOffAt);
-      var { startHealthCheck, probeSchedule, hasActiveWork, runHealthCheck, inflightUrl, buildProbeConfig, tierShouldProbe, probeSingleSource, applyProbeResult, getHealthSnapshot, healthHistory, HEALTH_HISTORY_MAX, computeHealthScore } = require_health_check();
+      var { startHealthCheck, probeSchedule, hasActiveWork, runHealthCheck, inflightUrl, buildProbeConfig, tierShouldProbe, probeSingleSource, applyProbeResult, getHealthSnapshot, healthHistory, HEALTH_HISTORY_MAX, computeHealthScore, computeQualityHealthScore } = require_health_check();
       var { restoreHealthState, checkHealthForbiddenKeys, isAcceptedSourceVersion } = require_health_persist();
       bindDep("buildProbeConfig", buildProbeConfig);
       bindDep("tierShouldProbe", tierShouldProbe);
@@ -7903,199 +8945,20 @@ var __lxSourceBundle = (() => {
         }
         if (action === "config") {
           if (!info || Object.keys(info).length === 0) {
-            const _a = USER_CONFIG, { ikunApiKey: ikunApiKey2, lingchuanApiKey: lingchuanApiKey2, xinghaiDeviceId: xinghaiDeviceId2 } = _a, safeConfig2 = __objRest(_a, ["ikunApiKey", "lingchuanApiKey", "xinghaiDeviceId"]);
-            return Promise.resolve(__spreadProps(__spreadValues({}, safeConfig2), {
-              ikunApiKey: ikunApiKey2 ? "***\u5DF2\u8BBE\u7F6E***" : "",
-              lingchuanApiKey: lingchuanApiKey2 ? "***\u5DF2\u8BBE\u7F6E***" : "",
-              xinghaiDeviceId: xinghaiDeviceId2 ? "***\u5DF2\u8BBE\u7F6E***" : ""
-            }));
+            return Promise.resolve(publicConfig(USER_CONFIG));
           }
-          const ALLOWED_KEYS = [
-            "cacheTtlMs",
-            "cacheTtlHighQualityMs",
-            "failCacheNotFoundMs",
-            "failCacheExpiredMs",
-            "breakerThreshold",
-            "breakerCooldownMs",
-            "rateLimitBackoffMs",
-            "maxConcurrency",
-            "rateWindowMs",
-            "rateWindowMax",
-            "healthCheckIntervalMs",
-            "healthCheckJitterRatio",
-            "healthCheckPauseRetryMs",
-            "probeConcurrency",
-            "probeTierCoreInterval",
-            "probeTierSecondaryInterval",
-            "raceMatchWaitMs",
-            "raceBudgetMs",
-            "raceBudgetFloorMs",
-            "raceBatchSize",
-            "raceBatchStaggerMs",
-            "coldStartTimeoutMs",
-            "coldStartProbeTimeoutMs",
-            "coldStartWarmTtlMs",
-            "qualityShortCircuitSamples",
-            "qualityShortCircuitProbeMs",
-            "qualityShortCircuitUniqueProbeMs",
-            "verifyTimeoutMs",
-            "verifyMinOriginalSec",
-            "verifyDurRatio",
-            "verifyDurGapSec",
-            "verifyDurMaxRatio",
-            "verifyDurMaxGapSec",
-            // v9.9.1：念心 12 秒专项三键（此前只在 USER_CONFIG 未登记白名单，config 写模式改不动）
-            "verifyMinPlausibleSec",
-            "verifyRetryTimeoutMs",
-            "fragmentFallbackMinSec",
-            "allFailShortTtlMs",
-            "playDeadReviveMs",
-            "memoryMapMax",
-            // v8.16.2（R-09）：跨平台 grace 窗口此前不在白名单，面板/巡检无法调整
-            "crossPlatformGraceMs"
-          ];
-          const ALLOWED_BOOL_KEYS = [
-            "verifyDelivery",
-            "truthfulQuality",
-            "qualityFloor",
-            "verifyOnCacheHit",
-            "previewUrlPreFilter",
-            "fragmentFallback",
-            "qualityShortCircuit",
-            "coldStartWarmEnabled",
-            "crossPlatformEnabled"
-          ];
-          const ZERO_ALLOWED_KEYS = ["verifyDurRatio", "verifyDurGapSec", "fragmentFallbackMinSec"];
-          const PARAM_LIMITS = {
-            cacheTtlMs: { max: 7 * 24 * 3600 * 1e3 },
-            // 最大 7 天
-            cacheTtlHighQualityMs: { max: 7 * 24 * 3600 * 1e3 },
-            // 高音质缓存上限 7 天
-            failCacheNotFoundMs: { max: 24 * 3600 * 1e3 },
-            // 最大 1 天
-            failCacheExpiredMs: { max: 3600 * 1e3 },
-            // 最大 1 小时
-            breakerThreshold: { max: 20 },
-            // 最大 20 次
-            breakerCooldownMs: { max: 30 * 60 * 1e3 },
-            // 最大 30 分钟
-            rateLimitBackoffMs: { max: 5 * 60 * 1e3 },
-            // 最大 5 分钟
-            maxConcurrency: { max: 5 },
-            // 最大 5（单源并发，太大触发风控）
-            rateWindowMs: { max: 10 * 1e3 },
-            // 最大 10 秒
-            rateWindowMax: { max: 20 },
-            // 最大 20 次
-            healthCheckIntervalMs: { min: 60 * 1e3 },
-            // 最小 1 分钟（防频繁探测）
-            healthCheckJitterRatio: { min: 0, max: 0.5 },
-            // F06：抖动比例 0~0.5
-            healthCheckPauseRetryMs: { min: 1e3, max: 5 * 60 * 1e3 },
-            // F06：暂停重试 1s~5min
-            probeTierCoreInterval: { min: 1, max: 10 },
-            // F22：核心源间隔 1~10 轮
-            probeTierSecondaryInterval: { min: 1, max: 20 },
-            // F22：次要源间隔 1~20 轮
-            probeConcurrency: { min: 1, max: 8 },
-            // v8.14 探测并发上限 1~8
-            raceBudgetMs: { max: 15 * 1e3 },
-            // v8.10.3：总预算（死键 raceOverallTimeoutMs 已移除，唯一真相；运行时与 floor 合计钳制 16s）
-            raceBudgetFloorMs: { max: 15 * 1e3 },
-            // 末档保底；与总预算合计不得超过 16s，超出部分运行时钳掉
-            raceBatchSize: { max: 10 },
-            // 每批并发源数
-            raceBatchStaggerMs: { max: 2e3 },
-            // 批间错峰
-            raceMatchWaitMs: { max: 5 * 1e3 },
-            // 最大 5 秒
-            coldStartTimeoutMs: { max: 30 * 1e3 },
-            // 冷启动单源超时
-            coldStartProbeTimeoutMs: { max: 60 * 1e3 },
-            // 冷启动探针超时
-            coldStartWarmTtlMs: { max: 60 * 60 * 1e3 },
-            // 预热间隔上限 1 小时
-            qualityShortCircuitSamples: { max: 20 },
-            // 档位短路样本门槛
-            qualityShortCircuitProbeMs: { max: 24 * 3600 * 1e3 },
-            // 短路放行探路间隔上限 1 天
-            qualityShortCircuitUniqueProbeMs: { min: 60 * 1e3, max: 24 * 3600 * 1e3 },
-            // 唯一高质源探路 1min~1天
-            verifyTimeoutMs: { min: 500, max: 10 * 1e3 },
-            // 验真 Range 超时
-            verifyMinOriginalSec: { max: 3600 },
-            // 原曲短于此不按比例判
-            verifyDurRatio: { max: 1 },
-            // 真实时长/原曲 比例上限
-            verifyDurGapSec: { max: 300 },
-            // 绝对差上限
-            verifyDurMaxRatio: { min: 1, max: 3 },
-            // v9.8：过长护栏比例（默认 1.5）
-            verifyDurMaxGapSec: { min: 1, max: 1800 },
-            // v9.8：过长护栏绝对差（默认 180s）
-            verifyMinPlausibleSec: { min: 1, max: 600 },
-            // v9.9.1：无原曲时长时的整曲可信下限（默认 45s）
-            verifyRetryTimeoutMs: { min: 500, max: 20 * 1e3 },
-            // v9.9.1：首探无结论后的重试超时（默认 8s）
-            fragmentFallbackMinSec: { max: 600 },
-            // v9.9.1：全档片段兜底时长下限（默认 30s，0=关闭）
-            memoryMapMax: { min: 1, max: 2e4 },
-            // 五轮 MEM：记忆表条数上限（默认 2000）
-            allFailShortTtlMs: { max: 10 * 60 * 1e3 },
-            // 最大 10 分钟
-            playDeadReviveMs: { max: 2 * 3600 * 1e3 },
-            // 最大 2 小时
-            crossPlatformGraceMs: { max: 30 * 1e3 }
-            // v8.16.2（R-09）：grace 窗口上限 30s
-          };
-          const ALLOWED_ARRAY_KEYS = ["probeSongPool"];
-          const updated = {};
-          for (const [key2, value] of Object.entries(info)) {
-            if (ALLOWED_ARRAY_KEYS.includes(key2)) {
-              const pool = normalizeProbeSongPool(value);
-              if (!pool) continue;
-              USER_CONFIG[key2] = pool;
-              updated[key2] = pool;
-              continue;
-            }
-            if (ALLOWED_BOOL_KEYS.includes(key2)) {
-              if (typeof value !== "boolean") continue;
-              USER_CONFIG[key2] = value;
-              updated[key2] = value;
-              continue;
-            }
-            if (!ALLOWED_KEYS.includes(key2)) continue;
-            if (typeof value !== "number" || !Number.isFinite(value)) continue;
-            if (value < 0 || value === 0 && !ZERO_ALLOWED_KEYS.includes(key2)) continue;
-            const limits = PARAM_LIMITS[key2];
-            if (limits) {
-              if (limits.min !== void 0 && value < limits.min) continue;
-              if (limits.max !== void 0 && value > limits.max) continue;
-            }
-            USER_CONFIG[key2] = value;
-            updated[key2] = value;
-          }
+          const updated = applyConfigUpdate(info, USER_CONFIG);
           logInfo(`[config] \u70ED\u66F4\u65B0\u914D\u7F6E\uFF1A${JSON.stringify(updated)}`);
           if (Object.keys(updated).length) recordHealthEvent({ event: "config_change", reason: "config", code: Object.keys(updated).join(",") });
           if (updated.breakerThreshold !== void 0) {
-            for (const [, b] of breakerMap) {
-              b.failureCount = 0;
-            }
+            for (const [, b] of breakerMap) b.failureCount = 0;
             logInfo(`[config] \u7194\u65AD\u9608\u503C\u5DF2\u66F4\u65B0\uFF0C\u6240\u6709\u6E90\u5931\u8D25\u8BA1\u6570\u5DF2\u91CD\u7F6E`);
           }
           if (updated.cacheTtlMs !== void 0) {
             successCache.clear();
             logInfo(`[config] \u7F13\u5B58 TTL \u5DF2\u66F4\u65B0\uFF0C\u6210\u529F\u7F13\u5B58\u5DF2\u6E05\u7A7A`);
           }
-          const _b = USER_CONFIG, { ikunApiKey, lingchuanApiKey, xinghaiDeviceId } = _b, safeConfig = __objRest(_b, ["ikunApiKey", "lingchuanApiKey", "xinghaiDeviceId"]);
-          return Promise.resolve({
-            updated,
-            current: __spreadProps(__spreadValues({}, safeConfig), {
-              ikunApiKey: ikunApiKey ? "***\u5DF2\u8BBE\u7F6E***" : "",
-              lingchuanApiKey: lingchuanApiKey ? "***\u5DF2\u8BBE\u7F6E***" : "",
-              xinghaiDeviceId: xinghaiDeviceId ? "***\u5DF2\u8BBE\u7F6E***" : ""
-            })
-          });
+          return Promise.resolve({ updated, current: publicConfig(USER_CONFIG) });
         }
         if (action === "trend") {
           return Promise.resolve({
@@ -8143,7 +9006,7 @@ var __lxSourceBundle = (() => {
         mediaEnvelope: 2,
         sources: sourceConfig
       });
-      logInfo(`\u8C46\u5305\u5B9A\u5236\u805A\u5408\u97F3\u6E90 v9.9.1 \u5DF2\u52A0\u8F7D\uFF0819 \u767B\u8BB0 / 17 \u4E0A\u94FE / 2 \u89C2\u5BDF\uFF0C\u9ED8\u8BA4\u5F00\u542F 13\uFF08suyin163+huibq+ikun+juheTx \u9ED8\u8BA4\u5173\u95ED\uFF09\uFF1BProvider Contract + \u751F\u547D\u5468\u671F\u6CBB\u7406 + \u771F\u53D6\u6D88\uFF1B\u5355\u6587\u4EF6\u6784\u5EFA\uFF09\uFF0C\u4E0A\u62A5 ${Object.keys(sourceConfig).length} \u4E2A\u97F3\u6E90\uFF08\u5386\u53F2\u7248\u672C\u89C1 docs/CHANGELOG.md\uFF09`);
+      logInfo(`\u8C46\u5305\u5B9A\u5236\u805A\u5408\u97F3\u6E90 v9.11.0 \u5DF2\u52A0\u8F7D\uFF0819 \u767B\u8BB0 / 17 \u4E0A\u94FE / 2 \u89C2\u5BDF\uFF0C\u9ED8\u8BA4\u5F00\u542F 13\uFF08suyin163+huibq+ikun+juheTx \u9ED8\u8BA4\u5173\u95ED\uFF09\uFF1BProvider Contract + \u751F\u547D\u5468\u671F\u6CBB\u7406 + \u771F\u53D6\u6D88\uFF1B\u5355\u6587\u4EF6\u6784\u5EFA\uFF09\uFF0C\u4E0A\u62A5 ${Object.keys(sourceConfig).length} \u4E2A\u97F3\u6E90\uFF08\u5386\u53F2\u7248\u672C\u89C1 docs/CHANGELOG.md\uFF09`);
       startHealthCheck();
       if (typeof module !== "undefined" && module.exports) {
         module.exports = {
@@ -8187,6 +9050,8 @@ var __lxSourceBundle = (() => {
         Object.defineProperty(module.exports, "__debug", {
           value: Object.freeze({
             isQualityHopeless,
+            sortChainByHealth,
+            computeQualityHealthScore,
             canExecute,
             qualitySkipProbeAt,
             // v8.15（P0/P1）：策略单测钩子（只读 + 直接驱动纯策略，不参与生产调用）
@@ -8324,578 +9189,6 @@ var __lxSourceBundle = (() => {
           enumerable: false
         });
       }
-    }
-  });
-
-  // src/providers/suyinKuwo.js
-  var require_suyinKuwo = __commonJS({
-    "src/providers/suyinKuwo.js"(exports, module) {
-      module.exports = {
-        "id": "suyinKuwo",
-        "name": "\u6EAF\u97F3\u9177\u6211",
-        "lifecycle": "active",
-        "platforms": [
-          "kw",
-          "wy",
-          "tx",
-          "mg",
-          "kg"
-        ],
-        "chain": {
-          "kw": 1,
-          "wy": 6,
-          "tx": 1,
-          "mg": 2,
-          "kg": 2
-        },
-        "upstreamGroup": "oiapi-kuwo",
-        "auth": "none",
-        "maxQuality": "flac",
-        "qualitys": [
-          "128k",
-          "320k",
-          "flac"
-        ],
-        "coldStart": false,
-        "reviewAt": null,
-        "reviewEveryDays": null
-      };
-    }
-  });
-
-  // src/providers/wyOuter.js
-  var require_wyOuter = __commonJS({
-    "src/providers/wyOuter.js"(exports, module) {
-      module.exports = {
-        "id": "wyOuter",
-        "name": "\u7F51\u6613\u4E91\u5B98\u65B9",
-        "lifecycle": "active",
-        "platforms": [
-          "wy"
-        ],
-        "chain": {
-          "wy": 4
-        },
-        "upstreamGroup": "wy-official",
-        "auth": "none",
-        "maxQuality": "128k",
-        "qualitys": [
-          "128k"
-        ],
-        "coldStart": false,
-        "reviewAt": null,
-        "reviewEveryDays": null
-      };
-    }
-  });
-
-  // src/providers/kuwoOfficial.js
-  var require_kuwoOfficial = __commonJS({
-    "src/providers/kuwoOfficial.js"(exports, module) {
-      module.exports = {
-        "id": "kuwoOfficial",
-        "name": "\u9177\u6211\u5B98\u65B9\u76F4\u8FDE",
-        "lifecycle": "active",
-        "platforms": [
-          "kw"
-        ],
-        "chain": {
-          "kw": 5
-        },
-        "upstreamGroup": "kuwo-official",
-        "auth": "none",
-        "maxQuality": "128k",
-        "qualitys": [
-          "128k"
-        ],
-        "coldStart": false,
-        "reviewAt": null,
-        "reviewEveryDays": null
-      };
-    }
-  });
-
-  // src/providers/suyin163.js
-  var require_suyin163 = __commonJS({
-    "src/providers/suyin163.js"(exports, module) {
-      module.exports = {
-        "id": "suyin163",
-        "name": "\u6EAF\u97F3163",
-        "lifecycle": "active",
-        "platforms": [
-          "wy"
-        ],
-        "chain": {
-          "wy": 3
-        },
-        "upstreamGroup": "oiapi-163",
-        "auth": "none",
-        "maxQuality": "128k",
-        "qualitys": [
-          "128k"
-        ],
-        "coldStart": false,
-        "reviewAt": null,
-        "reviewEveryDays": null
-      };
-    }
-  });
-
-  // src/providers/xinghaiBackend.js
-  var require_xinghaiBackend = __commonJS({
-    "src/providers/xinghaiBackend.js"(exports, module) {
-      module.exports = {
-        "id": "xinghaiBackend",
-        "name": "\u661F\u6D77\u540E\u7AEF",
-        "lifecycle": "active",
-        "platforms": [
-          "kw"
-        ],
-        "chain": {
-          "kw": 2
-        },
-        "upstreamGroup": "xinghai-backend",
-        "auth": "none",
-        "maxQuality": "flac",
-        "qualitys": [
-          "128k",
-          "320k",
-          "flac"
-        ],
-        "coldStart": false,
-        "reviewAt": null,
-        "reviewEveryDays": null
-      };
-    }
-  });
-
-  // src/providers/helloworldKw.js
-  var require_helloworldKw = __commonJS({
-    "src/providers/helloworldKw.js"(exports, module) {
-      module.exports = {
-        "id": "helloworldKw",
-        "name": "helloworld(kw)",
-        "lifecycle": "active",
-        "platforms": [
-          "kw"
-        ],
-        "chain": {
-          "kw": 4
-        },
-        "upstreamGroup": "kuwo-convert",
-        "auth": "none",
-        "maxQuality": "flac",
-        "qualitys": [
-          "128k",
-          "320k",
-          "flac"
-        ],
-        "coldStart": false,
-        "reviewAt": null,
-        "reviewEveryDays": null
-      };
-    }
-  });
-
-  // src/providers/changqingVip.js
-  var require_changqingVip = __commonJS({
-    "src/providers/changqingVip.js"(exports, module) {
-      module.exports = {
-        "id": "changqingVip",
-        "name": "\u957F\u9752kw",
-        "lifecycle": "active",
-        "platforms": [
-          "kw"
-        ],
-        "chain": {
-          "kw": 6
-        },
-        "upstreamGroup": "changqing-kw",
-        "auth": "none",
-        "maxQuality": "flac",
-        "qualitys": [
-          "128k",
-          "320k",
-          "flac"
-        ],
-        "coldStart": false,
-        "reviewAt": "2026-12-17",
-        "reviewEveryDays": 30
-      };
-    }
-  });
-
-  // src/providers/huibq.js
-  var require_huibq = __commonJS({
-    "src/providers/huibq.js"(exports, module) {
-      module.exports = {
-        "id": "huibq",
-        "name": "Huibq",
-        "lifecycle": "active",
-        "platforms": [
-          "kw",
-          "wy"
-        ],
-        "chain": {
-          "kw": 8,
-          "wy": 8
-        },
-        "upstreamGroup": "huibq",
-        "auth": "none",
-        "maxQuality": "320k",
-        "qualitys": [
-          "128k",
-          "320k"
-        ],
-        "coldStart": true,
-        "reviewAt": null,
-        "reviewEveryDays": null
-      };
-    }
-  });
-
-  // src/providers/juheTx.js
-  var require_juheTx = __commonJS({
-    "src/providers/juheTx.js"(exports, module) {
-      module.exports = {
-        "id": "juheTx",
-        "name": "Juhe\u805A\u5408(tx)",
-        "lifecycle": "active",
-        "platforms": [
-          "tx"
-        ],
-        "chain": {
-          "tx": 4
-        },
-        "upstreamGroup": "juhe",
-        "auth": "none",
-        "maxQuality": "320k",
-        "qualitys": [
-          "128k",
-          "320k"
-        ],
-        "coldStart": false,
-        "reviewAt": "2026-11-23",
-        "reviewEveryDays": 60
-      };
-    }
-  });
-
-  // src/providers/qingliangTx.js
-  var require_qingliangTx = __commonJS({
-    "src/providers/qingliangTx.js"(exports, module) {
-      module.exports = {
-        "id": "qingliangTx",
-        "name": "\u6674\u4EAE(tx)",
-        "lifecycle": "active",
-        "platforms": [
-          "tx"
-        ],
-        "chain": {
-          "tx": 2
-        },
-        "upstreamGroup": "qingliang-tx",
-        "auth": "none",
-        "maxQuality": "320k",
-        "qualitys": [
-          "128k",
-          "320k"
-        ],
-        "coldStart": false,
-        "reviewAt": "2026-12-17",
-        "reviewEveryDays": 60
-      };
-    }
-  });
-
-  // src/providers/luoyueTx.js
-  var require_luoyueTx = __commonJS({
-    "src/providers/luoyueTx.js"(exports, module) {
-      module.exports = {
-        "id": "luoyueTx",
-        "name": "\u843D\u6708(tx)",
-        "lifecycle": "active",
-        "platforms": [
-          "tx"
-        ],
-        "chain": {
-          "tx": 3
-        },
-        "upstreamGroup": "vkeys-luoyue",
-        "auth": "none",
-        "maxQuality": "flac",
-        "qualitys": [
-          "128k",
-          "320k",
-          "flac"
-        ],
-        "coldStart": false,
-        "reviewAt": "2026-12-17",
-        "reviewEveryDays": 60
-      };
-    }
-  });
-
-  // src/providers/audius.js
-  var require_audius = __commonJS({
-    "src/providers/audius.js"(exports, module) {
-      module.exports = {
-        "id": "audius",
-        "name": "Audius",
-        "lifecycle": "active",
-        "platforms": [
-          "au"
-        ],
-        "chain": {
-          "au": 1
-        },
-        "upstreamGroup": "audius",
-        "auth": "none",
-        "maxQuality": "320k",
-        "qualitys": [
-          "128k",
-          "320k"
-        ],
-        "coldStart": false,
-        "reviewAt": "2026-12-17",
-        "reviewEveryDays": 30
-      };
-    }
-  });
-
-  // src/providers/ikun.js
-  var require_ikun = __commonJS({
-    "src/providers/ikun.js"(exports, module) {
-      module.exports = {
-        "id": "ikun",
-        "name": "ikun",
-        "lifecycle": "active",
-        "platforms": [
-          "kw",
-          "wy"
-        ],
-        "chain": {
-          "kw": 7,
-          "wy": 5
-        },
-        "upstreamGroup": "ikun",
-        "auth": "optional",
-        "maxQuality": "flac",
-        // 2026-11-21 实测：kw 到 flac，wy 只到 mp3（320k 档返 audio/mpeg）。
-        // 声明成统一 flac 会让 wy 的 flac 请求把 ikun 选进候选、必然降档。
-        "maxQualityByPlatform": {
-          "wy": "320k"
-        },
-        "qualitys": [
-          "128k",
-          "320k",
-          "flac"
-        ],
-        "coldStart": false,
-        "reviewAt": null,
-        "reviewEveryDays": null
-      };
-    }
-  });
-
-  // src/providers/nianxinMcp.js
-  var require_nianxinMcp = __commonJS({
-    "src/providers/nianxinMcp.js"(exports, module) {
-      module.exports = {
-        "id": "nianxinMcp",
-        "name": "\u5FF5\u5FC3MCP",
-        "lifecycle": "active",
-        "platforms": [
-          "wy",
-          "tx",
-          "kg"
-        ],
-        "chain": {
-          "wy": 2,
-          "tx": 5,
-          "kg": 1
-        },
-        "upstreamGroup": "nianxin-mcp",
-        "auth": "none",
-        "maxQuality": "flac24bit",
-        "qualitys": [
-          "128k",
-          "320k",
-          "flac",
-          "flac24bit"
-        ],
-        "coldStart": false,
-        "reviewAt": "2026-12-18",
-        "reviewEveryDays": 30
-      };
-    }
-  });
-
-  // src/providers/miguOfficial.js
-  var require_miguOfficial = __commonJS({
-    "src/providers/miguOfficial.js"(exports, module) {
-      module.exports = {
-        "id": "miguOfficial",
-        "name": "\u54AA\u5495\u5B98\u65B9",
-        "lifecycle": "active",
-        "platforms": [
-          "mg"
-        ],
-        "chain": {
-          "mg": 1
-        },
-        "upstreamGroup": "migu-official",
-        "auth": "none",
-        "maxQuality": "flac24bit",
-        "qualitys": [
-          "128k",
-          "320k",
-          "flac",
-          "flac24bit"
-        ],
-        "coldStart": false,
-        "reviewAt": "2026-12-18",
-        "reviewEveryDays": 30
-      };
-    }
-  });
-
-  // src/providers/qishuiFallback.js
-  var require_qishuiFallback = __commonJS({
-    "src/providers/qishuiFallback.js"(exports, module) {
-      module.exports = {
-        "id": "qishuiFallback",
-        "name": "\u6C7D\u6C34\u515C\u5E95",
-        "lifecycle": "active",
-        "platforms": [
-          "kw",
-          "wy",
-          "tx",
-          "mg",
-          "kg"
-        ],
-        "chain": {
-          "kw": 10,
-          "wy": 9,
-          "tx": 6,
-          "mg": 3,
-          "kg": 3
-        },
-        "upstreamGroup": "xinghai-qs",
-        "auth": "none",
-        "maxQuality": "320k",
-        "qualitys": [
-          "128k",
-          "320k"
-        ],
-        "coldStart": false,
-        "reviewAt": "2026-12-18",
-        "reviewEveryDays": 30
-      };
-    }
-  });
-
-  // src/providers/kuwoStream.js
-  var require_kuwoStream = __commonJS({
-    "src/providers/kuwoStream.js"(exports, module) {
-      module.exports = {
-        "id": "kuwoStream",
-        "name": "\u9177\u6211\u9AD8\u97F3\u8D28",
-        "lifecycle": "active",
-        "platforms": [
-          "kw"
-        ],
-        "chain": {
-          "kw": 9
-        },
-        "upstreamGroup": "kwstream",
-        "auth": "none",
-        "maxQuality": "flac24bit",
-        "qualitys": [
-          "128k",
-          "320k",
-          "flac",
-          "flac24bit"
-        ],
-        "coldStart": false,
-        "reviewAt": "2026-12-18",
-        "reviewEveryDays": 30
-      };
-    }
-  });
-
-  // src/providers/55-probation.js
-  var require_probation = __commonJS({
-    "src/providers/55-probation.js"(exports, module) {
-      module.exports = {
-        "suyinQQ": {
-          "id": "suyinQQ",
-          "name": "\u6EAF\u97F3QQ",
-          "lifecycle": "probation",
-          "platforms": [
-            "tx"
-          ],
-          "chain": {},
-          "upstreamGroup": "oiapi-qq",
-          "auth": "none",
-          "maxQuality": "flac",
-          "qualitys": [
-            "128k",
-            "320k",
-            "flac"
-          ],
-          "coldStart": false,
-          "reviewAt": "2026-11-23",
-          "reviewEveryDays": 90
-        },
-        "suyinMigu": {
-          "id": "suyinMigu",
-          "name": "\u6EAF\u97F3\u54AA\u5495",
-          "lifecycle": "probation",
-          "platforms": [
-            "mg"
-          ],
-          "chain": {},
-          "upstreamGroup": "xcvts-migu",
-          "auth": "none",
-          "maxQuality": "flac",
-          "qualitys": [
-            "128k",
-            "320k",
-            "flac"
-          ],
-          "coldStart": false,
-          "reviewAt": "2026-12-17",
-          "reviewEveryDays": 90
-        }
-      };
-    }
-  });
-
-  // src/providers/index.js
-  var require_providers = __commonJS({
-    "src/providers/index.js"(exports, module) {
-      var active = [
-        require_suyinKuwo(),
-        require_wyOuter(),
-        require_kuwoOfficial(),
-        require_suyin163(),
-        require_xinghaiBackend(),
-        require_helloworldKw(),
-        require_changqingVip(),
-        require_huibq(),
-        require_juheTx(),
-        require_qingliangTx(),
-        require_luoyueTx(),
-        require_audius(),
-        require_ikun(),
-        require_nianxinMcp(),
-        require_miguOfficial(),
-        require_qishuiFallback(),
-        require_kuwoStream()
-      ];
-      var probation = require_probation();
-      module.exports = { active, probation, all: active.concat(Object.values(probation)) };
     }
   });
 

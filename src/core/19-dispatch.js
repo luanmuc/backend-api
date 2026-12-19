@@ -13,6 +13,7 @@ const { ERROR_CODES } = require("./02-error-codes.js");
 const { cfg } = require("./02-config.js");
 const { logInfo, logWarn, logDebug } = require("./01-log.js");
 const { dep } = require("./06-binding.js");
+const { raceFirst } = require("./20-race-first.js");
 
 async function fallbackRace(chain, platform, songInfo, quality, deadline) {
   // v8.8：预算耗尽快速失败（跨音质档共享）
@@ -289,111 +290,6 @@ async function wrapExecute(handler, platform, songInfo, quality, cancelToken) {
   }
 }
 
-function raceFirst(launchers, opts = {}) {
-  const batchSize = Math.max(1, Number(opts.batchSize || cfg('raceBatchSize', 3)));
-  const staggerMs = Math.max(0, Number(opts.staggerMs !== undefined ? opts.staggerMs : cfg('raceBatchStaggerMs', 300)));
-  const matchWaitMs = Math.max(0, Number(opts.matchWaitMs !== undefined ? opts.matchWaitMs : cfg('raceMatchWaitMs', 600)));
-  const deadline = Number(opts.deadline || (Date.now() + cfg('raceBudgetMs', 12000)));
-  if (!launchers || launchers.length === 0) {
-    // v9.1.6（K30，B 方案）：链为空多半是「这条歌缺该源认的标识」，不是「歌不存在」。
-    // 旧实现抛裸 NOT_FOUND 且不设 code → 落到 NETWORK_ERROR → App 当网络抖动不停重试，
-    // 而真实情况是再怎么重试也不会好（缺 id 不会自己长出来）。明确标成 PARAM_ERROR。
-    const emptyErr = new Error(`${ERROR_CODES.PARAM_ERROR}: 无可竞速的音源（该平台所有源都缺少本首歌所需的标识）`);
-    emptyErr.code = ERROR_CODES.PARAM_ERROR;
-    return Promise.reject(emptyErr);
-  }
-  return new Promise((resolve, reject) => {
-    const enteredAt = Date.now();
-    const budgetMs = Math.max(0, Math.round(deadline - enteredAt));
-    let settled = false;
-    const cancelTokens = launchers.map(() => createCancelToken());
-    const cancelAll = (why) => { for (const t of cancelTokens) t.cancel(why); };
-    let started = 0;
-    let pending = 0;
-    let verifiedPending = 0;
-    let verifiedStarted = 0;
-    const verifiedTotal = launchers.filter(item => item && item.handler && item.handler.verified).length;
-    let batchTimer = null;
-    let candidate = null;
-    let waiter = null;
-    let budgetTimer = null;
-    const errs = [];
-    const total = launchers.length;
-    const settle = (val) => {
-      if (settled) return;
-      settled = true;
-      cancelAll("race_winner");
-      if (waiter) { clearTimeout(waiter); waiter = null; }
-      if (batchTimer) { clearTimeout(batchTimer); batchTimer = null; }
-      if (budgetTimer) { clearTimeout(budgetTimer); budgetTimer = null; }
-      resolve(val);
-    };
-    const fail = (err) => {
-      if (settled) return;
-      settled = true;
-      cancelAll("race_failed");
-      if (waiter) { clearTimeout(waiter); waiter = null; }
-      if (batchTimer) { clearTimeout(batchTimer); batchTimer = null; }
-      if (budgetTimer) { clearTimeout(budgetTimer); budgetTimer = null; }
-      reject(err);
-    };
-    const startOne = (i) => {
-      const item = launchers[i];
-      const h = (item && item.handler) || null;
-      const run = typeof item === "function" ? item : (item && item.run);
-      const isVerified = !!(h && h.verified);
-      started += 1;
-      pending += 1;
-      if (isVerified) { verifiedPending += 1; verifiedStarted += 1; }
-      Promise.resolve().then(() => run(cancelTokens[i])).then(
-        (res) => {
-          pending -= 1;
-          if (isVerified) verifiedPending -= 1;
-          if (settled) return;
-          const url = (res && typeof res === "object" && res.url) ? res.url : res;
-          const source = (res && typeof res === "object" && res.source) ? res.source : ((h && h.id) || "");
-          logDebug(`[竞速] 候选成功: 源=${source || "未知"} verified=${isVerified}`);
-          if (isVerified) return settle({ url, source: source || "" });
-          if (!candidate) {
-            candidate = { url, source: source || "" };
-            // v9.8：verifiedTotal 里尚未启动的源也要等——旧实现只看 verifiedPending（已启动未完成），
-            // 第一批非 verified 源成功后直接 settle，把后面批次的 verified 高优先源全取消。
-            const shouldWait = matchWaitMs > 0 && (verifiedPending > 0 || verifiedStarted < verifiedTotal);
-            if (shouldWait) {
-              waiter = setTimeout(() => { waiter = null; if (!settled && candidate) settle(candidate); }, matchWaitMs);
-            } else {
-              settle(candidate);
-            }
-          }
-        },
-        (e) => {
-          pending -= 1;
-          if (isVerified) verifiedPending -= 1;
-          errs.push(e);
-          if (settled) return;
-          if (candidate && (matchWaitMs <= 0 || (verifiedPending === 0 && verifiedStarted >= verifiedTotal))) return settle(candidate);
-          if (pending === 0 && started >= total) {
-            logDebug(`[竞速] 候选全败: ${errs.length} 个: ${errs.map(x => String((x && x.message) || "")).join(" | ")}`);
-            return fail({ allFailed: true, errors: errs });
-          }
-        }
-      );
-    };
-    const launchBatch = () => {
-      if (settled) return;
-      const endIdx = Math.min(started + batchSize, total);
-      while (started < endIdx) startOne(started);
-      if (started < total) batchTimer = setTimeout(launchBatch, staggerMs);
-    };
-    launchBatch();
-    budgetTimer = setTimeout(() => {
-      budgetTimer = null;
-      if (settled) return;
-      if (candidate) return settle(candidate);
-      fail(new Error(`${ERROR_CODES.BUDGET_EXHAUSTED}: 竞速预算耗尽(${budgetMs}ms)`));
-    }, Math.max(deadline - Date.now(), 0));
-  });
-}
 
 function revertHalfOpenOnSkip(sourceId, quality) {
   const b = dep('getBreaker')(sourceId);

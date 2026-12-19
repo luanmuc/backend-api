@@ -3,6 +3,7 @@ module.exports = {
   "id": "qingliangTx",
   "name": "晴亮(tx)",
   "lifecycle": "active",
+  "defaultEnabled": true,
   "platforms": [
     "tx"
   ],
@@ -16,7 +17,17 @@ module.exports = {
     "128k",
     "320k"
   ],
+  "anchors": [
+    "songmid",
+    "id"
+  ],
+  "batch": 1,
+  "verified": false,
   "coldStart": false,
+  "minQuality": null,
+  "maxQualityByPlatform": null,
+  "identityStrict": false,
   "reviewAt": "2026-12-17",
   "reviewEveryDays": 60,
+  "note": "2026-11-15 实测 5/5 全曲 320k。2026-12-17 复核：主域 music.lzmhhh.com 返回 401 NEED_PASS，备用 xunhuisi.store 200 code:200 可解析；v9.8 修主线路 200 无有效直链时不切备用的缺陷"
 };

@@ -3,8 +3,8 @@ const { breakerMap, playDeadStreak, playDeadQuality, playDeadDeadline, resolveDe
 const { CROSS_FALLBACK_CACHE_TTL_MS, crossFallbackCache, getCrossFallbackCached, setCrossFallbackCached, deleteCrossFallbackCached } = require("./core/33-cross-cache.js");
 /*!
  * @name 豆包定制[聚合音源]
- * @description v9.9.1 念心12秒试听闸门加固版：念心MCP / 咪咕官方 / 汽水兜底 / 酷我高音质；FLAC 位深判档；19 登记 / 17 上链 / 2 观察，默认开启 13。
- * @version 9.9.1 念心12秒试听闸门加固版（19 登记 / 17 上链 / 2 观察，默认开启 13）
+ * @description v9.11.0 框架续作版：源发现/复活流水线 + 源×档位统计驱动排序 + 配置热更新白名单抽离 core/40-config-admin；19 登记 / 17 上链 / 2 观察，默认开启 13。
+ * @version 9.11.0 框架续作版（19 登记 / 17 上链 / 2 观察，默认开启 13）
  * @author 豆包定制
  * @contribution 基线同v11.11(2026-10-15实测)；v11.12为代码加固(防错歌/https/熔断分类/探测一致性/清理)；v11.13(2026-10-28)：D11日志防御——vm无console沙箱验证通过(修复前加载抛TypeError复现)，真机装包待验证；v12.0(2026-10-28)：星海后端kw高音质——E10实测(128k/320k/flac/flac24bit四档code200、URL均Range 206、魔数正确、码率吻合、ID3歌名对应songmid)，解除仅128k限制并接入kw链双源，URL http→https升级(实测https 206可播)；v12.1-v13.4(2026-10-28)：失败缓存差异化+探测收敛+决策日志+updateAlert+自动化测试CI+端点巡检+音质表收敛+配置化，走验证链L0-L1(L2按需)
  */
@@ -20,44 +20,52 @@ const { PROVIDER_LIFECYCLE } = require("./core/11-provider-meta.js");
 const { bindDep } = require("./core/06-binding.js");
 
 // ============================================================
-// v9.0 装配清单（33 个 core 模块 → legacy 注入注册）
-// 规则：模块只导出，legacy 只装配；跨模块调用一律走 dep(name)，不反向 require。
-//   00-host.js                   导出 0    注入注册 0
-//   01-log.js                    导出 0    注入注册 0
-//   02-config.js                 导出 0    注入注册 0
-//   02-error-codes.js            导出 0    注入注册 0
-//   03-events.js                 导出 0    注入注册 0
-//   04-cancel.js                 导出 0    注入注册 0
-//   05-verdict.js                导出 0    注入注册 0
-//   06-binding.js                导出 0    注入注册 0
+// v9.0 装配清单（v9.11.0：40 个 core 模块 → legacy 注入注册）
+// 规则：模块只导出，legacy 只装配；跨模块调用走 dep(name)，不反向 require。
+// 注：再导出模块会重复计入同一 bindDep 名（下表按导出键名匹配统计）。
+//   00-host.js                   导出 8    注入注册 0
+//   01-log.js                    导出 6    注入注册 0
+//   02-config.js                 导出 5    注入注册 0
+//   02-error-codes.js            导出 1    注入注册 0
+//   03-events.js                 导出 15   注入注册 0
+//   04-cancel.js                 导出 4    注入注册 0
+//   05-verdict.js                导出 28   注入注册 0
+//   06-binding.js                导出 4    注入注册 0
 //   07-net.js                    导出 22   注入注册 0
-//   08-media.js                  导出 19   注入注册 0
-//   09-match.js                  导出 29   注入注册 0
-//   10-vendors.js                导出 22   注入注册 0
-//   11-provider-meta.js          导出 0    注入注册 0
-//   12-provider-contract.js      导出 2    注入注册 2
+//   08-media-parse.js            导出 27   注入注册 0
+//   08-media.js                  导出 27   注入注册 0
+//   09-match.js                  导出 32   注入注册 0
+//   10-vendors.js                导出 23   注入注册 0
+//   11-provider-meta.js          导出 2    注入注册 0
+//   12-provider-contract.js      导出 3    注入注册 2
 //   13-chain-helpers.js          导出 6    注入注册 0
 //   14-lyric.js                  导出 6    注入注册 0
 //   15-verify.js                 导出 13   注入注册 0
-//   16-chain-misc.js             导出 8    注入注册 0
-//   17-health-check.js           导出 33   注入注册 8
-//   18-health-persist.js         导出 15   注入注册 3
+//   16-chain-misc.js             导出 13   注入注册 0
+//   17-health-check.js           导出 34   注入注册 8
+//   17-health-score.js           导出 13   注入注册 1
+//   17-health-snapshot.js        导出 1    注入注册 0
+//   18-health-persist.js         导出 14   注入注册 3
 //   19-dispatch.js               导出 27   注入注册 14
+//   20-race-first.js             导出 1    注入注册 1
 //   21-cross-search.js           导出 13   注入注册 6
 //   22-chain.js                  导出 34   注入注册 20
+//   23-chain-state.js            导出 12   注入注册 9
 //   24-kuwo-official.js          导出 3    注入注册 2
-//   25-handlers.js               导出 27   注入注册 11
+//   25-handlers.js               导出 40   注入注册 11
 //   27-sources-admin.js          导出 10   注入注册 8
 //   28-health-export.js          导出 7    注入注册 5
-//   29-search.js                 导出 6    注入注册 4
+//   29-search.js                 导出 7    注入注册 4
 //   30-suyin-extra.js            导出 3    注入注册 2
 //   31-suyin-qq.js               导出 5    注入注册 2
-//   33-cross-cache.js            导出 6    注入注册 4
+//   32-suyin163.js               导出 2    注入注册 1
+//   33-cross-cache.js            导出 7    注入注册 5
 //   34-breaker-state.js          导出 10   注入注册 9
 //   35-source-switch.js          导出 11   注入注册 9
-//   (legacy 自有)                  导出 0    注入注册 1
+//   40-config-admin.js           导出 7    注入注册 0
 // ============================================================
 const { normalizeProbeSongPool, USER_CONFIG, cfg } = require("./core/02-config.js");
+const { publicConfig, applyConfigUpdate } = require("./core/40-config-admin.js");
 
 // v5.0：运行参数读取（USER_CONFIG 缺失/空值时回退默认）
 
@@ -80,25 +88,6 @@ const { exportHealthState, HEALTH_QUALITIES, HEALTH_QUALITY_NUMBER_FIELDS, HEALT
 const { suyinKuwoSearch, setDurationHint, boundedMapSet, MEMORY_MAP_MAX } = require("./core/29-search.js");
 
 bindDep('MEMORY_MAP_MAX', MEMORY_MAP_MAX);
-async function suyin163GetUrl(songInfo, cancelToken = null) {
-  const id = songInfo?.songmid || songInfo?.id;
-  if (!id) throw new Error(`${ERROR_CODES.PARAM_ERROR}: 溯音163缺少songmid/id`);
-  const res = await httpGet(SUYIN_163_API, { id }, 'parse', null, RETRY_TIMES, cancelToken);
-  if (res?.code === 0 && res?.data) {
-    // 三种返回形态都要认（2026-11 起 oiapi 把 items 包了一层）：
-    //   data[]        —— 老版数组
-    //   data.items[]  —— 现役
-    //   data{url}     —— 单对象直挂
-    const payload = res.data;
-    const item = Array.isArray(payload) ? payload[0]
-      : Array.isArray(payload.items) ? payload.items[0]
-      : payload;
-    if (item?.url) return item.url;
-  }
-  throw new Error(`${ERROR_CODES.NOT_FOUND}: 溯音163获取失败`);
-}
-
-bindDep("suyin163GetUrl", suyin163GetUrl);
 
 const { fallbackRace, wrapExecute, raceFirst, throttleCheck, inflightCount, reqTimestamps, lastUsedAt, validateUrl, recordSuccess, noteQualityDowngrade, applyAdmission, SOURCE_MAX_CONCURRENCY, RATE_WINDOW_MS, RATE_WINDOW_MAX, recordRateLimit, recordFailure, recordBusinessFail, rememberFragmentSource, bumpPlayDead, bumpResolveDead, fragmentHandlerSongsMap } = require("./core/19-dispatch.js");
 const { resolveCrossPlatformCandidate, crossSearchPlatform, pickCrossCandidate, scoreCrossCandidate, crossVariantCompatible, crossVariantWords } = require("./core/21-cross-search.js");
@@ -146,13 +135,14 @@ const { ADMISSION_POLICY, normalizeErrCode, crossFallbackPolicy } = require("./c
 const { validateProviderContracts, probeEngineCapabilities, KNOWN_COVERAGE_GAPS } = require("./core/12-provider-contract.js");
 const { suyinMiguGetUrl, buildSearchKeywords } = require("./core/30-suyin-extra.js");
 const { suyinQQGetUrl, getQQSongId } = require("./core/31-suyin-qq.js");
+const { suyin163GetUrl } = require("./core/32-suyin163.js");
+bindDep("suyin163GetUrl", suyin163GetUrl);
 
 // ============================================================
 
 // v9.0 业务层 · 33-cross-cache（跨平台兜底缓存（容量/过期/键构造））
 // ============================================================
 
-const SUYIN_163_API = "https://oiapi.net/api/Music_163";
 
 // v9.0 业务层 · 34-breaker-state（熔断与摘除状态（熔断计数、播放/解析摘除、音质短路））
 // ============================================================
@@ -228,7 +218,7 @@ bindDep('manualOff', manualOff);
 bindDep('manualOffAt', manualOffAt);
 
 // ---------- v9.0 拆包：健康巡检 / 健康持久化已迁至 src/core/17-health-check.js、18-health-persist.js ----------
-const { startHealthCheck, probeSchedule, hasActiveWork, runHealthCheck, inflightUrl, buildProbeConfig, tierShouldProbe, probeSingleSource, applyProbeResult, getHealthSnapshot, healthHistory, HEALTH_HISTORY_MAX, computeHealthScore } = require("./core/17-health-check.js");
+const { startHealthCheck, probeSchedule, hasActiveWork, runHealthCheck, inflightUrl, buildProbeConfig, tierShouldProbe, probeSingleSource, applyProbeResult, getHealthSnapshot, healthHistory, HEALTH_HISTORY_MAX, computeHealthScore, computeQualityHealthScore } = require("./core/17-health-check.js");
 const { restoreHealthState, checkHealthForbiddenKeys, isAcceptedSourceVersion } = require("./core/18-health-persist.js");
 
 // v3.0：分级探测——核心源(播放主链路)每轮探测，次要源每3轮一探（省请求且减少对免费源的骚扰）
@@ -1000,118 +990,17 @@ on(EVENT_NAMES.request, ({ action, source, info }) => {
     })).catch(err => Promise.reject(err));
   }
   // v8.0：配置热更新 action（App 设置页读写 USER_CONFIG 内存值，免重载音源）
-  // 无参数调用：返回当前所有配置项（只读）
-  // 带参数调用（{key: value}）：更新内存中的配置值，立即生效
+  // 无参数调用：返回当前所有配置项（只读）；带参数调用（{key: value}）：按白名单更新内存值
   if (action === "config") {
     if (!info || Object.keys(info).length === 0) {
-      // 读模式：返回当前配置（过滤掉敏感的卡密类字段）
-      const { ikunApiKey, lingchuanApiKey, xinghaiDeviceId, ...safeConfig } = USER_CONFIG;
-      return Promise.resolve({
-        ...safeConfig,
-        ikunApiKey: ikunApiKey ? "***已设置***" : "",
-        lingchuanApiKey: lingchuanApiKey ? "***已设置***" : "",
-        xinghaiDeviceId: xinghaiDeviceId ? "***已设置***" : ""
-      });
+      return Promise.resolve(publicConfig(USER_CONFIG));
     }
-    // 写模式：更新内存配置（仅允许白名单字段，防止乱改）
-    // v8.11.7：数字键补齐 v8.10~v8.11 新增可调参数；布尔键单独白名单（B 方案，App 健康页可开关）
-    const ALLOWED_KEYS = ["cacheTtlMs", "cacheTtlHighQualityMs", "failCacheNotFoundMs", "failCacheExpiredMs",
-      "breakerThreshold", "breakerCooldownMs", "rateLimitBackoffMs",
-      "maxConcurrency", "rateWindowMs", "rateWindowMax",
-      "healthCheckIntervalMs", "healthCheckJitterRatio", "healthCheckPauseRetryMs", "probeConcurrency", "probeTierCoreInterval", "probeTierSecondaryInterval", "raceMatchWaitMs", "raceBudgetMs", "raceBudgetFloorMs",
-      "raceBatchSize", "raceBatchStaggerMs", "coldStartTimeoutMs", "coldStartProbeTimeoutMs",
-      "coldStartWarmTtlMs", "qualityShortCircuitSamples", "qualityShortCircuitProbeMs", "qualityShortCircuitUniqueProbeMs",
-      "verifyTimeoutMs", "verifyMinOriginalSec", "verifyDurRatio", "verifyDurGapSec", "verifyDurMaxRatio", "verifyDurMaxGapSec",
-      // v9.9.1：念心 12 秒专项三键（此前只在 USER_CONFIG 未登记白名单，config 写模式改不动）
-      "verifyMinPlausibleSec", "verifyRetryTimeoutMs", "fragmentFallbackMinSec",
-      "allFailShortTtlMs", "playDeadReviveMs", "memoryMapMax",
-      // v8.16.2（R-09）：跨平台 grace 窗口此前不在白名单，面板/巡检无法调整
-      "crossPlatformGraceMs"];
-    const ALLOWED_BOOL_KEYS = ["verifyDelivery", "truthfulQuality", "qualityFloor", "verifyOnCacheHit",
-      "previewUrlPreFilter", "fragmentFallback", "qualityShortCircuit", "coldStartWarmEnabled",
-      "crossPlatformEnabled"];
-    // v8.11.7：这两个阈值 0 是合法值（0=不设比例/间隔门槛），不能被 <=0 校验吞掉
-    // v9.9.1：fragmentFallbackMinSec=0 亦合法（关闭全档片段兜底的时长下限）
-    const ZERO_ALLOWED_KEYS = ["verifyDurRatio", "verifyDurGapSec", "fragmentFallbackMinSec"];
-    // v30.1：每个参数的合理上下限（防极端值触发上游风控/雪崩）
-    const PARAM_LIMITS = {
-      cacheTtlMs: { max: 7 * 24 * 3600 * 1000 },        // 最大 7 天
-      cacheTtlHighQualityMs: { max: 7 * 24 * 3600 * 1000 }, // 高音质缓存上限 7 天
-      failCacheNotFoundMs: { max: 24 * 3600 * 1000 },   // 最大 1 天
-      failCacheExpiredMs: { max: 3600 * 1000 },         // 最大 1 小时
-      breakerThreshold: { max: 20 },                      // 最大 20 次
-      breakerCooldownMs: { max: 30 * 60 * 1000 },       // 最大 30 分钟
-      rateLimitBackoffMs: { max: 5 * 60 * 1000 },       // 最大 5 分钟
-      maxConcurrency: { max: 5 },                          // 最大 5（单源并发，太大触发风控）
-      rateWindowMs: { max: 10 * 1000 },                  // 最大 10 秒
-      rateWindowMax: { max: 20 },                         // 最大 20 次
-      healthCheckIntervalMs: { min: 60 * 1000 },        // 最小 1 分钟（防频繁探测）
-      healthCheckJitterRatio: { min: 0, max: 0.5 },        // F06：抖动比例 0~0.5
-      healthCheckPauseRetryMs: { min: 1000, max: 5 * 60 * 1000 }, // F06：暂停重试 1s~5min
-      probeTierCoreInterval: { min: 1, max: 10 },        // F22：核心源间隔 1~10 轮
-      probeTierSecondaryInterval: { min: 1, max: 20 },   // F22：次要源间隔 1~20 轮
-      probeConcurrency: { min: 1, max: 8 },              // v8.14 探测并发上限 1~8
-      raceBudgetMs: { max: 15 * 1000 },                     // v8.10.3：总预算（死键 raceOverallTimeoutMs 已移除，唯一真相；运行时与 floor 合计钳制 16s）
-      raceBudgetFloorMs: { max: 15 * 1000 },            // 末档保底；与总预算合计不得超过 16s，超出部分运行时钳掉
-      raceBatchSize: { max: 10 },                         // 每批并发源数
-      raceBatchStaggerMs: { max: 2000 },                // 批间错峰
-      raceMatchWaitMs: { max: 5 * 1000 },               // 最大 5 秒
-      coldStartTimeoutMs: { max: 30 * 1000 },           // 冷启动单源超时
-      coldStartProbeTimeoutMs: { max: 60 * 1000 },      // 冷启动探针超时
-      coldStartWarmTtlMs: { max: 60 * 60 * 1000 },      // 预热间隔上限 1 小时
-      qualityShortCircuitSamples: { max: 20 },          // 档位短路样本门槛
-      qualityShortCircuitProbeMs: { max: 24 * 3600 * 1000 }, // 短路放行探路间隔上限 1 天
-      qualityShortCircuitUniqueProbeMs: { min: 60 * 1000, max: 24 * 3600 * 1000 }, // 唯一高质源探路 1min~1天
-      verifyTimeoutMs: { min: 500, max: 10 * 1000 },    // 验真 Range 超时
-      verifyMinOriginalSec: { max: 3600 },              // 原曲短于此不按比例判
-      verifyDurRatio: { max: 1 },                       // 真实时长/原曲 比例上限
-      verifyDurGapSec: { max: 300 },                    // 绝对差上限
-      verifyDurMaxRatio: { min: 1, max: 3 },            // v9.8：过长护栏比例（默认 1.5）
-      verifyDurMaxGapSec: { min: 1, max: 1800 },        // v9.8：过长护栏绝对差（默认 180s）
-      verifyMinPlausibleSec: { min: 1, max: 600 },      // v9.9.1：无原曲时长时的整曲可信下限（默认 45s）
-      verifyRetryTimeoutMs: { min: 500, max: 20 * 1000 }, // v9.9.1：首探无结论后的重试超时（默认 8s）
-      fragmentFallbackMinSec: { max: 600 },             // v9.9.1：全档片段兜底时长下限（默认 30s，0=关闭）
-      memoryMapMax: { min: 1, max: 20000 },              // 五轮 MEM：记忆表条数上限（默认 2000）
-      allFailShortTtlMs: { max: 10 * 60 * 1000 },       // 最大 10 分钟
-      playDeadReviveMs: { max: 2 * 3600 * 1000 },       // 最大 2 小时
-      crossPlatformGraceMs: { max: 30 * 1000 },         // v8.16.2（R-09）：grace 窗口上限 30s
-    };
-    const ALLOWED_ARRAY_KEYS = ["probeSongPool"];
-    const updated = {};
-    for (const [key, value] of Object.entries(info)) {
-      if (ALLOWED_ARRAY_KEYS.includes(key)) {
-        const pool = normalizeProbeSongPool(value);
-        if (!pool) continue;
-        USER_CONFIG[key] = pool;
-        updated[key] = pool;
-        continue;
-      }
-      if (ALLOWED_BOOL_KEYS.includes(key)) {
-        if (typeof value !== "boolean") continue;
-        USER_CONFIG[key] = value;
-        updated[key] = value;
-        continue;
-      }
-      if (!ALLOWED_KEYS.includes(key)) continue;
-      if (typeof value !== "number" || !Number.isFinite(value)) continue;  // 五轮 EDGE：NaN 会绕过下面三条比较
-      if (value < 0 || (value === 0 && !ZERO_ALLOWED_KEYS.includes(key))) continue;
-      // v30.1：上下限校验
-      const limits = PARAM_LIMITS[key];
-      if (limits) {
-        if (limits.min !== undefined && value < limits.min) continue;
-        if (limits.max !== undefined && value > limits.max) continue;
-      }
-      USER_CONFIG[key] = value;
-      updated[key] = value;
-    }
+    const updated = applyConfigUpdate(info, USER_CONFIG);
     logInfo(`[config] 热更新配置：${JSON.stringify(updated)}`);
     if (Object.keys(updated).length) recordHealthEvent({ event: "config_change", reason: "config", code: Object.keys(updated).join(",") });
     // v30.1：修改熔断阈值后，重置所有源的 failureCount——避免"突然熔断"
-    // （阈值从 3 改成 1 后，已累计 2 次失败的源下一次失败不会立即熔断）
     if (updated.breakerThreshold !== undefined) {
-      for (const [, b] of breakerMap) {
-        b.failureCount = 0;
-      }
+      for (const [, b] of breakerMap) b.failureCount = 0;
       logInfo(`[config] 熔断阈值已更新，所有源失败计数已重置`);
     }
     // v30.1：修改缓存 TTL 后，清空所有缓存——让新 TTL 立即生效
@@ -1119,17 +1008,7 @@ on(EVENT_NAMES.request, ({ action, source, info }) => {
       successCache.clear();
       logInfo(`[config] 缓存 TTL 已更新，成功缓存已清空`);
     }
-    // v30.1：返回 current 也脱敏（和读模式一致）
-    const { ikunApiKey, lingchuanApiKey, xinghaiDeviceId, ...safeConfig } = USER_CONFIG;
-    return Promise.resolve({
-      updated,
-      current: {
-        ...safeConfig,
-        ikunApiKey: ikunApiKey ? "***已设置***" : "",
-        lingchuanApiKey: lingchuanApiKey ? "***已设置***" : "",
-        xinghaiDeviceId: xinghaiDeviceId ? "***已设置***" : ""
-      }
-    });
+    return Promise.resolve({ updated, current: publicConfig(USER_CONFIG) });
   }
   // v8.0：健康趋势 action（返回历史健康快照数组，App 折线图展示）
   if (action === "trend") {
@@ -1187,7 +1066,7 @@ send(EVENT_NAMES.inited, {
 // `/豆包定制聚合音源\s+v(\S+)/` 取第一个匹配并与 @version 比对，App 内置升级正则同理。
 // 因此：①不能改成模板变量；②本注释也不要写出被该正则命中的完整串（否则注释先于 logInfo
 // 被匹配到，会报「版本串不同步」）。升版本时这里和 `src/00-header.js` 的 @version 一起改。
-logInfo(`豆包定制聚合音源 v9.9.1 已加载（19 登记 / 17 上链 / 2 观察，默认开启 13（suyin163+huibq+ikun+juheTx 默认关闭）；Provider Contract + 生命周期治理 + 真取消；单文件构建），上报 ${Object.keys(sourceConfig).length} 个音源（历史版本见 docs/CHANGELOG.md）`);
+logInfo(`豆包定制聚合音源 v9.11.0 已加载（19 登记 / 17 上链 / 2 观察，默认开启 13（suyin163+huibq+ikun+juheTx 默认关闭）；Provider Contract + 生命周期治理 + 真取消；单文件构建），上报 ${Object.keys(sourceConfig).length} 个音源（历史版本见 docs/CHANGELOG.md）`);
 
 // 启动健康探测（全自动自愈）
 startHealthCheck();
@@ -1233,6 +1112,8 @@ if (typeof module !== "undefined" && module.exports) {
   Object.defineProperty(module.exports, "__debug", {
     value: Object.freeze({
       isQualityHopeless,
+      sortChainByHealth,
+      computeQualityHealthScore,
       canExecute,
       qualitySkipProbeAt,
       // v8.15（P0/P1）：策略单测钩子（只读 + 直接驱动纯策略，不参与生产调用）

@@ -3,6 +3,7 @@ module.exports = {
   "id": "suyinKuwo",
   "name": "溯音酷我",
   "lifecycle": "active",
+  "defaultEnabled": true,
   "platforms": [
     "kw",
     "wy",
@@ -25,7 +26,14 @@ module.exports = {
     "320k",
     "flac"
   ],
+  "anchors": [],
+  "batch": 1,
+  "verified": true,
   "coldStart": false,
+  "minQuality": null,
+  "maxQualityByPlatform": null,
+  "identityStrict": false,
   "reviewAt": null,
-  "reviewEveryDays": null
+  "reviewEveryDays": null,
+  "note": "五平台兜底；v9.8（2026-12-17）：按 data.types 动态选 1-based br（128k/320k/flac），时长回填 data.time；旧固定映射 128k=9 已修"
 };

@@ -150,7 +150,7 @@ rec('Y15', '契约非法：qualitys 与 maxQuality 不一致必须拒绝', () =>
 rec('Y16', 'PROVIDER_SPECS 与 SOURCE_HANDLERS 逐字段一致', () => {
   const specs = mod.PROVIDER_SPECS;
   assert(specs && Array.isArray(specs.all), 'PROVIDER_SPECS 未导出');
-  const FIELDS = ['lifecycle', 'platforms', 'chain', 'upstreamGroup', 'auth', 'maxQuality', 'qualitys', 'coldStart', 'reviewAt', 'reviewEveryDays'];
+  const FIELDS = ['lifecycle', 'platforms', 'chain', 'upstreamGroup', 'auth', 'maxQuality', 'qualitys', 'anchors', 'batch', 'verified', 'coldStart', 'minQuality', 'maxQualityByPlatform', 'identityStrict', 'reviewAt', 'reviewEveryDays', 'note'];
   for (const spec of specs.all) {
     const h = H[spec.id];
     assert(h, `PROVIDER_SPECS 里的 ${spec.id} 在 SOURCE_HANDLERS 中不存在`);
@@ -158,6 +158,8 @@ rec('Y16', 'PROVIDER_SPECS 与 SOURCE_HANDLERS 逐字段一致', () => {
       assert.deepStrictEqual(h[f], spec[f], `${spec.id}.${f} 两份规格不一致：legacy=${JSON.stringify(h[f])} providers=${JSON.stringify(spec[f])}`);
     }
     assert(h.name === spec.name, `${spec.id}.name 不一致`);
+    // v9.10.0：默认开关也收进清单，且必须与 SOURCE_TOGGLES 一致（契约层同样强制）。
+    assert.strictEqual(spec.defaultEnabled, mod.SOURCE_TOGGLES[spec.id], `${spec.id}.defaultEnabled 与 SOURCE_TOGGLES 不一致`);
   }
   for (const id of ids) {
     assert(specs.all.some((s) => s.id === id), `SOURCE_HANDLERS 的 ${id} 未进 PROVIDER_SPECS`);

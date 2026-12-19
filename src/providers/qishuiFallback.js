@@ -3,6 +3,7 @@ module.exports = {
   "id": "qishuiFallback",
   "name": "汽水兜底",
   "lifecycle": "active",
+  "defaultEnabled": true,
   "platforms": [
     "kw",
     "wy",
@@ -24,7 +25,14 @@ module.exports = {
     "128k",
     "320k"
   ],
+  "anchors": [],
+  "batch": 1,
+  "verified": false,
   "coldStart": false,
+  "minQuality": null,
+  "maxQualityByPlatform": null,
+  "identityStrict": false,
   "reviewAt": "2026-12-18",
-  "reviewEveryDays": 30
+  "reviewEveryDays": 30,
+  "note": "v9.9（2026-12-18 实测）：星海后端 qs.php 搜索 + /lx/api/?source=qs 取链（X-Token/X-Client），按歌名+歌手匹配，320k highest 实测 AAC ~260kbps；五平台链尾最后兜底，不改 App 平台枚举；汽水官方直连仍只有 30s 预览"
 };

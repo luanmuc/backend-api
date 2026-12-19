@@ -237,7 +237,11 @@ function ruleSourceAuditFacts() {
   const blk = handlerBlock();
   const n = (blk.match(/^\s+\w+: provider\(/gm) || []).length;
   align('docs/SOURCE_AUDIT.md', /(\d+) 个登记源/, () => `${n} 个登记源`, 'SOURCE_AUDIT 登记源数');
-  const ve = (blk.match(/verified/g) || []).length;
+  // v9.10.0：verified 等元数据已收拢到 src/providers/*（单一真源），不再在 SOURCE_HANDLERS 字面块里。
+  const provDir = path.join(ROOT, 'src/providers');
+  const provSrc = fs.readdirSync(provDir).filter(f => f.endsWith('.js')).sort()
+    .map(f => fs.readFileSync(path.join(provDir, f), 'utf8')).join('\n');
+  const ve = (provSrc.match(/"verified"\s*:\s*true/g) || []).length;
   align('docs/SOURCE_AUDIT.md', /(\d+) 个 `verified` 源/, () => `${ve} 个 \`verified\` 源`, 'SOURCE_AUDIT verified 源数');
 }
 

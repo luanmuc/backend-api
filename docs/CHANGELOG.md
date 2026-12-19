@@ -1,5 +1,26 @@
 # 版本历史（CHANGELOG）
 
+## v9.11.0 — 框架续作版（2026-12-19，本地提交）
+
+**范围**：在 v9.10.0 架构收口基础上补齐用户确认继续做的三项：源发现/复活流水线、源×档位统计驱动排序、legacy 配置热更新抽离，并同步版本/文档/门禁。产物 `lx-source.js` **468938 bytes / 9212 行**，`@version 9.11.0`，契约仍 **19 登记 / 17 上链 / 2 观察，默认开启 13**。
+
+- **源发现/复活流水线**：新增 `scripts/source-pipeline.js`（require 时不加载产物、不启动定时器、无网络）。以 `src/providers/*` manifest 为唯一真源输出五类队列：`resurrect`（active 且默认关闭 4 个：huibq/ikun/juheTx/suyin163）、`promote`（probation 2 个：suyinQQ/suyinMigu）、`maintain`（active 且默认开启 13 个）、`discover`（可选 `--ecosystem <file>` 合并 `ecosystem-scan --json` 的 `newCandidates`，过滤已映射/已接入/重复）、`rejected`（decided/已映射/上游失效留档）。复核窗口按 `reviewAt + reviewEveryDays` 计算 `scheduled`/`due`（含逾期天数）/`unscheduled`，due 优先排序；支持 `--json`、`--now YYYY-MM-DD` 确定性输出与人读报告。`PDONE_TO_LOCAL` 从 `ecosystem-scan.js` 抽到 `scripts/lib/pdone-map.js` 单一映射，ecosystem-scan 导出面不变。回归 `test/audit/source-pipeline.js`（P1~P7：计数/分类/窗口/discover 去重与 rejected 归因/纯函数不改输入/CLI JSON/非法参数）。
+- **源×档位统计驱动排序**：`17-health-score.js` 新增 `computeQualityHealthScore(sourceId, quality)` 与 `QUALITY_STAT_MIN_SAMPLES=2`——读 breaker `byQuality[quality]`，有效样本剔除 `businessFail`，样本不足返 `{applied:false,score:null}`；样本充足按与源级健康分相同的收缩先验（`HEALTH_PRIOR_K=4`）与时间/连续失败惩罚算分。`13-chain-helpers.js` 的 `sortChainByHealth(chain, quality)`：未传 quality 或档位未 applied 时完全保持旧口径；applied 时 `score = 源级分*0.5 + 档位分*0.5 + verified*0.15`，均时用档位均时（无成功样本回退源级均时），同分最终按输入序稳定排序。`22-chain.js` 取链主路径显式传 `selectedQuality`；`__debug` 暴露 `sortChainByHealth`/`computeQualityHealthScore` 便于测试。回归 `test/audit/quality-chain-sort.js`（Q1~Q7：无样本旧序/档位反超/业务失败剔除/0.5 混合复算/avgTime 回退/样本边界/集成不脱节）。
+- **legacy 进一步消化**：新增 `src/core/40-config-admin.js`（119 行），迁出 `ALLOWED_KEYS`/`ALLOWED_BOOL_KEYS`/`ZERO_ALLOWED_KEYS`/`PARAM_LIMITS`/`ALLOWED_ARRAY_KEYS` 与 `publicConfig(userConfig)`/`applyConfigUpdate(info, userConfig)`；legacy 的 `config` action 只保留日志、`config_change` 事件、breaker 失败计数重置、成功缓存清理和返回值编排，legacy.js 1320→1214 行，core 40 模块，装配清单与 V9_MODULE_MAP 同步；`17-health-check.js` 再导出 `computeQualityHealthScore`。
+- **文档与门禁**：README/ARCHITECTURE/ITERATION_ROADMAP/DEV_GUIDE/CHANGELOG/TESTING/SCRIPTS/AUDIT_MATRIX/READTHROUGH/V9_MODULE_MAP 同步；`package.json`/`package-lock` 升 9.11.0，`test/fixtures/chain-golden.json` 版本同步，`aa-p3-persist` 的“未来版本”夹具改为 `9.12.0`；`npm test` 脚本 53→55，TESTING 入口 57→59；新测试登记 SCRIPTS 并进入 V9_MODULE_MAP；App 仓 `MUSIC_SOURCE_GUIDE.md`/`CUSTOM_CHANGELOG.md` 同步 v9.11.0 说明（App 代码/配置契约零改动）。
+- **验证**：`npm run build`（468938 bytes / 9212 行）、`npm test`（55 脚本全绿）、`stress-round4` 138/0、`mutation --strict --fast --only=MU2` killed、`verify-bundle` 8/0、`layer-check` 40 模块无环、`schema-parity`、`cross-repo-version` 9.11.0、`g-meta`/`f-repo`/`y-provider-contract`/`anchors-contract`/`r77-fixes`/`verdict-consolidation`/`docs-audit` 硬失败 0。
+
+## v9.10.0 — 架构收口版（2026-12-19，本地提交）
+
+**范围**：按用户「按你的建议做一下」落地 4 项框架优化：①修复/收口 K30；②供应商元数据单一真源；③按职责拆大模块并消化 legacy（导出面零变化）；④修正 `ARCHITECTURE.md` 头部版本漂移并同步全量文档/门禁。产物 `lx-source.js` **467276 bytes / 9159 行**，`@version 9.10.0`，契约仍 **19 登记 / 17 上链 / 2 观察、默认开启 13**。
+
+- **供应商元数据单一真源**：`src/providers/*`（17 active 文件 + `55-probation.js`）成为完整权威清单，补齐 `defaultEnabled`/`anchors`/`batch`/`verified`/`minQuality`/`maxQualityByPlatform`/`identityStrict`/`note`；`src/core/25-handlers.js` 的 `provider(id, fn)` 只登记实现函数并从清单读取元数据（缺失规格直接抛错，不再静默回退默认值）；`validateProviderContracts` 反向核对清单数量/ID/`SOURCE_TOGGLES` 默认值；`y-provider-contract` Y16 扩为逐字段交叉断言（含 `defaultEnabled`）；`verify-bundle` B4 保持 19 源逐源一致；运行时 19 个 handler 元数据与重构前逐字段相等（脚本比对 0 diff）。
+- **按职责拆分（纯搬移，父模块再导出）**：`08-media.js` → `08-media-parse.js`（417 行纯字节解析器：MPEG/FLAC/ID3/MP4/OGG/WAV）；`17-health-check.js` → `17-health-score.js`（120 行健康分/源统计/只读视图）+ `17-health-snapshot.js`（187 行快照装配）；`19-dispatch.js` → `20-race-first.js`（117 行并发竞速）；`22-chain.js` → `23-chain-state.js`（178 行熔断/摘除/短路状态机）；`legacy.js` 消化 `suyin163GetUrl` → `32-suyin163.js`（29 行）。core 模块 33→39，`legacy.js` 1332→1320 行，`22-chain` 993→854 行、`19-dispatch` 746→642 行、`17-health-check` 966→711 行、`08-media` 687→327 行。
+- **K30 收口**：v9.1.6 B 方案已实现 `buildSourceChain` 按 `anchors` 剔源；本轮在 `test/audit/anchors-contract.js` 补「无 id 歌曲的 5 平台链不得含锚点不可达源、且按歌名搜索源仍可进链」回归（5/5 通过），`docs/KNOWN_ISSUES.md` K30 标 FIXED 并给出证据。
+- **文档与门禁**：`docs/ARCHITECTURE.md` 头部由「7100 行 / 364735 bytes / v9.1.2」修正为实测「9159 行 / 467276 bytes / v9.10.0」，补 v9.10.0 模块边界说明；`docs-audit` 规则 14 的 verified 源数改从 `src/providers/*` 读取；新增 6 个 core 文件登记进 `AUDIT_MATRIX`/`READTHROUGH`；App 仓 `docs/MUSIC_SOURCE_GUIDE.md`、`docs/CUSTOM_CHANGELOG.md` 同步版本（App 代码/配置契约零改动）。
+- **验证**：`verify-bundle` 8/0、`layer-check` 39 模块无环、`y-provider-contract` 16/0、`anchors-contract` 5/5 平台 K30 回归通过、`r77-fixes` 27/0、`npm test` 全绿、`stress-round4` 全绿、`mutation` MU2 严格通过、`docs-audit` 硬失败 0。
+
+
 ## v9.9.1 — 念心 12 秒试听闸门加固版（2026-12-18，本地提交）
 
 **范围**：用户报「念心音源有时候只给 12 秒试听」，按要求真实复现、定位到**不是单一源故障，而是交付前真实性闸门的三条缺口 + 全档片段兜底没有时长下限**并修复（用户确认「要设」）；产物 `lx-source.js` 462685 bytes / 8919 行，契约不变（19 登记 / 17 上链 / 2 观察，默认开启 13）。

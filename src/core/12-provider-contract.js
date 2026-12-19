@@ -2,8 +2,8 @@
 // v9.0 业务层 · 12-provider-contract（供应商契约校验（PROVIDER_CONTRACT / validateProviderContracts / 覆盖缺口））
 // 反向闭包裁剪簇；对遗留 legacy 符号走 dep(name) 依赖注入
 // ============================================================
-const { provider } = require("./25-handlers.js");
 const { SOURCE_HANDLERS } = require("./25-handlers.js");
+const PROVIDER_SPECS = require("../providers/index.js");
 const { PROVIDER_AUTH, PROVIDER_LIFECYCLE } = require("./11-provider-meta.js");
 const { PLATFORM_QUALITIES } = require("./09-match.js");
 const { ERROR_CODES } = require("./02-error-codes.js");
@@ -114,6 +114,21 @@ function validateProviderContracts(nowMs = Date.now()) {
   if (probation.length !== 2) errors.push(`观察源必须为 2，实际 ${probation.length}`);
   if (toggleIds.length !== registered) errors.push(`dep('SOURCE_TOGGLES') 必须与 SOURCE_HANDLERS 等量，toggles=${toggleIds.length}, handlers=${registered}`);
   for (const id of toggleIds) if (!SOURCE_HANDLERS[id]) errors.push(`dep('SOURCE_TOGGLES') 存在未登记源 ${id}`);
+
+  // v9.10.0：src/providers/* 是唯一元数据真源；契约反向核对清单完整性、无重复 ID、默认开关一致。
+  const manifest = Array.isArray(PROVIDER_SPECS.all) ? PROVIDER_SPECS.all : [];
+  if (manifest.length !== registered) errors.push(`PROVIDER_MANIFEST 数量 ${manifest.length} 与 SOURCE_HANDLERS ${registered} 不一致`);
+  const manifestIds = new Set();
+  for (const spec of manifest) {
+    if (!spec || !spec.id) { errors.push("PROVIDER_MANIFEST 存在缺少 id 的规格"); continue; }
+    if (manifestIds.has(spec.id)) errors.push(`PROVIDER_MANIFEST 重复 id ${spec.id}`);
+    manifestIds.add(spec.id);
+    if (!SOURCE_HANDLERS[spec.id]) errors.push(`PROVIDER_MANIFEST 存在未登记 handler ${spec.id}`);
+    if (dep('SOURCE_TOGGLES')[spec.id] !== spec.defaultEnabled) {
+      errors.push(`${spec.id}: defaultEnabled=${spec.defaultEnabled} 与 SOURCE_TOGGLES 不一致`);
+    }
+  }
+  for (const id of ids) if (!manifestIds.has(id)) errors.push(`${id}: 缺少 PROVIDER_MANIFEST 规格`);
 
   const upstreamGroups = new Set();
   for (const id of ids) {

@@ -25,7 +25,7 @@
 | `docs/AUDIT_RESULTS.md` | 当前态 | 人 | 每次版本变更/每轮审计后 | 见下行专表 |
 | `docs/CHANGELOG.md` | 当前态 | 人 | 每次版本变更/每轮审计后 | 见下行专表 |
 | `docs/DEV_GUIDE.md` | 当前态 | 人 | 每次版本变更/每轮审计后 | 见下行专表 |
-| `docs/V9_MODULE_MAP.md` | 当前态 | 机器生成（`scripts/ref-closure.js --write`） | 每次拆包迁移后 | 33 个 core 模块 → 依赖闭包与导出表 |
+| `docs/V9_MODULE_MAP.md` | 当前态 | 机器生成（`scripts/ref-closure.js --write`） | 每次拆包迁移后 | 39 个 core 模块 → 依赖闭包与导出表 |
 | `docs/KNOWN_ISSUES.md` | 当前态 | 人 | 每次版本变更/每轮审计/发现新问题时 | 规则19 |
 | `docs/archive/QUALITY_POLICY_OPTIMIZATION_PLAN.md` | 归档 | 人 | 只读，不再更新 | 规则19 |
 | `docs/DOC_SEMANTIC_CHECKLIST.md` | 当前态 | 人 | 每次版本变更/每轮审计后 | 见下行专表 |

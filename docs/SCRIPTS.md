@@ -1,6 +1,6 @@
 # 脚本索引（scripts/）
 
-> 30 个脚本（含 1 条 shell runner `v9-gate.sh`，其余为 .js）+ `scripts/lib/` 4 个子库文件（不计入以上 24 个顶层台账）+ 4 个 git hook 相关文件。**改任何脚本前先看「副作用」列**——有的会改文件、有的会起定时器、有的会打网络。
+> 31 个脚本（含 1 条 shell runner `v9-gate.sh`，其余为 .js）+ `scripts/lib/` 5 个子库文件（不计入以上顶层台账）+ 4 个 git hook 相关文件。**改任何脚本前先看「副作用」列**——有的会改文件、有的会起定时器、有的会打网络。
 > 单一真相原则：端点清单只认 `endpoint-registry.js`，开关只认 `source-toggles.js`，日期只认 `cn-date.js`。别在别的脚本里再抄一份。
 > v8.15.1 起本文件纳入 `docs-audit.js` 规则 22：脚本数、每个脚本行数、幽灵条目都会被门禁校验（登记不全直接报红）。
 
@@ -25,7 +25,7 @@
 | `source-audit.js` (224) | 全源全接口深度巡检（比 probe 更细，逐源逐档真实取链 + Range 校验），`--include-probation` / `--strict` | 手动 | 只打日志 |
 | `candidate-audit.js` (342) | 新候选源实证半自动化：mock 加载 + 静态提取 + 报告草案 | 手动 | 产出报告草案（不写仓库文件） |
 | `recheck-candidates.js` (202) | 判否候选恢复探测，**改** `docs/candidate-status.md` | CI 每日 | 覆写 candidate-status |
-| `ecosystem-scan.js` (186) | 抓 pdone 生态健康表，交叉验证本仓源状态（源列表由产物导出面读取，v8.15.1 起不再依赖正则） | CI 每日（schedule）；手动 | 只打日志 |
+| `ecosystem-scan.js` (178) | 抓 pdone 生态健康表，交叉验证本仓源状态（源列表由产物导出面读取，v8.15.1 起不再依赖正则） | CI 每日（schedule）；手动 | 只打日志 |
 | `health-alert.js` (73) | 读当日 `<date>.json` 生成 GitHub Issue 正文 | 被 health-daily 调用 | 无 |
 | `verify-real-platforms.js` (83) | 真实 HTTP 宿主加载 `lx-source.js`，逐平台调 `musicUrl`，输出 `sourcePlatform/subSource/host`；`--all` / `--without-suyin` 用于区分兜底链 | 手动 | 只打日志，不写仓库文件 |
 | `verify-real-platform-chains.js` (106) | G7 真实平台 ID 链：先走 QQ/网易搜索拿 `songmid/id`，再隔离 `juheTx` / `wyOuter` 调 `musicUrl`，输出输入 ID、实际平台、子源、`subSourceName`、`trial`、host 与失败码 | 手动 | 只打日志，不写仓库文件 |
@@ -34,8 +34,9 @@
 
 | 脚本 | 职责 | 触发 | 副作用 |
 |---|---|---|---|
+| `source-pipeline.js` (237) | **源发现/复活/转正/维护流水线（v9.11.0）**：以 `src/providers/*` manifest 为真源（lifecycle/defaultEnabled/reviewAt/reviewEveryDays）输出 discover/resurrect/promote/maintain/rejected 五类队列；`--ecosystem <file>` 合并 `ecosystem-scan --json` 的新候选并按映射/判否/已接入归入 rejected；`--now YYYY-MM-DD` 可注入日期，`--json` 输出机器可读结果，默认人读报告；`require` 不加载产物、不启动定时器、无网络 | 例行源治理 / 新候选评估 / 复核到期检查；手动 | 只读 + 打印报告（不改文件） |
 | `self-check.js` (128) | 发布自检门 L2：`@version` ↔ logInfo 串、各平台 actions 声明、README/ROADMAP 三向同步 | 手动 / CI | 只读 + 报错退出 |
-| `docs-audit.js` (568) | 文档一致性 L4：23 条规则（新增规则23：v9-gate 分组完整性），可自动修数字/版本/行数/脚本清单 | CI 每日 / `--dry-run` | **默认会改文档**；`--dry-run` 只报告 |
+| `docs-audit.js` (572) | 文档一致性 L4：23 条规则（新增规则23：v9-gate 分组完整性），可自动修数字/版本/行数/脚本清单 | CI 每日 / `--dry-run` | **默认会改文档**；`--dry-run` 只报告 |
 | `layer-check.js` (92) | 分层依赖检查：core 模块无环、不反向 require legacy、无同名顶层定义、不直读 globalThis.lx | `v9-gate --group fast/core` | 只读 |
 | `cross-repo-version.js` (55) | 跨仓版本闸门：用 App 的 `HEADER_VERSION_LINE_REGEX` 真实解析源仓产物，断言产物版本 = legacy 版本、形态合法、App 内置源不高于源仓 | `v9-gate --group core` | 只读 |
 | `schema-parity.js` (48) | probe/telemetry 同 schema 校验：源仓 probeRequests/probeSuccess/totalRequests/totalSuccess ↔ App DigestSourceCount{total,ok}，顶层 probe/play/chain/schema 齐备 | `v9-gate --group core` | 只读 |
@@ -96,4 +97,5 @@ node scripts/dump-chain.js --json        # 链序变更后重生成 golden
 | `equiv-snapshot.js` (216) | E1 行为等价快照：固定 mock 宿主 + 60 歌 × 6 平台 × 4 档 = 1440 例，录 URL/错误码指纹。`--fast --sample 5` 走正常面 120 例（实测 1s）；全量含故障面约 878s，只给段末用 | 拆包每刀（抽样）/ 段末（全量） | `--write` 改 `test/fixtures/equiv-baseline.json` |
 | `v9-gate.sh` (75) | v9 分组门禁 runner（v9.1-b）：`--group fast` = E0+L 分层+C2（0s）；`--group core`（默认）= fast + E1 抽样100 + E3 round3 + X 跨仓版本 + C1 App 契约（36s）；`--group stress` = core + E1 全量 + round4；`--full` 等价 stress | `npm run gate:v9` | 只读；C1 会 cd App 仓跑契约脚本 |
 | `ref-closure.js` (183) | 引用闭包地图（v9.0 拆包选批依据）：静态抽顶层定义的块范围 + 出边/入边/是否用公共层，输出枢纽 top15、叶子、近叶子；`--write` 写 `docs/V9_MODULE_MAP.md` | `npm run ref-map` / 拆包选批前 | 默认只读；`--write` 改 `docs/V9_MODULE_MAP.md` |
+| `lib/pdone-map.js` (13) | v9.11.0 `PDONE_TO_LOCAL` 单一映射（pdone 源名 → 本仓 provider id），`ecosystem-scan.js` 与 `source-pipeline.js` 共用；只读常量，避免两份映射漂移 | 被两脚本 require | 无 |
 | `lib/js-block.js` (190) | v9.0 拆包切块共享库（**`scripts/lib/` 子目录，不计入顶层 24 个台账**）：`scanToClose` / `blockEnd` / `findDef` / `topDefs` / `parseExports` / `assertParseable`，内置字符串·模板·注释·正则感知 + 默认参数保护 + esbuild 单块 parse 自检 | 被 `/tmp` 迁移脚本与拆包流程 `require` | 纯只读：不写文件、不打网络、不退出 |

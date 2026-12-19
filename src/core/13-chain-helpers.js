@@ -12,6 +12,7 @@ const { ERROR_CODES } = require("./02-error-codes.js");
 const { QUALITY_TO_X } = require("./09-match.js");
 const { buildCacheKey, getCachedUrl, upgradeToHttps, failCache } = require("./07-net.js");
 const { dep } = require("./06-binding.js");
+const { computeQualityHealthScore } = require("./17-health-score.js");
 
 function throwIfCanceledLocal(token) {
   if (token && token.canceled) {
@@ -86,18 +87,31 @@ function structuralSkipReason(source, quality, consumePlayDeadTrial) {
   return { reason: e.reason, code: e.code, untilMs: e.untilMs };
 }
 
-function sortChainByHealth(chain) {
+function chainSortMetric(h, quality) {
+  const source = dep('computeHealthScore')(h.id);
+  const verifiedBoost = h.verified ? 0.15 : 0;
+  if (!quality) return { score: source.score + verifiedBoost, avgTime: source.avgTime };
+  const qs = computeQualityHealthScore(h.id, quality);
+  // v9.11.0：只有该源×该档达到最小真实样本数才混合档位分；否则保持源级分不变。
+  // 权重 0.5/0.5：档位分能纠正「总成功率高但某档一直挂」的源，又不会被 2 次小样本完全支配。
+  if (!qs.applied) return { score: source.score + verifiedBoost, avgTime: source.avgTime };
+  return {
+    score: source.score * 0.5 + qs.score * 0.5 + verifiedBoost,
+    avgTime: qs.avgTime !== null ? qs.avgTime : source.avgTime,
+  };
+}
+
+function sortChainByHealth(chain, quality = null) {
   // F62：排序函数自带 eligible 防线；dep('buildSourceChain') 仍是唯一过滤入口，这里只防复用退化。
-  return chain.slice().filter(x => x && x.eligible !== false && !x.skipReason).sort((a, b) => {
-    // v4.0：verified 源(内部 songInfoMatch 校验)附加优先权重——健康分相近时已校验源靠前（串行兜底顺序）；
-    // 竞速层 dep('raceFirst') 已有 verified 优先返回机制，此权重仅优化 rest 兜底顺序
-    const av = a.verified ? 0.15 : 0;
-    const bv = b.verified ? 0.15 : 0;
-    const ha = dep('computeHealthScore')(a.id).score + av;
-    const hb = dep('computeHealthScore')(b.id).score + bv;
-    if (Math.abs(hb - ha) > 0.05) return hb - ha;
-    return dep('computeHealthScore')(a.id).avgTime - dep('computeHealthScore')(b.id).avgTime;
-  });
+  // v9.11.0：传入 quality 时用「源×档位」真实统计修正排序；无样本/未传时与旧行为逐字段一致。
+  return chain.slice().filter(x => x && x.eligible !== false && !x.skipReason).map((h, index) => ({ h, index })).sort((a, b) => {
+    const ma = chainSortMetric(a.h, quality);
+    const mb = chainSortMetric(b.h, quality);
+    if (Math.abs(mb.score - ma.score) > 0.05) return mb.score - ma.score;
+    const dt = (ma.avgTime === null ? 9999 : ma.avgTime) - (mb.avgTime === null ? 9999 : mb.avgTime);
+    if (Math.abs(dt) > 0.001) return dt;
+    return a.index - b.index;
+  }).map(x => x.h);
 }
 
 async function getUrlWithCrossPlatformFallback(platform, songInfo, quality, traceId, cancelToken = null) {

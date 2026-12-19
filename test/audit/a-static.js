@@ -242,7 +242,7 @@ function await0(p) { p.catch(() => {}); }
 
 // ---------- B5 platform 声明 ----------
 {
-  const m = code.match(/platforms\s*:\s*\[([^\]]*)\]/g) || [];
+  const m = code.match(/["']?platforms["']?\s*:\s*\[[^\]]*\]/g) || [];
   rec('B5', '各源 platforms 显式声明', m.length > 0, `${m.length} 处 platforms 声明`);
 }
 

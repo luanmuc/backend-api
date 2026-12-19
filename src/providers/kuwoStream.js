@@ -3,6 +3,7 @@ module.exports = {
   "id": "kuwoStream",
   "name": "酷我高音质",
   "lifecycle": "active",
+  "defaultEnabled": true,
   "platforms": [
     "kw"
   ],
@@ -18,7 +19,18 @@ module.exports = {
     "flac",
     "flac24bit"
   ],
+  "anchors": [
+    "rid",
+    "songmid",
+    "id"
+  ],
+  "batch": 1,
+  "verified": false,
   "coldStart": false,
+  "minQuality": null,
+  "maxQualityByPlatform": null,
+  "identityStrict": false,
   "reviewAt": "2026-12-18",
-  "reviewEveryDays": 30
+  "reviewEveryDays": 30,
+  "note": "v9.9（2026-12-18 实测）：kwstream 仅 master/atmos_plus/atmos（128/320/flac 参数 400）；master 192kHz/24bit FLAC、atmos 44.1/16 2ch、atmos_plus 6ch；逐档 Range 206 探测，按请求档位选候选"
 };

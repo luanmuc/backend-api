@@ -3,6 +3,7 @@ module.exports = {
   "id": "nianxinMcp",
   "name": "念心MCP",
   "lifecycle": "active",
+  "defaultEnabled": true,
   "platforms": [
     "wy",
     "tx",
@@ -22,7 +23,18 @@ module.exports = {
     "flac",
     "flac24bit"
   ],
+  "anchors": [
+    "hash",
+    "songmid",
+    "id"
+  ],
+  "batch": 1,
+  "verified": false,
   "coldStart": false,
+  "minQuality": null,
+  "maxQualityByPlatform": null,
+  "identityStrict": false,
   "reviewAt": "2026-12-18",
-  "reviewEveryDays": 30
+  "reviewEveryDays": 30,
+  "note": "v9.9（2026-12-18 实测）：mcp.nianxinxz.com 免 key 直链（302）；wy 128k/320k/flac/flac24bit(jymaster 96k/24bit)，tx 128k/320k/flac(44.1k/24bit)，kg 用 songInfo.hash 可出 16/24bit 整曲；mg.php 空 body 不接入，kw lossless 仅片段不接入"
 };

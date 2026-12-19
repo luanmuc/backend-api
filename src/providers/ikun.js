@@ -3,6 +3,7 @@ module.exports = {
   "id": "ikun",
   "name": "ikun",
   "lifecycle": "active",
+  "defaultEnabled": false,
   "platforms": [
     "kw",
     "wy"
@@ -14,17 +15,25 @@ module.exports = {
   "upstreamGroup": "ikun",
   "auth": "optional",
   "maxQuality": "flac",
-  // 2026-11-21 实测：kw 到 flac，wy 只到 mp3（320k 档返 audio/mpeg）。
-  // 声明成统一 flac 会让 wy 的 flac 请求把 ikun 选进候选、必然降档。
-  "maxQualityByPlatform": {
-    "wy": "320k"
-  },
   "qualitys": [
     "128k",
     "320k",
     "flac"
   ],
+  "anchors": [
+    "hash",
+    "songmid",
+    "id"
+  ],
+  "batch": 1,
+  "verified": false,
   "coldStart": false,
+  "minQuality": null,
+  "maxQualityByPlatform": {
+    "wy": "320k"
+  },
+  "identityStrict": false,
   "reviewAt": null,
-  "reviewEveryDays": null
+  "reviewEveryDays": null,
+  "note": "公益版免卡密；卡密可选"
 };

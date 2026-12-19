@@ -134,10 +134,26 @@ async function run() {
     } else probePass++;
   }
 
+  // v9.10.0（K30 收口补充）：资格层必须真的按 anchors 剔源——无 id 歌曲的链里
+  // 不得出现「声明非空却拿不到任一 anchor」的源；否则该源会在 fallback 阶段抛 PARAM_ERROR，
+  // 以 CODE_RANK=2 盖过 RATE_LIMIT（rank=1），重新触发 K30。
+  let chainPass = 0;
+  for (const plat of ['kw', 'wy', 'tx', 'mg', 'kg']) {
+    const chain = mod.buildSourceChain(plat, '128k', NO_ID_SONG) || [];
+    const bad = chain.filter(h => {
+      const anchors = h.anchors || [];
+      return anchors.length > 0 && !anchors.some(k => NO_ID_SONG[k] !== undefined && NO_ID_SONG[k] !== null && NO_ID_SONG[k] !== '');
+    });
+    if (bad.length) fails.push('[K30] ' + plat + ' 无 id 链仍含锚点不可达源：' + bad.map(h => h.id).join('/'));
+    else if (!chain.length) fails.push('[K30] ' + plat + ' 无 id 链为空（按歌名搜索源也应可进链）');
+    else chainPass++;
+  }
+
   const id = 'A1';
   for (const f of fails) console.log('✗ ' + '[' + id + '] ' + f);
   console.log('[' + id + '] anchors 声明一致性：' + pass + ' 通过 / ' + fails.length + ' 失败（共 ' + handlers.length + ' 源）');
   console.log('[' + id + '] 巡检样本锚点覆盖：' + probePass + '/5 平台带齐并集');
+  console.log('[' + id + '] K30 资格层剔源：' + chainPass + '/5 平台无 id 链不含锚点不可达源');
   return fails.length ? 1 : 0;
 }
 

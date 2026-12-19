@@ -3,6 +3,7 @@ module.exports = {
   "id": "helloworldKw",
   "name": "helloworld(kw)",
   "lifecycle": "active",
+  "defaultEnabled": true,
   "platforms": [
     "kw"
   ],
@@ -17,7 +18,18 @@ module.exports = {
     "320k",
     "flac"
   ],
+  "anchors": [
+    "rid",
+    "songmid",
+    "id"
+  ],
+  "batch": 1,
+  "verified": false,
   "coldStart": false,
+  "minQuality": null,
+  "maxQualityByPlatform": null,
+  "identityStrict": false,
   "reviewAt": null,
-  "reviewEveryDays": null
+  "reviewEveryDays": null,
+  "note": "kw 128k/320k/flac；部分 VIP 歌可能只给片段，验真闸门兜底"
 };

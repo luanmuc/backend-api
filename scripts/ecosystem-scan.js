@@ -27,15 +27,7 @@ const PDONE_HEALTH_URL =
 // v8.15.1（R17）：juhe 族在本仓只剩 `juheTx`（`juheKw/Wy/Kg/Mg` 已于 v8.13 退役），
 // 旧映射仍指 `juheKw`，会让交叉项恒显「本仓没有」并掩盖 juheTx 的真实状态；
 // yuningxi 对应源 `nianxinVip` 已退役（同质冗余，2026-11-12），改入判否/退役留档。
-const PDONE_TO_LOCAL = {
-  changqing: 'changqingVip',
-  huibq: 'huibq',
-  ikun: 'ikun',
-  juhe: 'juheTx',
-  xinghai: 'xinghaiBackend',
-  helloworld: 'helloworldKw', // 2026-11-05 审计修复：已接入源误报为候选（映射缺失）
-  // fish/flower/grass/huanyin/hyw/jiexiang/lx/qdy/yuningxi → 无对应（见 DECIDED_CANDIDATES 判否/退役名单）
-};
+const { PDONE_TO_LOCAL } = require('./lib/pdone-map.js');
 
 // v7.0 (S5)：本仓库源列表改为从 lx-source.js 动态提取——旧实现手工维护此表且 self-check 不校验，
 // 源增删会漂移导致报告交叉项失真。

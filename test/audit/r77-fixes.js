@@ -234,7 +234,7 @@ run('C05', '冷启动预热锚点按平台分表（治理项）', () => {
   assert.ok(s.includes('anchorPlatform = h.platforms.includes(platform)'), '未按平台选锚点')
 })
 run('C07', 'G14：快照三处调用均传 setProbe:false（防回退布防）', () => {
-  const h = read('src/core/17-health-check.js')
+  const h = read('src/core/17-health-snapshot.js')
   assert.ok((h.match(/setProbe: false/g) || []).length >= 4, '快照 setProbe:false 少于 4 处')
   assert.ok(h.includes('consumePlayDeadTrial: false, setProbe: false });'), 'gate 调用丢失 setProbe:false')
 })
@@ -261,12 +261,13 @@ run('C06', '复核日已改为真实复核日 + 未来日期门禁存在（治�
   assert.ok(c.includes('REVIEW_GRACE_DAYS'), '缺宽限常量')
   assert.ok(c.includes('REVIEW_FUTURE_TOLERANCE_MS'), '缺未来日期容差常量')
   assert.ok(!/reviewAt: "2026-11-1[89]"/.test(c), '缺口表仍有过期日期')
-  const prov = ['src/providers/juheTx.js', 'src/providers/qingliangTx.js', 'src/providers/55-probation.js'].map(read).join('')
+  const provDir = path.join(ROOT, 'src/providers')
+  const prov = fs.readdirSync(provDir).filter(f => f.endsWith('.js')).sort().map(f => fs.readFileSync(path.join(provDir, f), 'utf8')).join('')
   assert.ok(!/"reviewAt": "2026-11-1[89]"/.test(prov), 'provider 仍有过期日期')
-  const spec = read('src/core/25-handlers.js')
   // R78：不得再出现把复核日推到未来的写法（R77 的 11-26/11-30 就是这种「用日历绕过宽限」）。
   // 提取式判定而不是写死正则：reviewAt 只到日历日精度、按 UTC 零点解析，容差 1 天。
-  const all = c + prov + spec
+  // v9.10.0：复核日已收拢进 src/providers/*（单一真源），不再从 25-handlers 抄一份。
+  const all = c + prov
   const dates = [...all.matchAll(/reviewAt"?\s*:\s*"(\d{4}-\d{2}-\d{2})"/g)].map(m => m[1])
   assert.ok(dates.length >= 6, `reviewAt 提取数量异常: ${dates.length}`)
   const now = Date.now()

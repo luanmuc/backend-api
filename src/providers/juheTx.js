@@ -3,6 +3,7 @@ module.exports = {
   "id": "juheTx",
   "name": "Juhe聚合(tx)",
   "lifecycle": "active",
+  "defaultEnabled": false,
   "platforms": [
     "tx"
   ],
@@ -16,7 +17,17 @@ module.exports = {
     "128k",
     "320k"
   ],
+  "anchors": [
+    "songmid",
+    "id"
+  ],
+  "batch": 1,
+  "verified": false,
   "coldStart": false,
+  "minQuality": null,
+  "maxQualityByPlatform": null,
+  "identityStrict": false,
   "reviewAt": "2026-11-23",
   "reviewEveryDays": 60,
+  "note": "2026-11-11 恢复；7 天复核，降为 tx 第三源。2026-11-21：flac 档实测实返 audio/mpeg，能力声明由 flac 下调为 320k。R78（11-23 真实复核）：上游全域 HTTP 429（根路径同样 429，CF 层限流/维护页），tx 与 kw 均不可用"
 };

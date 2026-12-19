@@ -3,6 +3,7 @@ module.exports = {
   "id": "kuwoOfficial",
   "name": "酷我官方直连",
   "lifecycle": "active",
+  "defaultEnabled": true,
   "platforms": [
     "kw"
   ],
@@ -15,7 +16,14 @@ module.exports = {
   "qualitys": [
     "128k"
   ],
+  "anchors": [],
+  "batch": 1,
+  "verified": false,
   "coldStart": false,
+  "minQuality": null,
+  "maxQualityByPlatform": null,
+  "identityStrict": false,
   "reviewAt": null,
-  "reviewEveryDays": null
+  "reviewEveryDays": null,
+  "note": ""
 };

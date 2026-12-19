@@ -124,9 +124,9 @@ check('A4 版本不符/过期/超容量全部拒绝', () => {
   olderVer.sourceVersion = '8.12.0'
   const r1o = m.restoreHealthState(olderVer)
   assert(r1o.ok === true, `旧版本应恢复，实际 ${r1o.ok} / ${r1o.reason}`)
-  // HC：未来版本快照（9.9.9 > 当前）仍必须拒绝
+  // HC：未来版本快照（9.12.0 > 当前）仍必须拒绝
   const badVer = JSON.parse(JSON.stringify(good))
-  badVer.sourceVersion = '9.9.9'
+  badVer.sourceVersion = '9.12.0'
   const r1 = m.restoreHealthState(badVer)
   assert(r1.ok === false, '未来版本应拒绝')
   assert(/sourceVersion/i.test(r1.reason || ''), `拒绝原因应是 sourceVersion 不符，实际 ${r1.reason}`)
