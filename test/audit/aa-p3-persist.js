@@ -9,6 +9,7 @@
 
 const path = require('path')
 const SRC = path.join(__dirname, '../../lx-source.js')
+const PKG_VER = require(path.join(__dirname, '..', '..', 'package.json')).version
 
 let handler = null
 let current = null
@@ -73,7 +74,6 @@ check('A1 exportHealthState 结构合法且无敏感字段', () => {
   const state = m.exportHealthState()
   assert(state.v === 2, `v 应为 2，实际 ${state.v}`)
   assert(state.controls && state.controls.suyinQQ, 'v2 必须带独立 controls')
-  const PKG_VER = require(path.join(__dirname, '..', '..', 'package.json')).version
   assert(state.sourceVersion === PKG_VER, `sourceVersion 应与 package.json 一致(${PKG_VER})，实际 ${state.sourceVersion}`)
   assert(state.savedAt > 0, 'savedAt 必须为正')
   assert(state.sources && state.sources.suyinKuwo, '缺少 suyinKuwo')
@@ -124,9 +124,11 @@ check('A4 版本不符/过期/超容量全部拒绝', () => {
   olderVer.sourceVersion = '8.12.0'
   const r1o = m.restoreHealthState(olderVer)
   assert(r1o.ok === true, `旧版本应恢复，实际 ${r1o.ok} / ${r1o.reason}`)
-  // HC：未来版本快照（9.12.0 > 当前）仍必须拒绝
+  // HC：未来版本快照（按当前版本动态 +1 个次版本，避免升版后夹具过期）仍必须拒绝
+  const [maj, min] = PKG_VER.split('.').map(Number)
+  const futureVer = `${maj}.${min + 1}.0`
   const badVer = JSON.parse(JSON.stringify(good))
-  badVer.sourceVersion = '9.12.0'
+  badVer.sourceVersion = futureVer
   const r1 = m.restoreHealthState(badVer)
   assert(r1.ok === false, '未来版本应拒绝')
   assert(/sourceVersion/i.test(r1.reason || ''), `拒绝原因应是 sourceVersion 不符，实际 ${r1.reason}`)
