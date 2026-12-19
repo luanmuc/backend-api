@@ -95,7 +95,7 @@ const MUTANTS = [
   {
     id: 'MU10',
     name: '配置校验不防 NaN（NaN 可绕过 <=0 与上下限）',
-    file: 'src/legacy.js', // build 入口 src/80-entry.js require 的是 src/legacy.js；src/core/legacy.js 是死副本
+    file: 'src/core/40-config-admin.js', // v9.11.0：配置校验从 legacy.js 抽离到 40-config-admin
     from: 'if (typeof value !== "number" || !Number.isFinite(value)) continue;',
     to: 'if (typeof value !== "number") continue;',
   },
