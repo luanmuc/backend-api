@@ -1,6 +1,6 @@
 // ============================================================
 // v9.0 业务层 · 19-dispatch（裁决/竞速/闸门（竞速、半开回退、节流、熔断计数））
-// 反向闭包裁剪簇；对遗留 legacy 符号走 dep(name) 依赖注入
+// v9.12.0：依赖已显式化（直接 import canonical 模块）；不再通过 dep(name)/legacy 注入
 // ============================================================
 const { verifyDelivery } = require("./15-verify.js");
 const { deliveryConfidenceMap, getDeliveryMeta, setDeliveryMeta } = require("./16-chain-misc.js");
@@ -13,6 +13,11 @@ const { ERROR_CODES } = require("./02-error-codes.js");
 const { cfg } = require("./02-config.js");
 const { logInfo, logWarn, logDebug } = require("./01-log.js");
 const { dep } = require("./06-binding.js");
+const { SOURCE_HANDLERS } = require("./26-handler-registry.js");
+const { autoOff, autoOffAt, autoOffReason, isUserEnabled } = require("./35-source-switch.js");
+const { getBreaker, playDeadDeadline, playDeadQuality, playDeadStreak, resolveDeadDeadline, resolveDeadStreak } = require("./34-breaker-state.js");
+const { BREAKER_COOLDOWN_MS, canExecute, isPlayDead, isResolveDead, PLAY_DEAD_STREAK, qualityLedger } = require("./23-chain-state.js");
+const { boundedMapSet, deliveryQualityMap, fragmentSourceMap, FRAGMENT_SOURCE_TTL_MS, fragmentUrlMap, previewCooldownMap, inflightCount, reqTimestamps, lastUsedAt, SOURCE_MAX_CONCURRENCY, RATE_WINDOW_MS, RATE_WINDOW_MAX, fragmentHandlerSongsMap, clearPlayDeadTrials, clearResolveDeadTrials, clearResolveDead } = require("./36-runtime-state.js");
 const { raceFirst } = require("./20-race-first.js");
 
 async function fallbackRace(chain, platform, songInfo, quality, deadline) {
@@ -112,7 +117,7 @@ async function wrapExecute(handler, platform, songInfo, quality, cancelToken) {
   // v8.14（F64）：建链到真正发请求之间可能发生用户关源/自动关闭/休眠/播放摘除。
   // 在发请求前重取一次结构资格，避免拿旧链继续打已失效源；运行期 breaker/限流仍由下面 canExecute 复核。
   // 合成 handler（测试哨兵/外部临时源）不在注册表里，不参与本仓的资格门禁。
-  const preGate = dep('SOURCE_HANDLERS')[handler.id]
+  const preGate = SOURCE_HANDLERS[handler.id]
     ? dep('computeEligibility')(handler.id, platform, quality, { runtime: false, consumePlayDeadTrial: false })
     : { eligible: true, code: 'ELIGIBLE', reason: null };
   if (!preGate.eligible) {
@@ -126,7 +131,7 @@ async function wrapExecute(handler, platform, songInfo, quality, cancelToken) {
     throw gateErr;
   }
   // v8.11：源级限流冷却……（同上）
-  const previewCoolUntil = dep('previewCooldownMap').get(handler.id);
+  const previewCoolUntil = previewCooldownMap.get(handler.id);
   if (isPreviewCooldownActive(previewCoolUntil, quality)) {
     recordHealthEvent({ event: "source_skip", traceId, sourceId: handler.id, platform, quality, reason: "preview_cooldown" });
     const coolErr = new Error(`${ERROR_CODES.RATE_LIMIT}: 音源[${handler.name}]判定为源级限流，冷却中（128k 保底档除外）`);
@@ -135,9 +140,9 @@ async function wrapExecute(handler, platform, songInfo, quality, cancelToken) {
     coolErr.isThrottleSkip = true;
     throw coolErr;
   }
-  if (!dep('canExecute')(handler.id, quality)) {
+  if (!canExecute(handler.id, quality)) {
     recordHealthEvent({ event: "source_skip", traceId, sourceId: handler.id, platform, quality, reason: "breaker" });
-    logDebug(`[断路器] ${handler.id} ${quality || "128k"} 处于${(dep('getBreaker')(handler.id).byQuality[String(quality || "default")] || {}).breaker?.state || dep('getBreaker')(handler.id).state}状态，跳过`);
+    logDebug(`[断路器] ${handler.id} ${quality || "128k"} 处于${(getBreaker(handler.id).byQuality[String(quality || "default")] || {}).breaker?.state || getBreaker(handler.id).state}状态，跳过`);
     // v6.0：熔断跳过打 isThrottleSkip 标记——catch 短路抛出，不再误记 recordRateLimit
     //（旧实现熔断期每轮跳过都虚增 rateLimitCount，App 面板限流计数被污染）
     revertHalfOpenOnSkip(handler.id, quality); // D-34：half-open 恒 false，必须退回 open 否则永久卡死
@@ -161,11 +166,11 @@ async function wrapExecute(handler, platform, songInfo, quality, cancelToken) {
   // v8.16.2（R-06）：半开名额只在这里消费——preGate / canExecute / throttleCheck 任一拦截都不会
   // 提前吃掉它（旧实现 preGate 用 consumePlayDeadTrial:true，放行后被后面任一门拦下，名额就白烧了，
   // 请求没发出、60s 内该源再也放不出半开试探）。此处是「确定要打上游」的最后一步，独占消费。
-  if (dep('SOURCE_HANDLERS')[handler.id]) {
+  if (SOURCE_HANDLERS[handler.id]) {
     // v9.8：先无消耗判断 dead，再按需消费半开名额。旧实现 isResolveDead(...,true) 先吃掉试探名额，
     // 紧接着 isPlayDead 拦下时名额白烧；且 canExecute 已置 half-open 后直接 throw 未 revert，永久卡死。
-    const rd = dep('isResolveDead')(handler.id, quality, false);
-    const pd = rd ? false : dep('isPlayDead')(handler.id, quality, false);
+    const rd = isResolveDead(handler.id, quality, false);
+    const pd = rd ? false : isPlayDead(handler.id, quality, false);
     const deadReason = rd ? "resolve-dead" : (pd ? "play-dead" : null);
     if (deadReason) {
       revertHalfOpenOnSkip(handler.id, quality);
@@ -177,8 +182,8 @@ async function wrapExecute(handler, platform, songInfo, quality, cancelToken) {
       throw deadErr;
     }
     // 确定要打上游：这里才消费 resolve-dead / play-dead 的半开名额。
-    dep('isResolveDead')(handler.id, quality, true);
-    dep('isPlayDead')(handler.id, quality, true);
+    isResolveDead(handler.id, quality, true);
+    isPlayDead(handler.id, quality, true);
   }
   inflightCount.set(handler.id, (inflightCount.get(handler.id) || 0) + 1);
   // v8.0：防御性初始化——不依赖 throttleCheck 先调用，直接确保数组存在
@@ -233,12 +238,12 @@ async function wrapExecute(handler, platform, songInfo, quality, cancelToken) {
       const reqQ = reqQ0;
       if (realQuality !== reqQ) {
         // 旁路记录实交付音质，供 getUrlWithFallback 把标签改成真话（请求 flac 实得 128k 时界面不能写 FLAC）
-        dep('boundedMapSet')(dep('deliveryQualityMap'), `${handler.id}|${platform}|${mid}|${reqQ}`, realQuality);
-        dep('boundedMapSet')(deliveryConfidenceMap, `${handler.id}|${platform}|${mid}|${reqQ}`, realConfidence);
+        boundedMapSet(deliveryQualityMap, `${handler.id}|${platform}|${mid}|${reqQ}`, realQuality);
+        boundedMapSet(deliveryConfidenceMap, `${handler.id}|${platform}|${mid}|${reqQ}`, realConfidence);
         logInfo(`[${handler.name}] 实交付音质与请求档不符: 请求[${quality || "128k"}] → 实得[${realQuality}]（置信${realConfidence}）`);
       } else {
-        dep('boundedMapSet')(dep('deliveryQualityMap'), `${handler.id}|${platform}|${mid}|${reqQ}`, realQuality);
-        dep('boundedMapSet')(deliveryConfidenceMap, `${handler.id}|${platform}|${mid}|${reqQ}`, realConfidence);
+        boundedMapSet(deliveryQualityMap, `${handler.id}|${platform}|${mid}|${reqQ}`, realQuality);
+        boundedMapSet(deliveryConfidenceMap, `${handler.id}|${platform}|${mid}|${reqQ}`, realConfidence);
       }
     }
     // v8.16.2（R-02）：按真实交付音质入账。旧实现用请求档 quality 记账——请求 flac 实得 128k 时
@@ -292,8 +297,8 @@ async function wrapExecute(handler, platform, songInfo, quality, cancelToken) {
 
 
 function revertHalfOpenOnSkip(sourceId, quality) {
-  const b = dep('getBreaker')(sourceId);
-  const q = quality ? dep('qualityLedger')(b, quality) : null;
+  const b = getBreaker(sourceId);
+  const q = quality ? qualityLedger(b, quality) : null;
   if (q && q.breaker.state === 'half-open') {
     q.breaker.state = 'open';
     q.breaker.trialInFlight = false;
@@ -327,12 +332,6 @@ function throttleCheck(sourceId) {
   return true;
 }
 
-const inflightCount = new Map();
-
-const reqTimestamps = new Map();
-
-const lastUsedAt = new Map();
-
 function validateUrl(url, sourceName) {
   if (!url || typeof url !== "string" || !url.trim()) throw new Error(`${ERROR_CODES.NOT_FOUND}: ${sourceName}返回空URL`);
   if (!HTTP_URL_REGEX.test(url.trim())) throw new Error(`${ERROR_CODES.PARAM_ERROR}: ${sourceName}非法URL格式`);
@@ -341,7 +340,7 @@ function validateUrl(url, sourceName) {
 }
 
 function recordSuccess(sourceId, duration, quality, opts = {}) {
-  const b = dep('getBreaker')(sourceId);
+  const b = getBreaker(sourceId);
   // v8.16.2（R-03）：真实播放回传不是取链请求。旧实现无条件 totalRequests++/totalSuccess++/
   // byQuality req++/success++，一次「取链失败 + 播放成功」会被算成 reqCount=2、成功率 50%——
   // App 面板的 24h 取链数字与 byQuality 全被播放事件污染。播放成功只做熔断复位与摘除解除。
@@ -350,11 +349,11 @@ function recordSuccess(sourceId, duration, quality, opts = {}) {
     b.totalRequests++;
     b.totalSuccess++;
     b.totalTime += duration;
-    const q = dep('qualityLedger')(b, quality);
+    const q = qualityLedger(b, quality);
     q.req++; q.success++; q.time += duration;
   }
   b.lastQuality = String(quality || "128k"); // v6.0：记录实际交付音质
-  const q = dep('qualityLedger')(b, quality);
+  const q = qualityLedger(b, quality);
   // F40：半开试探成功只关闭命中的档位；源级聚合再看其他档是否仍不可达。
   if (q.breaker.state === 'half-open' || q.breaker.state === 'open') {
     q.breaker.state = 'closed';
@@ -366,17 +365,17 @@ function recordSuccess(sourceId, duration, quality, opts = {}) {
   b.failureCount = 0;
   syncSourceBreaker(b);
   // v8.14：真实成功同时解除 autoOff（比探测更硬的恢复证据）。
-  if (dep('autoOff')[sourceId] && dep('isUserEnabled')(sourceId)) {
-    delete dep('autoOff')[sourceId]; delete dep('autoOffReason')[sourceId]; delete dep('autoOffAt')[sourceId];
+  if (autoOff[sourceId] && isUserEnabled(sourceId)) {
+    delete autoOff[sourceId]; delete autoOffReason[sourceId]; delete autoOffAt[sourceId];
     recordHealthEvent({ event: "health_transition", sourceId, from: "AUTO_OFF", to: "ELIGIBLE", reason: "real_success" });
   }
   // F42：取链成功只能解除 resolveDead；playDead 必须等 App 真实播放成功（opts.playback）。
-  dep('clearResolveDead')(sourceId);
-  if (opts.playback === true && (dep('playDeadStreak').get(sourceId) || 0) > 0) {
-    dep('playDeadStreak').set(sourceId, 0);
-    dep('playDeadDeadline').delete(sourceId);
-    dep('playDeadQuality').delete(sourceId);
-    dep('clearPlayDeadTrials')(sourceId);
+  clearResolveDead(sourceId);
+  if (opts.playback === true && (playDeadStreak.get(sourceId) || 0) > 0) {
+    playDeadStreak.set(sourceId, 0);
+    playDeadDeadline.delete(sourceId);
+    playDeadQuality.delete(sourceId);
+    clearPlayDeadTrials(sourceId);
     logWarn(`播放摘除: [${sourceId}] 真实播放成功，解除摘除`);
   }
 }
@@ -386,8 +385,8 @@ function noteQualityDowngrade(sourceId, requestedQuality, deliveredQuality) {
   const realQ = String(deliveredQuality || "").toLowerCase();
   if (!reqQ || !realQ || reqQ === realQ) return false;
   if (qualityRank(realQ) >= qualityRank(reqQ)) return false;
-  const b = dep('getBreaker')(sourceId);
-  const q = dep('qualityLedger')(b, reqQ);
+  const b = getBreaker(sourceId);
+  const q = qualityLedger(b, reqQ);
   q.definitiveFail = (q.definitiveFail || 0) + 1;
   logInfo(`[${sourceId}] 音质降级样本: 请求[${reqQ}] 实交付[${realQ}]，该档确定性降级第 ${q.definitiveFail} 次`);
   return true;
@@ -412,12 +411,12 @@ function applyAdmission(adm, ctx) {
     if (err.fragmentUrl) {
       // v9.9.1（兜底下限）：dur 是探针量到的真实时长（秒），handler 侧试听标记/字节保底没有时长时记 null。
       const fragDur = (typeof err.fragmentDurationSec === "number" && err.fragmentDurationSec > 0) ? Math.round(err.fragmentDurationSec * 100) / 100 : null;
-      dep('boundedMapSet')(dep('fragmentUrlMap'), `${ctx.platform}|${getHashOrMid(ctx.songInfo)}|${String(q || "").toLowerCase()}`,
+      boundedMapSet(fragmentUrlMap, `${ctx.platform}|${getHashOrMid(ctx.songInfo)}|${String(q || "").toLowerCase()}`,
         { url: err.fragmentUrl, quality: err.fragmentQuality || String(q || "128k").toLowerCase(), source: id, name: ctx.name, ts: Date.now(), dur: fragDur });
     }
   }
   if (adm.code === ERROR_CODES.LINK_EXPIRED) {
-    const qStat = dep('getBreaker')(id).byQuality[String(q)];
+    const qStat = getBreaker(id).byQuality[String(q)];
     if (qStat) qStat.linkExpired = (qStat.linkExpired || 0) + 1;
   }
   return adm;
@@ -438,17 +437,11 @@ function syncSourceBreaker(b) {
   }
 }
 
-const SOURCE_MAX_CONCURRENCY = 2;    // v4.0：单源最大并发数（超限本轮跳过，防上游过载/风控）
-
-const RATE_WINDOW_MS = 3000;         // v4.0：滑动窗口限速窗口(3s)
-
-const RATE_WINDOW_MAX = 5;           // v4.0：窗口内最大请求数（超限本轮跳过）     // 熔断冷却 3分钟
-
 function recordRateLimit(sourceId, quality, cooldownMs) {
-  const b = dep('getBreaker')(sourceId);
+  const b = getBreaker(sourceId);
   const wasSourceHalfOpen = b.state === 'half-open';
   const wasSourceOpen = b.state === 'open';
-  const q = dep('qualityLedger')(b, quality);
+  const q = qualityLedger(b, quality);
   // v8.10.3：429 不再计入请求/失败分子分母——限流是"源没坏、只是过载"，旧实现记进
   // byQuality.fail/totalRequests 后会被 isQualityHopeless(fail+linkExpired>=3) 当成
   // "该档 3 次全失败"直接短路 1 小时，同时把面板成功率拉低。
@@ -477,7 +470,7 @@ function recordRateLimit(sourceId, quality, cooldownMs) {
   logDebug(`[${sourceId}] 429限流第${b.rateLimitCount}次，退避${backoff / 1000}s${b.rateLimited ? '（已标记被限）' : ''}`);
 }
 
-function recordFailure(sourceId, quality, opts = {}) {  const b = dep('getBreaker')(sourceId);
+function recordFailure(sourceId, quality, opts = {}) {  const b = getBreaker(sourceId);
   // v8.16.2（R-03）：真实播放失败只累计 playDead，不再进取链账本（req/fail/definitiveFail/成功率）。
   // 播放失败是「这次播放环境/CDN 出问题」的证据，不是「该源该档取链不可用」的证据；
   // 旧实现把它记进 byQuality 后，一次播放失败就能把 qualityShortCircuit 推高一格。
@@ -491,7 +484,7 @@ function recordFailure(sourceId, quality, opts = {}) {  const b = dep('getBreake
   b.totalRequests++;
   b.failureCount++;
   b.lastFailureTime = Date.now();
-  const q = dep('qualityLedger')(b, quality);
+  const q = qualityLedger(b, quality);
   q.req++; q.fail++;
   // v8.15（P1）：档位短路只看“确定性失败”。网络超时/5xx 仍计入 breaker，但不再进短路样本。
   // 兼容旧调用：未传 code 时按旧语义计入 definitiveFail；生产路径必须传 code。
@@ -511,18 +504,18 @@ function recordFailure(sourceId, quality, opts = {}) {  const b = dep('getBreake
     logWarn(`断路器[${sourceId}] ${quality || "128k"} 半开试探失败，重新熔断`);
   } else if (q.breaker.state === 'closed' && q.breaker.failureCount >= thr) {
     q.breaker.state = 'open';
-    logWarn(`断路器[${sourceId}] ${quality || "128k"} 连续失败${thr}次，熔断${cfg('breakerCooldownMs', dep('BREAKER_COOLDOWN_MS')) / 1000}秒`);
+    logWarn(`断路器[${sourceId}] ${quality || "128k"} 连续失败${thr}次，熔断${cfg('breakerCooldownMs', BREAKER_COOLDOWN_MS) / 1000}秒`);
   }
   syncSourceBreaker(b);
   if (wasSourceHalfOpen) b.state = 'open';
 }
 
 function recordBusinessFail(sourceId, quality, opts = {}) {
-  const b = dep('getBreaker')(sourceId);
+  const b = getBreaker(sourceId);
   const wasSourceHalfOpen = b.state === 'half-open';
   b.totalRequests++;
   b.copyrightFail = (b.copyrightFail || 0) + 1;
-  const q = dep('qualityLedger')(b, quality);
+  const q = qualityLedger(b, quality);
   q.req++; q.businessFail++;
   // v8.15（P1）：只有“交付内容确定性坏掉”的码进入档位短路；NOT_FOUND/MISMATCH 是歌曲级结论，
   // 不能因为某源没有某首歌的版权就把该源该档对全部歌曲短路。
@@ -543,10 +536,10 @@ function recordBusinessFail(sourceId, quality, opts = {}) {
 function rememberFragmentSource(platform, songInfo, handlerId, quality) {
   const key = `${platform}|${getHashOrMid(songInfo)}`;
   const ts = Date.now();
-  let entry = dep('fragmentSourceMap').get(key);
-  if (!entry || ts - entry.ts > dep('FRAGMENT_SOURCE_TTL_MS')) {
+  let entry = fragmentSourceMap.get(key);
+  if (!entry || ts - entry.ts > FRAGMENT_SOURCE_TTL_MS) {
     entry = { sources: new Set(), bySource: new Map(), ts };
-    dep('boundedMapSet')(dep('fragmentSourceMap'), key, entry);
+    boundedMapSet(fragmentSourceMap, key, entry);
   }
   entry.ts = ts;
   entry.sources.add(handlerId);
@@ -558,9 +551,9 @@ function rememberFragmentSource(platform, songInfo, handlerId, quality) {
   // 改为跨歌证据：同一源在窗口内对 ≥2 首不同歌都三档全片段，才判源级限流。
   const midKey = `${platform}|${getHashOrMid(songInfo)}`;
   let hEntry = fragmentHandlerSongsMap.get(handlerId);
-  if (!hEntry || ts - hEntry.ts > dep('FRAGMENT_SOURCE_TTL_MS')) {
+  if (!hEntry || ts - hEntry.ts > FRAGMENT_SOURCE_TTL_MS) {
     hEntry = { mids: new Set(), ts };
-    dep('boundedMapSet')(fragmentHandlerSongsMap, handlerId, hEntry);
+    boundedMapSet(fragmentHandlerSongsMap, handlerId, hEntry);
   }
   hEntry.ts = ts;
   // v8.11.1（二轮审计 C9a 打点实测修正）：v8.11.1 引入「跳过已知片段源」后，同源同歌首档判定片段即跳过
@@ -573,7 +566,7 @@ function rememberFragmentSource(platform, songInfo, handlerId, quality) {
   if (hEntry.mids.size >= 2) {
     const songCount = hEntry.mids.size;
     hEntry.mids.clear();
-    dep('previewCooldownMap').set(handlerId, ts + PREVIEW_COOLDOWN_MS);
+    previewCooldownMap.set(handlerId, ts + PREVIEW_COOLDOWN_MS);
     logWarn(`[${handlerId}] 连续 ${songCount} 首不同歌均只给试听片段 → 判定源级限流，冷却 ${Math.round(PREVIEW_COOLDOWN_MS / 60000)} 分钟并转跨平台`);
   }
 }
@@ -585,32 +578,31 @@ const RATE_LIMIT_TRIP = 3;            // v4.0：连续限流≥3 次标记"被�
 function bumpPlayDead(sourceId, quality) {
   // v8.16.4（疑-31）：记录触发档；跨档即清空归因（视为源级问题，不豁免任何档）。
   const q = String(quality || "").toLowerCase();
-  const first = dep('playDeadQuality').get(sourceId);
-  if (!first) { if (q) dep('playDeadQuality').set(sourceId, q); }
-  else if (q && first !== q) dep('playDeadQuality').set(sourceId, "*"); // "*" = 已跨档 → 源级，永久不豁免（直到成功清零）
-  dep('playDeadStreak').set(sourceId, (dep('playDeadStreak').get(sourceId) || 0) + 1);
-  if (dep('playDeadStreak').get(sourceId) >= dep('PLAY_DEAD_STREAK')) {
-    dep('playDeadDeadline').set(sourceId, Date.now()); // 摘除/续计时（半开试探冷却）
-    dep('clearPlayDeadTrials')(sourceId);             // 旧试探已失败，新周期重新只放一个
+  const first = playDeadQuality.get(sourceId);
+  if (!first) { if (q) playDeadQuality.set(sourceId, q); }
+  else if (q && first !== q) playDeadQuality.set(sourceId, "*"); // "*" = 已跨档 → 源级，永久不豁免（直到成功清零）
+  playDeadStreak.set(sourceId, (playDeadStreak.get(sourceId) || 0) + 1);
+  if (playDeadStreak.get(sourceId) >= PLAY_DEAD_STREAK) {
+    playDeadDeadline.set(sourceId, Date.now()); // 摘除/续计时（半开试探冷却）
+    clearPlayDeadTrials(sourceId);             // 旧试探已失败，新周期重新只放一个
   }
-  if (dep('isPlayDead')(sourceId)) logWarn(`播放摘除: [${sourceId}] 连续${dep('PLAY_DEAD_STREAK')}次播放失败，已从竞速链摘除(${Math.round(cfg('playDeadReviveMs', 5 * 60 * 1000) / 60000)}分钟后半开试探自动复活)`);
+  if (isPlayDead(sourceId)) logWarn(`播放摘除: [${sourceId}] 连续${PLAY_DEAD_STREAK}次播放失败，已从竞速链摘除(${Math.round(cfg('playDeadReviveMs', 5 * 60 * 1000) / 60000)}分钟后半开试探自动复活)`);
 }
 
 function bumpResolveDead(sourceId) {
-  dep('resolveDeadStreak').set(sourceId, (dep('resolveDeadStreak').get(sourceId) || 0) + 1);
-  if (dep('resolveDeadStreak').get(sourceId) >= dep('PLAY_DEAD_STREAK')) {
-    dep('resolveDeadDeadline').set(sourceId, Date.now());
-    dep('clearResolveDeadTrials')(sourceId);
+  resolveDeadStreak.set(sourceId, (resolveDeadStreak.get(sourceId) || 0) + 1);
+  if (resolveDeadStreak.get(sourceId) >= PLAY_DEAD_STREAK) {
+    resolveDeadDeadline.set(sourceId, Date.now());
+    clearResolveDeadTrials(sourceId);
   }
-  if (dep('isResolveDead')(sourceId)) logWarn(`取链摘除: [${sourceId}] 连续${dep('PLAY_DEAD_STREAK')}次取链/准入失败，已从竞速链摘除(${Math.round(cfg('playDeadReviveMs', 5 * 60 * 1000) / 60000)}分钟后半开试探自动复活)`);
+  if (isResolveDead(sourceId)) logWarn(`取链摘除: [${sourceId}] 连续${PLAY_DEAD_STREAK}次取链/准入失败，已从竞速链摘除(${Math.round(cfg('playDeadReviveMs', 5 * 60 * 1000) / 60000)}分钟后半开试探自动复活)`);
 }
 
 const BREAKER_THRESHOLD = 3;            // 连续失败熔断阈值
 
-const fragmentHandlerSongsMap = new Map(); // handlerId → { mids:Set, ts }（源级限流的跨歌证据）
-
 const PREVIEW_COOLDOWN_MS = 300000;     // 源级限流冷却 5 分钟（三段全片段视为源被限流）
 
+// [compat-reexport-frozen] 兼容 re-export 冻结：raceFirst canonical 为 20-race-first.js；限速/并发运行态 canonical 为 36-runtime-state.js，不再新增 re-export。
 module.exports = {
   fallbackRace,
   wrapExecute,

@@ -1,13 +1,13 @@
 // ============================================================
 // v9.0 业务层 · 12-provider-contract（供应商契约校验（PROVIDER_CONTRACT / validateProviderContracts / 覆盖缺口））
-// 反向闭包裁剪簇；对遗留 legacy 符号走 dep(name) 依赖注入
+// v9.12.0：依赖已显式化（直接 import canonical 模块）；不再通过 dep(name)/legacy 注入
 // ============================================================
-const { SOURCE_HANDLERS } = require("./25-handlers.js");
+const { SOURCE_HANDLERS } = require("./26-handler-registry.js");
 const PROVIDER_SPECS = require("../providers/index.js");
 const { PROVIDER_AUTH, PROVIDER_LIFECYCLE } = require("./11-provider-meta.js");
 const { PLATFORM_QUALITIES } = require("./09-match.js");
 const { ERROR_CODES } = require("./02-error-codes.js");
-const { dep } = require("./06-binding.js");
+const { SOURCE_TOGGLES } = require("./35-source-switch.js");
 
 // R77（R76 治理项）：复核日期必须新鲜。过期超过宽限天数未复核 → 契约失败，
 // 逼人工复核或显式顺延（顺延本身同样受窗口约束，不会无限拖）。
@@ -104,7 +104,7 @@ function validateProviderContracts(nowMs = Date.now()) {
   };
   const errors = [];
   const ids = Object.keys(SOURCE_HANDLERS);
-  const toggleIds = Object.keys(dep('SOURCE_TOGGLES'));
+  const toggleIds = Object.keys(SOURCE_TOGGLES);
   const registered = ids.length;
   const active = ids.filter(id => SOURCE_HANDLERS[id].lifecycle === PROVIDER_LIFECYCLE.ACTIVE);
   const probation = ids.filter(id => SOURCE_HANDLERS[id].lifecycle === PROVIDER_LIFECYCLE.PROBATION);
@@ -112,10 +112,10 @@ function validateProviderContracts(nowMs = Date.now()) {
   if (registered !== 19) errors.push(`登记源必须为 19，实际 ${registered}`);
   if (active.length !== 17) errors.push(`上链源必须为 17，实际 ${active.length}`);
   if (probation.length !== 2) errors.push(`观察源必须为 2，实际 ${probation.length}`);
-  if (toggleIds.length !== registered) errors.push(`dep('SOURCE_TOGGLES') 必须与 SOURCE_HANDLERS 等量，toggles=${toggleIds.length}, handlers=${registered}`);
-  for (const id of toggleIds) if (!SOURCE_HANDLERS[id]) errors.push(`dep('SOURCE_TOGGLES') 存在未登记源 ${id}`);
+  if (toggleIds.length !== registered) errors.push(`SOURCE_TOGGLES 必须与 SOURCE_HANDLERS 等量，toggles=${toggleIds.length}, handlers=${registered}`);
+  for (const id of toggleIds) if (!SOURCE_HANDLERS[id]) errors.push(`SOURCE_TOGGLES 存在未登记源 ${id}`);
 
-  // v9.10.0：src/providers/* 是唯一元数据真源；契约反向核对清单完整性、无重复 ID、默认开关一致。
+  // v9.10.0：src/providers/ 下清单 是唯一元数据真源；契约反向核对清单完整性、无重复 ID、默认开关一致。
   const manifest = Array.isArray(PROVIDER_SPECS.all) ? PROVIDER_SPECS.all : [];
   if (manifest.length !== registered) errors.push(`PROVIDER_MANIFEST 数量 ${manifest.length} 与 SOURCE_HANDLERS ${registered} 不一致`);
   const manifestIds = new Set();
@@ -124,7 +124,7 @@ function validateProviderContracts(nowMs = Date.now()) {
     if (manifestIds.has(spec.id)) errors.push(`PROVIDER_MANIFEST 重复 id ${spec.id}`);
     manifestIds.add(spec.id);
     if (!SOURCE_HANDLERS[spec.id]) errors.push(`PROVIDER_MANIFEST 存在未登记 handler ${spec.id}`);
-    if (dep('SOURCE_TOGGLES')[spec.id] !== spec.defaultEnabled) {
+    if (SOURCE_TOGGLES[spec.id] !== spec.defaultEnabled) {
       errors.push(`${spec.id}: defaultEnabled=${spec.defaultEnabled} 与 SOURCE_TOGGLES 不一致`);
     }
   }
@@ -146,7 +146,7 @@ function validateProviderContracts(nowMs = Date.now()) {
     if (!Object.values(PROVIDER_LIFECYCLE).includes(h.lifecycle)) errors.push(`${id}: lifecycle 非法 ${h.lifecycle}`);
     if (h.lifecycle === PROVIDER_LIFECYCLE.PROBATION) {
       if (Object.keys(h.chain).length) errors.push(`${id}: probation 源不得有链位次`);
-      if (dep('SOURCE_TOGGLES')[id] !== false) errors.push(`${id}: probation 源默认必须关闭`);
+      if (SOURCE_TOGGLES[id] !== false) errors.push(`${id}: probation 源默认必须关闭`);
       if (!h.reviewAt) errors.push(`${id}: probation 源必须有 reviewAt`);
       else checkFresh(`${id} 复核日`, h.reviewAt, h.reviewEveryDays);
     } else {

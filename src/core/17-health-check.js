@@ -1,10 +1,9 @@
 // ============================================================
 // v9.0 业务层 · 17-health-check（健康巡检（调度/探活/结果应用/历史））
-// 反向闭包裁剪出的自足簇；对遗留 legacy 符号走 dep(name) 依赖注入
+// v9.12.0：依赖已显式化（直接 import canonical 模块）；不再通过 dep(name)/legacy 注入
 // ============================================================
 const { PROVIDER_LIFECYCLE } = require("./11-provider-meta.js");
 const { HEALTH_CHECK_INTERVAL_MS, nextHealthCheckDelay } = require("./16-chain-misc.js");
-const { sortChainByHealth } = require("./13-chain-helpers.js");
 const { PLATFORM_QUALITIES } = require("./09-match.js");
 const { httpRequest, getMobileUserAgent, upgradeToHttps, successCache, failCache } = require("./07-net.js");
 const { ERROR_CODES } = require("./02-error-codes.js");
@@ -16,7 +15,12 @@ const { recordHealthEvent } = require("./03-events.js");
 const { logWarn } = require("./01-log.js");
 const { extractErrorCode } = require("./05-verdict.js");
 const { verifyDelivery } = require("./15-verify.js");
-const { dep } = require("./06-binding.js");
+const { SOURCE_HANDLERS } = require("./26-handler-registry.js");
+const { userEnabled, isUserEnabled, effectiveEnabled, autoOff, autoOffReason, autoOffAt, manualOff } = require("./35-source-switch.js");
+const { probeState, inflightCount } = require("./36-runtime-state.js");
+const { getBreaker } = require("./34-breaker-state.js");
+const { qualityLedger } = require("./23-chain-state.js");
+const { isAudioPlayable } = require("./08-media.js");
 const {
   probeSchedule,
   PROBE_WAKE_EVERY_ROUND,
@@ -30,6 +34,7 @@ const {
   HEALTH_TIME_PENALTY,
   HEALTH_STREAK_STEP,
   HEALTH_STREAK_CAP,
+  sortChainByHealth,
 } = require("./17-health-score.js");
 const { getHealthSnapshot } = require("./17-health-snapshot.js");
 
@@ -56,13 +61,13 @@ function startHealthCheck() {
 
 function hasActiveWork() {
   let active = inflightUrl.size;
-  for (const n of dep('inflightCount').values()) active += Number(n) || 0;
+  for (const n of inflightCount.values()) active += Number(n) || 0;
   return active > 0;
 }
 
 async function runHealthCheck(saveHistory = true) {
-  if (dep('probeState').running) return;
-  dep('probeState').running = true;
+  if (probeState.running) return;
+  probeState.running = true;
   try {  // v6.0：try/finally——构建配置等任何异常都不会把 running 锁死（否则探测链永久停摆）
   // v1.0：轮次先递增再构建配置，确保探测歌曲池轮换从首轮生效
   const round = (globalThis.__probeRound = (globalThis.__probeRound || 0) + 1);
@@ -82,7 +87,7 @@ async function runHealthCheck(saveHistory = true) {
     }
   });
   await Promise.all(workers);
-  const active = Object.keys(dep('userEnabled')).filter(dep('effectiveEnabled'));
+  const active = Object.keys(userEnabled).filter(effectiveEnabled);
   logInfo(`健康探测: 本轮完成，当前自动启用: ${active.join(", ")}`);
   // v8.0：记录历史快照（用于趋势图）——v30.1：手动探测不存历史，避免污染趋势
   if (saveHistory) {
@@ -105,7 +110,7 @@ async function runHealthCheck(saveHistory = true) {
   } catch (e) {
     logWarn(`健康探测异常: ${e && e.message ? e.message : String(e)}`);
   } finally {
-    dep('probeState').running = false; // v6.0：异常也释放探测锁
+    probeState.running = false; // v6.0：异常也释放探测锁
   }
 }
 
@@ -307,14 +312,14 @@ function buildProbeConfig() {
   // 每 PROBE_WAKE_EVERY_ROUND 轮做一次复活试探（上游恢复/新端点时自动回归）
   const round = globalThis.__probeRound || 0;
   for (const id of Object.keys(cfg)) {
-    if (!dep('SOURCE_HANDLERS')[id]) { delete cfg[id]; continue; }
+    if (!SOURCE_HANDLERS[id]) { delete cfg[id]; continue; }
     // v8.14：只有用户关闭才排除探测；autoOff 源必须继续探测才能自动恢复。
-    if (dep('manualOff')[id]) { delete cfg[id]; continue; }
+    if (manualOff[id]) { delete cfg[id]; continue; }
     // 默认关闭的观察源（probation）仍要探测以观察上游；默认关闭的非观察源不探测。
-    const probation = dep('SOURCE_HANDLERS')[id].lifecycle === "probation";
-    if (!probation && !dep('isUserEnabled')(id)) { delete cfg[id]; continue; }
-    if (dep('probeState').sleeping[id]) {
-      const since = dep('probeState').sleepRound[id] || 0;
+    const probation = SOURCE_HANDLERS[id].lifecycle === "probation";
+    if (!probation && !isUserEnabled(id)) { delete cfg[id]; continue; }
+    if (probeState.sleeping[id]) {
+      const since = probeState.sleepRound[id] || 0;
       if (round - since < PROBE_WAKE_EVERY_ROUND) {
         delete cfg[id];
       } else {
@@ -344,12 +349,12 @@ function tierShouldProbe(round, tier, sourceId) {
   if (round % interval !== 0) return false;
   // v4.0/v6.0：探测频率自适应——连续通过≥5轮的源降频为每2轮一探（健康源无需高频验证，省上游外呼）
   // v6.0 修复：改用 passStreak（连续通过轮数）判定——旧实现用 passCount，但 passCount 到 2 即清零，降频从未生效
-  if (sourceId && (dep('probeState').passStreak[sourceId] || 0) >= 5 && round % 2 !== 0) return false;
+  if (sourceId && (probeState.passStreak[sourceId] || 0) >= 5 && round % 2 !== 0) return false;
   return true;
 }
 
 async function probeSingleSource(id, pc) {
-  dep('probeState').lastProbeAt[id] = Date.now();
+  probeState.lastProbeAt[id] = Date.now();
   // v8.10.3：形参从 cfg 改名 pc —— 旧名遮蔽了全局配置读取函数 cfg(key, def)，
   // 而下面冷启动分支要调 cfg('coldStartProbeTimeoutMs')，直接 TypeError 被 catch 吞成"探测失败"。
   // 全仓唯一 coldStart 源是 huibq。注意「探针 100% 失败」的说法已被证伪：
@@ -397,14 +402,14 @@ async function probeSingleSource(id, pc) {
       const quality = p.quality || pc.quality || null;
       try {
         // v8.10：冷启动源探针超时放宽（onrender 冷态 30s，6s 必误判）
-        const h = dep('SOURCE_HANDLERS')[id];
+        const h = SOURCE_HANDLERS[id];
         const probeTimeout = (h && h.coldStart) ? cfg('coldStartProbeTimeoutMs', 30000) : HEALTH_CHECK_TIMEOUT;
         if (p.useHandler) {
           // v8.14：优先复用真实 handler 的取链路径，避免探针维护第二套 URL/解析规则；
           // handler 抛错时直接按三值失败（UNKNOWN/FAIL）返回，不回退旧 URL 探针——
           // 生产配置已无 URL 字段，回退旧探针既无输入可用，也会重新引入双路径。
           try {
-            const h = dep('SOURCE_HANDLERS')[id];
+            const h = SOURCE_HANDLERS[id];
             if (h && typeof h.fn === "function") {
               const hSong = p.handlerSong || { name: p.songName, duration: 0 };
               // 少数源的签名是 (songInfo, cancelToken)，用显式风格标记适配，不硬套五参。
@@ -417,7 +422,7 @@ async function probeSingleSource(id, pc) {
                 // 传 null 让 handler 自己的 songInfo 兜底生效（不写死某个字段，保留各源的多字段兜底）。
                 : await h.fn(p.handlerPlatform || "kw", null, quality, hSong, null);
               const probeUrl = typeof url === "string" ? upgradeToHttps(url) : "";
-              let playable = !!probeUrl && await dep('isAudioPlayable')(probeUrl, probeTimeout);
+              let playable = !!probeUrl && await isAudioPlayable(probeUrl, probeTimeout);
               // v9.8：旧探针只做 isAudioPlayable（能播即 PASS），片段/非音频/错歌能骗过巡检——
               // 与生产交付闸门同判据：再由 verifyDelivery 看真实字节与时长。
               let verdict = null;
@@ -449,7 +454,7 @@ async function probeSingleSource(id, pc) {
         // 识破"网关200、结构完整、但CDN签名已过期410死链"的假存活(如溯音酷我)
         if (usable && typeof p.extractUrl === "function") {
           const audioUrl = p.extractUrl(res.body);
-          usable = audioUrl ? await dep('isAudioPlayable')(audioUrl, probeTimeout) : false; // v8.10：冷启动源可播校验同放宽
+          usable = audioUrl ? await isAudioPlayable(audioUrl, probeTimeout) : false; // v8.10：冷启动源可播校验同放宽
         }
         const outcome = usable ? "PASS" : "FAIL";
         const duration = Date.now() - startProbe;
@@ -463,9 +468,9 @@ async function probeSingleSource(id, pc) {
       }
     }));
     for (const r of results) if (r.quality) {
-      const at = dep('probeState').lastProbeAt[id] || Date.now();
+      const at = probeState.lastProbeAt[id] || Date.now();
       qualityLastProbeAt.set(`${id}|${r.quality}`, at);
-      const slot = dep('qualityLedger')(dep('getBreaker')(id), r.quality);
+      const slot = qualityLedger(getBreaker(id), r.quality);
       slot.lastProbeAt = at;
     }
     const passCount = results.filter(r => r.outcome === "PASS").length;
@@ -499,25 +504,25 @@ async function probeSingleSource(id, pc) {
 
 function applyProbeResult(id, usable, detail = {}) {
   const outcome = detail.outcome || (usable ? "PASS" : "FAIL");
-  if (Array.isArray(detail.targets) && detail.targets.length) dep('probeState').lastTargets[id] = detail.targets.map(t => ({ quality: t.quality || null, outcome: t.outcome || outcome, code: t.code || null, latencyMs: Number(t.latencyMs || 0) }));
+  if (Array.isArray(detail.targets) && detail.targets.length) probeState.lastTargets[id] = detail.targets.map(t => ({ quality: t.quality || null, outcome: t.outcome || outcome, code: t.code || null, latencyMs: Number(t.latencyMs || 0) }));
   // v8.14：三值探测。本地网络/DNS/超时不能当“源已死”证据，只记录不累计失败。
   if (outcome === "UNKNOWN") {
-    dep('probeState').passCount[id] = 0;
-    dep('probeState').passStreak[id] = 0;
+    probeState.passCount[id] = 0;
+    probeState.passStreak[id] = 0;
     logInfo(`健康探测: [${id}] 结果 UNKNOWN（本地网络/超时/未取证），不关闭、不累计失败`);
     recordHealthEvent({ event: "health_transition", sourceId: id, reason: "probe_unknown" });
-    return { outcome, enabled: dep('effectiveEnabled')(id), autoOff: !!dep('autoOff')[id] };
+    return { outcome, enabled: effectiveEnabled(id), autoOff: !!autoOff[id] };
   }
   if (usable) {
     // v8.10.3：探测通过 → 复位断路器与限流退避（仅“可达性”证据，不等价于真实播放成功）
-    const br = dep('getBreaker')(id);
+    const br = getBreaker(id);
     // v9.8：逐档探测时只复位本次 PASS 的档位——旧实现一个档 PASS 把其他档 open/限流也全清掉，
     // 未通过档位立刻重新进链并被反复请求。源级聚合在没有其他档阻塞时才复位。
     const targeted = Array.isArray(detail.targets) ? detail.targets.filter(t => t && t.quality) : [];
     const passQuals = new Set(targeted.filter(t => t.outcome === "PASS").map(t => String(t.quality).toLowerCase()));
     if (targeted.length) {
       for (const q of passQuals) {
-        const qs = (br.byQuality && br.byQuality[q]) || dep('qualityLedger')(br, q);
+        const qs = (br.byQuality && br.byQuality[q]) || qualityLedger(br, q);
         if (!qs) continue;
         if (qs.breaker && typeof qs.breaker === "object") {
           qs.breaker.state = "closed";
@@ -561,65 +566,65 @@ function applyProbeResult(id, usable, detail = {}) {
         }
       }
     }
-    dep('probeState').failCount[id] = 0;
-    dep('probeState').passCount[id] = (dep('probeState').passCount[id] || 0) + 1;
-    dep('probeState').passStreak[id] = (dep('probeState').passStreak[id] || 0) + 1;
+    probeState.failCount[id] = 0;
+    probeState.passCount[id] = (probeState.passCount[id] || 0) + 1;
+    probeState.passStreak[id] = (probeState.passStreak[id] || 0) + 1;
     // v8.14：探测通过不再清 playDead/resolveDead。播放失败只能由真实取链/播放成功解除；
     // 探针只证明“源可达”，不能证明“真实歌曲可交付”，否则会制造假阳性复活。
     // v3.0：探测通过即清休眠（休眠是探测态，不是播放态）。
-    delete dep('probeState').deadCount[id];
-    delete dep('probeState').sleeping[id];
-    delete dep('probeState').sleepRound[id];
-    delete dep('probeState').sleepAt[id];
-    if (dep('probeState').passCount[id] >= PROBE_PASS_REQUIRED) {
-      const h = dep('SOURCE_HANDLERS')[id];
-      const canAutoOn = dep('isUserEnabled')(id) && !dep('manualOff')[id];
+    delete probeState.deadCount[id];
+    delete probeState.sleeping[id];
+    delete probeState.sleepRound[id];
+    delete probeState.sleepAt[id];
+    if (probeState.passCount[id] >= PROBE_PASS_REQUIRED) {
+      const h = SOURCE_HANDLERS[id];
+      const canAutoOn = isUserEnabled(id) && !manualOff[id];
       if (h && h.lifecycle === PROVIDER_LIFECYCLE.PROBATION) {
         logInfo(`健康探测: [${id}] 观察源探测通过（保持不进链，复核日 ${h.reviewAt || "未定"}）`);
-      } else if (canAutoOn && dep('autoOff')[id]) {
+      } else if (canAutoOn && autoOff[id]) {
         const from = "AUTO_OFF";
-        delete dep('autoOff')[id];
-        delete dep('autoOffReason')[id];
-        delete dep('autoOffAt')[id];
+        delete autoOff[id];
+        delete autoOffReason[id];
+        delete autoOffAt[id];
         logInfo(`健康探测: [${id}] 连续${PROBE_PASS_REQUIRED}次探测通过，自动关闭已解除（AUTO_ON_PROBE）`);
         recordHealthEvent({ event: "health_transition", sourceId: id, from, to: "ELIGIBLE", reason: "auto_on_probe" });
       }
-      dep('probeState').passCount[id] = 0;
+      probeState.passCount[id] = 0;
     }
   } else {
-    dep('probeState').passCount[id] = 0;
-    dep('probeState').passStreak[id] = 0;
-    dep('probeState').failCount[id] = (dep('probeState').failCount[id] || 0) + 1;
-    if (dep('probeState').failCount[id] >= PROBE_FAIL_REQUIRED) {
-      const h = dep('SOURCE_HANDLERS')[id];
+    probeState.passCount[id] = 0;
+    probeState.passStreak[id] = 0;
+    probeState.failCount[id] = (probeState.failCount[id] || 0) + 1;
+    if (probeState.failCount[id] >= PROBE_FAIL_REQUIRED) {
+      const h = SOURCE_HANDLERS[id];
       const isColdStart = h && h.coldStart;
-      const shouldAutoOff = dep('isUserEnabled')(id) && !dep('manualOff')[id] && !isColdStart && !dep('autoOff')[id];
+      const shouldAutoOff = isUserEnabled(id) && !manualOff[id] && !isColdStart && !autoOff[id];
       if (shouldAutoOff) {
-        dep('autoOff')[id] = true;
-        dep('autoOffReason')[id] = "AUTO_OFF_PROBE";
-        dep('autoOffAt')[id] = Date.now();
+        autoOff[id] = true;
+        autoOffReason[id] = "AUTO_OFF_PROBE";
+        autoOffAt[id] = Date.now();
         logWarn(`健康探测: [${id}] 连续${PROBE_FAIL_REQUIRED}次探测失败，已自动关闭（AUTO_OFF_PROBE，恢复后自动探测开启）`);
         recordHealthEvent({ event: "health_transition", sourceId: id, from: "ELIGIBLE", to: "AUTO_OFF", reason: "auto_off_probe" });
       } else if (isColdStart) {
         logWarn(`健康探测: [${id}] 连续${PROBE_FAIL_REQUIRED}次探测失败，冷启动豁免自动关闭（冷态可能未唤醒，保留启用）`);
       }
-      dep('probeState').failCount[id] = 0;
+      probeState.failCount[id] = 0;
     }
     // v3.0：连续失败累计 → 休眠（不再每轮空打无效请求）
-    dep('probeState').deadCount[id] = (dep('probeState').deadCount[id] || 0) + 1;
-    if (dep('probeState').deadCount[id] >= PROBE_SLEEP_AFTER_DEAD) {
-      if (!dep('probeState').sleeping[id]) {
-        dep('probeState').sleeping[id] = true;
-        dep('probeState').sleepRound[id] = globalThis.__probeRound || 0;
-        dep('probeState').sleepAt[id] = Date.now();
+    probeState.deadCount[id] = (probeState.deadCount[id] || 0) + 1;
+    if (probeState.deadCount[id] >= PROBE_SLEEP_AFTER_DEAD) {
+      if (!probeState.sleeping[id]) {
+        probeState.sleeping[id] = true;
+        probeState.sleepRound[id] = globalThis.__probeRound || 0;
+        probeState.sleepAt[id] = Date.now();
         logWarn(`健康探测: [${id}] 连续${PROBE_SLEEP_AFTER_DEAD}轮失败，进入休眠(每${PROBE_WAKE_EVERY_ROUND}轮复活试探一次)`);
-        recordHealthEvent({ event: "health_transition", sourceId: id, from: dep('autoOff')[id] ? "AUTO_OFF" : "ELIGIBLE", to: "SLEEPING", reason: "probe_sleep" });
+        recordHealthEvent({ event: "health_transition", sourceId: id, from: autoOff[id] ? "AUTO_OFF" : "ELIGIBLE", to: "SLEEPING", reason: "probe_sleep" });
       } else {
-        dep('probeState').sleepRound[id] = globalThis.__probeRound || 0;
+        probeState.sleepRound[id] = globalThis.__probeRound || 0;
       }
     }
   }
-  return { outcome, enabled: dep('effectiveEnabled')(id), autoOff: !!dep('autoOff')[id], reason: dep('autoOffReason')[id] || null };
+  return { outcome, enabled: effectiveEnabled(id), autoOff: !!autoOff[id], reason: autoOffReason[id] || null };
 }
 
 
@@ -660,7 +665,7 @@ function probeErrorOutcome(e) {
 
 
 function recordProbeResult(id, usable, avgDuration) {
-  const b = dep('getBreaker')(id);
+  const b = getBreaker(id);
   b.probeRequests = (b.probeRequests || 0) + 1;
   if (usable) {
     b.probeSuccess = (b.probeSuccess || 0) + 1;
@@ -675,6 +680,7 @@ const PROBE_FAIL_REQUIRED = 2;                    // 连续失败2次才判定�
 const PROBE_SLEEP_AFTER_DEAD = 3;
 
 
+// [compat-reexport-frozen] 兼容 re-export 冻结：health-score / health-snapshot / 37-health-constants 的符号 canonical 为其各自模块；此处仅保留历史导出面，不再新增。
 module.exports = {
   startHealthCheck,
   probeSchedule,

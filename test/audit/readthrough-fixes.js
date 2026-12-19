@@ -390,9 +390,9 @@ const killPlayDead = (m) => {
     const before = 'if (crossCached) { logDebug(x); return { ...crossCached.result } }'
     const d = detector(before)
     assert(d.found && !d.probes && !d.purges, '负向自检失败：修复前写法未被识别为缺判据')
-    // 新增 API 必须在产物中可见，且由 legacy 依赖注入（bindDep）
+    // 新增 API 必须在产物中可见；v9.12 起由 13-chain-helpers 直接 import 33-cross-cache，不再走 legacy bindDep
     assert(/function deleteCrossFallbackCached/.test(CODE) || /deleteCrossFallbackCached\s*=/.test(CODE), '产物缺 deleteCrossFallbackCached 实现')
-    assert(/bindDep\("deleteCrossFallbackCached"/.test(CODE), 'legacy 未 bindDep deleteCrossFallbackCached（调用方会拿到 undefined）')
+    assert(fs.readFileSync(path.join(ROOT, 'src/core/13-chain-helpers.js'), 'utf8').includes('deleteCrossFallbackCached') && /deleteCrossFallbackCached\(platform, songInfo, quality\)/.test(CODE), '13-chain-helpers 未直接引用 deleteCrossFallbackCached（调用方会拿到 undefined）')
   })
 
   await check('RF23 200 与 206 同口径，不误杀忽略 Range 的 CDN（v9.1）', async () => {

@@ -6,13 +6,19 @@ const { PLATFORM_QUALITIES } = require("./09-match.js");
 const { successCache, failCache } = require("./07-net.js");
 const { qualityCeilingMap } = require("./09-match.js");
 const { cfg } = require("./02-config.js");
-const { dep } = require("./06-binding.js");
+const { SOURCE_HANDLERS } = require("./26-handler-registry.js");
+const { effectiveEnabled, isUserEnabled, autoOff, autoOffReason, autoOffAt } = require("./35-source-switch.js");
+const { probeState, coldStartWarmAt, lastUsedAt, fragmentUrlMap, fragmentSourceMap, deliveryQualityMap, fragmentHandlerSongsMap, MEMORY_MAP_MAX } = require("./36-runtime-state.js");
+const { getBreaker } = require("./34-breaker-state.js");
+const { isPlayDead, isResolveDead, isQualityHopeless } = require("./23-chain-state.js");
+const { computeEligibility, buildSourceChain } = require("./22-chain.js");
+const { KNOWN_COVERAGE_GAPS } = require("./12-provider-contract.js");
 const { probeSchedule, PROBE_WAKE_EVERY_ROUND, qualityLastProbeAt, getSourceStats, computeHealthScore, getHealthOffState, peekThrottle } = require("./17-health-score.js");
 
 function getHealthSnapshot() {
   const snapshot = {};
-  for (const id of Object.keys(dep('SOURCE_HANDLERS'))) {
-    const h = dep('SOURCE_HANDLERS')[id];
+  for (const id of Object.keys(SOURCE_HANDLERS)) {
+    const h = SOURCE_HANDLERS[id];
     const stats = getSourceStats(id);
     const score = computeHealthScore(id);
     // 方案 6.2 I1：快照必须给只读裁决，链/跳过/执行门/面板不再各自解释状态。
@@ -23,11 +29,11 @@ function getHealthSnapshot() {
     // open→half-open、不消费半开 trial。
     const gatePlatforms = (h.platforms || []).filter(p => h.chain && h.chain[p] != null);
     const gatePlatform = gatePlatforms[0] || (h.platforms || [])[0] || null;
-    const gate = dep('computeEligibility')(id, gatePlatform, "128k", { runtime: true, peekRuntime: true, consumePlayDeadTrial: false, setProbe: false }); // R77（R76-P2-01）：快照只读，不得布防短路探路
+    const gate = computeEligibility(id, gatePlatform, "128k", { runtime: true, peekRuntime: true, consumePlayDeadTrial: false, setProbe: false }); // R77（R76-P2-01）：快照只读，不得布防短路探路
     // R-12④：多平台源只测首个有链平台 → 逐平台只读资格另发一份，面板不再把「kw 可用」当成全平台可用。
     const platformEligibility = {};
     for (const p of gatePlatforms) {
-      const pe = p === gatePlatform ? gate : dep('computeEligibility')(id, p, "128k", { runtime: true, peekRuntime: true, consumePlayDeadTrial: false, setProbe: false });
+      const pe = p === gatePlatform ? gate : computeEligibility(id, p, "128k", { runtime: true, peekRuntime: true, consumePlayDeadTrial: false, setProbe: false });
       platformEligibility[p] = { eligible: pe.eligible, reason: pe.reason, code: pe.code };
     }
     const offState = getHealthOffState(id, h);
@@ -39,11 +45,11 @@ function getHealthSnapshot() {
       auth: h.auth,
       reviewAt: h.reviewAt,
       platforms: h.platforms,
-      enabled: dep('effectiveEnabled')(id),
+      enabled: effectiveEnabled(id),
       // v8.14：开关权威拆分。App 必须能区分“用户关闭 / 系统自动关闭 / 休眠 / 默认关闭”，
       // 不能再只拿 enabled=false 猜原因。
-      userEnabled: dep('isUserEnabled')(id),
-      autoOff: !!dep('autoOff')[id],
+      userEnabled: isUserEnabled(id),
+      autoOff: !!autoOff[id],
       offReason: offState.offReason,
       offAt: offState.offAt,
       // 方案 6.2 I1：allowed/reason/code/until 与 computeEligibility 同源，只读不写状态。
@@ -53,17 +59,17 @@ function getHealthSnapshot() {
       eligibilityUntilMs: gate.untilMs,
       // R-12④：多平台源的逐平台只读资格（键=该源真正有链的平台）
       platformEligibility,
-      autoOffReason: dep('autoOffReason')[id] || null,
-      autoOffAt: dep('autoOffAt')[id] || 0,
-      probeTargets: ((dep('probeState').lastTargets && dep('probeState').lastTargets[id]) || []).map(t => ({ ...t, at: Number(dep('probeState').lastProbeAt[id] || 0) })),
+      autoOffReason: autoOffReason[id] || null,
+      autoOffAt: autoOffAt[id] || 0,
+      probeTargets: ((probeState.lastTargets && probeState.lastTargets[id]) || []).map(t => ({ ...t, at: Number(probeState.lastProbeAt[id] || 0) })),
       // F35：最近一次探测、下次探测时间与 ETA；没有调度时均为 0，UI 不编造时间。
-      lastProbe: Number((dep('probeState').lastProbeAt && dep('probeState').lastProbeAt[id]) || 0),
+      lastProbe: Number((probeState.lastProbeAt && probeState.lastProbeAt[id]) || 0),
       nextProbe: Number(probeSchedule.nextAt || 0),
       probeEtaMs: probeSchedule.nextAt ? Math.max(0, probeSchedule.nextAt - Date.now()) : 0,
       // F45/F46：本地限速/冷启动只读可见，不参与 eligible，更不触发自动关闭。
       localThrottle: peekThrottle(id),
       coldStart: h.coldStart ? (() => {
-        const warmAt = Number(dep('coldStartWarmAt').get(id) || 0);
+        const warmAt = Number(coldStartWarmAt.get(id) || 0);
         const warmUntil = warmAt ? warmAt + cfg("coldStartWarmTtlMs", 300000) : 0;
         return { active: warmAt > 0 && Date.now() < warmUntil, reason: "COLD_START", warmUntil };
       })() : null,
@@ -71,15 +77,15 @@ function getHealthSnapshot() {
       avgTime: stats.avgTime,
       state: stats.state,
       // v6.0：真实播放请求最后使用时间戳（App 五级分区'使用中'判定；0=从未用过）
-      lastUsedAt: dep('lastUsedAt').get(id) || 0,
+      lastUsedAt: lastUsedAt.get(id) || 0,
       // v4.0：样本计数（App 显示采样数；无样本的 successRate/avgTime 为 null → 显示"-"）
       reqCount: stats.reqCount,
       probeCount: stats.probeCount,
       // v4.0：休眠状态（连续失败轮休眠，每 PROBE_WAKE_EVERY_ROUND 轮复活试探；App 显示"休眠中"）
-      sleeping: !!dep('probeState').sleeping[id],
+      sleeping: !!probeState.sleeping[id],
       wakeEtaMs: (() => {
-        if (!dep('probeState').sleeping[id]) return 0;
-        const since = dep('probeState').sleepRound[id] || 0;
+        if (!probeState.sleeping[id]) return 0;
+        const since = probeState.sleepRound[id] || 0;
         const round = globalThis.__probeRound || 0;
         const remain = Math.max(0, PROBE_WAKE_EVERY_ROUND - (round - since));
         return remain * cfg("healthCheckIntervalMs", 600000);
@@ -90,21 +96,21 @@ function getHealthSnapshot() {
       byQuality: Object.fromEntries(Object.entries(stats.byQuality || {}).map(([q, v]) => [q, Object.assign({}, v, { lastProbeAt: Number(qualityLastProbeAt.get(`${id}|${q}`) || 0) })])),
       // v8.14（F43）：质量档短路必须可见，不再只存在于链构建内部判断
       // R-12④：用与 gate 同一平台（旧实现固定 platforms[0]，多平台源测的平台与 gate 不是同一个）
-      qualityShortCircuit: Object.fromEntries(["128k", "320k", "flac", "flac24bit"].map(q => [q, dep('isQualityHopeless')(id, q, gatePlatform, { setProbe: false })])),
+      qualityShortCircuit: Object.fromEntries(["128k", "320k", "flac", "flac24bit"].map(q => [q, isQualityHopeless(id, q, gatePlatform, { setProbe: false })])),
       // v7.0：播放实时摘除状态（连续播放失败被摘除；App 可显示"已摘除"）
-      playDead: dep('isPlayDead')(id),
-      resolveDead: dep('isResolveDead')(id),
+      playDead: isPlayDead(id),
+      resolveDead: isResolveDead(id),
       // v4.0：限流状态（被限=连续429，App 显示"被限"而非"熔断"）
-      rateLimited: !!dep('getBreaker')(id).rateLimited,
-      rateLimitCount: dep('getBreaker')(id).rateLimitCount || 0,
+      rateLimited: !!getBreaker(id).rateLimited,
+      rateLimitCount: getBreaker(id).rateLimitCount || 0,
       // 第五轮审计：面板"限流中"必须能亮。rateLimited（连续 3 次被上游真拒）在串行使用中不可达——
       // 第一次 429 就把 rateLimitUntil 推后 30s，后续请求被 canExecute 本地拦下、不构成新证据。
       // 所以另给"当前是否处于退避期"的派生值供面板用，与"已被风控"这个强标记分开：
       // rateLimitActive=true 表示"现在这个源不参与竞速"，rateLimited=true 表示"历史上被拒多次"。
-      rateLimitUntil: dep('getBreaker')(id).rateLimitUntil || 0,
-      rateLimitActive: (dep('getBreaker')(id).rateLimitUntil || 0) > Date.now(),
+      rateLimitUntil: getBreaker(id).rateLimitUntil || 0,
+      rateLimitActive: (getBreaker(id).rateLimitUntil || 0) > Date.now(),
       // v6.0：最近成功交付音质（音质协商链降档后诊断用）
-      lastQuality: dep('getBreaker')(id).lastQuality || null,
+      lastQuality: getBreaker(id).lastQuality || null,
       // v7.0：健康分输出改 10 分制（0~10，一位小数）——内部评分仍为 0~1（排序/熔断逻辑不变），
       // 仅快照输出 ×10 换算，配合 App 健康面板直观显示；负分保留（异常源 App 标红）
       healthScore: Number((score.score * 10).toFixed(1))
@@ -120,9 +126,9 @@ function getHealthSnapshot() {
     const all = new Set();
     const eligible = new Set();
     for (const q of ["128k", "320k", "flac", "flac24bit"]) {
-      for (const h of dep('buildSourceChain')(p, q, null, { setProbe: false })) eligible.add(h.id); // R77（R76-P2-01）：快照只读
+      for (const h of buildSourceChain(p, q, null, { setProbe: false })) eligible.add(h.id); // R77（R76-P2-01）：快照只读
     }
-    for (const id of Object.keys(dep('SOURCE_HANDLERS'))) if (dep('SOURCE_HANDLERS')[id] && (dep('SOURCE_HANDLERS')[id].platforms || []).includes(p)) all.add(id);
+    for (const id of Object.keys(SOURCE_HANDLERS)) if (SOURCE_HANDLERS[id] && (SOURCE_HANDLERS[id].platforms || []).includes(p)) all.add(id);
     PLATFORM_GROUPS[p] = [...all];
     eligibleByPlatform[p] = eligible;
   }
@@ -161,9 +167,9 @@ function getHealthSnapshot() {
     if (!allDead) healthyPlatforms.push({ platform, avgScore });
   }
   // v8.13：单源平台风险必须随健康快照显式下发；面板不得把 mg/kg 单源显示成“健康”。
-  snapshot._coverageGaps = dep('KNOWN_COVERAGE_GAPS').map(g => Object.assign({}, g));
+  snapshot._coverageGaps = KNOWN_COVERAGE_GAPS.map(g => Object.assign({}, g));
   snapshot._platformRisk = {};
-  for (const g of dep('KNOWN_COVERAGE_GAPS')) {
+  for (const g of KNOWN_COVERAGE_GAPS) {
     snapshot._platformRisk[g.platform] = { risk: g.risk, reason: g.reason, reviewAt: g.reviewAt || null };
   }
   snapshot._platformSummary = platformSummary;
@@ -174,12 +180,12 @@ function getHealthSnapshot() {
   snapshot._memory = {
     successCache: successCache.size(),
     failCache: failCache.size(),
-    deliveryQuality: dep('deliveryQualityMap').size,
-    fragmentSource: dep('fragmentSourceMap').size,
+    deliveryQuality: deliveryQualityMap.size,
+    fragmentSource: fragmentSourceMap.size,
     qualityCeiling: qualityCeilingMap.size,
-    fragmentUrl: dep('fragmentUrlMap').size,
-    handlerSongs: [...dep('fragmentHandlerSongsMap').values()].reduce((n, e) => n + (e && e.mids ? e.mids.size : 0), 0),
-    limit: Math.max(1, Number(cfg('memoryMapMax', dep('MEMORY_MAP_MAX'))) || dep('MEMORY_MAP_MAX'))
+    fragmentUrl: fragmentUrlMap.size,
+    handlerSongs: [...fragmentHandlerSongsMap.values()].reduce((n, e) => n + (e && e.mids ? e.mids.size : 0), 0),
+    limit: Math.max(1, Number(cfg('memoryMapMax', MEMORY_MAP_MAX)) || MEMORY_MAP_MAX)
   };
   return snapshot;
 }

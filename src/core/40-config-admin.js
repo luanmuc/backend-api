@@ -1,10 +1,12 @@
 // ============================================================
-// v9.11.0 公共层 · 40-config-admin（配置热更新白名单 / 上下限校验 / 脱敏视图）
+// v9.12.0 公共层 · 40-config-admin（配置热更新白名单 / 上下限校验 / 脱敏视图）
 // 从 legacy.js 配置 action 消化迁出：纯函数式读写，不直接触发日志/事件/缓存清理副作用。
 // 依赖 02-config 的 normalizeProbeSongPool；白名单与 PARAM_LIMITS 仍是唯一权威表。
 // ============================================================
 const { normalizeProbeSongPool } = require("./02-config.js");
 
+// v9.12.0 配置键冻结：ALLOWED_KEYS/ALLOWED_BOOL_KEYS/ALLOWED_ARRAY_KEYS/ZERO_ALLOWED_KEYS/PARAM_LIMITS
+// 集合只减不增；需要新增键必须显式修改 test/audit/g-meta.js M6 冻结快照并走架构评审。
 const ALLOWED_KEYS = ["cacheTtlMs", "cacheTtlHighQualityMs", "failCacheNotFoundMs", "failCacheExpiredMs",
   "breakerThreshold", "breakerCooldownMs", "rateLimitBackoffMs",
   "maxConcurrency", "rateWindowMs", "rateWindowMax",

@@ -1,30 +1,31 @@
 // ============================================================
 // v9.0 业务层 · 27-sources-admin（源开关与账本清理（toggleSource / clear 系列））
-// 反向闭包裁剪簇；对遗留 legacy 符号走 dep(name) 依赖注入
+// v9.12.0：依赖已显式化（直接 import canonical 模块）；不再通过 dep(name)/legacy 注入
 // ============================================================
 const { PROBE_PASS_REQUIRED } = require("./17-health-check.js");
 const { ERROR_CODES } = require("./02-error-codes.js");
 const { logInfo } = require("./01-log.js");
 const { recordHealthEvent } = require("./03-events.js");
 const { failCache, successCache } = require("./07-net.js");
-const { fragmentUrlMap, fragmentSourceMap, previewCooldownMap, deliveryQualityMap } = require("./22-chain.js");
-const { deliveryConfidenceMap, deliveryMetaMap } = require("./16-chain-misc.js");
-const { qualitySkipProbeAt } = require("./34-breaker-state.js");
-const { dep } = require("./06-binding.js");
+const { fragmentUrlMap, fragmentSourceMap, previewCooldownMap, deliveryQualityMap, deliveryConfidenceMap, deliveryMetaMap, probeState, playDeadTrialAt, resolveDeadTrialAt, clearPlayDeadTrials, clearResolveDeadTrials, clearTrialKeys, clearResolveDead } = require("./36-runtime-state.js");
+const { SOURCE_HANDLERS } = require("./26-handler-registry.js");
+const { userEnabled, manualOff, manualOffAt, autoOff, autoOffReason, autoOffAt } = require("./35-source-switch.js");
+const { qualitySkipProbeAt, playDeadStreak, playDeadDeadline, playDeadQuality, resolveDeadStreak, resolveDeadDeadline, getBreaker } = require("./34-breaker-state.js");
+const { crossFallbackCache } = require("./33-cross-cache.js");
 
 function toggleSource(target, enabled) {
-  if (!target || !dep('SOURCE_HANDLERS')[target]) throw new Error(`${ERROR_CODES.PARAM_ERROR}: unknown source id`);
+  if (!target || !SOURCE_HANDLERS[target]) throw new Error(`${ERROR_CODES.PARAM_ERROR}: unknown source id`);
   const next = enabled !== false;
-  dep('userEnabled')[target] = next;
+  userEnabled[target] = next;
   if (next) {
-    delete dep('manualOff')[target];
-    delete dep('manualOffAt')[target];
-    delete dep('autoOff')[target];
-    delete dep('autoOffReason')[target];
-    delete dep('autoOffAt')[target];
+    delete manualOff[target];
+    delete manualOffAt[target];
+    delete autoOff[target];
+    delete autoOffReason[target];
+    delete autoOffAt[target];
   } else {
-    dep('manualOff')[target] = true;
-    dep('manualOffAt')[target] = Date.now();
+    manualOff[target] = true;
+    manualOffAt[target] = Date.now();
   }
   clearSourceLedger(target, { scope: 'authority' });
   clearCrossFallbackCache();
@@ -35,7 +36,7 @@ function toggleSource(target, enabled) {
 
 function clearSourceLedger(source, opts = {}) {
   const scope = opts.scope || 'all';
-  const handler = dep('SOURCE_HANDLERS')[source];
+  const handler = SOURCE_HANDLERS[source];
   if (!handler) return false;
   // failCache 按平台前缀清（旧实现会误删所有平台的失败缓存：读 handler.platforms 清的是全部含前缀项，但
   // 这里严格限定本 handler 的平台；同时补清 successCache，旧实现漏掉导致关源重开后还吃旧缓存）。
@@ -65,9 +66,9 @@ function clearSourceLedger(source, opts = {}) {
     for (const k of Array.from(map.keys())) if (String(k).startsWith(source + "|")) map.delete(k);
   }
   for (const k of Array.from(qualitySkipProbeAt.keys())) if (String(k).startsWith(source + ":")) qualitySkipProbeAt.delete(k);
-  dep('playDeadStreak').delete(source);
-  dep('playDeadDeadline').delete(source);
-  dep('playDeadQuality').delete(source);
+  playDeadStreak.delete(source);
+  playDeadDeadline.delete(source);
+  playDeadQuality.delete(source);
   clearResolveDead(source);
   clearPlayDeadTrials(source);
   delete probeState.sleeping[source];
@@ -75,7 +76,7 @@ function clearSourceLedger(source, opts = {}) {
   delete probeState.sleepRound[source];
   delete probeState.sleepAt[source];
   probeState.failCount[source] = 0;
-  const br = dep('getBreaker')(source);
+  const br = getBreaker(source);
   br.state = "closed"; br.failureCount = 0; br.lastFailureTime = 0;
   br.rateLimitUntil = 0; br.rateLimited = false;
   if (br.byQuality) for (const q of Object.keys(br.byQuality)) {
@@ -93,49 +94,10 @@ function clearSourceLedger(source, opts = {}) {
 }
 
 function clearCrossFallbackCache() {
-  dep('crossFallbackCache').clear();
+  crossFallbackCache.clear();
 }
 
-function clearResolveDead(sourceId) {
-  dep('resolveDeadStreak').delete(sourceId);
-  dep('resolveDeadDeadline').delete(sourceId);
-  clearResolveDeadTrials(sourceId);
-}
-
-function clearPlayDeadTrials(sourceId) {
-  clearTrialKeys(playDeadTrialAt, sourceId);
-}
-
-const probeState = {
-  passCount: {},
-  // v6.0：连续通过轮数（不清零的长期连胜，用于探测降频；passCount 到 PROBE_PASS_REQUIRED 会清零，无法承载降频判断）
-  passStreak: {},
-  failCount: {},
-  // v3.0：失效休眠状态——deadCount 连续失败累计；sleeping=true 进入休眠；sleepRound 记录休眠起点轮
-  deadCount: {},
-  sleeping: {},
-  sleepRound: {},
-  sleepAt: {}, // v8.14：进入休眠时间，供快照 offAt；醒来/清账时删除
-  // v8.14：最近一次逐质量档探测结果，供健康页 matrix / 诊断使用（只存枚举和延迟，不存 URL）
-  lastTargets: {},
-  // F35：每源最近一次探测开始时间；调度器另存全局下次探测时间
-  lastProbeAt: {},
-  running: false
-};
-
-function clearResolveDeadTrials(sourceId) {
-  clearTrialKeys(resolveDeadTrialAt, sourceId);
-}
-
-function clearTrialKeys(map, sourceId) {
-  map.delete(sourceId);
-  for (const k of map.keys()) if (String(k).startsWith(sourceId + "|")) map.delete(k);
-}
-
-const playDeadTrialAt = new Map(); // 半开试探：sourceId → 已放行试探的时间（半开只放一个请求/源）
-
-const resolveDeadTrialAt = new Map();
-
+// [compat-reexport-frozen] 兼容 re-export 冻结：probeState/clear* 等 canonical 为 36-runtime-state.js；此处仅保留历史导出面，不再新增。
 module.exports = {
   toggleSource,
   clearSourceLedger,

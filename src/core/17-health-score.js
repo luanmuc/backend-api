@@ -3,7 +3,10 @@
 // 从 17-health-check 按职责拆出：只读账本派生指标，不调度拨测、不写健康状态。
 // ============================================================
 const { cfg } = require("./02-config.js");
-const { dep } = require("./06-binding.js");
+const { getBreaker } = require("./34-breaker-state.js");
+const { manualOff, manualOffAt, autoOff, autoOffAt, isUserEnabled } = require("./35-source-switch.js");
+const { probeState, inflightCount, reqTimestamps, SOURCE_MAX_CONCURRENCY, RATE_WINDOW_MS, RATE_WINDOW_MAX } = require("./36-runtime-state.js");
+const { isPlayDead } = require("./23-chain-state.js");
 
 const probeSchedule = { lastStartedAt: 0, nextAt: 0 };
 
@@ -12,7 +15,7 @@ const qualityLastProbeAt = new Map();
 const PROBE_WAKE_EVERY_ROUND = 10;
 
 function getSourceStats(sourceId) {
-  const b = dep('getBreaker')(sourceId);
+  const b = getBreaker(sourceId);
   // v4.0：无样本时返回 null（App 显示"-"），不再用 1/9999 误导；同时暴露样本计数
   const reqCount = b.totalRequests || 0;
   const probeCount = b.probeRequests || 0;
@@ -47,7 +50,7 @@ function getSourceStats(sourceId) {
 const QUALITY_STAT_MIN_SAMPLES = 2;
 
 function computeQualityHealthScore(sourceId, quality) {
-  const b = dep('getBreaker')(sourceId);
+  const b = getBreaker(sourceId);
   const qKey = String(quality || "128k").toLowerCase();
   const q = b && b.byQuality ? b.byQuality[qKey] : null;
   if (!q) return { score: null, rate: null, avgTime: null, samples: 0, applied: false };
@@ -68,7 +71,7 @@ function computeQualityHealthScore(sourceId, quality) {
 }
 
 function computeHealthScore(sourceId) {
-  const b = dep('getBreaker')(sourceId);
+  const b = getBreaker(sourceId);
   // v6.0：有效真实请求 = 真实请求 - 版权/业务失败（无版权歌不惩罚健康分）
   // 修复：probe* 为独立计数(recordProbeResult 单独记账)，totalRequests/totalSuccess 不含探测——
   // 旧实现做减法会把真实样本削掉(探测多时 realReq 归零、成功率退回 0.5)，健康分系统性偏低且与面板成功率口径不一致
@@ -93,21 +96,21 @@ function computeHealthScore(sourceId) {
 }
 
 function getHealthOffState(id, h) {
-  if (dep('manualOff')[id]) return { offReason: "USER_OFF", offAt: Number(dep('manualOffAt')[id] || 0) };
-  if (!dep('isUserEnabled')(id)) return { offReason: "DEFAULT_OFF", offAt: 0 };
-  if (dep('autoOff')[id]) return { offReason: "AUTO_OFF_PROBE", offAt: Number(dep('autoOffAt')[id] || 0) };
-  if (dep('probeState').sleeping[id]) return { offReason: "SLEEPING", offAt: Number(dep('probeState').sleepAt[id] || 0) };
-  if (dep('isPlayDead')(id)) return { offReason: "PLAY_DEAD", offAt: 0 };
+  if (manualOff[id]) return { offReason: "USER_OFF", offAt: Number(manualOffAt[id] || 0) };
+  if (!isUserEnabled(id)) return { offReason: "DEFAULT_OFF", offAt: 0 };
+  if (autoOff[id]) return { offReason: "AUTO_OFF_PROBE", offAt: Number(autoOffAt[id] || 0) };
+  if (probeState.sleeping[id]) return { offReason: "SLEEPING", offAt: Number(probeState.sleepAt[id] || 0) };
+  if (isPlayDead(id)) return { offReason: "PLAY_DEAD", offAt: 0 };
   return { offReason: null, offAt: 0 };
 }
 
 function peekThrottle(sourceId) {
   const now = Date.now();
-  const inflight = dep('inflightCount').get(sourceId) || 0;
-  const maxConc = cfg('maxConcurrency', dep('SOURCE_MAX_CONCURRENCY'));
-  const winMs = cfg('rateWindowMs', dep('RATE_WINDOW_MS'));
-  const winMax = cfg('rateWindowMax', dep('RATE_WINDOW_MAX'));
-  const original = dep('reqTimestamps').get(sourceId) || [];
+  const inflight = inflightCount.get(sourceId) || 0;
+  const maxConc = cfg('maxConcurrency', SOURCE_MAX_CONCURRENCY);
+  const winMs = cfg('rateWindowMs', RATE_WINDOW_MS);
+  const winMax = cfg('rateWindowMax', RATE_WINDOW_MAX);
+  const original = reqTimestamps.get(sourceId) || [];
   const ts = original.filter(t => now - t < winMs);
   const concurrent = inflight >= maxConc;
   const windowFull = ts.length >= winMax;
@@ -131,6 +134,36 @@ const HEALTH_STREAK_STEP = 0.08; // 每 1 次连续失败扣分
 const HEALTH_STREAK_CAP = 0.5;   // 连续失败惩罚上限
 
 
+
+function chainSortMetric(h, quality) {
+  const source = computeHealthScore(h.id);
+  const verifiedBoost = h.verified ? 0.15 : 0;
+  if (!quality) return { score: source.score + verifiedBoost, avgTime: source.avgTime };
+  const qs = computeQualityHealthScore(h.id, quality);
+  // v9.11.0：只有该源×该档达到最小真实样本数才混合档位分；否则保持源级分不变。
+  // 权重 0.5/0.5：档位分能纠正「总成功率高但某档一直挂」的源，又不会被 2 次小样本完全支配。
+  if (!qs.applied) return { score: source.score + verifiedBoost, avgTime: source.avgTime };
+  return {
+    score: source.score * 0.5 + qs.score * 0.5 + verifiedBoost,
+    avgTime: qs.avgTime !== null ? qs.avgTime : source.avgTime,
+  };
+}
+
+// v9.12.0：从 13-chain-helpers 迁入（唯一实现），打断 22-chain ↔ 13-chain-helpers 直接环；
+// 13 保留 re-export 兼容旧导出面。
+function sortChainByHealth(chain, quality = null) {
+  // F62：排序函数自带 eligible 防线；buildSourceChain 仍是唯一过滤入口，这里只防复用退化。
+  // v9.11.0：传入 quality 时用「源×档位」真实统计修正排序；无样本/未传时与旧行为逐字段一致。
+  return chain.slice().filter(x => x && x.eligible !== false && !x.skipReason).map((h, index) => ({ h, index })).sort((a, b) => {
+    const ma = chainSortMetric(a.h, quality);
+    const mb = chainSortMetric(b.h, quality);
+    if (Math.abs(mb.score - ma.score) > 0.05) return mb.score - ma.score;
+    const dt = (ma.avgTime === null ? 9999 : ma.avgTime) - (mb.avgTime === null ? 9999 : mb.avgTime);
+    if (Math.abs(dt) > 0.001) return dt;
+    return a.index - b.index;
+  }).map(x => x.h);
+}
+
 module.exports = {
   probeSchedule,
   PROBE_WAKE_EVERY_ROUND,
@@ -141,6 +174,8 @@ module.exports = {
   QUALITY_STAT_MIN_SAMPLES,
   getHealthOffState,
   peekThrottle,
+  chainSortMetric,
+  sortChainByHealth,
   HEALTH_PRIOR_K,
   HEALTH_TIME_PENALTY,
   HEALTH_STREAK_STEP,

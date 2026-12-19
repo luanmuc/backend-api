@@ -1,6 +1,6 @@
 // ============================================================
 // v9.0 业务层 · 25-handlers（平台处理器表（SOURCE_HANDLERS 与各平台取链/搜索入口））
-// 反向闭包裁剪簇；对遗留 legacy 符号走 dep(name) 依赖注入
+// v9.12.0：依赖已显式化（直接 import canonical 模块）；不再通过 dep(name)/legacy 注入
 // ============================================================
 const { utils } = require("./00-host.js");
 const PROVIDER_SPECS = require("../providers/index.js");
@@ -50,6 +50,7 @@ const { wrapExecute } = require("./19-dispatch.js");
 const { getUrlWithFallback } = require("./22-chain.js");
 const { ERROR_CODES } = require("./02-error-codes.js");
 const { HTTP_URL_REGEX, TIMEOUT_CONFIG, getMobileUserAgent, httpRequest, httpRequestWithRetry, upgradeToHttps, RETRY_TIMES } = require("./07-net.js");
+const { assertDeliverableUrl, isAudioPlayable, notAudioError } = require("./08-media.js");
 const { getHashOrMid, isPreviewFragmentUrl, normalizeDurationSec, titleMatch, artistMatch } = require("./09-match.js");
 const { HELLOWORLD_KW_CONVERT_API, IKUN_API, JUHE_API, XINGHAI_BACKEND_APIS } = require("./10-vendors.js");
 const { USER_CONFIG, cfg } = require("./02-config.js");
@@ -57,7 +58,8 @@ const { createTemplateVipSource } = require("./16-chain-misc.js");
 const { suyinGetUrl, suyinKuwoGetUrl } = require("./13-chain-helpers.js");
 const { kuwoOfficialGetUrl } = require("./24-kuwo-official.js");
 const { PROVIDER_AUTH, PROVIDER_LIFECYCLE } = require("./11-provider-meta.js");
-const { dep } = require("./06-binding.js");
+const { SOURCE_HANDLERS: HANDLER_REGISTRY } = require("./26-handler-registry.js");
+const { getQQSongId } = require("./31-suyin-qq.js");
 
 
 
@@ -65,7 +67,7 @@ const PROVIDER_SPEC_BY_ID = Object.fromEntries(
   (PROVIDER_SPECS.all || []).map((spec) => [spec.id, spec])
 );
 
-// 单一真源：所有供应商元数据只在 src/providers/* 声明，本工厂只补运行时的 fn 与派生字段。
+// 单一真源：所有供应商元数据只在 src/providers/ 下清单 声明，本工厂只补运行时的 fn 与派生字段。
 // v9.10.0：旧版 provider(id,name,fn,maxQuality,opts) 把 id/name/platforms/chain/... 在
 // 25-handlers 里再抄一遍，与 PROVIDER_SPECS 双写；现在缺失规格会直接抛错，不再静默回退默认值。
 function provider(id, fn) {
@@ -97,8 +99,37 @@ function provider(id, fn) {
   };
 }
 
+// v9.12.0：取链适配器公共助手（平台守卫 / 试听片段错误 / tx mid 解析 / suyin 包装），
+// 统一减少 19 个 handler 的重复样板，不改变对外错误码与字段。
+function assertProviderPlatform(platform, allowed, message) {
+  if (!allowed.includes(platform)) throw new Error(`${ERROR_CODES.PARAM_ERROR}: ${message}`);
+}
+
+function previewFragmentError(message, fragmentUrl, fragmentQuality) {
+  const err = new Error(`${ERROR_CODES.PREVIEW_FRAGMENT}: ${message}`);
+  err.code = ERROR_CODES.PREVIEW_FRAGMENT;
+  err.evidence = "medium";
+  err.fragmentUrl = fragmentUrl;
+  err.fragmentQuality = fragmentQuality;
+  return err;
+}
+
+function resolveTxSongMid(songId, songInfo, label) {
+  const qqId = getQQSongId(songInfo);
+  const mid = (qqId && qqId.type === "mid" ? qqId.value : null) || songInfo?.songmid || songInfo?.id || songId || "";
+  // 该线路只按 mid 出链，歌名不参与校验——缺 mid 必须报错，绝不兜底（v8.11.4 F-01 同型坑）
+  if (!mid || typeof mid !== "string" || !mid.trim()) {
+    throw new Error(`${ERROR_CODES.PARAM_ERROR}: ${label}缺 songmid`);
+  }
+  return mid.trim();
+}
+
+function suyinPlatformProvider(platform) {
+  return (platformArg, songId, quality, songInfo, cancelToken) => suyinGetUrl(platform, songId, quality, songInfo, cancelToken);
+}
+
 async function wyOuterGetUrl(platform, songId, quality, songInfo, cancelToken = null) {
-  if (platform !== "wy") throw new Error(`${ERROR_CODES.PARAM_ERROR}: 网易云官方仅支持wy平台`);
+  assertProviderPlatform(platform, ["wy"], "网易云官方仅支持wy平台");
   const id = songId ?? songInfo?.id ?? songInfo?.songmid;
   if (!id) throw new Error(`${ERROR_CODES.PARAM_ERROR}: 网易云官方缺少歌曲ID`);
   const url = WY_OUTER_API.replace("{id}", encodeURIComponent(String(id)));
@@ -117,9 +148,7 @@ async function wyOuterGetUrl(platform, songId, quality, songInfo, cancelToken = 
 }
 
 async function xinghaiBackendGetUrl(platform, songId, quality, songInfo, cancelToken = null) {
-  if (platform !== "kw") {
-    throw new Error(`${ERROR_CODES.PARAM_ERROR}: 星海后端主域仅接入kw(wy签名URL本机403疑绑定后端出口IP，需家庭宽带自验后再开)`);
-  }
+  assertProviderPlatform(platform, ["kw"], "星海后端主域仅接入kw(wy签名URL本机403疑绑定后端出口IP，需家庭宽带自验后再开)");
   // v1.0 (E10)：后端实测支持 128k/320k/flac 三档（flac24bit 亦返回 flac 同链，故 maxQuality 记为 flac），不再限制 128k
   const selectedQuality = String(quality || "128k").toLowerCase();
   // v8.11.4（F-01，云端真测暴露）：旧实现 `?? "1"` 在没有 id 时兜底成 1 号歌，
@@ -176,7 +205,7 @@ async function xinghaiBackendGetUrl(platform, songId, quality, songInfo, cancelT
 }
 
 async function helloworldKwGetUrl(platform, songId, quality, songInfo, cancelToken = null) {
-  if (platform !== "kw") throw new Error(`${ERROR_CODES.PARAM_ERROR}: helloworld仅支持kw平台`);
+  assertProviderPlatform(platform, ["kw"], "helloworld仅支持kw平台");
   const id = songInfo?.rid || songInfo?.songmid || songInfo?.id || songId;
   if (!id) throw new Error(`${ERROR_CODES.PARAM_ERROR}: helloworld缺少kw rid`);
   // v8.11：移除源内部缓存。旧实现在这里 6 小时直接返回裸 URL 且完全不校验——
@@ -347,13 +376,8 @@ async function juheGetUrl(platform, songId, quality, songInfo, cancelToken = nul
 }
 
 async function qingliangTxGetUrl(platform, songId, quality, songInfo, cancelToken = null) {
-  if (platform !== "tx") throw new Error(`${ERROR_CODES.PARAM_ERROR}: 晴亮只注册了 tx`);
-  const qqId = dep('getQQSongId')(songInfo);
-  const mid = (qqId && qqId.type === "mid" ? qqId.value : null) || songInfo?.songmid || songInfo?.id || songId || "";
-  // 该线路只按 mid 出链，歌名不参与校验——缺 mid 必须报错，绝不兜底成"1 号歌"（v8.11.4 F-01 同型坑）
-  if (!mid || typeof mid !== "string" || !mid.trim()) {
-    throw new Error(`${ERROR_CODES.PARAM_ERROR}: 晴亮tx缺 songmid`);
-  }
+  assertProviderPlatform(platform, ["tx"], "晴亮只注册了 tx");
+  const mid = resolveTxSongMid(songId, songInfo, "晴亮tx");
   try {
     const res = await httpRequestWithRetry(QINGLIANG_TX_URL, {
       method: "POST",
@@ -375,12 +399,7 @@ async function qingliangTxGetUrl(platform, songId, quality, songInfo, cancelToke
       // v8.16（借 xinglan 的 freeTrialInfo/RS0 思路）：接口层已给结构化试听标记，或链是 QQ 试听前缀，
       // 就直接判片段——省一次 Range，也不让 60s 片段被当全曲交付；fragmentUrl 带出去供 B 方案兜底。
       if (trialMarkOf(d) || isPreviewFragmentUrl(u)) {
-        const err = new Error(`${ERROR_CODES.PREVIEW_FRAGMENT}: 晴亮tx只给试听片段`);
-        err.code = ERROR_CODES.PREVIEW_FRAGMENT;
-        err.evidence = "medium";
-        err.fragmentUrl = u;
-        err.fragmentQuality = "128k";
-        throw err;
+        throw previewFragmentError("晴亮tx只给试听片段", u, "128k");
       }
       return u;
     }
@@ -424,25 +443,15 @@ async function qingliangTxBackupGetUrl(mid, cancelToken = null) {
   if (!raw || !HTTP_URL_REGEX.test(raw)) throw new Error(`${ERROR_CODES.SERVER_ERROR}: 晴亮备线路未返回可用直链`);
   const u = upgradeToHttps(raw);
   if (isPreviewFragmentUrl(u)) {
-    const err = new Error(`${ERROR_CODES.PREVIEW_FRAGMENT}: 晴亮备线路只给试听片段`);
-    err.code = ERROR_CODES.PREVIEW_FRAGMENT;
-    err.evidence = "medium";
-    err.fragmentUrl = u;
-    err.fragmentQuality = "320k";
-    throw err;
+    throw previewFragmentError("晴亮备线路只给试听片段", u, "320k");
   }
   return u;
 }
 
 
 async function luoyueTxGetUrl(platform, songId, quality, songInfo, cancelToken = null) {
-  if (platform !== "tx") throw new Error(`${ERROR_CODES.PARAM_ERROR}: 落月只注册了 tx`);
-  const qqId = dep('getQQSongId')(songInfo);
-  const mid = (qqId && qqId.type === "mid" ? qqId.value : null) || songInfo?.songmid || songInfo?.id || songId || "";
-  // 该线路只按 mid 出链，歌名不参与校验——缺 mid 必须报错，绝不兜底（v8.11.4 F-01 同型坑）
-  if (!mid || typeof mid !== "string" || !mid.trim()) {
-    throw new Error(`${ERROR_CODES.PARAM_ERROR}: 落月tx缺 songmid`);
-  }
+  assertProviderPlatform(platform, ["tx"], "落月只注册了 tx");
+  const mid = resolveTxSongMid(songId, songInfo, "落月tx");
   const selectedQuality = String(quality || "128k").toLowerCase();
   const q = LUOYUE_TX_QUALITY[selectedQuality];
   // 上游按数字档位取链（6=128k / 8=320k / 10=flac）。未知档位明确报错，不得回落到别的档，
@@ -462,18 +471,13 @@ async function luoyueTxGetUrl(platform, songId, quality, songInfo, cancelToken =
   if (!url || !HTTP_URL_REGEX.test(url)) throw new Error(`${ERROR_CODES.SERVER_ERROR}: 落月tx 未返回可用直链`);
   const u = upgradeToHttps(url);
   if (isPreviewFragmentUrl(u)) {
-    const err = new Error(`${ERROR_CODES.PREVIEW_FRAGMENT}: 落月tx只给试听片段`);
-    err.code = ERROR_CODES.PREVIEW_FRAGMENT;
-    err.evidence = "medium";
-    err.fragmentUrl = u;
-    err.fragmentQuality = selectedQuality;
-    throw err;
+    throw previewFragmentError("落月tx只给试听片段", u, selectedQuality);
   }
   return u;
 }
 
 async function audiusGetUrl(platform, songId, quality, songInfo, cancelToken = null) {
-  if (platform !== "au") throw new Error(`${ERROR_CODES.PARAM_ERROR}: audius 只注册 au 平台`);
+  assertProviderPlatform(platform, ["au"], "audius 只注册 au 平台");
   const id = String((songInfo && (songInfo.songmid ?? songInfo.id)) || songId || "").trim();
   // Audius 的 songmid 就是 track 短 id（如 QJpGKw），大小写敏感，不做小写化/trim 之外的处理。
   if (!id) throw new Error(`${ERROR_CODES.PARAM_ERROR}: audius 缺 songmid`);
@@ -497,7 +501,7 @@ async function audiusGetUrl(platform, songId, quality, songInfo, cancelToken = n
 }
 
 async function ikunGetUrl(platform, songId, quality, songInfo, cancelToken = null) {
-  if (platform !== "kw" && platform !== "wy") throw new Error(`${ERROR_CODES.PARAM_ERROR}: ikun仅支持kw/wy平台`);
+  assertProviderPlatform(platform, ["kw", "wy"], "ikun仅支持kw/wy平台");
   const id = songInfo?.hash ?? songInfo?.songmid ?? songId;
   if (!id) throw new Error(`${ERROR_CODES.PARAM_ERROR}: ikun缺少歌曲ID`);
   const res = await httpRequestWithRetry(`${IKUN_API}/music/url`, {
@@ -521,67 +525,6 @@ function providerQualitys(maxQuality) {
   const rank = PROVIDER_QUALITY_ORDER.indexOf(String(maxQuality || "128k").toLowerCase());
   const cap = rank < 0 ? 0 : rank;
   return PROVIDER_QUALITY_ORDER.slice(0, cap + 1);
-}
-
-
-
-
-
-function assertDeliverableUrl(url, sourceName) {
-  const u = typeof url === "string" ? url.trim() : "";
-  if (!HTTP_URL_REGEX.test(u)) {
-    const err = new Error(`${ERROR_CODES.PARAM_ERROR}: ${sourceName}返回非法URL(非http/https)`);
-    err.code = ERROR_CODES.PARAM_ERROR;
-    throw err;
-  }
-  return u;
-}
-
-async function isAudioPlayable(audioUrl, timeoutMs = 3000, cancelToken = null) {
-  if (!audioUrl || typeof audioUrl !== "string" || !HTTP_URL_REGEX.test(audioUrl)) return false;
-  try {
-    const res = await httpRequest(audioUrl, {
-      method: "GET",
-      headers: { "User-Agent": getMobileUserAgent(), "Range": "bytes=0-1023" },
-      timeout: timeoutMs,
-      follow_max: 5,
-      cancelToken
-    });
-    const ct = String(res.headers?.["content-type"] || "");
-    // v8.16.2（R-12⑦）：旧实现 206 一律放行——Range 请求几乎都是 206，于是 content-type
-    // 是 text/html / application/json 的「假音频」也被判可播。这里 206/200 同口径：
-    // 有 content-type 就必须像音频；缺失时仍放行（不少 CDN 不返回该头，保持原宽容度）。
-    const looksAudio = /audio|octet|mpeg|mp3|flac|ogg|aac|mp4|m4a/i.test(ct);
-    const looksText = /text\/|json|html/i.test(ct);
-    // v9.1：200 与 206 口径对齐。此前两处不对称会**误杀**正常源（不是漏判，是错判）：
-    //   ① 206 缺 content-type 放行，200 缺头却判死 —— 忽略 Range 头、直接回 200 的 CDN 被封成死链；
-    //   ② 200 分支的音频正则不含 mp4|m4a —— `audio/mp4` 的 m4a 直链被判死。
-    // 误杀的代价：上层把 false 翻成 LINK_EXPIRED 进 byQuality.linkExpired，累计 3 次压制该源该档 6 小时。
-    // 主判据仍是 08-media.js 的 sniffAudioBytes（读真实字节判魔数），这里只是预筛，口径必须一致。
-    if (res.statusCode === 206) {
-      if (!ct) return true;                    // 缺头仍放行（部分 CDN 不给 content-type）
-      if (looksAudio) return true;
-      throw notAudioError(ct);                 // 206 + text/html / json：内容不是音频，不是死链
-    }
-    if (res.statusCode === 200) {
-      if (!ct) return true;                    // ① 与 206 统一：缺头不再判死
-      if (looksAudio) return true;             // ② 放行 audio/mp4 / video/mp4 等 m4a 常见类型
-      if (looksText) throw notAudioError(ct);  // 200 + 文本类：内容不是音频
-      return false;                            // 其余未知类型：保守判不可播（与旧 200 行为一致）
-    }
-    return false;
-  } catch (e) {
-    // v8.10.4：网络类异常 ≠ 死链。旧实现一律 return false，调用方据此抛 LINK_EXPIRED，
-    // 该码不进 failureCount 但会计入 byQuality.linkExpired，命中档位短路判据
-    // (fail+linkExpired)>=3 后把该源该音质档压制 6 小时——而按网络类处理只需 180s 冷却 + 半开探针自愈。
-    // 故此处改为抛出原错误码（NETWORK_TIMEOUT / NETWORK_ERROR / SERVER_ERROR / RATE_LIMIT），
-    // 仅当确实是 LINK_EXPIRED（410）时才仍返回 false 交给调用方判死链。
-    const code = (e && e.code) ? e.code : ERROR_CODES.NETWORK_ERROR;
-    if (code === ERROR_CODES.LINK_EXPIRED) return false;
-    const err = new Error(`${code}: 可播性校验未完成(${(e && e.message) || "unknown"})`);
-    err.code = code;
-    throw err;
-  }
 }
 
 
@@ -624,21 +567,13 @@ function trialMarkOf(payload) {
 
 
 
-function notAudioError(ct) {
-  const err = new Error(`${ERROR_CODES.NOT_AUDIO}: 交付内容不是音频(content-type=${String(ct).slice(0, 64)})`);
-  err.code = ERROR_CODES.NOT_AUDIO;
-  return err;
-}
-
 const HUIBQ_FAIL_MSG_REGEX = /无法获取|获取失败|失败|错误|不存在|无效|error/i;
 
 // v9.9：念心 MCP（mcp.nianxinxz.com）—— wy/tx/kg 三平台直链（302 跳转），按档位 level 出链；
 // wy 全四档（standard/exhigh/lossless/jymaster），tx 只用 standard/exhigh/lossless（lossless 实测 24bit），
 // kg 必须用 songInfo.hash（App 的 128k 基础 FileHash），不能用 meta._types 里的特定档 hash（会出片段/错档）。
 async function nianxinMcpGetUrl(platform, songId, quality, songInfo) {
-  if (platform !== "wy" && platform !== "tx" && platform !== "kg") {
-    throw new Error(`${ERROR_CODES.PARAM_ERROR}: 念心MCP仅支持wy/tx/kg`);
-  }
+  assertProviderPlatform(platform, ["wy", "tx", "kg"], "念心MCP仅支持wy/tx/kg");
   const info = songInfo || {};
   const q = String(quality || "128k").toLowerCase();
   let level = NIANXIN_MCP_LEVELS[q] || "standard";
@@ -648,7 +583,7 @@ async function nianxinMcpGetUrl(platform, songId, quality, songInfo) {
     id = info.songmid || info.id || info.songId || info.hash || songId || "";
   } else if (platform === "tx") {
     let qq = null;
-    try { qq = dep("getQQSongId")(info); } catch (e) { qq = null; }
+    try { qq = getQQSongId(info); } catch (e) { qq = null; }
     id = (qq && qq.type === "mid" ? qq.value : "") || info.songmid || info.id || info.hash || songId || "";
   } else {
     id = info.hash || info.songmid || info.id || songId || "";
@@ -715,7 +650,7 @@ function miguRewriteQualityUrl(rawUrl, quality) {
 }
 
 async function miguOfficialGetUrl(platform, songId, quality, songInfo, cancelToken = null) {
-  if (platform !== "mg") throw new Error(`${ERROR_CODES.PARAM_ERROR}: 咪咕官方仅支持mg平台`);
+  assertProviderPlatform(platform, ["mg"], "咪咕官方仅支持mg平台");
   const info = songInfo || {};
   const wantSec = normalizeDurationSec(info.duration ?? info.interval);
   let contentId = info.contentId || info.songmid || info.id || songId || "";
@@ -870,7 +805,7 @@ async function qishuiFallbackGetUrl(platform, songId, quality, songInfo, cancelT
 // 不支持 128k/320k/flac。按请求档位依次用 1 字节 Range 试探可用 level，命中 206 才返回直链；
 // 由于它只出 FLAC，在 128k/320k 请求中只作 kw 链尾兜底（外层验真会按实际容器回填 flac/flac24bit）。
 async function kuwoStreamGetUrl(platform, songId, quality, songInfo, cancelToken = null) {
-  if (platform !== "kw") throw new Error(`${ERROR_CODES.PARAM_ERROR}: 酷我高音质仅支持kw平台`);
+  assertProviderPlatform(platform, ["kw"], "酷我高音质仅支持kw平台");
   const info = songInfo || {};
   const rid = info.rid !== undefined && info.rid !== null && info.rid !== "" ? info.rid
     : (info.songmid !== undefined && info.songmid !== null && info.songmid !== "" ? info.songmid
@@ -903,13 +838,13 @@ async function kuwoStreamGetUrl(platform, songId, quality, songInfo, cancelToken
 }
 
 const SOURCE_HANDLERS = {
-  // 元数据（名称/平台/链/质量档/anchors/生命周期/开关默认值）全部定义在 src/providers/*.js，
+  // 元数据（名称/平台/链/质量档/anchors/生命周期/开关默认值）全部定义在 src/providers/ 下清单文件，
   // 这里只登记每个源的实现函数；19 个登记源 = 17 个上链源 + 2 个观察源。
   // ---- 上链源：17 个（其中 suyin163/huibq/ikun/juheTx 默认暂停但保留登记与链位次） ----
   suyinKuwo: provider("suyinKuwo", (platform, songId, quality, songInfo, cancelToken) => suyinKuwoGetUrl(songInfo, quality, cancelToken)),
   wyOuter: provider("wyOuter", wyOuterGetUrl),
   kuwoOfficial: provider("kuwoOfficial", kuwoOfficialGetUrl),
-  suyin163: provider("suyin163", (platform, songId, quality, songInfo, cancelToken) => suyinGetUrl("wy", songId, quality, songInfo, cancelToken)),
+  suyin163: provider("suyin163", suyinPlatformProvider("wy")),
   xinghaiBackend: provider("xinghaiBackend", xinghaiBackendGetUrl),
   helloworldKw: provider("helloworldKw", helloworldKwGetUrl),
   changqingVip: provider("changqingVip", changqingGetUrl),
@@ -924,10 +859,15 @@ const SOURCE_HANDLERS = {
   qishuiFallback: provider("qishuiFallback", qishuiFallbackGetUrl),
   kuwoStream: provider("kuwoStream", kuwoStreamGetUrl),
   // ---- 观察源：2 个（probation，只探测、不进链） ----
-  suyinQQ: provider("suyinQQ", (platform, songId, quality, songInfo, cancelToken) => suyinGetUrl("tx", songId, quality, songInfo, cancelToken)),
-  suyinMigu: provider("suyinMigu", (platform, songId, quality, songInfo, cancelToken) => suyinGetUrl("mg", songId, quality, songInfo, cancelToken)),
+  suyinQQ: provider("suyinQQ", suyinPlatformProvider("tx")),
+  suyinMigu: provider("suyinMigu", suyinPlatformProvider("mg")),
 };
 
+// v9.12.0：注册表单一对象引用——25 直接填充，其余模块统一读 26-handler-registry，
+// 避免对 25-handlers 的反向依赖；SOURCE_HANDLERS 导出仍保持原引用。
+Object.assign(HANDLER_REGISTRY, SOURCE_HANDLERS);
+
+// [compat-reexport-frozen] 兼容 re-export 冻结：08-media 的三个 URL 校验函数 canonical 为 08-media.js；SOURCE_HANDLERS canonical 为 26-handler-registry.js，不再新增。
 module.exports = {
   SOURCE_HANDLERS,
   provider,

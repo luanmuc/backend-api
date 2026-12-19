@@ -65,7 +65,7 @@ node test/mutation/run.js --full --strict  # 变异 22 killed/0 survived（不�
 | 旧快照兼容 | 缺 `definitiveFail` 的旧快照恢复回退旧 `fail` | `quality-policy-v2` QP8 |
 | **健康快照版本兼容（v8.16.1）** | 旧版本快照按**数值比较**接受（`8.16` < `8.16.1` 仍拒），白名单 `[8.14.1, 8.15.1, 8.16.0, 8.16.1]`；不得因放宽而收下任意结构 | `health-persistence-v2` 10/0、`aa-p3-persist` 10/0 |
 | **产物一致（v8.16.4）** | `lx-source.js` 6083 行 / 320161 bytes / `@version 8.16.4`；`chain-golden.json` 含 `version`/`sourceHead`（8.16.3） | `verify:bundle` 8/0、`y-provider-contract` Y9 |
-| **拆包后行为等价（v9.0）** | 6272 行拆成 1290+33 模块后，链选择/档位/记账/取消行为必须逐项与 `test/fixtures/equiv-baseline.json` 一致（`equiv` 基线已随 9.0.0 重建）；`legacy` 行数不得回长、模块依赖只能走 `dep()` | `layer-check` L1~L6 + `verify:bundle` 8/0 |
+| **拆包后行为等价（v9.0）** | 6272 行拆成 1290+33 模块后，链选择/档位/记账/取消行为必须逐项与 `test/fixtures/equiv-baseline.json` 一致（`equiv` 基线已随 9.0.0 重建）；`legacy` 行数不得回长、模块依赖已显式化（仅剩 19-dispatch 2 个 `dep()` 注入名） | `layer-check` L1~L6 + `verify:bundle` 8/0 |
 | **发布签名与验签（v9.0）** | 真私钥签 v9.0.0 → App 内置 k1 公钥验 `{ok:true}`；**篡改产物中间字节必须验签失败**（尾部字节替换不算篡改，末尾本来就是换行）；无 `LX_SIGNING_KEY` 时跳过签名而不产半成品 | `sign-release` + App `check_source_signing` 6/0、`check_source_update_fetch` 9/0、`check_source_update_apply` 12/0 |
 | **版本区间判定（v9.2/v9.5）** | 同主版本 + 最多前跳 2 minor + 仅同 minor 允许补丁回退；**不得有绝对 minor 下限**（否则 9.0.0 的 minor=0 会被判死、在线更新整体失效） | 12 条区间用例（含 9.0.0→9.1.0 采用 / 9.0.0→9.3.0 拒绝 / 9.0.0→8.16.4 拒绝） |
 | **通读缺陷回归（v8.16.2）** | R-01~R-12 逐条有可用断言：档位熔断跨重启保留、真实音质入账、播放分账、快照运行期资格、试探键清理、半开名额后置、gateErr 带码、跨平台可取消、兜底结构化、ttl 死分支、7 项静态确认 | `readthrough-fixes` 18/0 |

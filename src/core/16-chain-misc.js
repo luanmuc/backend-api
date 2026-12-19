@@ -1,12 +1,13 @@
 // ============================================================
 // v9.0 业务层 · 16-chain-misc（链路杂项（健康间隔/音质档/交付置信/模板VIP））
-// 对 legacy 的引用一律走依赖注入 dep(name)，不打反向引用环
+// v9.12.0：依赖已显式化（直接 import canonical 模块）；不再通过 dep(name)/legacy 注入
 // ============================================================
 const { ERROR_CODES } = require("./02-error-codes.js");
 const { httpRequestWithRetry, getMobileUserAgent, TIMEOUT_CONFIG, HTTP_URL_REGEX, upgradeToHttps } = require("./07-net.js");
 const { QUALITY_PRIORITY, getHashOrMid } = require("./09-match.js");
 const { cfg } = require("./02-config.js");
-const { dep } = require("./06-binding.js");
+const { getQQSongId } = require("./31-suyin-qq.js");
+const { deliveryConfidenceMap, deliveryMetaMap } = require("./36-runtime-state.js");
 
 const HEALTH_CHECK_INTERVAL_MS = 10 * 60 * 1000; // 每10分钟一轮
 
@@ -50,12 +51,8 @@ function buildQualityChain(requested) {
   return chain;
 }
 
-const deliveryConfidenceMap = new Map(); // 同上 key → exact/estimated/unknown（不把估算档宣称为精确档）
-
 // v9.8：交付附加字段旁路（lowBitrate 等）——wrapExecute 返回裸 URL 字符串，
 // 逐链结果无法携带对象；按同一 key 写入旁路，getUrlWithFallback 组装响应时回填，App 才能拿到标记。
-const deliveryMetaMap = new Map();
-
 function deliveryMetaKey(handlerId, platform, songInfo, quality) {
   return `${handlerId}|${platform}|${getHashOrMid(songInfo)}|${String(quality || "").toLowerCase()}`;
 }
@@ -112,12 +109,13 @@ function createTemplateVipSource(templateUrl, rejectRe, sourceName) {
 function getPlatformSongId(platform, songInfo) {
   if (platform === "kg") return songInfo?.hash || songInfo?.songmid || songInfo?.id || songInfo?.rid || songInfo?.mid || null;
   if (platform === "tx") {
-    const qqId = dep('getQQSongId')(songInfo);
+    const qqId = getQQSongId(songInfo);
     if (qqId?.value) return qqId.value;
   }
   return songInfo?.songmid || songInfo?.id || songInfo?.songId || songInfo?.rid || songInfo?.hash || null;
 }
 
+// [compat-reexport-frozen] 兼容 re-export 冻结：deliveryConfidenceMap / deliveryMetaMap canonical 为 36-runtime-state.js，内部已直连 36，不再新增。
 module.exports = {
   HEALTH_CHECK_INTERVAL_MS,
   nextHealthCheckDelay,

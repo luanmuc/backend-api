@@ -215,8 +215,25 @@ const scriptJs = fs.readdirSync(SCRIPTS).filter((f) => f.endsWith('.js')).map((f
       if (new RegExp('\\b' + k + '\\b').test(text)) hits.push(`${label}:${k}`);
     }
   }
-  rec('M6', '已删除的死键未回到配置表/白名单/cfg()（日志文案提及不算）', hits.length === 0,
-    hits.length ? hits.join(', ') : `三个语义位置均 0 命中（USER_CONFIG ${positions[0][1].length}B / 白名单 ${positions[1][1].length}B）`);
+  // v9.12.0 配置键冻结：白名单/布尔/数组/零值合法集合只减不增，任何扩张必须显式改本快照并走评审。
+  // 秘密键（ikunApiKey/lingchuanApiKey/xinghaiDeviceId）与只读键（crossPlatformSearchTimeoutMs/raceBudgetPerQuality）不在热更新白名单内，属设计边界。
+  try {
+    const ca = require(path.join(CORE_DIR, '40-config-admin.js'));
+    const expected = {
+      ALLOWED_KEYS: ['allFailShortTtlMs','breakerCooldownMs','breakerThreshold','cacheTtlHighQualityMs','cacheTtlMs','coldStartProbeTimeoutMs','coldStartTimeoutMs','coldStartWarmTtlMs','crossPlatformGraceMs','failCacheExpiredMs','failCacheNotFoundMs','fragmentFallbackMinSec','healthCheckIntervalMs','healthCheckJitterRatio','healthCheckPauseRetryMs','maxConcurrency','memoryMapMax','playDeadReviveMs','probeConcurrency','probeTierCoreInterval','probeTierSecondaryInterval','qualityShortCircuitProbeMs','qualityShortCircuitSamples','qualityShortCircuitUniqueProbeMs','raceBatchSize','raceBatchStaggerMs','raceBudgetFloorMs','raceBudgetMs','raceMatchWaitMs','rateLimitBackoffMs','rateWindowMax','rateWindowMs','verifyDurGapSec','verifyDurMaxGapSec','verifyDurMaxRatio','verifyDurRatio','verifyMinOriginalSec','verifyMinPlausibleSec','verifyRetryTimeoutMs','verifyTimeoutMs'],
+      ALLOWED_BOOL_KEYS: ['coldStartWarmEnabled','crossPlatformEnabled','fragmentFallback','previewUrlPreFilter','qualityFloor','qualityShortCircuit','truthfulQuality','verifyDelivery','verifyOnCacheHit'],
+      ALLOWED_ARRAY_KEYS: ['probeSongPool'],
+      ZERO_ALLOWED_KEYS: ['fragmentFallbackMinSec','verifyDurGapSec','verifyDurRatio'],
+    };
+    for (const [k, want] of Object.entries(expected)) {
+      const got = [...(ca[k] || [])].sort();
+      if (JSON.stringify(got) !== JSON.stringify([...want].sort())) hits.push(`配置键冻结破裂 ${k}: ${got.length} 项（期望 ${want.length}）`);
+    }
+    const limitKeys = Object.keys(ca.PARAM_LIMITS || {}).sort();
+    if (JSON.stringify(limitKeys) !== JSON.stringify([...expected.ALLOWED_KEYS].sort())) hits.push(`PARAM_LIMITS 与 ALLOWED_KEYS 不一致: ${limitKeys.length} vs ${expected.ALLOWED_KEYS.length}`);
+  } catch (e) { hits.push('配置键冻结检查异常: ' + e.message); }
+  rec('M6', '已删除的死键未回到配置表/白名单/cfg()；配置键白名单冻结未扩张（日志文案提及不算）', hits.length === 0,
+    hits.length ? hits.join(', ') : `死键三处 0 命中 + 配置白名单冻结核对通过（USER_CONFIG ${positions[0][1].length}B / 白名单 ${positions[1][1].length}B）`);
 }
 
 // ---------- M7 TESTING 入口表覆盖 test/ 下全部脚本 ----------
@@ -403,7 +420,9 @@ const scriptJs = fs.readdirSync(SCRIPTS).filter((f) => f.endsWith('.js')).map((f
 // 因此真正的守门点是：**message 的码前缀必须永远由 ERROR_CODES 常量拼出**——
 // 文案可以随便改，「ERROR_CODES.X: 」这一段不会随文案漂移，回填才永远认得出来。
 {
-  const t = read(SRC);
+  // v9.12.0：14-action 分发抽离到 core/42-action-router.js，M13 同时检查 legacy 与 router
+  const routerPath = path.join(CORE_DIR, '42-action-router.js');
+  const t = read(SRC) + '\n' + (fs.existsSync(routerPath) ? read(routerPath) : '');
   const badPrefix = [];
   t.split('\n').forEach((l, i) => {
     if (!/throw new Error\(/.test(l)) return;

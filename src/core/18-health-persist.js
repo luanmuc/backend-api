@@ -1,9 +1,12 @@
 // ============================================================
 // v9.0 业务层 · 18-health-persist（健康状态持久化（校验/序列化/版本/上限））
-// 反向闭包裁剪出的自足簇；对遗留 legacy 符号走 dep(name) 依赖注入
+// v9.12.0：依赖已显式化（直接 import canonical 模块）；不再通过 dep(name)/legacy 注入
 // ============================================================
 const { version } = require("./00-host.js");
-const { dep } = require("./06-binding.js");
+const { SOURCE_HANDLERS } = require("./26-handler-registry.js");
+const { userEnabled, manualOff, manualOffAt, autoOff, autoOffReason, autoOffAt } = require("./35-source-switch.js");
+const { getBreaker, playDeadStreak, playDeadDeadline, playDeadQuality, resolveDeadStreak, resolveDeadDeadline, qualitySkipProbeAt } = require("./34-breaker-state.js");
+const { HEALTH_STATES, HEALTH_QUALITIES, HEALTH_QUALITY_NUMBER_FIELDS, HEALTH_STATE_SOURCE_VERSION } = require("./37-health-constants.js");
 
 function restoreHealthState(state) {
   try {
@@ -29,27 +32,27 @@ function restoreHealthState(state) {
     const sanitized = {};
     for (const id of ids) {
       // v9.8：源集合随版本变化，未知源跳过（与 controls 一致），不能一个已删除的源拒绝整包健康状态。
-      if (!dep('SOURCE_HANDLERS')[id]) continue;
+      if (!SOURCE_HANDLERS[id]) continue;
       const item = state.sources[id];
       if (!isHealthPlainObject(item) || !isHealthPlainObject(item.breaker)) return { ok: false, reason: `${id}.breaker 非法` };
       const b = item.breaker;
-      if (!dep('HEALTH_STATES').includes(b.state)) return { ok: false, reason: `${id}.state 非法` };
+      if (!HEALTH_STATES.includes(b.state)) return { ok: false, reason: `${id}.state 非法` };
       for (const field of HEALTH_BREAKER_NUMBER_FIELDS) {
         if (!healthNumber(b[field], true)) return { ok: false, reason: `${id}.${field} 非法` };
       }
       for (const field of HEALTH_BREAKER_BOOL_FIELDS) {
         if (typeof b[field] !== "boolean") return { ok: false, reason: `${id}.${field} 非法` };
       }
-      if (b.lastQuality !== null && !dep('HEALTH_QUALITIES').includes(String(b.lastQuality).toLowerCase())) {
+      if (b.lastQuality !== null && !HEALTH_QUALITIES.includes(String(b.lastQuality).toLowerCase())) {
         return { ok: false, reason: `${id}.lastQuality 非法` };
       }
       if (!isHealthPlainObject(item.byQuality)) return { ok: false, reason: `${id}.byQuality 非法` };
       const byQuality = {};
       for (const [quality, q] of Object.entries(item.byQuality)) {
-        if (!dep('HEALTH_QUALITIES').includes(quality)) return { ok: false, reason: `${id}.byQuality.${quality} 非法` };
+        if (!HEALTH_QUALITIES.includes(quality)) return { ok: false, reason: `${id}.byQuality.${quality} 非法` };
         if (!isHealthPlainObject(q)) return { ok: false, reason: `${id}.byQuality.${quality} 非法` };
         byQuality[quality] = {};
-        for (const field of dep('HEALTH_QUALITY_NUMBER_FIELDS')) {
+        for (const field of HEALTH_QUALITY_NUMBER_FIELDS) {
           // 旧 v2 快照没有 definitiveFail：沿用旧 fail 口径，避免恢复后突然不再短路。
           const raw = q[field] === undefined ? (field === "definitiveFail" ? (q.fail || 0) : 0) : q[field];
           if (!healthNumber(raw, true)) return { ok: false, reason: `${id}.${quality}.${field} 非法` };
@@ -68,7 +71,7 @@ function restoreHealthState(state) {
         const qbRaw = q.breaker === undefined ? null : q.breaker;
         if (qbRaw !== null) {
           if (!isHealthPlainObject(qbRaw)) return { ok: false, reason: `${id}.${quality}.breaker 非法` };
-          if (!dep('HEALTH_STATES').includes(qbRaw.state)) return { ok: false, reason: `${id}.${quality}.breaker.state 非法` };
+          if (!HEALTH_STATES.includes(qbRaw.state)) return { ok: false, reason: `${id}.${quality}.breaker.state 非法` };
           for (const field of ["failureCount", "lastFailureTime"]) {
             if (!healthNumber(qbRaw[field], true)) return { ok: false, reason: `${id}.${quality}.breaker.${field} 非法` };
           }
@@ -94,7 +97,7 @@ function restoreHealthState(state) {
       // sanitized 却不携带，恢复时读恒 undefined → 跨档豁免重启后退化源级。
       // 这里把 quality 带进 sanitized（白名单：档位枚举或 "*" 多档归因），恢复侧才能原样回填。
       const pdQuality = (pd.quality === undefined || pd.quality === null || pd.quality === '') ? null : String(pd.quality).toLowerCase();
-      if (pdQuality !== null && pdQuality !== "*" && !dep('HEALTH_QUALITIES').includes(pdQuality)) {
+      if (pdQuality !== null && pdQuality !== "*" && !HEALTH_QUALITIES.includes(pdQuality)) {
         return { ok: false, reason: `${id}.playDead.quality 非法` };
       }
       // v8.16.2（R-12⑤）：resolveDead 与 playDead 同校验；旧快照没有该字段时按 0 兼容。
@@ -128,8 +131,8 @@ function restoreHealthState(state) {
     const qualityShortCircuit = {};
     for (const [key, at] of Object.entries(qsc)) {
       const [id, quality] = String(key).split(":");
-      if (!dep('SOURCE_HANDLERS')[id]) continue; // v9.8：未知源跳过
-      if (!dep('HEALTH_QUALITIES').includes(quality)) return { ok: false, reason: `qualityShortCircuit.${key} 非法` };
+      if (!SOURCE_HANDLERS[id]) continue; // v9.8：未知源跳过
+      if (!HEALTH_QUALITIES.includes(quality)) return { ok: false, reason: `qualityShortCircuit.${key} 非法` };
       if (!healthNumber(at, false)) return { ok: false, reason: `qualityShortCircuit.${key} 非法` };
       qualityShortCircuit[`${id}:${quality}`] = at;
     }
@@ -138,7 +141,7 @@ function restoreHealthState(state) {
     // 源集合会随版本变化：未知 control ID 跳过，不能让一个已删除的源 ID 拒绝整包开关。
     const controls = {};
     for (const [id, c] of Object.entries(controlsRaw)) {
-      if (!dep('SOURCE_HANDLERS')[id]) continue;
+      if (!SOURCE_HANDLERS[id]) continue;
       if (!isHealthPlainObject(c)) return { ok: false, reason: `controls.${id} 非法` };
       if (typeof c.enabled !== "boolean") return { ok: false, reason: `controls.${id}.enabled 非法` };
       if (c.manualOff !== undefined && typeof c.manualOff !== "boolean") return { ok: false, reason: `controls.${id}.manualOff 非法` };
@@ -157,21 +160,21 @@ function restoreHealthState(state) {
 
     let restored = 0;
     for (const [id, item] of Object.entries(sanitized)) {
-      const b = dep('getBreaker')(id);
+      const b = getBreaker(id);
       Object.assign(b, item.breaker);
       b.byQuality = item.byQuality;
-      if (item.playDead.streak > 0) dep('playDeadStreak').set(id, item.playDead.streak);
-      else dep('playDeadStreak').delete(id);
-      if (item.playDead.deadline > 0) dep('playDeadDeadline').set(id, item.playDead.deadline);
-      else dep('playDeadDeadline').delete(id);
+      if (item.playDead.streak > 0) playDeadStreak.set(id, item.playDead.streak);
+      else playDeadStreak.delete(id);
+      if (item.playDead.deadline > 0) playDeadDeadline.set(id, item.playDead.deadline);
+      else playDeadDeadline.delete(id);
       const dq = String(item.playDead.quality || "").toLowerCase();
-      if (dq) dep('playDeadQuality').set(id, dq);
-      else dep('playDeadQuality').delete(id);
+      if (dq) playDeadQuality.set(id, dq);
+      else playDeadQuality.delete(id);
       // v8.16.2（R-12⑤）：取链摘除同步恢复
-      if (item.resolveDead.streak > 0) dep('resolveDeadStreak').set(id, item.resolveDead.streak);
-      else dep('resolveDeadStreak').delete(id);
-      if (item.resolveDead.deadline > 0) dep('resolveDeadDeadline').set(id, item.resolveDead.deadline);
-      else dep('resolveDeadDeadline').delete(id);
+      if (item.resolveDead.streak > 0) resolveDeadStreak.set(id, item.resolveDead.streak);
+      else resolveDeadStreak.delete(id);
+      if (item.resolveDead.deadline > 0) resolveDeadDeadline.set(id, item.resolveDead.deadline);
+      else resolveDeadDeadline.delete(id);
       restored++;
     }
     applyHealthControls(controls);
@@ -179,8 +182,8 @@ function restoreHealthState(state) {
     // 启动时 App 会先恢复 control、再恢复完整健康态；若这里先清空质量短路表，
     // 单独恢复控制态或健康态尚未回写的窗口内，会误清正在生效的探路短路。
     if (controlsOnly) return { ok: true, restored: 0, controlsRestored: Object.keys(controls).length };
-    dep('qualitySkipProbeAt').clear();
-    for (const [key, at] of Object.entries(qualityShortCircuit)) dep('qualitySkipProbeAt').set(key, at);
+    qualitySkipProbeAt.clear();
+    for (const [key, at] of Object.entries(qualityShortCircuit)) qualitySkipProbeAt.set(key, at);
     return { ok: true, restored, controlsRestored: Object.keys(controls).length };
   } catch (e) {
     return { ok: false, reason: e && e.message ? e.message : String(e) };
@@ -217,7 +220,7 @@ function checkHealthForbiddenKeys(value, path) {
 function isAcceptedSourceVersion(stateVersion) {
   if (typeof stateVersion !== "string" || !stateVersion) return false;
   const a = parseHealthSourceVersion(stateVersion);
-  const max = parseHealthSourceVersion(dep('HEALTH_STATE_SOURCE_VERSION'));
+  const max = parseHealthSourceVersion(HEALTH_STATE_SOURCE_VERSION);
   if (!a || !max) return false;
   for (let i = 0; i < 3; i++) {
     if (a[i] !== max[i]) return a[i] < max[i];   // 只拒「比当前新」的未来账本；旧账本一律可恢复（A4 契约）
@@ -232,23 +235,23 @@ const HEALTH_BREAKER_BOOL_FIELDS = ["rateLimited"];
 
 function applyHealthControls(controls) {
   for (const [id, c] of Object.entries(controls)) {
-    dep('userEnabled')[id] = c.enabled;
+    userEnabled[id] = c.enabled;
     if (c.manualOff) {
-      dep('manualOff')[id] = true;
-      dep('manualOffAt')[id] = Number(c.manualOffAt || 0) || Date.now();
+      manualOff[id] = true;
+      manualOffAt[id] = Number(c.manualOffAt || 0) || Date.now();
     } else {
-      delete dep('manualOff')[id];
-      delete dep('manualOffAt')[id];
+      delete manualOff[id];
+      delete manualOffAt[id];
     }
     const autoAge = Date.now() - (c.autoOffAt || 0);
     if (c.autoOff && (!c.autoOffAt || autoAge <= 6 * 60 * 60 * 1000)) {
-      dep('autoOff')[id] = true;
-      dep('autoOffAt')[id] = c.autoOffAt || Date.now();
-      dep('autoOffReason')[id] = c.autoOffReason || "AUTO_OFF_PROBE";
+      autoOff[id] = true;
+      autoOffAt[id] = c.autoOffAt || Date.now();
+      autoOffReason[id] = c.autoOffReason || "AUTO_OFF_PROBE";
     } else {
-      delete dep('autoOff')[id];
-      delete dep('autoOffAt')[id];
-      delete dep('autoOffReason')[id];
+      delete autoOff[id];
+      delete autoOffAt[id];
+      delete autoOffReason[id];
     }
   }
 }

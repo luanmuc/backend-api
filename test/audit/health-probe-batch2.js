@@ -119,12 +119,15 @@ await check('B6 探测 PASS 不清 playDead/不影响真实播放状态', async 
 })
 
 await check('B7 单源探测默认只读，显式 apply 才改状态', async () => {
-  const src = require('fs').readFileSync(path.join(__dirname, '../../src/legacy.js'), 'utf-8')
+  // v9.12：action 分发从 legacy 抽到 core/42-action-router.js，静态守卫跟到新宿主
+  const src = require('fs').readFileSync(path.join(__dirname, '../../src/core/42-action-router.js'), 'utf-8')
   const body = src.slice(src.indexOf('if (action === "probeSource")'), src.indexOf('if (action === "probe")', src.indexOf('if (action === "probeSource")')))
   assert(/info\.apply === true/.test(body), 'probeSource 缺显式 apply 守卫')
   assert(body.includes('applied: !!(info && info.apply === true)'), 'probeSource 未回传 applied')
   const globalBody = src.slice(src.indexOf('if (action === "probe")', src.indexOf('if (action === "probeSource")')))
-  assert(/applyProbeResult/.test(globalBody), '全局 probe 应显式应用结果')
+  assert(/runHealthCheck\(false\)/.test(globalBody), '全局 probe 应触发 runHealthCheck(false)（内部 applyProbeResult 落账）')
+  const hc = require('fs').readFileSync(path.join(__dirname, '../../src/core/17-health-check.js'), 'utf-8')
+  assert(/applyProbeResult\(id, result\.usable, result\)/.test(hc), 'runHealthCheck 未把探测结果应用于账本')
 })
 
 await check('B8 快照按档结果只读、无 URL/歌名/账号', async () => {

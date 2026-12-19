@@ -128,9 +128,9 @@ const MUTANTS = [
   {
     id: 'MU15',
     name: '音质短路到期不放行（qualityShortCircuitProbeMs 形同虚设，该档永久被跳过）',
-    // v9：qualitySkipProbeAt 已迁入 34-breaker-state，经 dep() 取用（拆包后锚点随之更新）
-    from: "if (Date.now() >= dep('qualitySkipProbeAt').get(key)) { dep('qualitySkipProbeAt').set(key, Date.now() + probeMs); return false; }",
-    to: "if (Date.now() >= dep('qualitySkipProbeAt').get(key)) { dep('qualitySkipProbeAt').set(key, Date.now() + probeMs); return true; }",
+    // v9.12：23-chain-state 已直接 import 36-runtime-state 的 qualitySkipProbeAt（不再经 dep()）
+    from: "if (Date.now() >= qualitySkipProbeAt.get(key)) { qualitySkipProbeAt.set(key, Date.now() + probeMs); return false; }",
+    to: "if (Date.now() >= qualitySkipProbeAt.get(key)) { qualitySkipProbeAt.set(key, Date.now() + probeMs); return true; }",
     gates: ['test/stress-round4.js'],
   },
   {

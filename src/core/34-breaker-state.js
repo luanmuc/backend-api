@@ -2,8 +2,7 @@
 // v9.0 业务层 · 34-breaker-state（熔断计数 / 播放摘除 / 解析摘除 / 音质短路）
 // 注意：本模块被 health 与链调度在运行期高频读写，状态对象必须保持同一引用
 // ============================================================
-const { dep } = require("./06-binding.js");
-const { SOURCE_HANDLERS } = require("./25-handlers.js");
+const { SOURCE_HANDLERS } = require("./26-handler-registry.js");
 
 const breakerMap = new Map();
 

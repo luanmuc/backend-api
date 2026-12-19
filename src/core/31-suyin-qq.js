@@ -1,12 +1,11 @@
 // ============================================================
 // v9.0 业务层 · 31-suyin-qq（溯音 QQ 线路（取链、songId 解析、音质映射））
-// 反向闭包裁剪簇；对遗留 legacy 符号走 dep(name) 依赖注入
+// v9.12.0：依赖已显式化（直接 import canonical 模块）；不再通过 dep(name)/legacy 注入
 // ============================================================
 const { ERROR_CODES } = require("./02-error-codes.js");
 const { QUALITY_TO_X } = require("./09-match.js");
 const { httpGet } = require("./14-lyric.js");
 const { RETRY_TIMES } = require("./07-net.js");
-const { dep } = require("./06-binding.js");
 
 async function suyinQQGetUrl(songInfo, quality, cancelToken = null) {
   const qqId = getQQSongId(songInfo);

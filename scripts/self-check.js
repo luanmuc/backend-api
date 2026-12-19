@@ -48,10 +48,13 @@ else if (verHeader && verLog !== verHeader) fail('版本串不同步：@version=
 if (verHeader && descFirst && descFirst !== 'v' + verHeader) fail('@description 首行(' + descFirst + ') 与 @version(' + verHeader + ') 不同步');
 
 // 2) actions 声明齐全
-const cfgIdx = src.indexOf('const sourceConfig');
-// v6.0：sourceConfig actions 构建块动态定位（旧实现 slice(cfgIdx, cfgIdx+1500) 固定窗口——块增长超窗口会静默漏检）
-const actionAnchor = src.indexOf('const actions = ["musicUrl"]', cfgIdx);
-const actionBlock = src.slice(actionAnchor === -1 ? cfgIdx : actionAnchor, (actionAnchor === -1 ? cfgIdx : actionAnchor) + 500);
+// v9.12.0：bundle 由 esbuild 输出 var sourceConfig；兼容 const/let/var 两种形态
+const cfgMatch = src.match(/\b(?:const|let|var)\s+sourceConfig\b/);
+const cfgIdx = cfgMatch ? cfgMatch.index : -1;
+// v6.0/v9.12：sourceConfig actions 构建块在 41-source-config；BASE_ACTIONS 定义在 actions 之前，窗口需同时覆盖前文
+const actionMatch = /\b(?:const|let|var)\s+actions\s*=\s*\["musicUrl"\]/.exec(src.slice(Math.max(0, cfgIdx)));
+const actionAnchor = actionMatch ? Math.max(0, cfgIdx) + actionMatch.index : -1;
+const actionBlock = actionAnchor === -1 ? '' : src.slice(Math.max(0, actionAnchor - 700), actionAnchor + 700);
 if (cfgIdx === -1) fail('sourceConfig 定义缺失');
 if (!src.includes('const PLATFORM_QUALITIES')) fail('PLATFORM_QUALITIES 定义缺失');
 const reportIdx = src.indexOf('const REPORT_QUALITIES');

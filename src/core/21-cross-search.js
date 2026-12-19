@@ -1,12 +1,12 @@
 // ============================================================
 // v9.0 业务层 · 21-cross-search（跨平台搜索候选（搜索、候选归一、跨平台择优））
-// 反向闭包裁剪簇；对遗留 legacy 符号走 dep(name) 依赖注入
+// v9.12.0：依赖已显式化（直接 import canonical 模块）；不再通过 dep(name)/legacy 注入
 // ============================================================
 const { QQ_SEARCH_API, WY_SEARCH_API } = require("./10-vendors.js");
 const { artistMatch, identityNormalize, normalizeDurationSec } = require("./09-match.js");
 const { httpRequestWithRetry, getMobileUserAgent } = require("./07-net.js");
 const { cfg } = require("./02-config.js");
-const { dep } = require("./06-binding.js");
+const { kuwoOfficialSearch } = require("./24-kuwo-official.js");
 
 async function resolveCrossPlatformCandidate(platform, songInfo, cancelToken = null) {
   const list = await crossSearchPlatform(platform, songInfo, cancelToken);
@@ -42,7 +42,7 @@ async function crossSearchPlatform(platform, songInfo, cancelToken = null) {
     return list.map(normalizeWYCandidate).filter(Boolean);
   }
   if (platform === "kw") {
-    const list = await dep('kuwoOfficialSearch')(query, 10, cancelToken);
+    const list = await kuwoOfficialSearch(query, 10, cancelToken);
     return list.map(normalizeKWCandidate).filter(Boolean);
   }
   // v8.13 平台化：mg/kg 没有独立搜索端点，不再作为跨平台目标。

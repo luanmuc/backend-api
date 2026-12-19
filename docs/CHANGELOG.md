@@ -1,5 +1,19 @@
 # 版本历史（CHANGELOG）
 
+## v9.12.0 — 架构收口版（2026-12-19，本地提交）
+
+**范围**：按架构评估建议完成 6 项收口：消除 `dep()` 隐式依赖、抽离 25-handlers 取链适配器、legacy 恢复纯装配入口、兼容 re-export 标注冻结、配置键冻结、文档/版本/门禁同步。产物 `lx-source.js` **468792 bytes / 9223 行**，`@version 9.12.0`，契约仍 **19 登记 / 17 上链 / 2 观察，默认开启 13**。
+
+- **依赖显式化**：`dep()` 由 354 次/74 名收敛到 **4 处/2 名**（`19-dispatch.js` 的 `admit`×3、`computeEligibility`×1，保留 19↔22 最小环）；`legacy.js` 的 `bindDep` 由 111 条降至 2 条。`13/14/15/16/17-check/17-score/17-snapshot/18/21/22/23/24/25/27/28/29/30/31` 等改为直接 import canonical 模块，`14/15/17/24/30/31` 清除无用 `06-binding` require。
+- **运行态/常量/注册表单一持有**：新增 `26-handler-registry.js`（`SOURCE_HANDLERS` 空注册表，25 末尾 `Object.assign` 填充，34 依赖叶子无环）、`36-runtime-state.js`（探测态/半开试探/片段与交付旁路/限速窗口/冷启暖机/`boundedMapSet`/`MEMORY_MAP_MAX` 等唯一持有）、`37-health-constants.js`（`HEALTH_*` 叶子常量，打断 18→28→22 环）。
+- **legacy 纯装配入口**：`sourceConfig` 组装抽到 `41-source-config.js`（`sourceConfig`/`buildSourceConfig`/`actionsForPlatform`，保持 10-vendors 单例引用），14-action 请求分发整体抽到 `42-action-router.js`（`handleRequest`）；`legacy.js` 1214→**229 行**，只保留导入、契约初始化、`sourceConfig`/router 注册、`send/logInfo/startHealthCheck`、`module.exports` 与 `__debug`；公共导出仍 27 项、`__debug` 仍 89 项、错误码 19/事件字段 12/快照键 6 不变。
+- **25-handlers 取链适配器**：新增 `assertProviderPlatform`/`previewFragmentError`/`resolveTxSongMid`/`suyinPlatformProvider` 公共助手，统一 10 处平台守卫、3 处试听片段错误字段、2 处 tx mid 解析、3 处 suyin 平台包装；25-handlers 958→**912 行**，错误码与错误文案保持逐字一致。
+- **兼容 re-export 冻结**：`08-media`/`09-match`/`13-chain-helpers`/`16-chain-misc`/`17-health-check`/`19-dispatch`/`22-chain`/`25-handlers`/`27-sources-admin`/`28-health-export`/`29-search` 的再导出块标注 `[compat-reexport-frozen]`，内部引用全部直连 canonical 模块，后续不再新增 re-export。
+- **配置键冻结**：`ALLOWED_KEYS`（40 数字）/`ALLOWED_BOOL_KEYS`（9 布尔）/`ALLOWED_ARRAY_KEYS`（`probeSongPool`）/`ZERO_ALLOWED_KEYS`（3）/`PARAM_LIMITS`（40）集合只减不增，`test/audit/g-meta.js` M6 固化快照防扩张；秘密键与只读键边界写入注释。
+- **门禁锚点同步**：`self-check` 兼容 esbuild `var sourceConfig` 与 `41-source-config` 的 `BASE_ACTIONS` 窗口；`g-meta` M13 跟到 `42-action-router`；`health-probe-batch2` B7 改为校验 router 调 `runHealthCheck(false)` + 17-health-check 内部 `applyProbeResult`；`readthrough-fixes` RF22 改校验 13 直接 import；`api-surface.json` 重建。
+- **文档与版本**：`package.json`/`package-lock`/`chain-golden.json`/`00-header`/`legacy`/`02-config` 升 9.12.0；README/ARCHITECTURE/DEV_GUIDE/ITERATION_ROADMAP/CHANGELOG/AUDIT_MATRIX/READTHROUGH/V9_MODULE_MAP/SCRIPTS/TESTING 同步；App 仓 `MUSIC_SOURCE_GUIDE.md`/`CUSTOM_CHANGELOG.md` 同步 v9.12.0 说明（App 代码/配置契约零改动）。
+- **验证**：`npm run build` 468792 bytes / 9223 行；`npm test` 55 脚本全绿（`NPMTEST_RC=0`）；`verify-bundle` 8 passed / 0 failed；`api-surface` 一致（27/89/19/12/6）；`layer-check` 45 模块无环/无反向引用/无同名定义；`self-check` 通过（@version=9.12.0）；`g-meta` 16/0；`f-repo` 57/0；`docs-audit` 硬失败 0（225 文件 / 73798 行）；`npm run test:stress` 全绿（V 组 138/0）；`npm run test:mutation` 22 killed / 0 survived / 0 skipped（killed 100%）。产物 sha256 前缀 `3d9622ab`（manifest 现仍为上一版 `468938/31319d6f`，按既定流程待推送后 CI `sign-release` 重签回写）。
+
 ## v9.11.0 — 框架续作版（2026-12-19，本地提交）
 
 **范围**：在 v9.10.0 架构收口基础上补齐用户确认继续做的三项：源发现/复活流水线、源×档位统计驱动排序、legacy 配置热更新抽离，并同步版本/文档/门禁。产物 `lx-source.js` **468938 bytes / 9212 行**，`@version 9.11.0`，契约仍 **19 登记 / 17 上链 / 2 观察，默认开启 13**。

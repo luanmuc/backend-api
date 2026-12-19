@@ -1,6 +1,6 @@
 // ============================================================
 // v9.0 业务层 · 15-verify（交付验真（时长/提示符/片段判定））
-// 对 legacy 的引用一律走依赖注入 dep(name)，不打反向引用环
+// v9.12.0：依赖已显式化（直接 import canonical 模块）；不再通过 dep(name)/legacy 注入
 // ============================================================
 const { VERIFY_RANGE_BYTES } = require("./10-vendors.js");
 const { toBytes, mediaEnvelopeErrorCode, sniffAudioBytes, kindOf, parseOggLastGranule, parseMp4Duration, parseMp3Info } = require("./08-media.js");
@@ -9,7 +9,6 @@ const { ERROR_CODES } = require("./02-error-codes.js");
 const { logDebug, logInfo } = require("./01-log.js");
 const { durationHintByKey, durationHintKey, normalizeDurationSec, normalizeKeyword } = require("./09-match.js");
 const { cfg } = require("./02-config.js");
-const { dep } = require("./06-binding.js");
 
 const VERIFY_MIN_ORIGINAL_SEC = 90;     // 原曲短于此不按比例判（防误杀原生短歌）
 

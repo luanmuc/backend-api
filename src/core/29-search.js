@@ -1,6 +1,6 @@
 // ============================================================
 // v9.0 业务层 · 29-search（聚合搜索入口（suyin 搜索与消息歌解析））
-// 反向闭包裁剪簇；对遗留 legacy 符号走 dep(name) 依赖注入
+// v9.12.0：依赖已显式化（直接 import canonical 模块）；不再通过 dep(name)/legacy 注入
 // ============================================================
 const { normalizeDurationSec } = require("./09-match.js");
 const { originalDurationSec, verifyDelivery } = require("./15-verify.js");
@@ -10,7 +10,7 @@ const { durationHintByKey, durationHintKey, songInfoMatch } = require("./09-matc
 const { ERROR_CODES } = require("./02-error-codes.js");
 const { durationHintNameKey, durationHints } = require("./15-verify.js");
 const { cfg } = require("./02-config.js");
-const { dep } = require("./06-binding.js");
+const { boundedMapSet, MEMORY_MAP_MAX } = require("./36-runtime-state.js");
 
 // v9.8：oiapi 的 br 参数是 data.types 的 1-based 索引；旧实现固定映射且 128k=9 越界。
 // 返回 0 表示 types 为空/非法；返回 1..N 为应请求的 br。
@@ -120,18 +120,9 @@ function setDurationHint(songInfo, sec) {
   if (nk) boundedMapSet(durationHintByKey, nk, v);
 }
 
-function boundedMapSet(map, key, value) {
-  if (map.has(key)) map.delete(key);
-  map.set(key, value);
-  const max = Math.max(1, Number(cfg('memoryMapMax', MEMORY_MAP_MAX)) || MEMORY_MAP_MAX);
-  if (map.size > max) {
-    const oldest = map.keys().next().value;
-    if (oldest !== undefined) map.delete(oldest);
-  }
-}
 
-const MEMORY_MAP_MAX = 2000;              // 按歌曲累积表上限（约 500 首 × 4 档）
 
+// [compat-reexport-frozen] 兼容 re-export 冻结：boundedMapSet / MEMORY_MAP_MAX canonical 为 36-runtime-state.js，内部已直连 36，不再新增。
 module.exports = {
   suyinKuwoSearch,
   selectKuwoTypeIndex,

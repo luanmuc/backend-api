@@ -1,6 +1,6 @@
 // ============================================================
 // v9.0 业务层 · 24-kuwo-official（酷我官方线路（取链、搜索、音质转换））
-// 反向闭包裁剪簇；对遗留 legacy 符号走 dep(name) 依赖注入
+// v9.12.0：依赖已显式化（直接 import canonical 模块）；不再通过 dep(name)/legacy 注入
 // ============================================================
 const { httpRequest, HTTP_URL_REGEX, setCachedUrl, buildCacheKey } = require("./07-net.js");
 const { KUWO_CONVERT_API } = require("./10-vendors.js");
@@ -10,7 +10,6 @@ const { artistMatch, normalizeKeyword, titleMatch } = require("./09-match.js");
 const { KUWO_SEARCH_API } = require("./10-vendors.js");
 const { TIMEOUT_CONFIG, getMobileUserAgent, httpRequestWithRetry } = require("./07-net.js");
 const { request } = require("./00-host.js");
-const { dep } = require("./06-binding.js");
 
 async function kuwoOfficialGetUrl(platform, songId, quality, songInfo, cancelToken = null) {
   if (platform !== "kw") throw new Error(`${ERROR_CODES.PARAM_ERROR}: 酷我官方仅支持kw平台`);

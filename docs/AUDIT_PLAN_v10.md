@@ -10,7 +10,7 @@
 > - **v9.3.3 实跑（R85，2026-11-23）**：`npm test` **51 脚本 rc=0**（T **14/0**、V **133/0**、元审计 16/0、`f-repo` 57/0）；`stress-test` S **12/0**；变异 **22 killed / 0 survived / 100%**；`docs-audit --dry-run` **待处理 0 / 报告 43 / 硬失败 0**；`self-check` 通过（9.3.3）；`v9-gate[core]` **通过 35s**；`verify:bundle` **8/0**（7725 行 / 400561 bytes）；`layer-check` 33 模块全绿；`cross-repo-version` 9.3.3 一致；`api-surface` 导出 27 / `__debug` 88 / 错误码 19 / 事件字段 12 / 快照键 6；manifest 内嵌 ed25519 验签 **true**
 > - **v9.1.6 实跑（2026-11-22，历史）**：`npm test` **rc=0**（V **133/0**、T **14/0**、元审计 16/0、`f-repo` 57/0）；`stress-test` S **12/0**（不在 `npm test` 链上，须单跑）；变异 **22 killed / 0 survived / 100%**；`docs-audit --dry-run` **待处理 0 / 报告 44 / 硬失败 0**；`self-check` 通过（9.1.6）；`v9-gate[core]` **通过 34s**；`verify:bundle` **8/0**；`api-surface` 一致（导出 27 / `__debug` 88 / 错误码 **19** / 事件字段 12 / 快照键 6）；`tg-truth` 口径全一致
 > - **R83 变更（2026-11-23，v9.3.3）**：①复核日按源 `reviewEveryDays` 滚动窗口（7~365 天，上链源也校验），到期日摊到 12-23/01-22/02-21；②启动期 `probeEngineCapabilities()` 只写日志；③App「更新音源」加 manifest `size+sha256` 完整性校验，manifest 缺失 fail-open（K36）；④`check_au_source_contract` 扩为 `check_builtin_sdk_contract`（六平台矩阵 M1~M6 + A1~A8，14 条）并更名进 `release.yml`
-> - **v9 新增防线（本轮新增审计面）**：`layer-check.js`（L1~L6 拆包分层，legacy 不得回长、core 模块依赖只能走 `dep()`）、`cross-repo-version.js`（X1~X5 用 App 真实 `HEADER_VERSION_LINE_REGEX` 解析产物）、`schema-parity.js`（4 组计数语义 + App `HealthDigest` 四顶层键）、`sign-release.js`（ed25519 签名/验签/篡改检测）、`v9-gate.sh --group fast|core|stress`
+> - **v9 新增防线（本轮新增审计面）**：`layer-check.js`（L1~L6 拆包分层，legacy 不得回长、core 模块显式 import canonical（仅允许 19-dispatch 的 2 个最小环 `dep()` 名））、`cross-repo-version.js`（X1~X5 用 App 真实 `HEADER_VERSION_LINE_REGEX` 解析产物）、`schema-parity.js`（4 组计数语义 + App `HealthDigest` 四顶层键）、`sign-release.js`（ed25519 签名/验签/篡改检测）、`v9-gate.sh --group fast|core|stress`
 > - 本文件对应变更：v9.0「6272 行单文件 → 1290 行装配层 + 33 个 `src/core` 模块（`bindDep/dep` 110 条注册）」；`18-health-persist` 改纯区间判定（撤 7 元素白名单）；`02-config` 增 `SOURCE_VERSION`；RF18 去硬编码改「package.json 与产物 `@version` 一致」
 
 
@@ -78,7 +78,7 @@
 
 | **健康域（14 脚本）** | 探测分批/资格判定/断路器/快照 ETA/事件/状态机/持久化/版本兼容 | `health-*.js` | **102** | A |
 | **计划唯一性** | 每仓审计 1 份 + 压测 1 份；归档合并为一份 | `tg-truth` G14 + `docs-audit` | 1 | A |
-| **拆包分层（v9.0 新增）** | legacy 不得回长（行数上界）、core 模块只能通过 `dep()` 取依赖、装配清单与模块数一致 | `scripts/layer-check.js` | L1~L6 | A |
+| **拆包分层（v9.0 新增）** | legacy 不得回长（行数上界）、core 模块显式 import canonical（仅剩 2 个 `dep()` 注入名）、装配清单与模块数一致 | `scripts/layer-check.js` | L1~L6 | A |
 | **跨仓版本解析（v9.0 新增）** | 用 App 真实 `HEADER_VERSION_LINE_REGEX` 解析产物 `@version`，双仓口径必须一致 | `scripts/cross-repo-version.js` | X1~X5 | A |
 | **计数语义对齐（v9.0 新增）** | `probe.total` ↔ `probeRequests` ↔ `DigestSourceCount.total` 等 4 组 + App `HealthDigest` 四顶层键 | `scripts/schema-parity.js` | 4 组 | A |
 | **发布签名（v9.0 新增）** | ed25519 签名/验签/篡改必红、keyId 与 App 内置公钥表一一对应、无密钥时跳过而不产半成品 | `scripts/sign-release.js` + `check_source_signing`(App) | 签名链路 | A |

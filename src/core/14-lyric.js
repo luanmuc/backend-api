@@ -1,11 +1,10 @@
 // ============================================================
 // v9.0 业务层 · 14-lyric（歌词 / 封面 / HTTP 头探测）
-// 来源：legacy 碎片；对 legacy 的引用已改为依赖注入 dep(name)（打断反向引用环）
+// v9.12.0：依赖已显式化（直接 import canonical 模块）；不再通过 dep(name)/legacy 注入
 // ============================================================
 const { ERROR_CODES } = require("./02-error-codes.js");
 const { RETRY_TIMES, buildQueryString, TIMEOUT_CONFIG, httpRequestWithRetry, getMobileUserAgent } = require("./07-net.js");
 const { KUWO_SEARCH_API } = require("./10-vendors.js");
-const { dep } = require("./06-binding.js");
 
 const WY_LYRIC_API = "https://music.163.com/api/song/lyric";
 

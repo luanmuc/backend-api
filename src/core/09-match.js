@@ -200,6 +200,7 @@ function songInfoMatch(responseData, songInfo) {
   return true;
 }
 
+// [compat-reexport-frozen] 兼容 re-export 冻结：codeRank 等判据符号 canonical 为 05-verdict.js；本模块只保留历史导出名，不再新增。
 module.exports = {
   songInfoMatch,
   titleMatch,

@@ -1,6 +1,6 @@
 // ============================================================
 // v9.0 业务层 · 22-chain（取链主路径（跨平台兜底、预算边界、冷启预热、实际交付平台））
-// 反向闭包裁剪簇；对遗留 legacy 符号走 dep(name) 依赖注入
+// v9.12.0：依赖已显式化（直接 import canonical 模块）；不再通过 dep(name)/legacy 注入
 // ============================================================
 const { PROVIDER_AUTH, PROVIDER_LIFECYCLE } = require("./11-provider-meta.js");
 const { wrapExecute, recordFailure } = require("./19-dispatch.js");
@@ -15,10 +15,14 @@ const { FAIL_CACHE_TTL_MS, buildCacheKey, getCachedUrl, getFailCachedEntry, setC
 const { cfg } = require("./02-config.js");
 const { headerEvidence, isFragmentInfo, originalDurationSec, qualityConfidenceOf, qualityFromDelivery, verifyDelivery } = require("./15-verify.js");
 const { QUALITY_FIRST, buildQualityChain, getDeliveryConfidence, getDeliveryMeta } = require("./16-chain-misc.js");
-const { sortChainByHealth } = require("./13-chain-helpers.js");
+const { sortChainByHealth } = require("./17-health-score.js");
 const { fallbackRace } = require("./19-dispatch.js");
 const { kindOf, mediaEnvelopeErrorCode, sniffAudioBytes, toBytes, totalBytesOf } = require("./08-media.js");
-const { dep } = require("./06-binding.js");
+const { SOURCE_HANDLERS } = require("./26-handler-registry.js");
+const { effectiveEnabled, isUserEnabled, manualOff, autoOff, autoOffAt } = require("./35-source-switch.js");
+const { fragmentUrlMap, fragmentSourceMap, FRAGMENT_SOURCE_TTL_MS, coldStartWarmAt, boundedMapSet, probeState } = require("./36-runtime-state.js");
+const { getBreaker, playDeadDeadline, resolveDeadDeadline, qualityShortCircuitKey, qualitySkipProbeAt } = require("./34-breaker-state.js");
+const { isResolveDead, isPlayDead, BREAKER_COOLDOWN_MS, canExecute, isQualityHopeless, previewCooldownMap, deliveryQualityMap, PLAY_DEAD_STREAK, RESOLVE_DEAD_TRIAL_TTL_MS, PLAY_DEAD_TRIAL_TTL_MS, qualityLedger, countActiveQualitySources } = require("./23-chain-state.js");
 
 async function tryCrossPlatformFallback(primaryPlatform, songInfo, quality, primaryErr, traceId, cancelToken = null) {
   throwIfCanceled(cancelToken);
@@ -128,7 +132,7 @@ async function getUrlWithFallback(platform, songInfo, quality, cancelToken = nul
     }
   }
   const cachedSourceDisabled = !!(cached && cached.url && cached.source &&
-    (!dep('effectiveEnabled')(cached.source) || dep('manualOff')[cached.source]));
+    (!effectiveEnabled(cached.source) || manualOff[cached.source]));
   if (cachedSourceDisabled) {
     logInfo(`[缓存失效] ${songInfo?.name || ""} 缓存来自已关闭源 ${cached.source}，丢弃并重新解析`);
     successCache.delete(matchedCacheKey);
@@ -142,7 +146,7 @@ async function getUrlWithFallback(platform, songInfo, quality, cancelToken = nul
     let cachedConf = cached.qualityConfidence || "";
     if (cfg("verifyOnCacheHit", true)) {
       try {
-        const v = await verifyDelivery(cached.url, { platform, handlerId: cached.source || "", quality, songInfo, identityStrict: !!(cached.source && dep("SOURCE_HANDLERS")[cached.source] && dep("SOURCE_HANDLERS")[cached.source].identityStrict) });
+        const v = await verifyDelivery(cached.url, { platform, handlerId: cached.source || "", quality, songInfo, identityStrict: !!(cached.source && SOURCE_HANDLERS[cached.source] && SOURCE_HANDLERS[cached.source].identityStrict) });
         if (v && v.ok === false) {
           cacheOk = false;
           logWarn(`[缓存校验] 内容不合格(${v.code})，清除该条并重新解析: ${songInfo?.name || ""} 音质[${quality || "128k"}]`);
@@ -167,7 +171,7 @@ async function getUrlWithFallback(platform, songInfo, quality, cancelToken = nul
       if (realQ && slotQ && realQ !== slotQ) {
         logInfo(`[缓存回填] ${songInfo?.name || ""} 槽位[${cached.quality}]→实交付[${realQ}]，标签按真实档显示`);
       }
-      return { url: cached.url, type: tagQ, subSource: cached.source || "", subSourceName: dep('SOURCE_HANDLERS')[cached.source]?.name || "", sourcePlatform: actualDeliveryPlatform(cached.source, cached.platform || platform), lowBitrate: cachedLow, qualityConfidence: cachedConf || "exact" };
+      return { url: cached.url, type: tagQ, subSource: cached.source || "", subSourceName: SOURCE_HANDLERS[cached.source]?.name || "", sourcePlatform: actualDeliveryPlatform(cached.source, cached.platform || platform), lowBitrate: cachedLow, qualityConfidence: cachedConf || "exact" };
     }
     successCache.delete(matchedCacheKey);
   }
@@ -254,8 +258,8 @@ async function getUrlWithFallback(platform, songInfo, quality, cancelToken = nul
       // 旧实现只 push 一句“无可用音源”，attempts 为空，admit() 只能兜底成 NETWORK_ERROR；
       // 被限流退避的源于是被 App 显示成“网络错误”，限流计数/退避也看起来没生效（FAULT8）。
       // 用 peekRuntime 只读资格，绝不调用 canExecute，避免在建链阶段消费半开 trial。
-      const skipped = Object.keys(dep('SOURCE_HANDLERS'))
-        .map(id => dep('SOURCE_HANDLERS')[id])
+      const skipped = Object.keys(SOURCE_HANDLERS)
+        .map(id => SOURCE_HANDLERS[id])
         .filter(h => h && h.lifecycle === PROVIDER_LIFECYCLE.ACTIVE)
         .filter(h => h.platforms.includes(platform) && h.chain[platform] != null)
         .filter(h => qualityRank((h.maxQualityByPlatform && h.maxQualityByPlatform[platform]) || h.maxQuality) >= qualityRank(q))
@@ -336,7 +340,7 @@ async function getUrlWithFallback(platform, songInfo, quality, cancelToken = nul
         const reqFailCodes = details.filter(d => String(d.quality || "").toLowerCase() === reqQ).map(d => d.code);
         noteQualityCeiling(platform, songInfo, truthQ, qualityCeilingReasonForCodes(reqFailCodes), source || null);
       }
-      return { url, type: truthQ, subSource: source || "", subSourceName: dep('SOURCE_HANDLERS')[source]?.name || "", sourcePlatform: actualDeliveryPlatform(source, platform), qualityConfidence: truthConfidence, qualityCeilingApplied: ceilingApplied, lowBitrate };
+      return { url, type: truthQ, subSource: source || "", subSourceName: SOURCE_HANDLERS[source]?.name || "", sourcePlatform: actualDeliveryPlatform(source, platform), qualityConfidence: truthConfidence, qualityCeilingApplied: ceilingApplied, lowBitrate };
     } catch (e) {
       noteAttempt(extractErrorCode(e), (e && e.evidence) || "strong"); // L4：收集 attempt，末尾统一裁决
       errors.push(`[${q}] ${e.message}`);
@@ -378,7 +382,7 @@ async function getUrlWithFallback(platform, songInfo, quality, cancelToken = nul
         ttlMs: FRAGMENT_URL_TTL_MS,
         minSec: Number(cfg("fragmentFallbackMinSec", 30)) || 0,
         rankOf: (entry) => qualityRank(entry.quality),
-        sourceEnabled: (id) => !!id && !!dep('effectiveEnabled')(id) && !dep('manualOff')[id],
+        sourceEnabled: (id) => !!id && !!effectiveEnabled(id) && !manualOff[id],
       }
     );
     // v9.8：已关闭/用户手动关掉的源不得再用其片段兜底；过期签名直链同样不得兜底。
@@ -415,7 +419,7 @@ async function getUrlWithFallback(platform, songInfo, quality, cancelToken = nul
       if (e && e.url) { expired = e; break; }
     }
   }
-  if (expired && expired.source && (!dep('effectiveEnabled')(expired.source) || dep('manualOff')[expired.source])) {
+  if (expired && expired.source && (!effectiveEnabled(expired.source) || manualOff[expired.source])) {
     logInfo(`[过期缓存] ${songInfo?.name || ""} 缓存来自已关闭源 ${expired.source}，不兜底`);
     expired = null;
   }
@@ -423,7 +427,7 @@ async function getUrlWithFallback(platform, songInfo, quality, cancelToken = nul
     if (expired && expired.url) {
       if (qualityRank(expired.quality || "128k") >= qualityRank(quality)) {
         logWarn(`全部音源失败，返回过期缓存兜底(缓存音质${expired.quality}, 请求${quality})`);
-        return { url: expired.url, type: expired.quality || "128k", subSource: expired.source || "", subSourceName: dep('SOURCE_HANDLERS')[expired.source]?.name || "", sourcePlatform: actualDeliveryPlatform(expired.source, platform), lowBitrate: !!expired.lowBitrate, qualityConfidence: expired.qualityConfidence || "exact" };
+        return { url: expired.url, type: expired.quality || "128k", subSource: expired.source || "", subSourceName: SOURCE_HANDLERS[expired.source]?.name || "", sourcePlatform: actualDeliveryPlatform(expired.source, platform), lowBitrate: !!expired.lowBitrate, qualityConfidence: expired.qualityConfidence || "exact" };
       }
       logWarn(`过期缓存音质(${expired.quality})低于请求(${quality})，不兜底`);
     }
@@ -467,8 +471,8 @@ const COLD_START_ANCHORS = {
   tx: { songmid: "0039MnYb0qxYhV", name: "晴天", singer: "周杰伦", duration: 269000 }
 };
 function warmUpColdStartSources(platform) {
-  for (const h of Object.values(dep('SOURCE_HANDLERS'))) {
-    if (!h || !h.coldStart || !dep('effectiveEnabled')(h.id)) continue;
+  for (const h of Object.values(SOURCE_HANDLERS)) {
+    if (!h || !h.coldStart || !effectiveEnabled(h.id)) continue;
     if (Date.now() - (coldStartWarmAt.get(h.id) || 0) < cfg('coldStartWarmTtlMs', 300000)) continue;
     if (!buildSourceChain(platform, "128k").some(x => x.id === h.id)) continue;
     const anchorPlatform = h.platforms.includes(platform) ? platform : (h.platforms[0] || "kw");
@@ -497,8 +501,8 @@ function buildSourceChain(platform, quality, songInfo = null, opts = null) {
   // 生产取链调用不传 opts，行为与旧版一致（setProbe 默认 true）。
   const chainOpts = opts || {};
   const q = String(quality || "128k").toLowerCase();
-  const handlers = Object.keys(dep('SOURCE_HANDLERS'))
-    .map(id => dep('SOURCE_HANDLERS')[id])
+  const handlers = Object.keys(SOURCE_HANDLERS)
+    .map(id => SOURCE_HANDLERS[id])
     .filter(h => h && h.lifecycle === PROVIDER_LIFECYCLE.ACTIVE)
     .filter(h => h.platforms.includes(platform))
     .filter(h => h.chain[platform] != null)
@@ -567,20 +571,20 @@ function computeEligibility(source, platform, quality, opts) {
   const id = source;
   const o = opts || {};
   const q = String(quality || "128k").toLowerCase();
-  if (!dep('SOURCE_HANDLERS')[id]) return { eligible: false, reason: "unknown-source", code: "SOURCE_UNREACHABLE", untilMs: null };
-  const h = dep('SOURCE_HANDLERS')[id];
-  if (dep('manualOff')[id]) return { eligible: false, reason: "user-off", code: "USER_OFF", untilMs: null };
-  if (!dep('isUserEnabled')(id)) return { eligible: false, reason: "default-off", code: "DEFAULT_OFF", untilMs: null };
-  if (dep('autoOff')[id]) return { eligible: false, reason: "auto-off", code: "AUTO_OFF_PROBE", untilMs: dep('autoOffAt')[id] ? dep('autoOffAt')[id] + cfg("playDeadReviveMs", 5 * 60 * 1000) : null };
-  if (dep('probeState').sleeping[id]) return { eligible: false, reason: "sleeping", code: "SOURCE_SLEEPING", untilMs: null };
+  if (!SOURCE_HANDLERS[id]) return { eligible: false, reason: "unknown-source", code: "SOURCE_UNREACHABLE", untilMs: null };
+  const h = SOURCE_HANDLERS[id];
+  if (manualOff[id]) return { eligible: false, reason: "user-off", code: "USER_OFF", untilMs: null };
+  if (!isUserEnabled(id)) return { eligible: false, reason: "default-off", code: "DEFAULT_OFF", untilMs: null };
+  if (autoOff[id]) return { eligible: false, reason: "auto-off", code: "AUTO_OFF_PROBE", untilMs: autoOffAt[id] ? autoOffAt[id] + cfg("playDeadReviveMs", 5 * 60 * 1000) : null };
+  if (probeState.sleeping[id]) return { eligible: false, reason: "sleeping", code: "SOURCE_SLEEPING", untilMs: null };
   // v8.16.2（R-12③）：平台不支持 ≠ 质量档未开放。旧实现复用了 QUALITY_OPEN，诊断消费者
   // 会把「该源根本不支持这个平台」误读成「这一档还能恢复」，故改为专用码。
   if (platform && h.platforms && !h.platforms.includes(platform)) return { eligible: false, reason: "platform-unsupported", code: "PLATFORM_UNSUPPORTED", untilMs: null };
-  if (isResolveDead(id, q, o.consumePlayDeadTrial === true)) return { eligible: false, reason: "resolve-dead", code: ERROR_CODES.PLAYBACK_FAILED, untilMs: dep('resolveDeadDeadline').get(id) || null };
-  if (isPlayDead(id, q, o.consumePlayDeadTrial === true)) return { eligible: false, reason: "play-dead", code: ERROR_CODES.PLAYBACK_FAILED, untilMs: dep('playDeadDeadline').get(id) || null };
+  if (isResolveDead(id, q, o.consumePlayDeadTrial === true)) return { eligible: false, reason: "resolve-dead", code: ERROR_CODES.PLAYBACK_FAILED, untilMs: resolveDeadDeadline.get(id) || null };
+  if (isPlayDead(id, q, o.consumePlayDeadTrial === true)) return { eligible: false, reason: "play-dead", code: ERROR_CODES.PLAYBACK_FAILED, untilMs: playDeadDeadline.get(id) || null };
   // Batch 3：链/快照的“运行期预览”只读，不推进 open→half-open、不消费 trial。
   if (o.runtime && o.peekRuntime) {
-    const br = dep('getBreaker')(id);
+    const br = getBreaker(id);
     const qSlot = br.byQuality[q];
     const qb = qSlot && qSlot.breaker;
     const now = Date.now();
@@ -590,7 +594,7 @@ function computeEligibility(source, platform, quality, opts) {
     }
     if (qb && qb.state === "half-open" && qb.trialInFlight) return { eligible: false, reason: "half-open", code: "QUALITY_OPEN", untilMs: null };
   } else if (o.runtime && typeof canExecute === "function" && !canExecute(id, q)) {
-    const br = dep('getBreaker')(id);
+    const br = getBreaker(id);
     const qSlot = br.byQuality[q];
     const qb = qSlot && qSlot.breaker;
     const reason = (qb && qb.state) || br.state || "breaker";
@@ -598,7 +602,7 @@ function computeEligibility(source, platform, quality, opts) {
     const code = (until || 0) > Date.now() ? "RATE_LIMITED" : "QUALITY_OPEN";
     return { eligible: false, reason, code, untilMs: until || null };
   }
-  const brNow = dep('getBreaker')(id);
+  const brNow = getBreaker(id);
   const qbNow = brNow.byQuality[q] && brNow.byQuality[q].breaker;
   // F40：breaker 已进入 half-open 且本次已消费唯一 trial 时，不能再被质量档短路二次拦掉；
   // 否则 Q3 的首次半开永远拿不到请求，失败也无法把 state 收回 open。
@@ -610,7 +614,7 @@ function computeEligibility(source, platform, quality, opts) {
     (qbNow.state === 'open' && Date.now() - (qbNow.lastFailureTime || 0) >= cfg('breakerCooldownMs', BREAKER_COOLDOWN_MS))
   ));
   if (!breakerTrialReady && (o.runtime || o.qualityShortCircuit) && cfg('qualityShortCircuit', true) && isQualityHopeless(id, q, platform, { setProbe: o.setProbe })) {
-    return { eligible: false, reason: "quality-short-circuit", code: "QUALITY_SHORT_CIRCUIT", untilMs: dep('qualitySkipProbeAt').get(dep('qualityShortCircuitKey')(id, q)) || null };
+    return { eligible: false, reason: "quality-short-circuit", code: "QUALITY_SHORT_CIRCUIT", untilMs: qualitySkipProbeAt.get(qualityShortCircuitKey(id, q)) || null };
   }
   // v9.8：previewCooldown 属于源级事实，结构读（runtime:false）同样要判——旧实现提前 return eligible:true，
   // App 资格快照/健康面板会漏报冷却中的源。
@@ -647,7 +651,7 @@ function noteQualityCeiling(platform, songInfo, achievedQuality, reason, sourceI
       // 同档或更高档的记录未过期时不续期（K01 的口径同样适用于源级）
       const sNoRefresh = sExisting && qualityRank(sExisting.quality) >= qualityRank(achievedQuality) && now < sDeadline;
       if (!sNoRefresh) {
-        dep('boundedMapSet')(qualityCeilingBySourceMap, sKey, {
+        boundedMapSet(qualityCeilingBySourceMap, sKey, {
           quality: achievedQuality,
           ts: now,
           recordedAt: now,
@@ -667,7 +671,7 @@ function noteQualityCeiling(platform, songInfo, achievedQuality, reason, sourceI
     const deadline = Number(existing.nextProbeAt || (Number(existing.ts || 0) + Number(existing.ttlMs || QUALITY_CEILING_TTL_MS)));
     if (now < deadline) return;
   }
-  dep('boundedMapSet')(qualityCeilingMap, key, {
+  boundedMapSet(qualityCeilingMap, key, {
     quality: achievedQuality,
     ts: now,
     recordedAt: now,
@@ -676,8 +680,6 @@ function noteQualityCeiling(platform, songInfo, achievedQuality, reason, sourceI
     ttlMs
   });
 }
-
-const fragmentUrlMap = new Map();       // `${platform}|${mid}|${quality}` → {url,quality,source,name,ts,dur}（全档片段兜底用；dur=探针实测秒数，未知为 null）
 
 const FRAGMENT_URL_TTL_MS = 600000;      // 片段直链是临时签名，10 分钟后不得再拿来兜底
 
@@ -793,29 +795,9 @@ function admit(input) {
 
 const DELIVERY_PLATFORM_OVERRIDE = Object.freeze({ suyinKuwo: "kw" });
 
-const coldStartWarmAt = new Map();
-
 const BUDGET_TOTAL_HARD_LIMIT_MS = 16000;
 
-const fragmentSourceMap = new Map();    // `${platform}|${mid}` → { sources:Set<handlerId>, ts }（片段源记忆，降档时跳过，128k 例外）
-
-const FRAGMENT_SOURCE_TTL_MS = 300000;  // 5 分钟（实测停 80 秒即恢复，5 分钟足够且不长期误伤）
-
-const {
-  isResolveDead,
-  isPlayDead,
-  BREAKER_COOLDOWN_MS,
-  canExecute,
-  isQualityHopeless,
-  previewCooldownMap,
-  deliveryQualityMap,
-  PLAY_DEAD_STREAK,
-  RESOLVE_DEAD_TRIAL_TTL_MS,
-  PLAY_DEAD_TRIAL_TTL_MS,
-  qualityLedger,
-  countActiveQualitySources,
-} = require("./23-chain-state.js");
-
+// [compat-reexport-frozen] 兼容 re-export 冻结：23-chain-state 与 36-runtime-state 的符号 canonical 为其各自模块；此处仅保留历史导出面，不再新增。
 module.exports = {
   tryCrossPlatformFallback,
   CROSS_PLATFORM_ORDER,

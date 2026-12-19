@@ -1,13 +1,12 @@
 // ============================================================
 // v9.0 业务层 · 30-suyin-extra（溯音补充线路（咪咕/QQ 取链与搜索词构造））
-// 反向闭包裁剪簇；对遗留 legacy 符号走 dep(name) 依赖注入
+// v9.12.0：依赖已显式化（直接 import canonical 模块）；不再通过 dep(name)/legacy 注入
 // ============================================================
 const { validateUrl } = require("./19-dispatch.js");
 const { ERROR_CODES } = require("./02-error-codes.js");
 const { HTTP_URL_REGEX, RETRY_TIMES, buildCacheKey, getCachedUrl } = require("./07-net.js");
 const { httpGet } = require("./14-lyric.js");
 const { normalizeKeyword, songInfoMatch } = require("./09-match.js");
-const { dep } = require("./06-binding.js");
 
 async function suyinMiguGetUrl(songInfo, cancelToken = null) {
   if (!songInfo?.name) throw new Error(`${ERROR_CODES.PARAM_ERROR}: 溯音咪咕需要歌曲名`);
