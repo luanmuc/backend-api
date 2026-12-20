@@ -40,11 +40,11 @@ https://ghproxy.net/raw.githubusercontent.com/luanmuc/backend-api/master/lx-sour
 
 | 平台 | 可用音质 | 主路子源 | 交叉验证 |
 |---|---|---|---|
-| 网易云 wy | 128k / 320k / flac / flac24bit | 念心MCP / 星海后端 / 长青海棠 / wyOuter | nianxinMcp jymaster 96k/24bit ✅；星海 master 192k/24bit ✅；长青海棠 sky 96k/24bit ✅；oiapi.net ✅；music.163.com ✅ |
-| 酷我 kw | 128k / 320k / flac / flac24bit | 溯音酷我（动态档位）+ 星海后端 + 长青海棠 | oiapi.net ❌ PAYLOAD_LINK_EXPIRED；yy.kxwa.top ✅；musicapi.haitangw.net ✅；search.kuwo.cn ✅；antiserver.kuwo.cn ✅；nmobi.kuwo.cn ❌ HTTP 404 |
-| QQ tx | 128k / 320k / flac | suyinKuwo / 晴亮(tx) 主备 / 落月(tx) / 念心MCP | music.lzmhhh.com ❌ 超时不稳定；api.xunhuisi.store ✅；api.vkeys.cn ✅；mcp.nianxinxz.com ✅ |
-| 酷狗 kg | 128k / 320k / flac / flac24bit | 念心MCP / 星海后端（hires 24bit） | yy.kxwa.top ✅；mcp.nianxinxz.com ✅ |
-| 咪咕 mg | 128k / 320k / flac / flac24bit | 咪咕官方（PQ/HQ/SQ/ZQ24） | app.c.vip.migu.cn ✅ |
+| 网易云 wy | 128k / 320k / flac / flac24bit | 念心MCP / 星海后端 / 长青海棠 / wyOuter | mcp.nianxinxz.com ❌ 超时不稳定；yy.kxwa.top ✅；musicapi.haitangw.net ✅；oiapi.net ✅；music.163.com ✅ |
+| 酷我 kw | 128k / 320k / flac / flac24bit | 溯音酷我（动态档位）+ 星海后端 + 长青海棠 | oiapi.net ✅；yy.kxwa.top ✅；musicapi.haitangw.net ✅；search.kuwo.cn ✅；antiserver.kuwo.cn ✅；nmobi.kuwo.cn ❌ HTTP 404 |
+| QQ tx | 128k / 320k / flac | suyinKuwo / 晴亮(tx) 主备 / 落月(tx) / 念心MCP | music.lzmhhh.com ❌ 超时不稳定；api.xunhuisi.store ❌ 正常；api.vkeys.cn ✅；mcp.nianxinxz.com ❌ 超时不稳定；oiapi.net ❌ HTTP 404 |
+| 酷狗 kg | 128k / 320k / flac / flac24bit | 念心MCP / 星海后端（hires 24bit） | mcp.nianxinxz.com ❌ 超时不稳定；yy.kxwa.top ✅；oiapi.net ✅ |
+| 咪咕 mg | 128k / 320k / flac / flac24bit | 咪咕官方（PQ/HQ/SQ/ZQ24） | app.c.nf.migu.cn ❌ ETIMEDOUT；app.c.vip.migu.cn ❌ ETIMEDOUT；oiapi.net ✅ |
 | Audius au | 128k / 320k | Audius（独立平台，默认搜索/播放关闭） | api.audius.co ✅ |
 
 > 详细对照表、缺陷与**各版本当前状态（以 docs/ITERATION_ROADMAP.md 与 DEV_GUIDE 为准）**见 [DEV_GUIDE.md](./docs/DEV_GUIDE.md)。

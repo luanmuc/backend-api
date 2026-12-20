@@ -2,8 +2,8 @@
   "date": "2026-12-20",
   "chainSample": {
     "date": "2026-12-20",
-    "total": 23,
-    "ok": 13,
+    "total": 26,
+    "ok": 18,
     "rows": [
       {
         "date": "2026-12-20",
@@ -12,7 +12,7 @@
         "ok": true,
         "code": "OK",
         "playable": "307 ",
-        "ms": 338,
+        "ms": 223,
         "msg": ""
       },
       {
@@ -22,7 +22,17 @@
         "ok": true,
         "code": "OK",
         "playable": "206 audio/mpeg",
-        "ms": 1145,
+        "ms": 784,
+        "msg": ""
+      },
+      {
+        "date": "2026-12-20",
+        "src": "changqingVip",
+        "plat": "wy",
+        "ok": true,
+        "code": "OK",
+        "playable": "206 audio/mpeg; charset=UTF-8",
+        "ms": 1948,
         "msg": ""
       },
       {
@@ -32,7 +42,7 @@
         "ok": false,
         "code": "NOT_FOUND",
         "playable": "",
-        "ms": 2324,
+        "ms": 1264,
         "msg": "NOT_FOUND: helloworld convert_url未返回有效链接"
       },
       {
@@ -41,8 +51,8 @@
         "plat": "kw",
         "ok": true,
         "code": "OK",
-        "playable": "TIMEOUT",
-        "ms": 14108,
+        "playable": "206 audio/mpeg",
+        "ms": 2904,
         "msg": ""
       },
       {
@@ -52,7 +62,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 application/octet-stream",
-        "ms": 1140,
+        "ms": 917,
         "msg": ""
       },
       {
@@ -62,7 +72,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 application/x-www-form-urlencoded",
-        "ms": 1399,
+        "ms": 1372,
         "msg": ""
       },
       {
@@ -70,10 +80,10 @@
         "src": "miguOfficial",
         "plat": "mg",
         "ok": false,
-        "code": "NOT_FOUND",
+        "code": "NETWORK_ERROR",
         "playable": "",
-        "ms": 678,
-        "msg": "NOT_FOUND: 咪咕官方未返回可用URL(操作成功)"
+        "ms": 707,
+        "msg": "NETWORK_ERROR: "
       },
       {
         "date": "2026-12-20",
@@ -81,8 +91,8 @@
         "plat": "wy",
         "ok": true,
         "code": "OK",
-        "playable": "520 ",
-        "ms": 2384,
+        "playable": "522 ",
+        "ms": 6066,
         "msg": ""
       },
       {
@@ -92,7 +102,7 @@
         "ok": true,
         "code": "OK",
         "playable": "TIMEOUT",
-        "ms": 6004,
+        "ms": 6001,
         "msg": ""
       },
       {
@@ -101,8 +111,8 @@
         "plat": "kg",
         "ok": true,
         "code": "OK",
-        "playable": "520 ",
-        "ms": 2277,
+        "playable": "TIMEOUT",
+        "ms": 6063,
         "msg": ""
       },
       {
@@ -112,7 +122,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 application/x-www-form-urlencoded",
-        "ms": 22086,
+        "ms": 19765,
         "msg": ""
       },
       {
@@ -122,7 +132,7 @@
         "ok": false,
         "code": "ERR",
         "playable": "",
-        "ms": 3731,
+        "ms": 6511,
         "msg": "汽水搜索未命中同名歌手匹配"
       },
       {
@@ -132,7 +142,7 @@
         "ok": false,
         "code": "ERR",
         "playable": "",
-        "ms": 8684,
+        "ms": 7914,
         "msg": "汽水搜索未命中同名歌手匹配"
       },
       {
@@ -142,7 +152,7 @@
         "ok": false,
         "code": "ERR",
         "playable": "",
-        "ms": 2874,
+        "ms": 4750,
         "msg": "汽水搜索未命中同名歌手匹配"
       },
       {
@@ -152,7 +162,7 @@
         "ok": false,
         "code": "ERR",
         "playable": "",
-        "ms": 8794,
+        "ms": 7307,
         "msg": "汽水搜索未命中同名歌手匹配"
       },
       {
@@ -162,18 +172,18 @@
         "ok": false,
         "code": "ERR",
         "playable": "",
-        "ms": 8592,
+        "ms": 7380,
         "msg": "汽水搜索未命中同名歌手匹配"
       },
       {
         "date": "2026-12-20",
         "src": "suyinKuwo",
         "plat": "kw",
-        "ok": false,
-        "code": "LINK_EXPIRED",
-        "playable": "",
-        "ms": 2077,
-        "msg": "LINK_EXPIRED: 溯音酷我签名URL已过期(CDN 410)，不可播"
+        "ok": true,
+        "code": "OK",
+        "playable": "206 audio/mpeg",
+        "ms": 765,
+        "msg": ""
       },
       {
         "date": "2026-12-20",
@@ -182,18 +192,18 @@
         "ok": true,
         "code": "OK",
         "playable": "206 audio/mpeg",
-        "ms": 1250,
+        "ms": 995,
         "msg": ""
       },
       {
         "date": "2026-12-20",
         "src": "suyinKuwo",
         "plat": "tx",
-        "ok": false,
-        "code": "LINK_EXPIRED",
-        "playable": "",
-        "ms": 1127,
-        "msg": "LINK_EXPIRED: 溯音酷我签名URL已过期(CDN 410)，不可播"
+        "ok": true,
+        "code": "OK",
+        "playable": "206 audio/mpeg",
+        "ms": 257,
+        "msg": ""
       },
       {
         "date": "2026-12-20",
@@ -202,7 +212,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 audio/mpeg",
-        "ms": 573,
+        "ms": 993,
         "msg": ""
       },
       {
@@ -212,7 +222,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 audio/mpeg",
-        "ms": 572,
+        "ms": 990,
         "msg": ""
       },
       {
@@ -222,7 +232,7 @@
         "ok": false,
         "code": "NOT_FOUND",
         "playable": "",
-        "ms": 2358,
+        "ms": 3001,
         "msg": "NOT_FOUND: 网易云该歌曲不可试听(可能需VIP)，跳过"
       },
       {
@@ -232,7 +242,27 @@
         "ok": true,
         "code": "OK",
         "playable": "206 audio/mpeg",
-        "ms": 1067,
+        "ms": 992,
+        "msg": ""
+      },
+      {
+        "date": "2026-12-20",
+        "src": "xinghaiBackend",
+        "plat": "wy",
+        "ok": true,
+        "code": "OK",
+        "playable": "206 audio/mpeg; charset=UTF-8",
+        "ms": 950,
+        "msg": ""
+      },
+      {
+        "date": "2026-12-20",
+        "src": "xinghaiBackend",
+        "plat": "kg",
+        "ok": true,
+        "code": "OK",
+        "playable": "206 application/octet-stream",
+        "ms": 831,
         "msg": ""
       }
     ]
@@ -263,6 +293,8 @@
     "http://nmobi.kuwo.cn/mobi.s": "2026-12-19",
     "https://musicserver.haitangw.cc/v1/music/resolve-url": "2026-12-19",
     "https://musicapi.haitangw.net/music/kw.php?type=mp3&id={id}&level={level}": "2026-12-19",
+    "https://musicapi.haitangw.net/music/wy_song_kw.php?type=json&id={id}&level={level}": null,
+    "https://music.haitangw.cc/music/wy_song_kw.php?type=json&id={id}&level={level}": null,
     "https://music.163.com/song/media/outer/url?id={id}.mp3": "2026-12-19",
     "https://music.163.com/api/song/lyric": "2026-12-19",
     "https://music.163.com/api/song/detail": "2026-12-19",
@@ -270,29 +302,22 @@
     "https://c.y.qq.com/soso/fcgi-bin/client_search_cp": "2026-12-19",
     "https://music.163.com/api/search/get/web": "2026-12-19"
   },
-  "registered": 28,
+  "registered": 30,
   "judged": 8,
-  "handle": [
+  "handle": [],
+  "watch": [
     {
       "label": "kuwoOfficial",
-      "sources": [
-        "kuwoOfficial"
-      ],
       "url": "http://antiserver.kuwo.cn/anti.s",
-      "kind": "payload",
-      "rate": 42.9,
-      "rateRaw": 42.9,
-      "total": 21,
-      "consecutiveFail": 0,
-      "consecutiveFailAll": 0,
-      "reason": "OK"
+      "rate": 50,
+      "total": 24
     }
   ],
-  "watch": [],
   "limited": [],
   "fragment": [],
   "changes": [
-    "🔴 **suyinKuwo**：2026-12-19 可用 → 2026-12-20 **失败**（PAYLOAD_LINK_EXPIRED）",
+    "🔴 **miguOfficial**：2026-12-19 可用 → 2026-12-20 **失败**（ETIMEDOUT）",
+    "🔴 **miguOfficial**：2026-12-19 可用 → 2026-12-20 **失败**（ETIMEDOUT）",
     "🟢 **kuwoOfficial**：2026-12-19 失败 → 2026-12-20 **恢复**"
   ]
 }
