@@ -1,6 +1,6 @@
 # 端点健康表（自动巡检）
 
-> 由 `scripts/probe.js` 自动生成 · 更新于 2026-12-20T00:53:14.922Z · 判定规则：2xx/3xx 或 Range 206 为可用（4xx/5xx/超时/域名不可解析为失败）
+> 由 `scripts/probe.js` 自动生成 · 更新于 2026-12-20T03:51:03.362Z · 判定规则：2xx/3xx 或 Range 206 为可用（4xx/5xx/超时/域名不可解析为失败）
 >
 > ⚠️ **口径（v9.1.4 起）**：`状态` = **端点级最终结论**（HTTP 可达 **且** 取链校验通过）。v9.1.4 前 payload 失败只落在历史 `payload` 字段、`状态` 仍显示可用，导致本表与健康日报结论相反（实测 suyin163：本表 `PAYLOAD_NO_URL` 失败、同日日报写 94.3% 正常）。`探测成功率` 按**探测次数**统计，与 `docs/health-daily/` 日报同源同算；`可用天` 是天级辅助视图。`param` 类（真实调用必须带参）一律不计入可用；**仅试听**（表里 `🟡 可用（仅试听 …）`）计入可用——片段由音源本体的交付验真（`src/core/15-verify.js` 的 `PREVIEW_FRAGMENT`）拦截并换源，用户听不到，这里只记录能力边界。
 
@@ -9,41 +9,44 @@
 ### 平台健康汇总
 
 - 🟢 **网易云 wy**：2/2 端点可用
-- 🟢 **酷我 kw**：4/4 端点可用
+- 🟡 **酷我 kw**：3/4 端点可用
 - 🔴 **QQ tx**：0/1 端点可用
-- 🟢 **酷狗 kg**：2/2 端点可用
-- 🟢 **咪咕 mg**：1/1 端点可用
+- 🟡 **酷狗 kg**：1/2 端点可用
+- 🔴 **咪咕 mg**：0/1 端点可用
 - 🟢 **Audius au**：1/1 端点可用
 
 | 端点 | 状态 | HTTP | 耗时(ms) | 近7日探测成功率 | 可用天 | 说明 |
 |---|---|---|---|---|---|---|
-| `https://oiapi.net/api/QQ_Music` | ❌ 失败 | 404 | 233 | 0% (0/24 次) | 0/7 天 | HTTP 404 |
-| `https://oiapi.net/api/Music_163` | ✅ 可用 | 200 | 934 | 62.5% (15/24 次) | 4/7 天 | OK |
-| `https://oiapi.net/api/Kuwo` | ✅ 可用 | 200 | 936 | 87.5% (21/24 次) | 7/7 天 | OK |
-| `https://api.xcvts.cn/api/music/migu` | ✅ 可用 | 200 | 1038 | 100% (24/24 次) | 7/7 天 | OK |
-| `https://lxmusicapi.onrender.com` | ❌ 失败 | - | 4013 | 0% (0/24 次) | 0/7 天 | TIMEOUT |
-| `https://api.music.lerd.dpdns.org` | ✅ 可用 | 200 | 143 | 25% (6/24 次) | 2/7 天 | OK |
-| `https://music.lzmhhh.com/api/music/url` | ⚪ 不适用（需带参） | - | 4003 | — | — | TIMEOUT |
-| `https://api.xunhuisi.store/API/QQMusic/Song.php` | ⚪ 不适用（需带参） | 200 | 762 | — | — | OK |
-| `https://api.vkeys.cn/music/tencent/song/link` | ⚪ 不适用（需带参） | 200 | 894 | — | — | OK |
-| `https://api.audius.co/v1/tracks/QJpGKw?app_name=LxSource` | ✅ 可用 | 206 | 124 | 100% (24/24 次) | 7/7 天 | OK |
-| `https://api.audius.co/v1/tracks/QJpGKw/stream?app_name=LxSource` | ✅ 可用 | 302 | 142 | 100% (24/24 次) | 7/7 天 | OK |
-| `https://yy.kxwa.top/lx/api/` | ✅ 可用 | 200 | 994 | 100% (24/24 次) | 7/7 天 | OK |
-| `https://yy.kxwa.top/lx/api/qs.php` | ⚪ 不适用（需带参） | 400 | 218 | — | — | HTTP 400 |
-| `https://mcp.nianxinxz.com/share/ceshi/kg.php?id={id}&level={level}&typ…` | ⚪ 不适用（需带参） | - | 4054 | — | — | TIMEOUT |
-| `https://app.c.nf.migu.cn/MIGUM2.0/v1.0/content/search_all.do` | ⚪ 不适用（需带参） | - | 251 | — | — | ETIMEDOUT |
-| `https://app.c.vip.migu.cn/MIGUM3.0/strategy/pc/listen/v1.0` | ⚪ 不适用（需带参） | - | 251 | — | — | ETIMEDOUT |
-| `http://175.27.166.236:8928/kwstream` | ⚪ 不适用（需带参） | 400 | 237 | — | — | HTTP 400 |
-| `http://antiserver.kuwo.cn/anti.s` | ✅ 可用 | 206 | 955 | 50% (12/24 次) | 3/7 天 | OK |
-| `https://c.wwwweb.top` | ❌ 失败 | - | 4019 | 41.7% (10/24 次) | 7/7 天 | TIMEOUT |
-| `http://nmobi.kuwo.cn/mobi.s` | ⚪ 不适用（需带参） | 404 | 222 | — | — | HTTP 404 |
-| `https://musicserver.haitangw.cc/v1/music/resolve-url` | ⚪ 不适用（需带参） | - | 4001 | — | — | TIMEOUT |
-| `https://musicapi.haitangw.net/music/kw.php?type=mp3&id={id}&level={lev…` | ⚪ 不适用（需带参） | 200 | 911 | — | — | OK |
-| `https://musicapi.haitangw.net/music/wy_song_kw.php?type=json&id={id}&l…` | ⚪ 不适用（需带参） | 200 | 802 | — | — | OK |
-| `https://music.haitangw.cc/music/wy_song_kw.php?type=json&id={id}&level…` | ⚪ 不适用（需带参） | 200 | 675 | — | — | OK |
-| `https://music.163.com/song/media/outer/url?id={id}.mp3` | ⚪ 不适用（需带参） | 302 | 1337 | — | — | OK |
-| `https://music.163.com/api/song/lyric` | ✅ 可用 | 200 | 1068 | 100% (24/24 次) | 7/7 天 | OK |
-| `https://music.163.com/api/song/detail` | ✅ 可用 | 200 | 278 | 100% (24/24 次) | 7/7 天 | OK |
-| `http://search.kuwo.cn/r.s` | ✅ 可用 | 206 | 757 | 58.3% (14/24 次) | 4/7 天 | OK |
-| `https://c.y.qq.com/soso/fcgi-bin/client_search_cp` | ⚪ 不适用（需带参） | 200 | 1992 | — | — | OK |
-| `https://music.163.com/api/search/get/web` | ⚪ 不适用（需带参） | 200 | 278 | — | — | OK |
+| `https://oiapi.net/api/QQ_Music` | ❌ 失败 | 404 | 206 | 0% (0/27 次) | 0/7 天 | HTTP 404 |
+| `https://oiapi.net/api/Music_163` | ✅ 可用 | 200 | 847 | 66.7% (18/27 次) | 4/7 天 | OK |
+| `https://oiapi.net/api/Kuwo` | ❌ 失败 | 200 | 1054 | 77.8% (21/27 次) | 7/7 天 | PAYLOAD_LINK_EXPIRED |
+| `https://api.xcvts.cn/api/music/migu` | ✅ 可用 | 206 | 1348 | 100% (27/27 次) | 7/7 天 | OK |
+| `https://lxmusicapi.onrender.com` | ❌ 失败 | 503 | 212 | 0% (0/27 次) | 0/7 天 | HTTP 503 |
+| `https://api.music.lerd.dpdns.org` | ✅ 可用 | 200 | 66 | 33.3% (9/27 次) | 2/7 天 | OK |
+| `https://music.lzmhhh.com/api/music/url` | ⚪ 不适用（需带参） | - | 4165 | — | — | TIMEOUT |
+| `https://api.xunhuisi.store/API/QQMusic/Song.php` | ⚪ 不适用（需带参） | 200 | 2768 | — | — | OK |
+| `https://api.vkeys.cn/music/tencent/song/link` | ⚪ 不适用（需带参） | 200 | 835 | — | — | OK |
+| `https://api.audius.co/v1/tracks/QJpGKw?app_name=LxSource` | ✅ 可用 | 206 | 271 | 100% (27/27 次) | 7/7 天 | OK |
+| `https://api.audius.co/v1/tracks/QJpGKw/stream?app_name=LxSource` | ✅ 可用 | 302 | 432 | 100% (27/27 次) | 7/7 天 | OK |
+| `https://yy.kxwa.top/lx/api/` | ✅ 可用 | 200 | 820 | 100% (27/27 次) | 7/7 天 | OK |
+| `https://yy.kxwa.top/lx/api/qs.php` | ⚪ 不适用（需带参） | 400 | 146 | — | — | HTTP 400 |
+| `https://mcp.nianxinxz.com/share/ceshi/kg.php?id={id}&level={level}&typ…` | ⚪ 不适用（需带参） | 520 | 3689 | — | — | HTTP 520 |
+| `https://app.c.nf.migu.cn/MIGUM2.0/v1.0/content/search_all.do` | ⚪ 不适用（需带参） | 200 | 945 | — | — | OK |
+| `https://app.c.vip.migu.cn/MIGUM3.0/strategy/pc/listen/v1.0` | ⚪ 不适用（需带参） | 200 | 930 | — | — | OK |
+| `http://175.27.166.236:8928/kwstream` | ⚪ 不适用（需带参） | 400 | 186 | — | — | HTTP 400 |
+| `http://antiserver.kuwo.cn/anti.s` | ✅ 可用 | 206 | 1148 | 55.6% (15/27 次) | 3/7 天 | OK |
+| `https://c.wwwweb.top` | ✅ 可用 | 206 | 1517 | 44.4% (12/27 次) | 7/7 天 | OK |
+| `http://nmobi.kuwo.cn/mobi.s` | ⚪ 不适用（需带参） | 404 | 197 | — | — | HTTP 404 |
+| `https://musicserver.haitangw.cc/v1/music/resolve-url` | ⚪ 不适用（需带参） | 404 | 506 | — | — | HTTP 404 |
+| `https://musicapi.haitangw.net/music/kw.php?type=mp3&id={id}&level={lev…` | ⚪ 不适用（需带参） | 200 | 1877 | — | — | OK |
+| `https://musicapi.haitangw.net/music/wy_song_kw.php?type=json&id={id}&l…` | ⚪ 不适用（需带参） | 200 | 832 | — | — | OK |
+| `https://music.haitangw.cc/music/wy_song_kw.php?type=json&id={id}&level…` | ⚪ 不适用（需带参） | 200 | 1392 | — | — | OK |
+| `https://music.163.com/song/media/outer/url?id={id}.mp3` | ⚪ 不适用（需带参） | 302 | 692 | — | — | OK |
+| `https://api.cxzja.cn/api/wymusic` | ⚪ 不适用（需带参） | 200 | 744 | — | — | OK |
+| `https://api.bileizhen.top/api/netease` | ⚪ 不适用（需带参） | 400 | 209 | — | — | HTTP 400 |
+| `https://metingapi.nanorocky.top/` | ⚪ 不适用（需带参） | 403 | 42 | — | — | HTTP 403 |
+| `https://music.163.com/api/song/lyric` | ✅ 可用 | 200 | 198 | 100% (27/27 次) | 7/7 天 | OK |
+| `https://music.163.com/api/song/detail` | ✅ 可用 | 200 | 607 | 100% (27/27 次) | 7/7 天 | OK |
+| `http://search.kuwo.cn/r.s` | ✅ 可用 | 206 | 1362 | 63% (17/27 次) | 4/7 天 | OK |
+| `https://c.y.qq.com/soso/fcgi-bin/client_search_cp` | ⚪ 不适用（需带参） | 200 | 2504 | — | — | OK |
+| `https://music.163.com/api/search/get/web` | ⚪ 不适用（需带参） | 200 | 202 | — | — | OK |
