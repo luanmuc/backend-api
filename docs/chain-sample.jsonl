@@ -308,3 +308,32 @@
 {"date":"2026-12-20","src":"xinghaiBackend","plat":"kw","ok":true,"code":"OK","playable":"206 audio/mpeg","ms":943,"msg":""}
 {"date":"2026-12-20","src":"xinghaiBackend","plat":"wy","ok":true,"code":"OK","playable":"206 audio/mpeg; charset=UTF-8","ms":917,"msg":""}
 {"date":"2026-12-20","src":"xinghaiBackend","plat":"kg","ok":true,"code":"OK","playable":"206 application/octet-stream","ms":2254,"msg":""}
+{"date":"2026-12-21","src":"audius","plat":"au","ok":true,"code":"OK","playable":"307 ","ms":304,"msg":""}
+{"date":"2026-12-21","src":"bileizhenWy","plat":"wy","ok":true,"code":"OK","playable":"206 audio/mpeg; charset=UTF-8","ms":940,"msg":""}
+{"date":"2026-12-21","src":"changqingVip","plat":"kw","ok":true,"code":"OK","playable":"206 audio/mpeg","ms":1130,"msg":""}
+{"date":"2026-12-21","src":"changqingVip","plat":"wy","ok":false,"code":"NOT_FOUND","playable":"","ms":231,"msg":"NOT_FOUND: 资源不存在(HTTP 404)"}
+{"date":"2026-12-21","src":"cxzjaWy","plat":"wy","ok":true,"code":"OK","playable":"206 audio/mpeg; charset=UTF-8","ms":2873,"msg":""}
+{"date":"2026-12-21","src":"helloworldKw","plat":"kw","ok":false,"code":"NOT_FOUND","playable":"","ms":2191,"msg":"NOT_FOUND: helloworld convert_url未返回有效链接"}
+{"date":"2026-12-21","src":"kuwoOfficial","plat":"kw","ok":true,"code":"OK","playable":"206 audio/mpeg","ms":2348,"msg":""}
+{"date":"2026-12-21","src":"kuwoStream","plat":"kw","ok":true,"code":"OK","playable":"206 application/octet-stream","ms":890,"msg":""}
+{"date":"2026-12-21","src":"luoyueTx","plat":"tx","ok":true,"code":"OK","playable":"206 application/x-www-form-urlencoded","ms":1496,"msg":""}
+{"date":"2026-12-21","src":"miguOfficial","plat":"mg","ok":false,"code":"NOT_FOUND","playable":"","ms":641,"msg":"NOT_FOUND: 咪咕官方未返回可用URL(操作成功)"}
+{"date":"2026-12-21","src":"nanorockyWy","plat":"wy","ok":true,"code":"OK","playable":"403 text/html; charset=UTF-8","ms":44,"msg":""}
+{"date":"2026-12-21","src":"nianxinMcp","plat":"wy","ok":true,"code":"OK","playable":"522 ","ms":5933,"msg":""}
+{"date":"2026-12-21","src":"nianxinMcp","plat":"tx","ok":true,"code":"OK","playable":"522 ","ms":5247,"msg":""}
+{"date":"2026-12-21","src":"nianxinMcp","plat":"kg","ok":true,"code":"OK","playable":"520 ","ms":932,"msg":""}
+{"date":"2026-12-21","src":"qingliangTx","plat":"tx","ok":true,"code":"OK","playable":"206 application/x-www-form-urlencoded","ms":21171,"msg":""}
+{"date":"2026-12-21","src":"qishuiFallback","plat":"kw","ok":false,"code":"ERR","playable":"","ms":4108,"msg":"汽水搜索未命中同名歌手匹配"}
+{"date":"2026-12-21","src":"qishuiFallback","plat":"wy","ok":false,"code":"ERR","playable":"","ms":7537,"msg":"汽水搜索未命中同名歌手匹配"}
+{"date":"2026-12-21","src":"qishuiFallback","plat":"tx","ok":false,"code":"ERR","playable":"","ms":2956,"msg":"汽水搜索未命中同名歌手匹配"}
+{"date":"2026-12-21","src":"qishuiFallback","plat":"mg","ok":false,"code":"ERR","playable":"","ms":7399,"msg":"汽水搜索未命中同名歌手匹配"}
+{"date":"2026-12-21","src":"qishuiFallback","plat":"kg","ok":false,"code":"ERR","playable":"","ms":8141,"msg":"汽水搜索未命中同名歌手匹配"}
+{"date":"2026-12-21","src":"suyinKuwo","plat":"kw","ok":false,"code":"LINK_EXPIRED","playable":"","ms":1992,"msg":"LINK_EXPIRED: 溯音酷我签名URL已过期(CDN 410)，不可播"}
+{"date":"2026-12-21","src":"suyinKuwo","plat":"wy","ok":true,"code":"OK","playable":"206 audio/mpeg","ms":1301,"msg":""}
+{"date":"2026-12-21","src":"suyinKuwo","plat":"tx","ok":false,"code":"LINK_EXPIRED","playable":"","ms":980,"msg":"LINK_EXPIRED: 溯音酷我签名URL已过期(CDN 410)，不可播"}
+{"date":"2026-12-21","src":"suyinKuwo","plat":"mg","ok":true,"code":"OK","playable":"206 audio/mpeg","ms":508,"msg":""}
+{"date":"2026-12-21","src":"suyinKuwo","plat":"kg","ok":true,"code":"OK","playable":"206 audio/mpeg","ms":501,"msg":""}
+{"date":"2026-12-21","src":"wyOuter","plat":"wy","ok":false,"code":"NOT_FOUND","playable":"","ms":2631,"msg":"NOT_FOUND: 网易云该歌曲不可试听(可能需VIP)，跳过"}
+{"date":"2026-12-21","src":"xinghaiBackend","plat":"kw","ok":true,"code":"OK","playable":"206 audio/mpeg","ms":1394,"msg":""}
+{"date":"2026-12-21","src":"xinghaiBackend","plat":"wy","ok":true,"code":"OK","playable":"206 audio/mpeg; charset=UTF-8","ms":827,"msg":""}
+{"date":"2026-12-21","src":"xinghaiBackend","plat":"kg","ok":true,"code":"OK","playable":"206 application/octet-stream","ms":1138,"msg":""}
