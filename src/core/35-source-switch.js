@@ -4,7 +4,7 @@
 // ============================================================
 
 const SOURCE_TOGGLES = {
-  // v9.9：19 个登记源 / 17 个上链源 / 2 个观察源，默认开启 13 个。
+  // v9.14：22 个登记源 / 20 个上链源 / 2 个观察源，默认开启 16 个。
   // 观察源（probation）默认关闭，只探测、不进播放链：suyinQQ(tx)、suyinMigu(mg)。
   suyinKuwo: true,      // 溯音酷我：五平台兜底（kw/wy/tx/mg/kg）
   wyOuter: true,        // 网易云官方 outer 直连：固定 128k 免费歌直链
@@ -45,7 +45,10 @@ const SOURCE_TOGGLES = {
   nianxinMcp: true,     // v9.9 念心MCP：wy/tx/kg 直链（wy jymaster 24bit、tx/kg lossless）；mg.php 空、kw 片段不接入
   miguOfficial: true,   // v9.9 咪咕官方 PC listen v1.0：mg 原生四档（PQ/HQ/SQ/ZQ24）
   qishuiFallback: true, // v9.9 汽水兜底：星海后端 qs 通道（128k/320k），五平台链尾最后兜底
-  kuwoStream: true      // v9.9 酷我高音质：kwstream master/atmos_plus/atmos 逐档试探，kw 链尾
+  kuwoStream: true,     // v9.9 酷我高音质：kwstream master/atmos_plus/atmos 逐档试探，kw 链尾
+  cxzjaWy: true,        // v9.14 CXZJA 网易：wy 链尾补充（128k/320k/flac，JSON data.url）
+  bileizhenWy: true,    // v9.14 LeiZ 网易：wy 链尾补充（128k/320k/flac/hires，直出音频流，hires 部分真 24bit）
+  nanorockyWy: true     // v9.14 NanoRocky 网易：wy 链尾补充（flac/flac24bit→999000 实测 192kHz/24bit）
 };
 
 const userEnabled = { ...SOURCE_TOGGLES };

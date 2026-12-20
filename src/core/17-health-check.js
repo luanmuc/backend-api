@@ -135,7 +135,7 @@ function buildProbeConfig() {
   const probeSong = probePool[(globalThis.__probeRound || 0) % probePool.length];
   const probe163Id = PROBE_163_IDS[(globalThis.__probeRound || 0) % PROBE_163_IDS.length];
   const cfg = {
-    // ---- 上链源：17 个（suyin163/huibq/ikun/juheTx 默认暂停，未开启时被下方过滤） ----
+    // ---- 上链源：20 个（suyin163/huibq/ikun/juheTx 默认暂停，未开启时被下方过滤） ----
     suyinKuwo: {
       tier: "core",
       probes: [
@@ -270,6 +270,28 @@ function buildProbeConfig() {
       handlerPlatform: "kw",
       // 晴天 / 周杰伦（rid 228908）：atmos 44.1/16 2ch FLAC 实测 206
       handlerSong: { rid: 228908, songmid: "228908", id: "228908", name: "晴天", singer: "周杰伦", duration: 269800 },
+    },
+    // ---- v9.14 网易补源（2026-12-20）----
+    cxzjaWy: {
+      tier: "secondary",
+      quality: "flac",
+      useHandler: true,
+      handlerPlatform: "wy",
+      handlerSong: { songmid: "347230", id: "347230", name: "海阔天空", singer: "Beyond", duration: 326000 },
+    },
+    bileizhenWy: {
+      tier: "secondary",
+      quality: "flac",
+      useHandler: true,
+      handlerPlatform: "wy",
+      handlerSong: { songmid: "347230", id: "347230", name: "海阔天空", singer: "Beyond", duration: 326000 },
+    },
+    nanorockyWy: {
+      tier: "secondary",
+      quality: "flac",
+      useHandler: true,
+      handlerPlatform: "wy",
+      handlerSong: { songmid: "347230", id: "347230", name: "海阔天空", singer: "Beyond", duration: 326000 },
     },
     // ---- 观察源：2 个（只探测，不进链） ----
     suyinQQ: {

@@ -606,7 +606,7 @@ async function test(name, fn) {
   // 因此让这些高质源在 mock 中统一业务失败（404/未找到），只保留 wyOuter 的 128k 兜底。
   const failHighWy = (u) => {
     const s = String(u);
-    if (s.includes('mcp.nianxinxz.com') || s.includes('haitangw.net/music/wy_song_kw.php') || s.includes('haitangw.cc/music/wy_song_kw.php')) {
+    if (s.includes('mcp.nianxinxz.com') || s.includes('haitangw.net/music/wy_song_kw.php') || s.includes('haitangw.cc/music/wy_song_kw.php') || s.includes('api.cxzja.cn') || s.includes('api.bileizhen.top') || s.includes('metingapi.nanorocky.top')) {
       return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: 404, msg: '歌曲不存在' }) };
     }
     if (s.includes('kxwa.top')) return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: 404, msg: '歌曲不存在' }) };
@@ -614,7 +614,7 @@ async function test(name, fn) {
     return buildRoutes('success')(u);
   };
   mockRoute = failHighWy;
-  probeRoute = (u) => (String(u).includes('mcp.nianxinxz.com') ? { statusCode: 404, headers: {}, body: '' } : audioRoute(u));
+  probeRoute = (u) => { const ps = String(u); return (ps.includes('mcp.nianxinxz.com') || ps.includes('api.bileizhen.top') || ps.includes('metingapi.nanorocky.top')) ? { statusCode: 404, headers: {}, body: '' } : audioRoute(u); };
   const u24 = await requestUrl('wy', 'flac', { name: '降档测试曲', singer: '测试', duration: 200000, songmid: '555666' });
   probeRoute = null;
   // v9.8：suyin163 默认暂停后 wy flac 降档至 128k 由 wyOuter 交付（URL 含 music.163.com），仍验证有序降档语义。
@@ -1056,14 +1056,14 @@ async function test(name, fn) {
     assert.ok(!urls41.some(u => /br=1(?!\d)/.test(u)), `flac(br=1) 死链档不应被实际请求（短路生效），实际请求 ${urls41.filter(u => u.includes('oiapi')).join(' | ')}`);
   }
 
-  console.log('[T42] v9.9 Provider Contract：19 登记 / 17 上链 / 2 观察 + 冷启动标签');
+  console.log('[T42] v9.9 Provider Contract：22 登记 / 20 上链 / 2 观察 + 冷启动标签');
   {
     const mod42 = require(SRC);
     const ids = Object.keys(mod42.SOURCE_HANDLERS);
-    assert.strictEqual(ids.length, 19, `登记源必须 19，实际 ${ids.length}`);
+    assert.strictEqual(ids.length, 22, `登记源必须 22，实际 ${ids.length}`);
     const active = ids.filter(id => mod42.SOURCE_HANDLERS[id].lifecycle === 'active');
     const probation = ids.filter(id => mod42.SOURCE_HANDLERS[id].lifecycle === 'probation');
-    assert.strictEqual(active.length, 17, `上链源必须 17，实际 ${active.length}`);
+    assert.strictEqual(active.length, 20, `上链源必须 20，实际 ${active.length}`);
     assert.strictEqual(probation.length, 2, `观察源必须 2，实际 ${probation.length}`);
     assert.deepStrictEqual(probation.sort(), ['suyinMigu', 'suyinQQ'].sort(), '观察源应为 suyinQQ/suyinMigu');
     assert.strictEqual(mod42.SOURCE_HANDLERS.huibq.coldStart, true, 'huibq 应带 coldStart:true');
@@ -1454,7 +1454,7 @@ async function test(name, fn) {
     const re = /([A-Za-z_$][\w$]*)\s*:\s*(true|false)/g;
     let m;
     while ((m = re.exec(clean))) keys.add(m[1]);
-    assert.strictEqual(keys.size, 19, 'SOURCE_TOGGLES 必须为 19 个登记源，实际 ' + keys.size);
+    assert.strictEqual(keys.size, 22, 'SOURCE_TOGGLES 必须为 22 个登记源，实际 ' + keys.size);
     for (const ep of ENDPOINTS) {
       if (ep.toggleable === false) continue;
       for (const sid of ep.sources) {

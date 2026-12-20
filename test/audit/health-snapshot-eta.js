@@ -132,7 +132,7 @@ check('S11 twoSong 标记全覆盖、跨轮轮换歌曲、多目标源单轮不�
   m.runtimeToggles.suyin163 = true // 2026-12-17（v9.8）：suyin163 默认暂停，本组仍按全 19 源口径验证探测配置
   const cfg0 = m.buildProbeConfig()
   const ids = Object.keys(cfg0)
-  assert(ids.length === 19, `探测配置源数 ${ids.length}`)
+  assert(ids.length === 22, `探测配置源数 ${ids.length}`)
   for (const [id, pc] of Object.entries(cfg0)) {
     assert(pc.twoSong === true, `${id} 缺 twoSong 标记（probeSingleSource 不会展开第二首）`)
   }

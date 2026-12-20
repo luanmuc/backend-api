@@ -31,13 +31,13 @@ const ids = Object.keys(H);
 const activeIds = ids.filter(id => H[id].lifecycle === 'active');
 const probationIds = ids.filter(id => H[id].lifecycle === 'probation');
 
-rec('Y1', '登记/上链/观察预算 = 19/17/2', () => {
-  assert.strictEqual(ids.length, 19);
-  assert.strictEqual(activeIds.length, 17);
+rec('Y1', '登记/上链/观察预算 = 22/20/2', () => {
+  assert.strictEqual(ids.length, 22);
+  assert.strictEqual(activeIds.length, 20);
   assert.strictEqual(probationIds.length, 2);
 });
-rec('Y2', '17 个上链源名单固定', () => {
-  assert.deepStrictEqual(activeIds.sort(), ['suyinKuwo', 'wyOuter', 'kuwoOfficial', 'helloworldKw', 'ikun', 'xinghaiBackend', 'huibq', 'suyin163', 'juheTx', 'changqingVip', 'qingliangTx', 'luoyueTx', 'audius', 'nianxinMcp', 'miguOfficial', 'qishuiFallback', 'kuwoStream'].sort());
+rec('Y2', '20 个上链源名单固定', () => {
+  assert.deepStrictEqual(activeIds.sort(), ['suyinKuwo', 'wyOuter', 'kuwoOfficial', 'helloworldKw', 'ikun', 'xinghaiBackend', 'huibq', 'suyin163', 'juheTx', 'changqingVip', 'qingliangTx', 'luoyueTx', 'audius', 'nianxinMcp', 'miguOfficial', 'qishuiFallback', 'kuwoStream', 'cxzjaWy', 'bileizhenWy', 'nanorockyWy'].sort());
 });
 rec('Y3', '2 个观察源 = suyinQQ/suyinMigu 且默认关闭', () => {
   assert.deepStrictEqual(probationIds.sort(), ['suyinQQ', 'suyinMigu'].sort());
@@ -86,7 +86,7 @@ rec('Y8', 'probation 无链位次 / 默认关闭 / 有 reviewAt', () => {
   assert.strictEqual(H.suyinQQ.reviewAt, '2026-11-23'); // R78 真实复核
   assert.strictEqual(H.suyinMigu.reviewAt, '2026-12-17'); // 2026-12-17 实测复核（上游 code502）
 });
-rec('Y9', 'chain-golden.json 19 源 6×4 逐项一致，且不含观察源', () => {
+rec('Y9', 'chain-golden.json 22 源 6×4 逐项一致，且不含观察源', () => {
   // 2026-11-20：huibq 默认关闭后，链里会被 default-off 过滤掉。
   // golden 是「能力基线」（dump-chain 生成时强制开启全部 active 源），
   // 这里用同口径开启，比对的是链序而不是开关状态。
@@ -116,8 +116,8 @@ rec('Y10', '覆盖缺口显式登记（v9.9 起 mg/kg 缺口解除，仅 tx 风�
 });
 rec('Y11', 'validateProviderContracts 正常返回预算', () => {
   const c = mod.validateProviderContracts();
-  assert.strictEqual(c.registered, 19);
-  assert.strictEqual(c.active, 17);
+  assert.strictEqual(c.registered, 22);
+  assert.strictEqual(c.active, 20);
   assert.strictEqual(c.probation, 2);
 });
 rec('Y12', '契约非法：观察源带链位次必须拒绝', () => {

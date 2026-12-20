@@ -46,6 +46,9 @@ const ENDPOINTS = [
   { url: 'https://musicapi.haitangw.net/music/wy_song_kw.php?type=json&id={id}&level={level}', sources: ['changqingVip'], kind: 'param', note: 'v9.13 长青海棠 wy 主域 JSON 接口；level=standard/exhigh/lossless/sky，需真实 wy id' },
   { url: 'https://music.haitangw.cc/music/wy_song_kw.php?type=json&id={id}&level={level}', sources: ['changqingVip'], kind: 'param', note: 'v9.13 长青海棠 wy 备域同路径；主域网络错误/超时/5xx 才切' },
   { url: 'https://music.163.com/song/media/outer/url?id={id}.mp3', sources: ['wyOuter'], kind: 'param', note: 'wyOuter 官方 outer 直连模板；需真实歌曲 id，裸探测恒 404' },
+  { url: 'https://api.cxzja.cn/api/wymusic', sources: ['cxzjaWy'], kind: 'param', note: 'v9.14 CXZJA 网易；需 token+mode=json+rid+br，裸 GET 4xx；wy 链 11' },
+  { url: 'https://api.bileizhen.top/api/netease', sources: ['bileizhenWy'], kind: 'param', note: 'v9.14 LeiZ 网易；需 id+level，直出音频流 206；wy 链 12' },
+  { url: 'https://metingapi.nanorocky.top/', sources: ['nanorockyWy'], kind: 'param', note: 'v9.14 NanoRocky 网易；需 server=netease&type=url&id&br；999000 实测 192kHz/24bit；wy 链 13' },
   // ---- 工具类端点（非 SOURCE_HANDLERS 里的源，无 SOURCE_TOGGLES 开关）----
   { url: 'https://music.163.com/api/song/lyric', sources: [], label: 'wyLyric 网易歌词接口', kind: 'endpoint', toggleable: false, note: '官方公开接口' },
   { url: 'https://music.163.com/api/song/detail', sources: [], label: 'wyDetail 网易详情接口', kind: 'endpoint', toggleable: false, note: '官方公开接口' },

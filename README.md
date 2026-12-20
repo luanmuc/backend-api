@@ -12,7 +12,7 @@
 
 | 事项 | 说明 |
 |---|---|
-| 当前版本 | **v9.13.0** 洛雪音源包接入版（2026-12-20）：①`xinghaiBackend` 从 kw 扩到 **kw/wy/kg**——wy `flac24bit→master` 实测 192kHz/24bit、kg `flac24bit→hires` 实测 44.1kHz/24bit（kg 用 `mainHash` 传参），kw 上限仍 flac；上游高并发 `code 429` 归一 `RATE_LIMIT`；②`changqingVip` 更名 **长青海棠** 并从 kw 扩到 **kw/wy**——wy 走独立 JSON 接口 `wy_song_kw.php`（主备主机 `musicapi.haitangw.net` / `music.haitangw.cc`），`standard/exhigh/lossless/sky` 四档，`flac24bit→sky` 实测 96kHz/24bit；③契约不变 **19 登记 / 17 上链 / 2 观察，默认开启 13**；产物 **473772 bytes** / 9292 行，`lx-source.js` 内 `@version 9.13.0` |
+| 当前版本 | **v9.14.0** 洛雪音源包反混淆补查版（2026-12-20）：对夸克包 29 份去重脚本全量 webcrack 反混淆并 VM 抓隐藏请求，新增三条独立网易云线路——`cxzjaWy`（wy11，`api.cxzja.cn`，128k/320k/flac）、`bileizhenWy`（wy12，`api.bileizhen.top`，直出 206，hires 部分真 24bit 由验真判档）、`nanorockyWy`（wy13，`metingapi.nanorocky.top`，999000 实测 192kHz/24bit）；契约 **22 登记 / 20 上链 / 2 观察，默认开启 16**；产物 **483823 bytes / 9524 行**，`@version 9.14.0` |
 | 支持平台 | 网易云(wy) / QQ(tx) / 酷我(kw) / 酷狗(kg) / 咪咕(mg) / Audius(au) |
 | 音质能力 | flac24bit / flac / 320k / 128k（按真实来源能力裁剪上报；FLAC 按 STREAMINFO 位深判 flac24bit） |
 | 集成方式 | App CI 用 GitHub Contents API 拉 `luanmuc/backend-api/contents/lx-source.js` |
@@ -40,7 +40,7 @@ https://ghproxy.net/raw.githubusercontent.com/luanmuc/backend-api/master/lx-sour
 
 | 平台 | 可用音质 | 主路子源 | 交叉验证 |
 |---|---|---|---|
-| 网易云 wy | 128k / 320k / flac / flac24bit | 念心MCP / 星海后端 / 长青海棠 / wyOuter | mcp.nianxinxz.com ❌ 超时不稳定；yy.kxwa.top ✅；musicapi.haitangw.net ✅；oiapi.net ✅；music.163.com ✅ |
+| 网易云 wy | 128k / 320k / flac / flac24bit | 念心MCP / 星海后端 / 长青海棠 / CXZJA / LeiZ / NanoRocky / wyOuter | mcp.nianxinxz.com ❌ 超时不稳定；yy.kxwa.top ✅；musicapi.haitangw.net ✅；oiapi.net ✅；music.163.com ✅ |
 | 酷我 kw | 128k / 320k / flac / flac24bit | 溯音酷我（动态档位）+ 星海后端 + 长青海棠 | oiapi.net ✅；yy.kxwa.top ✅；musicapi.haitangw.net ✅；search.kuwo.cn ✅；antiserver.kuwo.cn ✅；nmobi.kuwo.cn ❌ HTTP 404 |
 | QQ tx | 128k / 320k / flac | suyinKuwo / 晴亮(tx) 主备 / 落月(tx) / 念心MCP | music.lzmhhh.com ❌ 超时不稳定；api.xunhuisi.store ❌ 正常；api.vkeys.cn ✅；mcp.nianxinxz.com ❌ 超时不稳定；oiapi.net ❌ HTTP 404 |
 | 酷狗 kg | 128k / 320k / flac / flac24bit | 念心MCP / 星海后端（hires 24bit） | mcp.nianxinxz.com ❌ 超时不稳定；yy.kxwa.top ✅；oiapi.net ✅ |
@@ -58,7 +58,8 @@ https://ghproxy.net/raw.githubusercontent.com/luanmuc/backend-api/master/lx-sour
 
 | 版本 | 核心功能 |
 |---|---|
-| **v9.13.0**（当前，2026-12-20，洛雪音源包接入） | **星海扩 wy/kg + 长青海棠扩 wy** | 评估夸克分享「洛雪音源」包 29 份唯一脚本后，把两条仍存活且确有增量的上游扩进在册源（不新增登记源）：`xinghaiBackend` 加 wy/kg（wy flac24bit→master 192kHz/24bit、kg flac24bit→hires 44.1kHz/24bit 且用 `mainHash`；kw 上限仍 flac；429→RATE_LIMIT）；`changqingVip` 更名长青海棠并加 wy（独立 JSON 接口主备主机，standard/exhigh/lossless/sky，flac24bit→sky 96kHz/24bit）；链路 wy 7/10、kg 4；契约仍 19/17/2、默认开启 13；产物 473772 bytes / 9292 行 |
+| **v9.14.0**（当前，2026-12-20，洛雪音源包反混淆补查） | **三条网易补源** | 对夸克包 29 份去重脚本全量 webcrack 反混淆 + VM 拦截 `lx.request`，补出并接入三条独立网易云线路：`cxzjaWy`（wy11；128k/320k/flac，JSON `data.url`，公开 token）、`bileizhenWy`（wy12；直出 206 音频流，hires 部分真 24bit/部分回退 flac16，由交付验真按实判档）、`nanorockyWy`（wy13；`br=999000` 实测 192kHz/24bit FLAC，flac/flac24bit 共用）；契约 **22 登记 / 20 上链 / 2 观察，默认开启 16**；产物 483823 bytes / 9524 行 |
+| **v9.13.0**（2026-12-20，洛雪音源包接入） | **星海扩 wy/kg + 长青海棠扩 wy** | 评估夸克分享「洛雪音源」包 29 份唯一脚本后，把两条仍存活且确有增量的上游扩进在册源（不新增登记源）：`xinghaiBackend` 加 wy/kg（wy flac24bit→master 192kHz/24bit、kg flac24bit→hires 44.1kHz/24bit 且用 `mainHash`；kw 上限仍 flac；429→RATE_LIMIT）；`changqingVip` 更名长青海棠并加 wy（独立 JSON 接口主备主机，standard/exhigh/lossless/sky，flac24bit→sky 96kHz/24bit）；链路 wy 7/10、kg 4；契约仍 19/17/2、默认开启 13；产物 473772 bytes / 9292 行 |
 | **v9.12.0**（2026-12-19，架构收口） | **依赖显式化 + 运行态单一持有 + legacy 纯装配** | `dep()` 354 次/74 名→4 处/2 名（19-dispatch `admit`/`computeEligibility`）；新增 `26-handler-registry`/`36-runtime-state`/`37-health-constants`/`41-source-config`/`42-action-router`，`legacy.js` 229 行纯装配、导出面 27/89 不变；`25-handlers` 取链适配器收敛样板；兼容 re-export 与配置键冻结（`g-meta` M6 守扩键）；core 45 模块；产物 468792 bytes / 9223 行 |
 | **v9.11.0**（2026-12-19，框架续作） | **源流水线 + 源×档位排序 + config-admin 抽离** | `scripts/source-pipeline.js` 统一队列（manifest 真源 + ecosystem 候选，discover/resurrect/promote/maintain/rejected，`--json`/`--ecosystem`/`--now`）+ `test/audit/source-pipeline.js` 7/0；`computeQualityHealthScore` + `sortChainByHealth(chain, quality)` 0.5/0.5 混合（无样本旧序不变）+ `test/audit/quality-chain-sort.js` 7/0；配置热更新白名单/校验迁出 `40-config-admin.js`，core 40 模块、legacy 1214 行；产物 468938 bytes / 9212 行 |
 | **v9.10.0**（2026-12-19，架构收口） | **单一真源 + 按职责拆包 + K30 收口** | 供应商元数据收拢到 `src/providers/*` 唯一真源（`25-handlers` 只登记实现函数，`provider(id, fn)` 缺失规格直接抛错）；拆出 `08-media-parse`（417 行）/ `17-health-score`（120 行）+ `17-health-snapshot`（187 行）/ `20-race-first`（117 行）/ `23-chain-state`（178 行）/ `32-suyin163`（29 行），父模块仅再导出、导出面零变化；K30 资格层锚点剔源补 5/5 平台回归并标 FIXED；`ARCHITECTURE.md` 头部修正为实测 9159 行 / 467276 bytes / v9.10.0；产物 467276 bytes / 9159 行 |

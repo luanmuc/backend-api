@@ -25,13 +25,13 @@ function rec(id, name, fn) {
 
 const base = buildPipeline({ now: '2026-12-19' });
 
-rec('P1', '默认 manifest 队列计数：resurrect 4 / promote 2 / maintain 13（合计 19）', () => {
-  assert.strictEqual(base.manifestCount, 19);
+rec('P1', '默认 manifest 队列计数：resurrect 4 / promote 2 / maintain 16（合计 22）', () => {
+  assert.strictEqual(base.manifestCount, 22);
   assert.strictEqual(base.summary.resurrect, 4);
   assert.strictEqual(base.summary.promote, 2);
-  assert.strictEqual(base.summary.maintain, 13);
+  assert.strictEqual(base.summary.maintain, 16);
   assert.strictEqual(base.summary.discover, 0);
-  assert.strictEqual(base.resurrect.length + base.promote.length + base.maintain.length, 19);
+  assert.strictEqual(base.resurrect.length + base.promote.length + base.maintain.length, 22);
 });
 
 rec('P2', '默认源分类准确：暂停源/观察源/在线源不串队', () => {

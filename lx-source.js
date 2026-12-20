@@ -1,7 +1,7 @@
 /*!
  * @name 豆包定制[聚合音源]
- * @description v9.13.0 洛雪音源包接入版（2026-12-20）：星海后端扩 wy/kg（wy flac24bit→master 192kHz/24bit · kg flac24bit→hires 44.1kHz/24bit · 429 归一 RATE_LIMIT）· 长青海棠扩 wy（独立 JSON 接口主备主机，flac24bit→sky 96kHz/24bit，更名）· 契约不变 19 登记源 / 17 上链 / 2 观察，默认开启 13（suyin163/huibq/ikun/juheTx 默认关闭）
- * @version 9.13.0 洛雪音源包接入版（星海 wy/kg + 长青海棠 wy 高解析；19 登记 17 上链 2 观察，默认开启 13）
+ * @description v9.14.0 洛雪音源包反混淆补查版（2026-12-20）：新增 CXZJA 网易（wy 11，flac 上限）· LeiZ 网易（wy 12，hires 部分真 24bit）· NanoRocky 网易（wy 13，999000 实测 192kHz/24bit）三条独立线路 · 契约 22 登记源 / 20 上链 / 2 观察，默认开启 16（suyin163/huibq/ikun/juheTx 默认关闭）
+ * @version 9.14.0 洛雪音源包反混淆补查版（新增三源：22 登记 20 上链 2 观察，默认开启 16）
  * @author 豆包定制
  */
 var __lxSourceBundle = (() => {
@@ -49,7 +49,7 @@ var __lxSourceBundle = (() => {
   var require_source_switch = __commonJS({
     "src/core/35-source-switch.js"(exports, module) {
       var SOURCE_TOGGLES = {
-        // v9.9：19 个登记源 / 17 个上链源 / 2 个观察源，默认开启 13 个。
+        // v9.14：22 个登记源 / 20 个上链源 / 2 个观察源，默认开启 16 个。
         // 观察源（probation）默认关闭，只探测、不进播放链：suyinQQ(tx)、suyinMigu(mg)。
         suyinKuwo: true,
         // 溯音酷我：五平台兜底（kw/wy/tx/mg/kg）
@@ -108,8 +108,14 @@ var __lxSourceBundle = (() => {
         // v9.9 咪咕官方 PC listen v1.0：mg 原生四档（PQ/HQ/SQ/ZQ24）
         qishuiFallback: true,
         // v9.9 汽水兜底：星海后端 qs 通道（128k/320k），五平台链尾最后兜底
-        kuwoStream: true
+        kuwoStream: true,
         // v9.9 酷我高音质：kwstream master/atmos_plus/atmos 逐档试探，kw 链尾
+        cxzjaWy: true,
+        // v9.14 CXZJA 网易：wy 链尾补充（128k/320k/flac，JSON data.url）
+        bileizhenWy: true,
+        // v9.14 LeiZ 网易：wy 链尾补充（128k/320k/flac/hires，直出音频流，hires 部分真 24bit）
+        nanorockyWy: true
+        // v9.14 NanoRocky 网易：wy 链尾补充（flac/flac24bit→999000 实测 192kHz/24bit）
       };
       var userEnabled = __spreadValues({}, SOURCE_TOGGLES);
       var autoOff = {};
@@ -270,7 +276,7 @@ var __lxSourceBundle = (() => {
   // src/core/02-config.js
   var require_config = __commonJS({
     "src/core/02-config.js"(exports, module) {
-      var SOURCE_VERSION = true ? "9.13.0" : "9.13.0";
+      var SOURCE_VERSION = true ? "9.14.0" : "9.13.0";
       var DEFAULT_PROBE_SONG_POOL = ["\u6674\u5929", "\u6D77\u9614\u5929\u7A7A", "\u7A3B\u9999", "\u9752\u82B1\u74F7", "\u4E03\u91CC\u9999", "\u591C\u66F2", "\u540E\u6765", "\u5149\u5E74\u4E4B\u5916", "\u6F14\u5458", "\u5E73\u51E1\u4E4B\u8DEF", "\u6210\u90FD", "\u5C0F\u5E78\u8FD0"];
       function normalizeProbeSongPool(value) {
         if (!Array.isArray(value)) return null;
@@ -3929,6 +3935,134 @@ var __lxSourceBundle = (() => {
     }
   });
 
+  // src/providers/cxzjaWy.js
+  var require_cxzjaWy = __commonJS({
+    "src/providers/cxzjaWy.js"(exports, module) {
+      module.exports = {
+        "id": "cxzjaWy",
+        "name": "CXZJA \u7F51\u6613",
+        "lifecycle": "active",
+        "defaultEnabled": true,
+        "platforms": [
+          "wy"
+        ],
+        "chain": {
+          "wy": 11
+        },
+        "upstreamGroup": "cxzja-wy",
+        "auth": "none",
+        "maxQuality": "flac",
+        "qualitys": [
+          "128k",
+          "320k",
+          "flac"
+        ],
+        "anchors": [
+          "songmid",
+          "id",
+          "songId",
+          "rid",
+          "hash"
+        ],
+        "batch": 1,
+        "verified": false,
+        "coldStart": false,
+        "minQuality": null,
+        "maxQualityByPlatform": null,
+        "identityStrict": false,
+        "reviewAt": "2026-12-20",
+        "reviewEveryDays": 30,
+        "note": "2026-12-20 \u5B9E\u6D4B\uFF1A/api/wymusic?token=\u2026&mode=json&rid={wyid}&br={standard|exhigh|lossless}\uFF0C128k mp3 / 320k mp3 / flac 44.1kHz/16bit \u5747\u51FA 126 CDN \u76F4\u94FE\uFF1Bhires \u4E0E lossless \u540C\u4E3A flac16\uFF0C\u4E0D\u6620\u5C04 flac24bit\uFF1B\u4E0A\u6E38 token \u6765\u81EA\u516C\u5F00\u811A\u672C\uFF0C\u5931\u6548\u65F6\u9700\u590D\u6838"
+      };
+    }
+  });
+
+  // src/providers/bileizhenWy.js
+  var require_bileizhenWy = __commonJS({
+    "src/providers/bileizhenWy.js"(exports, module) {
+      module.exports = {
+        "id": "bileizhenWy",
+        "name": "LeiZ \u7F51\u6613",
+        "lifecycle": "active",
+        "defaultEnabled": true,
+        "platforms": [
+          "wy"
+        ],
+        "chain": {
+          "wy": 12
+        },
+        "upstreamGroup": "bileizhen-wy",
+        "auth": "none",
+        "maxQuality": "flac24bit",
+        "qualitys": [
+          "128k",
+          "320k",
+          "flac",
+          "flac24bit"
+        ],
+        "anchors": [
+          "songmid",
+          "id",
+          "songId",
+          "rid",
+          "hash"
+        ],
+        "batch": 1,
+        "verified": false,
+        "coldStart": false,
+        "minQuality": null,
+        "maxQualityByPlatform": null,
+        "identityStrict": false,
+        "reviewAt": "2026-12-20",
+        "reviewEveryDays": 30,
+        "note": "2026-12-20 \u5B9E\u6D4B\uFF1A/api/netease?id={wyid}&level={standard|exhigh|lossless|hires} \u76F4\u63A5 206 \u97F3\u9891\u6D41\uFF1B128k/320k mp3\u3001lossless flac 44.1kHz/16bit\uFF1Bhires \u90E8\u5206\u6B4C\u66F2\u4E3A\u771F 24bit\uFF08\u8D77\u98CE\u4E86 88.2kHz/24bit\u30011901371647 48kHz/24bit\uFF09\uFF0C\u90E8\u5206\u56DE\u9000 flac16\uFF0C\u4EA4\u4EA4\u4ED8\u9A8C\u771F\u6309\u5B9E\u5224\u6863\uFF1BVIP \u6B4C 404"
+      };
+    }
+  });
+
+  // src/providers/nanorockyWy.js
+  var require_nanorockyWy = __commonJS({
+    "src/providers/nanorockyWy.js"(exports, module) {
+      module.exports = {
+        "id": "nanorockyWy",
+        "name": "NanoRocky \u7F51\u6613",
+        "lifecycle": "active",
+        "defaultEnabled": true,
+        "platforms": [
+          "wy"
+        ],
+        "chain": {
+          "wy": 13
+        },
+        "upstreamGroup": "nanorocky-wy",
+        "auth": "none",
+        "maxQuality": "flac24bit",
+        "qualitys": [
+          "128k",
+          "320k",
+          "flac",
+          "flac24bit"
+        ],
+        "anchors": [
+          "songmid",
+          "id",
+          "songId",
+          "rid",
+          "hash"
+        ],
+        "batch": 1,
+        "verified": false,
+        "coldStart": false,
+        "minQuality": null,
+        "maxQualityByPlatform": null,
+        "identityStrict": false,
+        "reviewAt": "2026-12-20",
+        "reviewEveryDays": 30,
+        "note": "2026-12-20 \u5B9E\u6D4B\uFF1A/?server=netease&type=url&id={wyid}&br={128|320|999000} \u76F4\u63A5 206 \u97F3\u9891\u6D41\uFF1B128/320 mp3\uFF1B999000 \u4E3A 192kHz/24bit FLAC\uFF08\u6D77\u9614\u5929\u7A7A 181.8MB\u3001\u8D77\u98CE\u4E86 213.6MB\uFF0C\u5B9E\u6D4B STREAMINFO 24bit\uFF09\uFF0Cflac/flac24bit \u5747\u6620\u5C04 999000\uFF1Btx \u901A\u9053 503 \u4E0D\u63A5"
+      };
+    }
+  });
+
   // src/providers/55-probation.js
   var require_probation = __commonJS({
     "src/providers/55-probation.js"(exports, module) {
@@ -4016,7 +4150,10 @@ var __lxSourceBundle = (() => {
         require_nianxinMcp(),
         require_miguOfficial(),
         require_qishuiFallback(),
-        require_kuwoStream()
+        require_kuwoStream(),
+        require_cxzjaWy(),
+        require_bileizhenWy(),
+        require_nanorockyWy()
       ];
       var probation = require_probation();
       module.exports = { active, probation, all: active.concat(Object.values(probation)) };
@@ -6541,6 +6678,13 @@ var __lxSourceBundle = (() => {
         "320k": ["atmos", "atmos_plus", "master"],
         "128k": ["atmos", "atmos_plus", "master"]
       };
+      var CXZJA_WY_API = "https://api.cxzja.cn/api/wymusic";
+      var CXZJA_WY_TOKEN = "8d5fb2894cf249e0f09e00f8e57e130c";
+      var CXZJA_WY_LEVEL = { "128k": "standard", "320k": "exhigh", flac: "lossless" };
+      var BILEIZHEN_WY_API = "https://api.bileizhen.top/api/netease";
+      var BILEIZHEN_WY_LEVEL = { "128k": "standard", "320k": "exhigh", flac: "lossless", flac24bit: "hires" };
+      var NANOROCKY_WY_API = "https://metingapi.nanorocky.top/";
+      var NANOROCKY_WY_BR = { "128k": "128", "320k": "320", flac: "999000", flac24bit: "999000" };
       var HELLOWORLD_KW_BR = { "128k": "128kmp3", "320k": "320kmp3", flac: "2000kflac", flac24bit: "4000kflac" };
       var { wrapExecute } = require_dispatch();
       var { getUrlWithFallback } = require_chain();
@@ -6790,6 +6934,62 @@ var __lxSourceBundle = (() => {
         }
         if (/haitangw\.(?:net|cc)/i.test(data.url)) throw new Error(`${ERROR_CODES.NOT_FOUND}: \u957F\u9752\u6D77\u68E0\u672A\u8DDF\u968F\u5230\u97F3\u9891\u76F4\u94FE`);
         return upgradeToHttps(data.url);
+      }
+      function resolveWyExtraSongId(songId, songInfo, label) {
+        const info = songInfo || {};
+        const vals = [info.songmid, info.id, info.songId, info.rid, info.hash, songId];
+        for (const v of vals) {
+          if (v !== void 0 && v !== null && String(v).trim() !== "") return String(v).trim();
+        }
+        throw new Error(`${ERROR_CODES.PARAM_ERROR}: ${label}\u7F3A\u5C11wy songmid/id`);
+      }
+      async function cxzjaWyGetUrl(platform, songId, quality, songInfo, cancelToken = null) {
+        assertProviderPlatform(platform, ["wy"], "CXZJA\u7F51\u6613\u4EC5\u652F\u6301wy\u5E73\u53F0");
+        const id = resolveWyExtraSongId(songId, songInfo, "CXZJA\u7F51\u6613");
+        const q = String(quality || "128k").toLowerCase();
+        const level = CXZJA_WY_LEVEL[q];
+        if (!level) throw new Error(`${ERROR_CODES.PARAM_ERROR}: CXZJA\u7F51\u6613\u4E0D\u652F\u6301\u97F3\u8D28 ${q}`);
+        const target = `${CXZJA_WY_API}?token=${encodeURIComponent(CXZJA_WY_TOKEN)}&mode=json&rid=${encodeURIComponent(id)}&br=${encodeURIComponent(level)}`;
+        const res = await httpRequestWithRetry(target, {
+          method: "GET",
+          headers: { "User-Agent": getMobileUserAgent(), "Accept": "application/json" },
+          timeout: TIMEOUT_CONFIG.parse,
+          follow_max: 5,
+          cancelToken
+        });
+        const body = res && res.body;
+        if (!body || typeof body !== "object") throw new Error(`${ERROR_CODES.SERVER_ERROR}: CXZJA\u7F51\u6613\u8FD4\u56DE\u65E0\u6548`);
+        if (Number(body.code) === 429) {
+          const rateErr = new Error(`${ERROR_CODES.RATE_LIMIT}: CXZJA\u7F51\u6613\u8BF7\u6C42\u8FC7\u9891`);
+          rateErr.code = ERROR_CODES.RATE_LIMIT;
+          throw rateErr;
+        }
+        const msg = body.msg || body.message;
+        const url = body.data && typeof body.data.url === "string" ? body.data.url : "";
+        if (Number(body.code) !== 200 || !HTTP_URL_REGEX.test(url)) {
+          throw new Error(msg ? `${ERROR_CODES.NOT_FOUND}: ${msg}` : `${ERROR_CODES.NOT_FOUND}: CXZJA\u7F51\u6613\u672A\u8FD4\u56DE\u53EF\u7528\u94FE\u63A5`);
+        }
+        const u = upgradeToHttps(url);
+        if (isPreviewFragmentUrl(u)) throw previewFragmentError("CXZJA\u7F51\u6613\u53EA\u7ED9\u8BD5\u542C\u7247\u6BB5", u, q);
+        return u;
+      }
+      async function bileizhenWyGetUrl(platform, songId, quality, songInfo, cancelToken = null) {
+        assertProviderPlatform(platform, ["wy"], "LeiZ\u7F51\u6613\u4EC5\u652F\u6301wy\u5E73\u53F0");
+        const id = resolveWyExtraSongId(songId, songInfo, "LeiZ\u7F51\u6613");
+        const q = String(quality || "128k").toLowerCase();
+        const level = BILEIZHEN_WY_LEVEL[q];
+        if (!level) throw new Error(`${ERROR_CODES.PARAM_ERROR}: LeiZ\u7F51\u6613\u4E0D\u652F\u6301\u97F3\u8D28 ${q}`);
+        const u = `${BILEIZHEN_WY_API}?id=${encodeURIComponent(id)}&level=${encodeURIComponent(level)}`;
+        return assertDeliverableUrl(u, "LeiZ\u7F51\u6613");
+      }
+      async function nanorockyWyGetUrl(platform, songId, quality, songInfo, cancelToken = null) {
+        assertProviderPlatform(platform, ["wy"], "NanoRocky\u7F51\u6613\u4EC5\u652F\u6301wy\u5E73\u53F0");
+        const id = resolveWyExtraSongId(songId, songInfo, "NanoRocky\u7F51\u6613");
+        const q = String(quality || "128k").toLowerCase();
+        const br = NANOROCKY_WY_BR[q];
+        if (!br) throw new Error(`${ERROR_CODES.PARAM_ERROR}: NanoRocky\u7F51\u6613\u4E0D\u652F\u6301\u97F3\u8D28 ${q}`);
+        const u = `${NANOROCKY_WY_API}?server=netease&type=url&id=${encodeURIComponent(id)}&br=${encodeURIComponent(br)}`;
+        return assertDeliverableUrl(u, "NanoRocky\u7F51\u6613");
       }
       async function huibqGetUrl(platform, songId, quality, songInfo, cancelToken = null) {
         var _a, _b;
@@ -7271,8 +7471,8 @@ var __lxSourceBundle = (() => {
       }
       var SOURCE_HANDLERS = {
         // 元数据（名称/平台/链/质量档/anchors/生命周期/开关默认值）全部定义在 src/providers/ 下清单文件，
-        // 这里只登记每个源的实现函数；19 个登记源 = 17 个上链源 + 2 个观察源。
-        // ---- 上链源：17 个（其中 suyin163/huibq/ikun/juheTx 默认暂停但保留登记与链位次） ----
+        // 这里只登记每个源的实现函数；22 个登记源 = 20 个上链源 + 2 个观察源。
+        // ---- 上链源：20 个（其中 suyin163/huibq/ikun/juheTx 默认暂停但保留登记与链位次） ----
         suyinKuwo: provider("suyinKuwo", (platform, songId, quality, songInfo, cancelToken) => suyinKuwoGetUrl(songInfo, quality, cancelToken)),
         wyOuter: provider("wyOuter", wyOuterGetUrl),
         kuwoOfficial: provider("kuwoOfficial", kuwoOfficialGetUrl),
@@ -7290,6 +7490,9 @@ var __lxSourceBundle = (() => {
         miguOfficial: provider("miguOfficial", miguOfficialGetUrl),
         qishuiFallback: provider("qishuiFallback", qishuiFallbackGetUrl),
         kuwoStream: provider("kuwoStream", kuwoStreamGetUrl),
+        cxzjaWy: provider("cxzjaWy", cxzjaWyGetUrl),
+        bileizhenWy: provider("bileizhenWy", bileizhenWyGetUrl),
+        nanorockyWy: provider("nanorockyWy", nanorockyWyGetUrl),
         // ---- 观察源：2 个（probation，只探测、不进链） ----
         suyinQQ: provider("suyinQQ", suyinPlatformProvider("tx")),
         suyinMigu: provider("suyinMigu", suyinPlatformProvider("mg"))
@@ -7302,6 +7505,9 @@ var __lxSourceBundle = (() => {
         xinghaiBackendGetUrl,
         helloworldKwGetUrl,
         changqingGetUrl,
+        cxzjaWyGetUrl,
+        bileizhenWyGetUrl,
+        nanorockyWyGetUrl,
         huibqGetUrl,
         juheGetUrl,
         qingliangTxGetUrl,
@@ -7326,6 +7532,10 @@ var __lxSourceBundle = (() => {
         KUWOSTREAM_API,
         HELLOWORLD_HTW_API,
         CHANGQING_KW_URL_TEMPLATE,
+        CXZJA_WY_API,
+        CXZJA_WY_TOKEN,
+        BILEIZHEN_WY_API,
+        NANOROCKY_WY_API,
         HUIBQ_API,
         HUIBQ_REQUEST_KEY,
         resolveColdStartTimeout,
@@ -7431,8 +7641,8 @@ var __lxSourceBundle = (() => {
         const registered = ids.length;
         const active = ids.filter((id) => SOURCE_HANDLERS[id].lifecycle === PROVIDER_LIFECYCLE.ACTIVE);
         const probation = ids.filter((id) => SOURCE_HANDLERS[id].lifecycle === PROVIDER_LIFECYCLE.PROBATION);
-        if (registered !== 19) errors.push(`\u767B\u8BB0\u6E90\u5FC5\u987B\u4E3A 19\uFF0C\u5B9E\u9645 ${registered}`);
-        if (active.length !== 17) errors.push(`\u4E0A\u94FE\u6E90\u5FC5\u987B\u4E3A 17\uFF0C\u5B9E\u9645 ${active.length}`);
+        if (registered !== 22) errors.push(`\u767B\u8BB0\u6E90\u5FC5\u987B\u4E3A 22\uFF0C\u5B9E\u9645 ${registered}`);
+        if (active.length !== 20) errors.push(`\u4E0A\u94FE\u6E90\u5FC5\u987B\u4E3A 20\uFF0C\u5B9E\u9645 ${active.length}`);
         if (probation.length !== 2) errors.push(`\u89C2\u5BDF\u6E90\u5FC5\u987B\u4E3A 2\uFF0C\u5B9E\u9645 ${probation.length}`);
         if (toggleIds.length !== registered) errors.push(`SOURCE_TOGGLES \u5FC5\u987B\u4E0E SOURCE_HANDLERS \u7B49\u91CF\uFF0Ctoggles=${toggleIds.length}, handlers=${registered}`);
         for (const id of toggleIds) if (!SOURCE_HANDLERS[id]) errors.push(`SOURCE_TOGGLES \u5B58\u5728\u672A\u767B\u8BB0\u6E90 ${id}`);
@@ -7813,7 +8023,7 @@ var __lxSourceBundle = (() => {
         const probeSong = probePool[(globalThis.__probeRound || 0) % probePool.length];
         const probe163Id = PROBE_163_IDS[(globalThis.__probeRound || 0) % PROBE_163_IDS.length];
         const cfg2 = {
-          // ---- 上链源：17 个（suyin163/huibq/ikun/juheTx 默认暂停，未开启时被下方过滤） ----
+          // ---- 上链源：20 个（suyin163/huibq/ikun/juheTx 默认暂停，未开启时被下方过滤） ----
           suyinKuwo: {
             tier: "core",
             probes: [
@@ -7948,6 +8158,28 @@ var __lxSourceBundle = (() => {
             handlerPlatform: "kw",
             // 晴天 / 周杰伦（rid 228908）：atmos 44.1/16 2ch FLAC 实测 206
             handlerSong: { rid: 228908, songmid: "228908", id: "228908", name: "\u6674\u5929", singer: "\u5468\u6770\u4F26", duration: 269800 }
+          },
+          // ---- v9.14 网易补源（2026-12-20）----
+          cxzjaWy: {
+            tier: "secondary",
+            quality: "flac",
+            useHandler: true,
+            handlerPlatform: "wy",
+            handlerSong: { songmid: "347230", id: "347230", name: "\u6D77\u9614\u5929\u7A7A", singer: "Beyond", duration: 326e3 }
+          },
+          bileizhenWy: {
+            tier: "secondary",
+            quality: "flac",
+            useHandler: true,
+            handlerPlatform: "wy",
+            handlerSong: { songmid: "347230", id: "347230", name: "\u6D77\u9614\u5929\u7A7A", singer: "Beyond", duration: 326e3 }
+          },
+          nanorockyWy: {
+            tier: "secondary",
+            quality: "flac",
+            useHandler: true,
+            handlerPlatform: "wy",
+            handlerSong: { songmid: "347230", id: "347230", name: "\u6D77\u9614\u5929\u7A7A", singer: "Beyond", duration: 326e3 }
           },
           // ---- 观察源：2 个（只探测，不进链） ----
           suyinQQ: {
@@ -9086,7 +9318,7 @@ var __lxSourceBundle = (() => {
         mediaEnvelope: 2,
         sources: SOURCE_CONFIG
       });
-      logInfo(`\u8C46\u5305\u5B9A\u5236\u805A\u5408\u97F3\u6E90 v9.13.0 \u5DF2\u52A0\u8F7D\uFF0819 \u767B\u8BB0 / 17 \u4E0A\u94FE / 2 \u89C2\u5BDF\uFF0C\u9ED8\u8BA4\u5F00\u542F 13\uFF08suyin163+huibq+ikun+juheTx \u9ED8\u8BA4\u5173\u95ED\uFF09\uFF1BProvider Contract + \u751F\u547D\u5468\u671F\u6CBB\u7406 + \u771F\u53D6\u6D88\uFF1B\u5355\u6587\u4EF6\u6784\u5EFA\uFF09\uFF0C\u4E0A\u62A5 ${Object.keys(SOURCE_CONFIG).length} \u4E2A\u97F3\u6E90\uFF08\u5386\u53F2\u7248\u672C\u89C1 docs/CHANGELOG.md\uFF09`);
+      logInfo(`\u8C46\u5305\u5B9A\u5236\u805A\u5408\u97F3\u6E90 v9.14.0 \u5DF2\u52A0\u8F7D\uFF0822 \u767B\u8BB0 / 20 \u4E0A\u94FE / 2 \u89C2\u5BDF\uFF0C\u9ED8\u8BA4\u5F00\u542F 16\uFF08suyin163+huibq+ikun+juheTx \u9ED8\u8BA4\u5173\u95ED\uFF09\uFF1BProvider Contract + \u751F\u547D\u5468\u671F\u6CBB\u7406 + \u771F\u53D6\u6D88\uFF1B\u5355\u6587\u4EF6\u6784\u5EFA\uFF09\uFF0C\u4E0A\u62A5 ${Object.keys(SOURCE_CONFIG).length} \u4E2A\u97F3\u6E90\uFF08\u5386\u53F2\u7248\u672C\u89C1 docs/CHANGELOG.md\uFF09`);
       startHealthCheck();
       if (typeof module !== "undefined" && module.exports) {
         module.exports = {

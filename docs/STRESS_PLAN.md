@@ -1,5 +1,7 @@
 # 音源仓库压力测试计划 v2.0（重构版）
 
+> **v9.14.0 增补（2026-12-20）**：源仓 v9.14.0（483823 bytes / 9524 行）新增 `cxzjaWy`/`bileizhenWy`/`nanorockyWy` 三条网易补源（wy 链 11/12/13，契约 22/20/2、默认开启 16）；压测关注：新源缺 id/不支持档位 PARAM_ERROR、JSON `data.url` / 直出 URL 的 128k 保底与 flac24bit 验真判档、chain-golden 与等价基线新链序；已有压测断言口径不变；2026-12-20 实跑 **S 12/0 + T 14/0 + V 138/0（164/0）**，`test:mutation --strict` **22 killed / 0 survived**。
+>
 > **v9.13.0 增补（2026-12-20）**：源仓 v9.13.0（473772 bytes / 9292 行）新增两条多平台源路径，压测/回归关注：①`xinghaiBackend` wy `flac24bit→master`、kg `flac24bit→hires`（`mainHash`）与 429→`RATE_LIMIT`；②长青海棠 wy `standard/exhigh/lossless/sky` 档位映射与主备主机切换；回归用例在 `test/audit/h-toggles.js` H15~H19（5 条），原有 S12 / T14 / V138 / D3 共 167 条压测断言口径不变；`test:mutation` 仍 22 killed。
 >
 > **重构说明**：原文件是第五轮压测的「覆盖率盲区清零」分册，标题与内容已不符。本文件重构为音源仓压测的**唯一入口**，覆盖三代压测脚本 + 本轮音质政策变更的压测关注点。

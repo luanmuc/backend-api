@@ -1,6 +1,6 @@
 # 音源能力矩阵与适配要求
 
-> 实测日期：2026-11-21（R79 2026-11-23；R80 2026-11-23；R85 2026-12-10；R86 ikun 关源 2026-12-10；R87 2026-12-10；v9.9 四新源 2026-12-18；**v9.13 洛雪音源包 2026-12-20**）　基线：`lx-source.js` v9.13.0（**19 登记源 / 17 上链 / 2 观察，默认开启 13**；下表历史行保留关源前实测存档，v9.9/v9.13 新源见 §2.1/§2.2）
+> 实测日期：2026-11-21（R79 2026-11-23；R80 2026-11-23；R85 2026-12-10；R86 ikun 关源 2026-12-10；R87 2026-12-10；v9.9 四新源 2026-12-18；v9.13 洛雪音源包 2026-12-20；**v9.14 三条网易补源 2026-12-20**）　基线：`lx-source.js` v9.14.0（**22 登记源 / 20 上链 / 2 观察，默认开启 16**；下表历史行保留关源前实测存档，v9.9/v9.13/v9.14 新源见 §2.1/§2.2）
 > 方法：mock `lx` 宿主后逐个源调用 `SOURCE_HANDLERS[id].fn`，对返回 URL 发 `Range: bytes=0-1023` 验真
 > 出口网络：本机直连（`yy.kxwa.top` 本机直连正常；旧 yy.zddyr.top 已被注册局 serverHold，不可解析）
 
@@ -73,13 +73,16 @@
 
 **验证结论**：念心 MCP、咪咕官方、酷我高音质的 flac/flac24bit 均拿到 `fLaC` 魔数经 `sniffAudioBytes` 判档；汽水 qs 为 AAC（m4a/MP4 容器，ftypM4A）真全曲，故 `qishuiFallback` 最高声明 320k，且作为五平台链尾兜底，不改 App 平台枚举。
 
-### 2.2 v9.13 洛雪音源包实测（2026-12-20，见 `docs/SOURCE_REGISTRY.md` 摘要与 `work/2026-12-20-quark-sources/`）
+### 2.2 v9.13–v9.14 洛雪音源包实测（2026-12-20，见 `docs/SOURCE_REGISTRY.md` 摘要与 `work/2026-12-20-quark-sources/`）
 
 | 源 | 平台 | 128k | 320k | flac | flac24bit | 交付域名/说明 |
 |---|---|---|---|---|---|---|
 | `xinghaiBackend` | wy | 5.2MB mp3 | 13.0MB mp3 | 32.5MB FLAC 44.1k/16 | `master` 181.7MB FLAC 192kHz/24bit | `yy.kxwa.top/lx/api/` JSON `url`；`flac24bit→master`；kw 上限仍 flac |
 | `xinghaiBackend` | kg | 5.2MB mp3 | 13.3MB mp3 | 32.9MB FLAC 44.1k/16 | `hires` 33.8MB FLAC 44.1kHz/24bit | `mainHash` 传参；`flac24bit→hires`（不能传 flac24bit，会降 320k）；`master` 134.5MB 96k/24bit |
 | `changqingVip` | wy | `standard` 5.2MB mp3 | `exhigh` 13.0MB mp3 | `lossless` 32.5MB FLAC 44.1k/16 | `sky` 112.3MB FLAC 96kHz/24bit | `musicapi.haitangw.net/music/wy_song_kw.php` 主 / `music.haitangw.cc` 备；`hires` 为伪 hi-res 不映射，`master` 备域返 721KB 试听不映射 |
+| `cxzjaWy` | wy | `standard` 5.2MB mp3 | `exhigh` 13MB mp3 | `lossless` 32.5MB FLAC 44.1k/16 | 不映射（`hires` 同 lossless flac16） | `api.cxzja.cn/api/wymusic` JSON `data.url` 出 126 CDN；wy 链 11 |
+| `bileizhenWy` | wy | `standard` 5.2MB mp3 | `exhigh` 13MB mp3 | `lossless` 32.5MB FLAC 44.1k/16 | `hires` 真 24bit（《起风了》88.2k/24bit）或回退 flac16 由验真判档 | `api.bileizhen.top/api/netease` 直出 206 音频流；wy 链 12；VIP 歌 404 |
+| `nanorockyWy` | wy | `br=128` 5.2MB mp3 | `br=320` 13.0MB mp3 | `br=999000` 与 flac24bit 共用 | `br=999000` 实测 192kHz/24bit FLAC（181.8MB/213.6MB） | `metingapi.nanorocky.top/` 直出 206；wy 链 13；tx 503 不接 |
 
 **验证结论**：新增两平台四档均由真实 HTTP Range/结构头确认全曲（非 12s 试听）；`xinghaiBackend` 429 归一 `RATE_LIMIT`，wy/kg 经 `mainHash`/`songmid` 与真实歌曲身份对齐；`changqingVip` wy 响应 `duration` 与歌曲一致，主备主机均可直出。
 

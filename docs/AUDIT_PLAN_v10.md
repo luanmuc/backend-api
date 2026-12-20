@@ -1,5 +1,10 @@
 # 音源仓库审计计划 v11.0（重构版 · 活文档 · 唯一入口）
 
+> **v9.14.0 增补基线（2026-12-20）**：
+> - 源仓 `luanmuc/backend-api` **v9.14.0**（产物 **483823 bytes / 9524 行**，`@version 9.14.0`，契约 **22 登记 / 20 上链 / 2 观察，默认开启 16**，core 45 模块，导出 27 / `__debug` 89 / 错误码 19 / 事件字段 12 / 快照键 6 不变；manifest 待推送后 CI `sign-release` 重签）；端点登记表 33 条（+3 条网易补源 param）。
+> - 新增审计面：`cxzjaWy` / `bileizhenWy` / `nanorockyWy` 三源契约（providers manifest / SOURCE_TOGGLES / anchors / chain-golden wy11-13）、`anchors-contract` 22 源、`source-pipeline` 16 maintain、`f-repo` 33 端点、`smoke` T25 夹具与预算段；App 侧不改平台枚举，仅需 `health_source_*` 文案/指南同步。
+> - **v9.14.0 实跑（2026-12-20）**：`npm test` 55 脚本 rc=0；`verify:bundle` 8/0；`api-surface` 27/89/19/12/6；`docs-audit` 硬失败 0；`v9-gate[core]` 通过；`test:stress` S 12/0 + T 14/0 + V 138/0；`test:mutation --strict` 22 killed / 0 survived；等价基线 1440 例（digest `2f58165d2e773b0dbe154de2f8c9f82b`，`sourceHandlers=22`）+ `--fast --sample 5` 120 例差异 0。
+>
 > **v9.13.0 增补基线（2026-12-20）**：
 > - 源仓 `luanmuc/backend-api` **v9.13.0**（产物 **473772 bytes / 9292 行**，`@version 9.13.0`，契约 **19 登记 / 17 上链 / 2 观察，默认开启 13**，core 45 模块，导出 27 / `__debug` 89 / 错误码 19 / 事件字段 12 / 快照键 6 不变；manifest 待推送后 CI `sign-release` 重签）；端点登记表 30 条（+2 条长青海棠 wy 主备）。
 > - 本轮新增审计面：`h-toggles` H15~H19（星海 wy master / kg mainHash+hires / 429→RATE_LIMIT；长青海棠 wy sky / 主备切换）；`lx-source-smoke-test` T25 降档夹具适配 wy 真 flac 源；`quality-policy-v2` QP9/QP12 唯一高质档移到 kw/flac24bit（仅 kuwoStream）；`chain-golden.json` 按 v9.13.0 重生成；跨仓 App 三语言 `health_source_changqingVip` 文案与指南同步。

@@ -1,6 +1,6 @@
 module.exports = String.raw`/*!
  * @name 豆包定制[聚合音源]
- * @description v9.13.0 洛雪音源包接入版（2026-12-20）：星海后端扩 wy/kg（wy flac24bit→master 192kHz/24bit · kg flac24bit→hires 44.1kHz/24bit · 429 归一 RATE_LIMIT）· 长青海棠扩 wy（独立 JSON 接口主备主机，flac24bit→sky 96kHz/24bit，更名）· 契约不变 19 登记源 / 17 上链 / 2 观察，默认开启 13（suyin163/huibq/ikun/juheTx 默认关闭）
- * @version 9.13.0 洛雪音源包接入版（星海 wy/kg + 长青海棠 wy 高解析；19 登记 17 上链 2 观察，默认开启 13）
+ * @description v9.14.0 洛雪音源包反混淆补查版（2026-12-20）：新增 CXZJA 网易（wy 11，flac 上限）· LeiZ 网易（wy 12，hires 部分真 24bit）· NanoRocky 网易（wy 13，999000 实测 192kHz/24bit）三条独立线路 · 契约 22 登记源 / 20 上链 / 2 观察，默认开启 16（suyin163/huibq/ikun/juheTx 默认关闭）
+ * @version 9.14.0 洛雪音源包反混淆补查版（新增三源：22 登记 20 上链 2 观察，默认开启 16）
  * @author 豆包定制
  */`;

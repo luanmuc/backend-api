@@ -1,4 +1,4 @@
-# 源登记表（v9.13.0）
+# 源登记表（v9.14.0）
 
 > 单一真相：运行时 `PROVIDER_CONTRACT` / `SOURCE_HANDLERS`。本表由 `scripts/source-inventory.js` 校验；任何增删源先改契约，再同步本表。
 
@@ -6,15 +6,15 @@
 
 | 项 | 预算 | 当前 |
 |---|---:|---:|
-| 登记源 | 19 | 19 |
-| 上链源（active） | 17 | 17 |
+| 登记源 | 22 | 22 |
+| 上链源（active） | 20 | 20 |
 | 观察源（probation） | 2 | 2 |
 
 - 上链源 = 参与 `buildSourceChain()` 竞速、计入健康分/熔断/探测托管。
 - 观察源 = 默认关闭、不进链、持续探测；只在复核日期前保留名额，到期必须裁决。
 - 同族只保留一条；同族第二条只能作为观察源，且不得与在册源同 `upstreamGroup`。
 
-## 19 个登记源
+## 22 个登记源
 
 | # | id | 名称 | 生命周期 | 平台 | 链位次 | 上游族 | 鉴权 | maxQuality | 备注 |
 |---:|---|---|---|---|---|---|---|---|---|
@@ -37,17 +37,26 @@
 | 17 | `miguOfficial` | 咪咕官方 | active | mg | mg1 | migu-official | none | flac24bit | **v9.9（2026-12-18 实测）**：`app.c.vip.migu.cn/MIGUM3.0/strategy/pc/listen/v1.0`（Channel 014X031）取 PQ 后按请求档位替换路径：320k→`标清高清/MP3_320_16_Stero`，flac→`歌曲下载/flac`，flac24bit→`歌曲下载/flac_24bit`；海阔天空/起风了/晴天Live 四档 206；VIP 受限无 url；搜索 `content/search_all.do` 补 copyrightId |
 | 18 | `qishuiFallback` | 汽水兜底 | active | kw/wy/tx/mg/kg | kw10, wy9, tx6, mg3, kg3 | xinghai-qs | none | 320k | **v9.9（2026-12-18 实测）**：星海后端 `qs.php?action=search` 搜索 + `/lx/api/?source=qs` 取链（X-Token/X-Client），按歌名+歌手过滤（时长 ±30s 优先），128k=higher/320k=highest（实测 AAC ~132/260kbps）；五平台链尾最后兜底，不改 App 平台枚举；汽水官方直连仍只有 30s 预览（K51） |
 | 19 | `kuwoStream` | 酷我高音质 | active | kw | kw9 | kwstream | none | flac24bit | **v9.9（2026-12-18 实测）**：`http://175.27.166.236:8928/kwstream?id=&level=&stream=1`，仅 master(192kHz/24bit FLAC)/atmos_plus(6ch 44.1/16)/atmos(2ch 44.1/16)；128k/320k/flac 参数 400；handler 逐档 `Range bytes=0-0` 找 206；127/320 请求由外层回填实际 flac/flac24bit |
+| 20 | `cxzjaWy` | CXZJA 网易 | active | wy | wy11 | cxzja-wy | none | flac | **v9.14（2026-12-20 实测）**：`https://api.cxzja.cn/api/wymusic?token=8d5f…&mode=json&rid={wyid}&br={standard\|exhigh\|lossless}`；128k 5.2MB mp3 / 320k 13MB mp3 / flac 32.5MB FLAC 44.1kHz/16bit（206 出 126 CDN）；hires 同 lossless 不映射 flac24bit；上游公开 token 失效需复核 |
+| 21 | `bileizhenWy` | LeiZ 网易 | active | wy | wy12 | bileizhen-wy | none | flac24bit | **v9.14（2026-12-20 实测）**：`https://api.bileizhen.top/api/netease?id={wyid}&level={standard\|exhigh\|lossless\|hires}` 直接 206 音频流；128k/320k mp3、lossless flac 44.1k/16；hires 部分真 24bit（《起风了》88.2k/24bit、1901371647 48k/24bit），部分回退 flac16 交交付验真判档；VIP 歌 404 |
+| 22 | `nanorockyWy` | NanoRocky 网易 | active | wy | wy13 | nanorocky-wy | none | flac24bit | **v9.14（2026-12-20 实测）**：`https://metingapi.nanorocky.top/?server=netease&type=url&id={wyid}&br={128\|320\|999000}` 直接 206；999000 实测 192kHz/24bit FLAC（《海阔天空》181.8MB、《起风了》213.6MB），flac/flac24bit 共用 999000；tx 503 不接 |
 
-## 平台链（v9.13 golden，全 active 开着口径）
+## 平台链（v9.14 golden，全 active 开着口径）
 
 | 平台 | 128k 链 | flac 链 | flac24bit 链 |
 |---|---|---|---|
 | kw | suyinKuwo → xinghaiBackend → helloworldKw → kuwoOfficial → changqingVip → ikun（默认关） → huibq（默认关） → kuwoStream → qishuiFallback | suyinKuwo → xinghaiBackend → helloworldKw → changqingVip → ikun（默认关） → kuwoStream | kuwoStream |
-| wy | nianxinMcp → suyin163（默认关） → wyOuter → ikun（默认关） → suyinKuwo → huibq（默认关） → xinghaiBackend → qishuiFallback → changqingVip | nianxinMcp → suyinKuwo → xinghaiBackend → changqingVip | nianxinMcp → xinghaiBackend → changqingVip |
+| wy | nianxinMcp → suyin163（默认关） → wyOuter → ikun（默认关） → suyinKuwo → xinghaiBackend → huibq（默认关） → qishuiFallback → changqingVip → cxzjaWy → bileizhenWy → nanorockyWy | nianxinMcp → suyinKuwo → xinghaiBackend → changqingVip → cxzjaWy → bileizhenWy → nanorockyWy | nianxinMcp → xinghaiBackend → changqingVip → bileizhenWy → nanorockyWy |
 | tx | suyinKuwo → qingliangTx → luoyueTx → juheTx（默认关） → nianxinMcp → qishuiFallback | suyinKuwo → luoyueTx → nianxinMcp | nianxinMcp |
 | mg | miguOfficial → suyinKuwo → qishuiFallback | miguOfficial → suyinKuwo | miguOfficial |
 | kg | nianxinMcp → suyinKuwo → qishuiFallback → xinghaiBackend | nianxinMcp → suyinKuwo → xinghaiBackend | nianxinMcp → xinghaiBackend |
 | au | audius | —（仅 mp3） | —（仅 mp3） |
+
+### v9.14 洛雪音源包反混淆补查摘要（2026-12-20）
+
+- 29 份去重脚本全部 webcrack 反混淆（`work/2026-12-20-quark-sources/deobfuscated_all/`）；对 `Hei Music`、`墨澜`、`屿溪-终章`、`栖弦`、`星尘`、`杰翔` 等混淆/VM 脚本用 Node VM 拦截 `lx.request` 抓出隐藏接口。
+- 三条活线路实测：`cxzjaWy` 128/320/flac 均 206（`iot*.music.126.net`）；`bileizhenWy` 直出 206，hires 部分真 24bit（`STREAMINFO` 88.2k/24bit、48k/24bit），部分回退 flac16；`nanorockyWy` `999000` 实测 192kHz/24bit FLAC（181.8MB/213.6MB）。
+- 其余候选：`molan.guoyue2010.cn/qmc.php` 仅返 `.mgg/.mflac` 加密链不可播；`106.55.0.102/baimusic/musicurl.php` 裸 IP HTTP、仅 128k/flac 且同 host tx/kw/kg 假链，不接；`api.canxiang.cn` / `api.xinghai.com` 503、`zrcdy.dpdns.org` 410、`api.bugpk.com` 仅官方 outer 128k、`q35am7h` 403、`fish` 端点为已有、`野花/野草` DNS 死、`独家音源-v9` 502、`haitangw qt.haitangw.net` 凭据拒绝，均不接。
 
 ### v9.13 洛雪音源包真实验证摘要（2026-12-20）
 
@@ -101,7 +110,7 @@ v9.9（2026-12-18）起 mg/kg 已接入原生源 + 汽水 qs 兜底，缺口解�
 
 | 状态 | 源 |
 |---|---|
-| 默认开启（13） | `suyinKuwo` `wyOuter` `kuwoOfficial` `xinghaiBackend` `helloworldKw` `changqingVip` `qingliangTx` `luoyueTx` `audius` `nianxinMcp` `miguOfficial` `qishuiFallback` `kuwoStream` |
+| 默认开启（16） | `suyinKuwo` `wyOuter` `kuwoOfficial` `xinghaiBackend` `helloworldKw` `changqingVip` `qingliangTx` `luoyueTx` `audius` `nianxinMcp` `miguOfficial` `qishuiFallback` `kuwoStream` `cxzjaWy` `bileizhenWy` `nanorockyWy` |
 | 默认关闭（6） | `suyinQQ` `suyinMigu`（观察，只探测不进链）；`suyin163`（2026-12-17 仅 30s/VIP + CDN 403 暂停）；`huibq`（2026-11-20 上游 503 暂停）；`ikun`（2026-12-10 上游归档/端点 404）；`juheTx`（2026-12-10 CF 1027 站点挂起） |
 
 ## 退役源（不在册、不探测）
@@ -114,17 +123,17 @@ v9.9（2026-12-18）起 mg/kg 已接入原生源 + 汽水 qs 兜底，缺口解�
 
 本仓所有源用到的域名，必须同步登记在 HostKeeper 的内置放行清单 `allow-default.list`（仓库 `luanmuc/hostkeeper`，`v1.1.1` 起随包分发）。HostKeeper 按后缀通配匹配，因此新增源时按“域名族”登记，而不是逐个域名登记。
 
-当前登记清单（v9.9 新增 `mcp.nianxinxz.com`，对应 HostKeeper v1.1.8 的 25 条规则），对应 `src/providers/*` 与 `src/core/25-handlers.js` 中的全部外部端点：
+当前登记清单（v9.14 新增 `api.cxzja.cn` / `api.bileizhen.top` / `metingapi.nanorocky.top`，对应 HostKeeper v1.1.9 的 28 条规则），对应 `src/providers/*` 与 `src/core/25-handlers.js` 中的全部外部端点：
 
 | 类别 | 规则 |
 |---|---|
 | 平台主站与 API | `*.163.com` `*.qq.com` `*.kuwo.cn` `*.kugou.com` `*.migu.cn` |
 | 播放 CDN | `*.126.net` |
-| 第三方聚合 / 中转 | `*.oiapi.net` `*.lzmhhh.com` `*.zddyr.top` `*.haitangw.cc` `*.haitangw.net` `*.gdstudio.xyz` `*.onrender.com` `*.xcvts.cn` `*.dpdns.org` `*.lingchuan.com` `*.wwwweb.top` `*.vkeys.cn` `*.audius.co` `*.audius.org` `mcp.nianxinxz.com` `*.kxwa.top` `*.migu.cn`（已有） |
+| 第三方聚合 / 中转 | `*.oiapi.net` `*.lzmhhh.com` `*.zddyr.top` `*.haitangw.cc` `*.haitangw.net` `*.gdstudio.xyz` `*.onrender.com` `*.xcvts.cn` `*.dpdns.org` `*.lingchuan.com` `*.wwwweb.top` `*.vkeys.cn` `*.audius.co` `*.audius.org` `mcp.nianxinxz.com` `*.kxwa.top` `api.cxzja.cn` `api.bileizhen.top` `metingapi.nanorocky.top` `*.migu.cn`（已有） |
 
 维护要求：
 
-- **新增源**：先把域名补进 `allow-default.list`，再重跑 HostKeeper 的 `check.sh`（断言规则数 ≥ 25）。
+- **新增源**：先把域名补进 `allow-default.list`，再重跑 HostKeeper 的 `check.sh`（当前断言规则数 ≥ 28）。
 - **退役源**：规则可保留（代价极低），避免上游复活时还要回滚两边。
 - **通配边界**：`*.kuwo.cn` 只覆盖子域，不会放行 `notkuwo.cn` —— 逐级剥离前缀匹配，同名子串不误伤。
 - **不要指望它修网络故障**：放行清单只防“被拦截列表误杀”，App 侧连接失败、DNS、代理等问题不在其覆盖范围。

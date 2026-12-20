@@ -1,5 +1,16 @@
 # 版本历史（CHANGELOG）
 
+## v9.14.0 — 洛雪音源包反混淆补查版（2026-12-20，本地提交）
+
+**范围**：用户质疑上一轮洛雪音源包「只分析出两条线路、是否没做反编译」后，对夸克分享包 32 js + 1 zip（去重 29 份唯一脚本）全部用 `webcrack` 反混淆（`work/2026-12-20-quark-sources/deobfuscated_all/`），并对混淆/虚拟化脚本用 Node VM 拦截 `lx.request` 抓隐藏接口；确认上一轮确实漏掉三条仍存活且可播的独立网易云线路，本版全部作为 active 源接入 wy 链尾（不新增平台枚举/导出面）。契约 **22 登记 / 20 上链 / 2 观察，默认开启 16**；产物 `lx-source.js` **483823 bytes / 9524 行**，`@version 9.14.0`。
+
+- **新增 `cxzjaWy`（wy11）**：`https://api.cxzja.cn/api/wymusic?token=…&mode=json&rid={wyid}&br={standard|exhigh|lossless}`；2026-12-20 实测 128k 5.2MB mp3 / 320k 13MB mp3 / flac 32.5MB FLAC 44.1kHz/16bit（206 出 `iot*.music.126.net`）；必须传 `rid`（传 `id` 报错），`hires` 与 lossless 同为 flac16 故不映射 flac24bit；`maxQuality=flac`。
+- **新增 `bileizhenWy`（wy12）**：`https://api.bileizhen.top/api/netease?id={wyid}&level={standard|exhigh|lossless|hires}` GET 直接 206 音频流；128k/320k mp3、lossless flac 44.1k/16；`hires` 部分歌曲为真 24bit（《起风了》88.2kHz/24bit、1901371647 48kHz/24bit），部分回退 flac16，`maxQuality=flac24bit` 交交付验真按实判档；VIP 歌 404。
+- **新增 `nanorockyWy`（wy13）**：`https://metingapi.nanorocky.top/?server=netease&type=url&id={wyid}&br={128|320|999000}` 直接 206 音频流；`br=999000` 实测 192kHz/24bit FLAC（《海阔天空》181.8MB、《起风了》213.6MB，STREAMINFO 24bit），flac/flac24bit 均映射 999000；tx 通道 503 不接。
+- **其余反混淆候选结论**：`molan.guoyue2010.cn/qmc.php` 返回 `.mgg/.mflac` 加密链不可直接播；`106.55.0.102/baimusic/musicurl.php` 裸 IP HTTP、wy 仅 128k/flac 且同 host tx/kw/kg 返失效 liuyunidc 链，不接；`api.canxiang.cn` / `api.xinghai.com` 503、`api.xinghai-backend.cn` NXDOMAIN、`zrcdy.dpdns.org` 410、`api.bugpk.com` 仅网易官方 outer 128k、`q35am7h` 403、`animemusic.bzxhkj.com` 超时、`flower/grass.tempmusics.tk` DNS 死、`88.lxmusic.xn--fiqs8s` 502、`haitangw qt.haitangw.net`/`musicserver.haitangw.cc` 凭据拒绝、Hei Music 字符串表与 Fish 端点均为已有/已测候选。
+- **契约/测试/文档**：新增 3 个 `src/providers/*.js` 与 handler/常量；`SOURCE_TOGGLES` +3 默认 true；`PROVIDER_CONTRACT`、`source-inventory` 预算、`verify-bundle`、`y-provider-contract`、`s-source-lifecycle`、`anchors-contract`、`source-pipeline`、`z-cancel`、`health-snapshot-eta`、`f-repo`、`r77-fixes`、`readthrough-fixes`、`lx-source-smoke-test`（T25 夹具+T42+T48）、`endpoint-registry`（+3 param 端点，30→33）、`chain-golden.json` 同步；README/ARCHITECTURE/DEV_GUIDE/ITERATION_ROADMAP/SOURCE_REGISTRY/SOURCE_CAPABILITY/SOURCE_AUDIT/SOURCE_LIFECYCLE/SCRIPTS/README_HEALTH/AUDIT_PLAN_v10/STRESS_PLAN/CHANGELOG 同步；HostKeeper 放行清单追加 3 个新域（HostKeeper v1.1.9，allow 25→28，已本地提交未推送）。
+- **验证**：`npm run build` 483823 bytes / 9524 行；`npm test` 55 脚本全绿；`verify-bundle` 8/0；`api-surface` 一致（27/89/19/12/6）；`self-check` 通过（@version=9.14.0）；`v9-gate[core]` 通过；`docs-audit` 硬失败 0；`test:stress` 全绿（S 12/0 + T 14/0 + V 138/0，合计 164/0）；`test:mutation --strict` **22 killed / 0 survived / 0 skipped（100%）**；`equiv-baseline.json` 全量重录 1440 例（`version=9.14.0`、`sourceHandlers=22`、digest 仍为 `2f58165d2e773b0dbe154de2f8c9f82b`、elapsedMs 795341），重建后 `--fast --sample 5` 抽样 120 例差异 0。
+
 ## v9.13.0 — 洛雪音源包接入版（2026-12-20，本地提交）
 
 **范围**：评估用户提供的夸克分享「洛雪音源」包（`https://pan.quark.cn/s/64ebaa489986`，32 个 js + 1 个 zip，去重后 29 份唯一脚本）并真实验证各上游后，把两条仍存活且确有增量的线路扩进在册源（**不新增登记源**，契约仍 **19 登记 / 17 上链 / 2 观察，默认开启 13**）。产物 `lx-source.js` **473772 bytes / 9292 行**，`@version 9.13.0`。

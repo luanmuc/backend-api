@@ -57,6 +57,15 @@ const KUWOSTREAM_LEVELS = {
   "128k": ["atmos", "atmos_plus", "master"],
 };
 
+// v9.14：洛雪音源包反混淆补查出的三条独立网易云线路（2026-12-20 实测 206 真音频）
+const CXZJA_WY_API = "https://api.cxzja.cn/api/wymusic";
+const CXZJA_WY_TOKEN = "8d5fb2894cf249e0f09e00f8e57e130c";
+const CXZJA_WY_LEVEL = { "128k": "standard", "320k": "exhigh", flac: "lossless" };
+const BILEIZHEN_WY_API = "https://api.bileizhen.top/api/netease";
+const BILEIZHEN_WY_LEVEL = { "128k": "standard", "320k": "exhigh", flac: "lossless", flac24bit: "hires" };
+const NANOROCKY_WY_API = "https://metingapi.nanorocky.top/";
+const NANOROCKY_WY_BR = { "128k": "128", "320k": "320", flac: "999000", flac24bit: "999000" };
+
 const HELLOWORLD_KW_BR = { "128k": "128kmp3", "320k": "320kmp3", flac: "2000kflac", flac24bit: "4000kflac" };
 const { wrapExecute } = require("./19-dispatch.js");
 const { getUrlWithFallback } = require("./22-chain.js");
@@ -348,6 +357,69 @@ async function changqingGetUrl(platform, songId, quality, songInfo, cancelToken 
   }
   if (/haitangw\.(?:net|cc)/i.test(data.url)) throw new Error(`${ERROR_CODES.NOT_FOUND}: 长青海棠未跟随到音频直链`);
   return upgradeToHttps(data.url);
+}
+
+function resolveWyExtraSongId(songId, songInfo, label) {
+  const info = songInfo || {};
+  const vals = [info.songmid, info.id, info.songId, info.rid, info.hash, songId];
+  for (const v of vals) {
+    if (v !== undefined && v !== null && String(v).trim() !== "") return String(v).trim();
+  }
+  throw new Error(`${ERROR_CODES.PARAM_ERROR}: ${label}缺少wy songmid/id`);
+}
+
+// CXZJA 网易云：JSON 接口（data.url），只接 128k/320k/flac；hires 实测与 lossless 同为 flac16，不映射。
+async function cxzjaWyGetUrl(platform, songId, quality, songInfo, cancelToken = null) {
+  assertProviderPlatform(platform, ["wy"], "CXZJA网易仅支持wy平台");
+  const id = resolveWyExtraSongId(songId, songInfo, "CXZJA网易");
+  const q = String(quality || "128k").toLowerCase();
+  const level = CXZJA_WY_LEVEL[q];
+  if (!level) throw new Error(`${ERROR_CODES.PARAM_ERROR}: CXZJA网易不支持音质 ${q}`);
+  const target = `${CXZJA_WY_API}?token=${encodeURIComponent(CXZJA_WY_TOKEN)}&mode=json&rid=${encodeURIComponent(id)}&br=${encodeURIComponent(level)}`;
+  const res = await httpRequestWithRetry(target, {
+    method: "GET",
+    headers: { "User-Agent": getMobileUserAgent(), "Accept": "application/json" },
+    timeout: TIMEOUT_CONFIG.parse,
+    follow_max: 5,
+    cancelToken
+  });
+  const body = res && res.body;
+  if (!body || typeof body !== "object") throw new Error(`${ERROR_CODES.SERVER_ERROR}: CXZJA网易返回无效`);
+  if (Number(body.code) === 429) {
+    const rateErr = new Error(`${ERROR_CODES.RATE_LIMIT}: CXZJA网易请求过频`);
+    rateErr.code = ERROR_CODES.RATE_LIMIT;
+    throw rateErr;
+  }
+  const msg = body.msg || body.message;
+  const url = body.data && typeof body.data.url === "string" ? body.data.url : "";
+  if (Number(body.code) !== 200 || !HTTP_URL_REGEX.test(url)) {
+    throw new Error(msg ? `${ERROR_CODES.NOT_FOUND}: ${msg}` : `${ERROR_CODES.NOT_FOUND}: CXZJA网易未返回可用链接`);
+  }
+  const u = upgradeToHttps(url);
+  if (isPreviewFragmentUrl(u)) throw previewFragmentError("CXZJA网易只给试听片段", u, q);
+  return u;
+}
+
+// LeiZ 网易云：/api/netease 直接 206 音频流；hires 部分歌为真 24bit、部分回退 flac16，由交付验真判实际档。
+async function bileizhenWyGetUrl(platform, songId, quality, songInfo, cancelToken = null) {
+  assertProviderPlatform(platform, ["wy"], "LeiZ网易仅支持wy平台");
+  const id = resolveWyExtraSongId(songId, songInfo, "LeiZ网易");
+  const q = String(quality || "128k").toLowerCase();
+  const level = BILEIZHEN_WY_LEVEL[q];
+  if (!level) throw new Error(`${ERROR_CODES.PARAM_ERROR}: LeiZ网易不支持音质 ${q}`);
+  const u = `${BILEIZHEN_WY_API}?id=${encodeURIComponent(id)}&level=${encodeURIComponent(level)}`;
+  return assertDeliverableUrl(u, "LeiZ网易");
+}
+
+// NanoRocky Meting 网易云：/ 直接 206 音频流；999000 实测 192kHz/24bit FLAC，flac/flac24bit 共用。
+async function nanorockyWyGetUrl(platform, songId, quality, songInfo, cancelToken = null) {
+  assertProviderPlatform(platform, ["wy"], "NanoRocky网易仅支持wy平台");
+  const id = resolveWyExtraSongId(songId, songInfo, "NanoRocky网易");
+  const q = String(quality || "128k").toLowerCase();
+  const br = NANOROCKY_WY_BR[q];
+  if (!br) throw new Error(`${ERROR_CODES.PARAM_ERROR}: NanoRocky网易不支持音质 ${q}`);
+  const u = `${NANOROCKY_WY_API}?server=netease&type=url&id=${encodeURIComponent(id)}&br=${encodeURIComponent(br)}`;
+  return assertDeliverableUrl(u, "NanoRocky网易");
 }
 
 async function huibqGetUrl(platform, songId, quality, songInfo, cancelToken = null) {
@@ -910,8 +982,8 @@ async function kuwoStreamGetUrl(platform, songId, quality, songInfo, cancelToken
 
 const SOURCE_HANDLERS = {
   // 元数据（名称/平台/链/质量档/anchors/生命周期/开关默认值）全部定义在 src/providers/ 下清单文件，
-  // 这里只登记每个源的实现函数；19 个登记源 = 17 个上链源 + 2 个观察源。
-  // ---- 上链源：17 个（其中 suyin163/huibq/ikun/juheTx 默认暂停但保留登记与链位次） ----
+  // 这里只登记每个源的实现函数；22 个登记源 = 20 个上链源 + 2 个观察源。
+  // ---- 上链源：20 个（其中 suyin163/huibq/ikun/juheTx 默认暂停但保留登记与链位次） ----
   suyinKuwo: provider("suyinKuwo", (platform, songId, quality, songInfo, cancelToken) => suyinKuwoGetUrl(songInfo, quality, cancelToken)),
   wyOuter: provider("wyOuter", wyOuterGetUrl),
   kuwoOfficial: provider("kuwoOfficial", kuwoOfficialGetUrl),
@@ -929,6 +1001,9 @@ const SOURCE_HANDLERS = {
   miguOfficial: provider("miguOfficial", miguOfficialGetUrl),
   qishuiFallback: provider("qishuiFallback", qishuiFallbackGetUrl),
   kuwoStream: provider("kuwoStream", kuwoStreamGetUrl),
+  cxzjaWy: provider("cxzjaWy", cxzjaWyGetUrl),
+  bileizhenWy: provider("bileizhenWy", bileizhenWyGetUrl),
+  nanorockyWy: provider("nanorockyWy", nanorockyWyGetUrl),
   // ---- 观察源：2 个（probation，只探测、不进链） ----
   suyinQQ: provider("suyinQQ", suyinPlatformProvider("tx")),
   suyinMigu: provider("suyinMigu", suyinPlatformProvider("mg")),
@@ -946,6 +1021,9 @@ module.exports = {
   xinghaiBackendGetUrl,
   helloworldKwGetUrl,
   changqingGetUrl,
+  cxzjaWyGetUrl,
+  bileizhenWyGetUrl,
+  nanorockyWyGetUrl,
   huibqGetUrl,
   juheGetUrl,
   qingliangTxGetUrl,
@@ -970,6 +1048,10 @@ module.exports = {
   KUWOSTREAM_API,
   HELLOWORLD_HTW_API,
   CHANGQING_KW_URL_TEMPLATE,
+  CXZJA_WY_API,
+  CXZJA_WY_TOKEN,
+  BILEIZHEN_WY_API,
+  NANOROCKY_WY_API,
   HUIBQ_API,
   HUIBQ_REQUEST_KEY,
   resolveColdStartTimeout,

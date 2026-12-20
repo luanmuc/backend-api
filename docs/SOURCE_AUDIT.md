@@ -8,10 +8,10 @@
 
 > 最近一次巡检：**2026-11-06**（v8.4 修复后）；**2026-11-07 未巡检**——v8.10.3 只改了链路逻辑（状态机收口/缓存槽/预算/探针），不改变任何上游端点，且沙箱出口 IP 被三平台风控（L4 不可达），故本基线不回填。真实网络下请跑 `node scripts/source-audit.js` 后对照。
 
-## 〇、v9.9.0 当前口径（19 登记 / 17 上链 / 2 观察，默认开启 13）
+## 〇、v9.14.0 当前口径（22 登记 / 20 上链 / 2 观察，默认开启 16）
 
-- 登记源：**19 个登记源**；上链源：**17**；观察源：**2**（`suyinQQ` / `suyinMigu`，默认关闭、只探测、不进链）。
-- 默认开启 13 个：`suyinKuwo` `wyOuter` `kuwoOfficial` `xinghaiBackend` `helloworldKw` `changqingVip` `qingliangTx` `luoyueTx` `audius` `nianxinMcp` `miguOfficial` `qishuiFallback` `kuwoStream`。
+- 登记源：**22 个登记源**；上链源：**20**；观察源：**2**（`suyinQQ` / `suyinMigu`，默认关闭、只探测、不进链）。
+- 默认开启 16 个：`suyinKuwo` `wyOuter` `kuwoOfficial` `xinghaiBackend` `helloworldKw` `changqingVip` `qingliangTx` `luoyueTx` `audius` `nianxinMcp` `miguOfficial` `qishuiFallback` `kuwoStream` `cxzjaWy` `bileizhenWy` `nanorockyWy`。
 - 默认关闭 6 个：观察源 `suyinQQ` / `suyinMigu`；关源保留 `suyin163`（30s/VIP + CDN 403）/ `huibq`（503）/ `ikun`（404）/ `juheTx`（429 挂起）。`source-audit.js` 默认全开 `runtimeToggles` 后按链逐源取证；日常巡检默认开关口径以 `SOURCE_TOGGLES` 为准。
 - 平台结构（v9.9）：kw 9 源（+`kuwoStream` kw9、`qishuiFallback` kw10）；wy 7 源（+`nianxinMcp` wy2、`qishuiFallback` wy9）；tx 6 源（+`nianxinMcp` tx5、`qishuiFallback` tx6）；mg 3 源（`miguOfficial` mg1 + `suyinKuwo` mg2 + `qishuiFallback` mg3）；kg 3 源（`nianxinMcp` kg1 + `suyinKuwo` kg2 + `qishuiFallback` kg3）；au 1 源（audius）。**mg/kg 零源缺口已解除**，`KNOWN_COVERAGE_GAPS` 仅余 tx medium。
 - 24bit 判档：v9.9 起 FLAC 由 `parseFlacStreamInfo`（STREAMINFO 位深）判 `flac` / `flac24bit`，不再用 2500kbps 码率阈值；`REPORT_QUALITIES` 的 wy/tx/kw/kg/mg 均含 `flac24bit`（au 仅 128k/320k）。

@@ -109,8 +109,8 @@ function validateProviderContracts(nowMs = Date.now()) {
   const active = ids.filter(id => SOURCE_HANDLERS[id].lifecycle === PROVIDER_LIFECYCLE.ACTIVE);
   const probation = ids.filter(id => SOURCE_HANDLERS[id].lifecycle === PROVIDER_LIFECYCLE.PROBATION);
 
-  if (registered !== 19) errors.push(`登记源必须为 19，实际 ${registered}`);
-  if (active.length !== 17) errors.push(`上链源必须为 17，实际 ${active.length}`);
+  if (registered !== 22) errors.push(`登记源必须为 22，实际 ${registered}`);
+  if (active.length !== 20) errors.push(`上链源必须为 20，实际 ${active.length}`);
   if (probation.length !== 2) errors.push(`观察源必须为 2，实际 ${probation.length}`);
   if (toggleIds.length !== registered) errors.push(`SOURCE_TOGGLES 必须与 SOURCE_HANDLERS 等量，toggles=${toggleIds.length}, handlers=${registered}`);
   for (const id of toggleIds) if (!SOURCE_HANDLERS[id]) errors.push(`SOURCE_TOGGLES 存在未登记源 ${id}`);
