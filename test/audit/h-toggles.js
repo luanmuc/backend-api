@@ -120,15 +120,58 @@ const call = (platform, type, info, action) => handler({ action: action || 'musi
     },
     {
       id: 'H13', toggle: 'changqingVip', platform: 'kw', quality: '128k', expect: 'changqingVip',
-      name: '长青kw 开启后能出 128k 直链',
-      scene: withAudio([{ k: 'musicapi.haitangw.net', v: () => ({ statusCode: 302, headers: { location: BASE, 'content-type': 'audio/mpeg' }, body: '' }) }]),
+      name: '长青海棠（kw）开启后能出 128k 直链',
+      scene: withAudio([{ k: 'musicapi.haitangw.net/music/kw.php', v: () => ({ statusCode: 302, headers: { location: BASE, 'content-type': 'audio/mpeg' }, body: '' }) }]),
+    },
+    {
+      id: 'H15', toggle: 'xinghaiBackend', platform: 'wy', quality: 'flac24bit', expect: 'xinghaiBackend',
+      name: '星海后端（wy flac24bit）映射 master 并直出',
+      scene: withAudio([{ k: 'yy.kxwa.top', v: () => json({ code: 200, url: BASE, msg: '' }) }]),
+      inspect: (seen) => {
+        const req = seen.find(u => u.includes('kxwa.top') && u.includes('/lx/api/'));
+        return !!req && req.includes('source=wy') && req.includes('songmid=228908') && req.includes('quality=master');
+      },
+    },
+    {
+      id: 'H16', toggle: 'xinghaiBackend', platform: 'kg', quality: 'flac24bit', expect: 'xinghaiBackend',
+      name: '星海后端（kg flac24bit）用 mainHash + hires',
+      scene: withAudio([{ k: 'yy.kxwa.top', v: () => json({ code: 200, url: BASE, msg: '' }) }]),
+      inspect: (seen) => {
+        const req = seen.find(u => u.includes('kxwa.top') && u.includes('/lx/api/'));
+        return !!req && req.includes('source=kg') && req.includes('mainHash=abcdef') && req.includes('quality=hires');
+      },
+    },
+    {
+      id: 'H18', toggle: 'changqingVip', platform: 'wy', quality: 'flac24bit', expect: 'changqingVip',
+      name: '长青海棠（wy flac24bit）映射 sky 并直出 163 CDN 链接',
+      scene: withAudio([{ k: 'musicapi.haitangw.net/music/wy_song_kw.php', v: () => json({ code: 200, data: { url: BASE } }) }]),
+      inspect: (seen) => {
+        const req = seen.find(u => u.includes('wy_song_kw.php'));
+        return !!req && req.includes('id=228908') && req.includes('level=sky') && req.includes('type=json');
+      },
+    },
+    {
+      id: 'H19', toggle: 'changqingVip', platform: 'wy', quality: '320k', expect: 'changqingVip',
+      name: '长青海棠（wy）主域失败切备域 haitangw.cc',
+      scene: (u) => {
+        if (u.includes('musicapi.haitangw.net/music/wy_song_kw.php')) return { error: 'ETIMEDOUT' };
+        if (u.includes('audio.test')) return okAudio();
+        if (u.includes('music.haitangw.cc/music/wy_song_kw.php')) return json({ code: 200, data: { url: BASE } });
+        return { error: 'ECONNREFUSED' };
+      },
+      inspect: (seen) => {
+        const req = seen.find(u => u.includes('music.haitangw.cc/music/wy_song_kw.php'));
+        return !!req && req.includes('level=exhigh');
+      },
     },
   ];
 
   orig('\n[H] 未测源开启后最小可用性');
   for (const c of CHECKS) {
     const m = fresh([c.toggle]);
-    scene = c.scene;
+    const seen = [];
+    const baseScene = c.scene;
+    scene = (u) => { seen.push(String(u)); return baseScene(u); };
     if (c.probation) {
       // v8.13：观察源只探测、不进链——即使 runtimeToggles 被手动打开，buildSourceChain 也必须为空。
       const chain = m.buildSourceChain(c.platform, c.quality);
@@ -140,10 +183,22 @@ const call = (platform, type, info, action) => handler({ action: action || 'musi
     }
     let r = null, e0 = null;
     try { r = await call(c.platform, c.quality, { ...GOOD }); } catch (e) { e0 = e; }
-    const ok = !!r && r.subSource === c.expect && /^https:/.test(String(r.url));
+    const inspected = !c.inspect || c.inspect(seen);
+    const ok = !!r && r.subSource === c.expect && /^https:/.test(String(r.url)) && inspected;
     rec(c.id, c.name, ok,
       ok ? `${r.subSource} → ${String(r.url).slice(0, 42)}`
-        : (e0 ? `失败 code=${JSON.stringify(e0.code)} msg=${String(e0.message).slice(0, 90)}` : `返回 subSource=${r && r.subSource}`));
+        : (e0 ? `失败 code=${JSON.stringify(e0.code)} msg=${String(e0.message).slice(0, 90)}` : `返回 subSource=${r && r.subSource} inspect=${inspected}`));
+  }
+
+  // H17：星海后端 429 必须归一为 RATE_LIMIT（实测未验证通道高并发返回 code 429）
+  {
+    const m = fresh(['xinghaiBackend']);
+    scene = () => json({ code: 429, msg: '请求过于频繁：未验证通道已达每 IP 速率上限' });
+    let err = null;
+    try { await m.SOURCE_HANDLERS.xinghaiBackend.fn('kw', null, '128k', { songmid: '228908', name: '晴天', singer: '周杰伦' }); }
+    catch (e) { err = e; }
+    const ok = !!err && (err.code === m.ERROR_CODES.RATE_LIMIT || /RATE_LIMIT/.test(String(err.message)));
+    rec('H17', '星海后端 429 → RATE_LIMIT（不计普通无版权失败）', ok, ok ? `code=${err.code || 'RATE_LIMIT'}` : `实际 ${err && err.message}`);
   }
 
   // H13：酷我封面（pic action）——独立于取链，验证默认关闭源之外的"从没测过的透出能力"

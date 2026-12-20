@@ -602,7 +602,18 @@ async function test(name, fn) {
   const modV25 = require(SRC);
   resetMock();
   mockRoute = buildRoutes('success');
-  // v9.9：念心MCP（wy:2）能出 flac，但本组语义是「flac 不可得时降档」；探针让念心 404 模拟其高质不可用。
+  // v9.13：念心MCP / 星海后端(wy) / 长青海棠(wy) 与溯音酷我均能出 flac；本组语义是「flac 不可得时降档」，
+  // 因此让这些高质源在 mock 中统一业务失败（404/未找到），只保留 wyOuter 的 128k 兜底。
+  const failHighWy = (u) => {
+    const s = String(u);
+    if (s.includes('mcp.nianxinxz.com') || s.includes('haitangw.net/music/wy_song_kw.php') || s.includes('haitangw.cc/music/wy_song_kw.php')) {
+      return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: 404, msg: '歌曲不存在' }) };
+    }
+    if (s.includes('kxwa.top')) return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: 404, msg: '歌曲不存在' }) };
+    if (s.includes('oiapi.net/api/Kuwo')) return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ message: '未找到' }) };
+    return buildRoutes('success')(u);
+  };
+  mockRoute = failHighWy;
   probeRoute = (u) => (String(u).includes('mcp.nianxinxz.com') ? { statusCode: 404, headers: {}, body: '' } : audioRoute(u));
   const u24 = await requestUrl('wy', 'flac', { name: '降档测试曲', singer: '测试', duration: 200000, songmid: '555666' });
   probeRoute = null;

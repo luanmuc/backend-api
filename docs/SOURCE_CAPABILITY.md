@@ -1,6 +1,6 @@
 # 音源能力矩阵与适配要求
 
-> 实测日期：2026-11-21（R79 2026-11-23；R80 2026-11-23；R85 2026-12-10；R86 ikun 关源 2026-12-10；R87 2026-12-10；**v9.9 四新源 2026-12-18**）　基线：`lx-source.js` v9.9.0（**19 登记源 / 17 上链 / 2 观察，默认开启 13**；下表历史行保留关源前实测存档，v9.9 新源见 §2.1）
+> 实测日期：2026-11-21（R79 2026-11-23；R80 2026-11-23；R85 2026-12-10；R86 ikun 关源 2026-12-10；R87 2026-12-10；v9.9 四新源 2026-12-18；**v9.13 洛雪音源包 2026-12-20**）　基线：`lx-source.js` v9.13.0（**19 登记源 / 17 上链 / 2 观察，默认开启 13**；下表历史行保留关源前实测存档，v9.9/v9.13 新源见 §2.1/§2.2）
 > 方法：mock `lx` 宿主后逐个源调用 `SOURCE_HANDLERS[id].fn`，对返回 URL 发 `Range: bytes=0-1023` 验真
 > 出口网络：本机直连（`yy.kxwa.top` 本机直连正常；旧 yy.zddyr.top 已被注册局 serverHold，不可解析）
 
@@ -16,9 +16,9 @@
 | `wyOuter` | 网易云官方 | wy | 128k | active | wy:4 |
 | `kuwoOfficial` | 酷我官方直连 | kw | 128k | active | kw:5 |
 | `suyin163` | 溯音163 | wy | 128k | active（默认关） | wy:3 |
-| `xinghaiBackend` | 星海后端 | kw | 128k·320k·flac | active | kw:2 |
+| `xinghaiBackend` | 星海后端 | kw/wy/kg | 128k·320k·flac·flac24bit（kw 上限 flac） | active | kw:2 / wy:7 / kg:4 |
 | `helloworldKw` | helloworld(kw) | kw | 128k·320k·flac | active | kw:4 |
-| `changqingVip` | 长青kw | kw | 128k | active | kw:6 |
+| `changqingVip` | 长青海棠 | kw/wy | 128k·320k·flac·flac24bit（kw 上限 flac） | active | kw:6 / wy:10 |
 | `huibq` | Huibq | kw/wy | 128k·320k | active（默认关） | kw:8 / wy:8 |
 | `juheTx` | Juhe聚合(tx) | tx | 128k·320k | active（默认关） | tx:4 |
 | `qingliangTx` | 晴亮(tx) | tx | 128k·320k | active | tx:2 |
@@ -72,6 +72,16 @@
 | `kuwoStream` | kw | 仅 128k/320k/flac 参数 400（外层 128k 请求最终可交 flac） | 同左 | atmos/atmos_plus 实为 FLAC（44.1/16 2ch 或 6ch） | master 192kHz/24bit FLAC（《晴天》186,980,254B / 5.55Mbps） | `175.27.166.236:8928`；逐档 Range 206 探测；atmos_plus 80.4MB / atmos 31.2MB |
 
 **验证结论**：念心 MCP、咪咕官方、酷我高音质的 flac/flac24bit 均拿到 `fLaC` 魔数经 `sniffAudioBytes` 判档；汽水 qs 为 AAC（m4a/MP4 容器，ftypM4A）真全曲，故 `qishuiFallback` 最高声明 320k，且作为五平台链尾兜底，不改 App 平台枚举。
+
+### 2.2 v9.13 洛雪音源包实测（2026-12-20，见 `docs/SOURCE_REGISTRY.md` 摘要与 `work/2026-12-20-quark-sources/`）
+
+| 源 | 平台 | 128k | 320k | flac | flac24bit | 交付域名/说明 |
+|---|---|---|---|---|---|---|
+| `xinghaiBackend` | wy | 5.2MB mp3 | 13.0MB mp3 | 32.5MB FLAC 44.1k/16 | `master` 181.7MB FLAC 192kHz/24bit | `yy.kxwa.top/lx/api/` JSON `url`；`flac24bit→master`；kw 上限仍 flac |
+| `xinghaiBackend` | kg | 5.2MB mp3 | 13.3MB mp3 | 32.9MB FLAC 44.1k/16 | `hires` 33.8MB FLAC 44.1kHz/24bit | `mainHash` 传参；`flac24bit→hires`（不能传 flac24bit，会降 320k）；`master` 134.5MB 96k/24bit |
+| `changqingVip` | wy | `standard` 5.2MB mp3 | `exhigh` 13.0MB mp3 | `lossless` 32.5MB FLAC 44.1k/16 | `sky` 112.3MB FLAC 96kHz/24bit | `musicapi.haitangw.net/music/wy_song_kw.php` 主 / `music.haitangw.cc` 备；`hires` 为伪 hi-res 不映射，`master` 备域返 721KB 试听不映射 |
+
+**验证结论**：新增两平台四档均由真实 HTTP Range/结构头确认全曲（非 12s 试听）；`xinghaiBackend` 429 归一 `RATE_LIMIT`，wy/kg 经 `mainHash`/`songmid` 与真实歌曲身份对齐；`changqingVip` wy 响应 `duration` 与歌曲一致，主备主机均可直出。
 
 R80 实测（2026-11-23）：`audius` 两档（128k/320k）交付同一 `/stream` 链，跟随 302 → `creatornode.audius.co`，`Range: bytes=0-4095` → `206 audio/mpeg` 4096 字节 `ID3`；原文件多为 320k mp3，低档拿到原文件不低于声明。`is_streamable=false` 的曲（如 qRgvP）`/stream` 直接 404，handler 已按此拒收。中文歌能搜到但多为翻唱/不可流式。
 

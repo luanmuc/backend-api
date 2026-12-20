@@ -57,33 +57,33 @@ const UA_POOL = [ // v8.0：UA 池轮换，降低被风控概率
 const PLATFORM_MAP = [
   {
     name: '网易云 wy',
-    qualities: '128k / 320k / flac',
-    mainSources: 'wyOuter（溯音163 默认暂停）',
-    endpointKeys: ['oiapi.net/api/Music_163', 'music.163.com/api/song/lyric', 'music.163.com/api/song/detail'],
+    qualities: '128k / 320k / flac / flac24bit',
+    mainSources: '念心MCP / 星海后端 / 长青海棠 / wyOuter',
+    endpointKeys: ['mcp.nianxinxz.com', 'kxwa.top/lx/api', 'musicapi.haitangw.net/music/wy_song_kw.php', 'oiapi.net/api/Music_163', 'music.163.com/song/media/outer/url'],
   },
   {
     name: '酷我 kw',
-    qualities: '128k / 320k / flac',
-    mainSources: '溯音酷我（动态档位）+ 星海后端',
-    endpointKeys: ['oiapi.net/api/Kuwo', 'kxwa.top', 'search.kuwo.cn', 'antiserver.kuwo.cn', 'nmobi.kuwo.cn'],
+    qualities: '128k / 320k / flac / flac24bit',
+    mainSources: '溯音酷我（动态档位）+ 星海后端 + 长青海棠',
+    endpointKeys: ['oiapi.net/api/Kuwo', 'kxwa.top/lx/api', 'musicapi.haitangw.net/music/kw.php', 'search.kuwo.cn', 'antiserver.kuwo.cn', 'nmobi.kuwo.cn'],
   },
   {
     name: 'QQ tx',
     qualities: '128k / 320k / flac',
-    mainSources: 'suyinKuwo / 晴亮(tx) 主备 / 落月(tx)',
-    endpointKeys: ['music.lzmhhh.com', 'api.xunhuisi.store', 'api.vkeys.cn', 'oiapi.net/QQ_Music'],
+    mainSources: 'suyinKuwo / 晴亮(tx) 主备 / 落月(tx) / 念心MCP',
+    endpointKeys: ['music.lzmhhh.com', 'api.xunhuisi.store', 'api.vkeys.cn', 'mcp.nianxinxz.com', 'oiapi.net/api/QQ_Music'],
   },
   {
     name: '酷狗 kg',
-    qualities: '128k（走溯音酷我兜底）',
-    mainSources: '—',
-    endpointKeys: [], // 无独立源，走 kw 兜底
+    qualities: '128k / 320k / flac / flac24bit',
+    mainSources: '念心MCP / 星海后端（hires 24bit）',
+    endpointKeys: ['mcp.nianxinxz.com', 'kxwa.top/lx/api', 'oiapi.net/api/Kuwo'],
   },
   {
     name: '咪咕 mg',
-    qualities: '128k（走溯音酷我兜底）',
-    mainSources: '溯音咪咕（观察态）',
-    endpointKeys: ['api.xcvts.cn/api/music/migu'],
+    qualities: '128k / 320k / flac / flac24bit',
+    mainSources: '咪咕官方（PQ/HQ/SQ/ZQ24）',
+    endpointKeys: ['app.c.nf.migu.cn', 'app.c.vip.migu.cn', 'oiapi.net/api/Kuwo'],
   },
   {
     name: 'Audius au',

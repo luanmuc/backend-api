@@ -32,7 +32,7 @@ const ENDPOINTS = [
   { url: 'https://api.audius.co/v1/tracks/QJpGKw/stream?app_name=LxSource', sources: ['audius'], kind: 'endpoint', note: 'R80 Audius 取链：302 → creatornode.audius.co，跟随得 206 audio/mpeg' },
   // R85（K44）：星海官方 v3.2.23 把 primary/middle/backup 全统一到 yy.kxwa.top，
   // 旧 yy1/yy.zddyr.top 已被注册局 serverHold（2026-12-09 07:09Z）。只登记新域一条。
-  { url: 'https://yy.kxwa.top/lx/api/', sources: ['xinghaiBackend', 'qishuiFallback'], kind: 'payload', note: 'R85 官方新域；kw 128k/320k/flac 三档实测 206 真音频（flac 55397039B）；v9.9 起 qs 通道也走此取链' },
+  { url: 'https://yy.kxwa.top/lx/api/', sources: ['xinghaiBackend', 'qishuiFallback'], kind: 'payload', note: 'R85 官方新域；v9.13（2026-12-20）扩 kw/wy/kg：wy master 192kHz/24bit、kg hires 44.1kHz/24bit 实测 206；tx 403 不接；v9.9 起 qs 通道也走此取链' },
   { url: 'https://yy.kxwa.top/lx/api/qs.php', sources: ['qishuiFallback'], kind: 'param', note: 'v9.9 汽水 qs 搜索（需 action=search&keywords）；搜索结果按歌名+歌手过滤后走 /lx/api/?source=qs' },
   { url: 'https://mcp.nianxinxz.com/share/ceshi/kg.php?id={id}&level={level}&type=mp3', sources: ['nianxinMcp'], kind: 'param', note: 'v9.9 念心 MCP 模板（wy/tx/kg.php；需真实 id+level，302 到 CDN）' },
   { url: 'https://app.c.nf.migu.cn/MIGUM2.0/v1.0/content/search_all.do', sources: ['miguOfficial'], kind: 'param', note: 'v9.9 咪咕官方搜索（需 text/searchSwitch 参数）' },
@@ -43,6 +43,8 @@ const ENDPOINTS = [
   { url: 'http://nmobi.kuwo.cn/mobi.s', sources: ['helloworldKw'], kind: 'param', note: 'helloworldKw 通道①，真实调用为带参 convert_url_with_sign，裸 GET 恒 404' },
   { url: 'https://musicserver.haitangw.cc/v1/music/resolve-url', sources: ['helloworldKw'], kind: 'param', note: 'helloworldKw 通道②备用接口，真实调用需 query 参数，裸 GET 恒 404' },
   { url: 'https://musicapi.haitangw.net/music/kw.php?type=mp3&id={id}&level={level}', sources: ['changqingVip'], kind: 'param', note: '长青 kw 模板；需 {id}/{level}' },
+  { url: 'https://musicapi.haitangw.net/music/wy_song_kw.php?type=json&id={id}&level={level}', sources: ['changqingVip'], kind: 'param', note: 'v9.13 长青海棠 wy 主域 JSON 接口；level=standard/exhigh/lossless/sky，需真实 wy id' },
+  { url: 'https://music.haitangw.cc/music/wy_song_kw.php?type=json&id={id}&level={level}', sources: ['changqingVip'], kind: 'param', note: 'v9.13 长青海棠 wy 备域同路径；主域网络错误/超时/5xx 才切' },
   { url: 'https://music.163.com/song/media/outer/url?id={id}.mp3', sources: ['wyOuter'], kind: 'param', note: 'wyOuter 官方 outer 直连模板；需真实歌曲 id，裸探测恒 404' },
   // ---- 工具类端点（非 SOURCE_HANDLERS 里的源，无 SOURCE_TOGGLES 开关）----
   { url: 'https://music.163.com/api/song/lyric', sources: [], label: 'wyLyric 网易歌词接口', kind: 'endpoint', toggleable: false, note: '官方公开接口' },

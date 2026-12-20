@@ -1,5 +1,9 @@
 # 音源仓库审计计划 v11.0（重构版 · 活文档 · 唯一入口）
 
+> **v9.13.0 增补基线（2026-12-20）**：
+> - 源仓 `luanmuc/backend-api` **v9.13.0**（产物 **473772 bytes / 9292 行**，`@version 9.13.0`，契约 **19 登记 / 17 上链 / 2 观察，默认开启 13**，core 45 模块，导出 27 / `__debug` 89 / 错误码 19 / 事件字段 12 / 快照键 6 不变；manifest 待推送后 CI `sign-release` 重签）；端点登记表 30 条（+2 条长青海棠 wy 主备）。
+> - 本轮新增审计面：`h-toggles` H15~H19（星海 wy master / kg mainHash+hires / 429→RATE_LIMIT；长青海棠 wy sky / 主备切换）；`lx-source-smoke-test` T25 降档夹具适配 wy 真 flac 源；`quality-policy-v2` QP9/QP12 唯一高质档移到 kw/flac24bit（仅 kuwoStream）；`chain-golden.json` 按 v9.13.0 重生成；跨仓 App 三语言 `health_source_changqingVip` 文案与指南同步。
+>
 > **重构说明**：本文件由 v10.0 重构而来，文件名保留 `AUDIT_PLAN_v10.md` 以兼容既有引用。历史 round1~5 分册、v9.0、以及各轮审计报告全部归档，不再叠加进本文件；「当前要审什么、缺口在哪」只以本文件为准。
 >
 > **基线（唯一真值，2026-11-23）**：

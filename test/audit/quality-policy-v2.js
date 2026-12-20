@@ -130,10 +130,10 @@ check('QP8 旧 v2 快照缺 definitiveFail 时按 0 恢复', () => {
 check('QP9 唯一高质源走 10 分钟探路，不再压 1 小时', () => {
   const m = fresh({ qualityShortCircuit: true, qualityShortCircuitSamples: 3, qualityShortCircuitUniqueProbeMs: 600000 })
   const d = m.__debug
-  // v9.9：kg/flac 已变为 suyinKuwo + nianxinMcp 双源；唯一高质档改选 kg/flac24bit（仅 nianxinMcp）。
-  d.toggleSource('nianxinMcp', true)
-  for (let i = 0; i < 3; i++) m.recordFailure('nianxinMcp', 'flac24bit', { playDead: false, code: m.ERROR_CODES.NOT_AUDIO })
-  const e = d.computeEligibility('nianxinMcp', 'kg', 'flac24bit', { runtime: false, qualityShortCircuit: true })
+  // v9.13：kg/flac24bit 已变为 nianxinMcp + xinghaiBackend 双源；唯一高质档改选 kw/flac24bit（仅 kuwoStream）。
+  d.toggleSource('kuwoStream', true)
+  for (let i = 0; i < 3; i++) m.recordFailure('kuwoStream', 'flac24bit', { playDead: false, code: m.ERROR_CODES.NOT_AUDIO })
+  const e = d.computeEligibility('kuwoStream', 'kw', 'flac24bit', { runtime: false, qualityShortCircuit: true })
   assert(e.eligible === false && e.code === 'QUALITY_SHORT_CIRCUIT', `应短路，实际 ${e.code}`)
   const left = e.untilMs - Date.now()
   assert(left > 0 && left <= 11 * 60 * 1000, `唯一源探路应约 10min，实际 ${Math.round(left / 1000)}s`)
@@ -171,12 +171,12 @@ check('QP11 强制探路只放行一次，随后恢复短路', () => {
 check('QP12 健康快照只读判断不写入 1h 探路', () => {
   const m = fresh({ qualityShortCircuit: true, qualityShortCircuitSamples: 3 })
   const d = m.__debug
-  d.toggleSource('nianxinMcp', true)
-  for (let i = 0; i < 3; i++) m.recordFailure('nianxinMcp', 'flac24bit', { playDead: false, code: m.ERROR_CODES.NOT_AUDIO })
+  d.toggleSource('kuwoStream', true)
+  for (let i = 0; i < 3; i++) m.recordFailure('kuwoStream', 'flac24bit', { playDead: false, code: m.ERROR_CODES.NOT_AUDIO })
   const snap = d.getHealthSnapshot()
-  const suyin = snap.nianxinMcp
+  const suyin = snap.kuwoStream
   assert(suyin && suyin.qualityShortCircuit && suyin.qualityShortCircuit.flac24bit === true, '快照应显示 flac24bit 短路')
-  const e = d.computeEligibility('nianxinMcp', 'kg', 'flac24bit', { runtime: false, qualityShortCircuit: true })
+  const e = d.computeEligibility('kuwoStream', 'kw', 'flac24bit', { runtime: false, qualityShortCircuit: true })
   const left = e.untilMs - Date.now()
   assert(left > 0 && left <= 11 * 60 * 1000, `快照不得抢先写 1h，实际 ${Math.round(left / 1000)}s`)
 })

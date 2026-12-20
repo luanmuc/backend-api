@@ -1,6 +1,6 @@
 {
-  "version": "9.12.0",
-  "sourceHead": "ba42798",
+  "version": "9.13.0",
+  "sourceHead": "7d4897c",
   "platforms": {
     "kw": {
       "128k": [
@@ -43,22 +43,30 @@
         "wyOuter",
         "ikun",
         "suyinKuwo",
+        "xinghaiBackend",
         "huibq",
-        "qishuiFallback"
+        "qishuiFallback",
+        "changqingVip"
       ],
       "320k": [
         "nianxinMcp",
         "ikun",
         "suyinKuwo",
+        "xinghaiBackend",
         "huibq",
-        "qishuiFallback"
+        "qishuiFallback",
+        "changqingVip"
       ],
       "flac": [
         "nianxinMcp",
-        "suyinKuwo"
+        "suyinKuwo",
+        "xinghaiBackend",
+        "changqingVip"
       ],
       "flac24bit": [
-        "nianxinMcp"
+        "nianxinMcp",
+        "xinghaiBackend",
+        "changqingVip"
       ]
     },
     "tx": {
@@ -110,19 +118,23 @@
       "128k": [
         "nianxinMcp",
         "suyinKuwo",
-        "qishuiFallback"
+        "qishuiFallback",
+        "xinghaiBackend"
       ],
       "320k": [
         "nianxinMcp",
         "suyinKuwo",
-        "qishuiFallback"
+        "qishuiFallback",
+        "xinghaiBackend"
       ],
       "flac": [
         "nianxinMcp",
-        "suyinKuwo"
+        "suyinKuwo",
+        "xinghaiBackend"
       ],
       "flac24bit": [
-        "nianxinMcp"
+        "nianxinMcp",
+        "xinghaiBackend"
       ]
     },
     "au": {

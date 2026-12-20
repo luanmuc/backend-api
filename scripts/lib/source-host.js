@@ -52,6 +52,7 @@ function createHost(opts = {}) {
           statusCode: res.statusCode,
           headers: res.headers,
           body: Buffer.concat(chunks).toString('utf-8'),
+          url: u,
         }));
       });
       req.on('timeout', () => { req.destroy(); cb(new Error('timeout'), null); });

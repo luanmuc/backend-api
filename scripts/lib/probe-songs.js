@@ -22,7 +22,8 @@ const SONGS = {
   // wy 与其余四平台不同曲：原因见文件头「wy 不能用《晴天》」。改回《晴天》前请先确认
   // 网易云拿到了周杰伦版权，否则等于又拿翻唱版冒充原版。
   // hash 也补上：huibq/ikun 在 wy 上同样读 songInfo.hash（跨平台通用取法），并集门禁要求带齐
-  wy: { name: '海阔天空', singer: 'Beyond', album: '', duration: 326000, interval: 326, id: 347230, songmid: '347230', hash: '347230' },
+  // v9.13：长青海棠扩 wy 后，wy anchors 并集新增 rid/songId（getPlatformSongId 多字段兜底），样本须带齐
+  wy: { name: '海阔天空', singer: 'Beyond', album: '', duration: 326000, interval: 326, id: 347230, songmid: '347230', hash: '347230', rid: 347230, songId: '347230' },
   // v9.1.6（K31 后续）：补 id。tx 家族的 anchors 是 songmid/id 两个键，样本只给 songmid 时
   // 无法验证「只给 id」的路径，也无法覆盖将来把 id 优先读的实现。
   // v9.9：补 hash（念心 MCP 的 anchors 并集要求），统一用实测可用的《晴天》mid 0039MnYb0qxYhV（269s）

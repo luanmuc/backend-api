@@ -1,22 +1,25 @@
-// changqingVip: 长青kw
+// changqingVip: 长青海棠（kw/wy）
 module.exports = {
   "id": "changqingVip",
-  "name": "长青kw",
+  "name": "长青海棠",
   "lifecycle": "active",
   "defaultEnabled": true,
   "platforms": [
-    "kw"
+    "kw",
+    "wy"
   ],
   "chain": {
-    "kw": 6
+    "kw": 6,
+    "wy": 10
   },
-  "upstreamGroup": "changqing-kw",
+  "upstreamGroup": "changqing-haitang",
   "auth": "none",
-  "maxQuality": "flac",
+  "maxQuality": "flac24bit",
   "qualitys": [
     "128k",
     "320k",
-    "flac"
+    "flac",
+    "flac24bit"
   ],
   "anchors": [
     "rid",
@@ -29,9 +32,11 @@ module.exports = {
   "verified": false,
   "coldStart": false,
   "minQuality": null,
-  "maxQualityByPlatform": null,
+  "maxQualityByPlatform": {
+    "kw": "flac"
+  },
   "identityStrict": false,
-  "reviewAt": "2026-12-17",
+  "reviewAt": "2026-12-20",
   "reviewEveryDays": 30,
-  "note": "2026-12-17 实测：按请求档映射 level=standard/higher/lossless，302 分别落 M500 mp3(128k)/M800 mp3(320k)/F000 flac；旧实现写死 standard 导致高档请求退 128k"
-};
+  "note": "2026-12-20 实测：kw 走 /music/kw.php（standard/higher/lossless，302 落 M500/M800/F000，上限 flac）；wy 走 /music/wy_song_kw.php（standard/exhigh/lossless/sky；sky 返 96kHz/24bit FLAC，flac24bit 映射 sky），主备主机 haitangw.net / haitangw.cc"
+}

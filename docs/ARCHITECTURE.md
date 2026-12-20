@@ -1,6 +1,6 @@
 # 架构与调用链（ARCHITECTURE）
 
-> 单文件聚合音源：`lx-source.js`（9223 行 / 468792 bytes，v9.12.0）在 App 的 QuickJS 沙箱里运行，不是 Node。
+> 单文件聚合音源：`lx-source.js`（9292 行 / 473772 bytes，v9.13.0）在 App 的 QuickJS 沙箱里运行，不是 Node。
 > 本文只讲**边界、调用顺序、状态机**；逐段职责见 [`DEV_GUIDE.md`](./DEV_GUIDE.md)，历史取舍见 [`AUDIT_RESULTS.md`](./AUDIT_RESULTS.md)。
 
 ## 一、运行环境边界（决定了很多"不能做"）
@@ -31,6 +31,8 @@
 > **架构收口（v9.10.0）**：供应商元数据以 `src/providers/*` 为唯一真源（id/name/lifecycle/平台/链/质量档/anchors/开关默认值/复核日等），`25-handlers` 的 `provider(id, fn)` 只补实现函数并派生运行时字段，契约层交叉校验清单与 `SOURCE_TOGGLES` 一致。按职责拆出 `08-media-parse`（纯字节解析器）、`17-health-score`（健康分/只读指标）、`17-health-snapshot`（只读快照装配）、`20-race-first`（并发竞速）、`23-chain-state`（熔断/摘除/短路状态机）、`32-suyin163`（从 legacy 迁出的取链适配）；父模块只做再导出，导出面零变化。K30 的资格层锚点剔源由 `test/audit/anchors-contract.js` 持续回归。
 >
 > **框架续作（v9.11.0）**：①配置热更新白名单/上下限校验/脱敏视图从 legacy 迁到 `40-config-admin.js`（`publicConfig`/`applyConfigUpdate`，日志/事件/熔断重置/缓存清理副作用仍由 legacy 配置 action 持有），core 40 模块、legacy 1214 行；②`17-health-score` 新增 `computeQualityHealthScore(sourceId, quality)`（有效样本 ≥2 才 applied），`13-chain-helpers` 的 `sortChainByHealth(chain, quality)` 在样本足够时把源级健康分与档位分按 0.5/0.5 混合、均时优先用档位均时并回退源级，无样本/未传 quality 与旧排序逐字段一致且同分保持输入序；`22-chain` 取链主路径显式传 `selectedQuality`；③`scripts/source-pipeline.js` 以 `src/providers/*` manifest（lifecycle/defaultEnabled/reviewAt/reviewEveryDays）为真源，合并 `ecosystem-scan --json` 候选产出 discover/resurrect/promote/maintain/rejected 队列，`scripts/lib/pdone-map.js` 收敛 pdone→local 单一映射。
+>
+> **洛雪音源包接入（v9.13.0，2026-12-20）**：不新增登记源（仍 19/17/2、默认开启 13），只扩两条在册源的能力：`xinghaiBackend` 增 wy/kg（`kw2/wy7/kg4`，wy `flac24bit→master` 192kHz/24bit、kg `flac24bit→hires` 44.1kHz/24bit+`mainHash`、kw 上限 flac、429→`RATE_LIMIT`），`changqingVip` 更名长青海棠并增 wy（`kw6/wy10`，独立 JSON 接口主备主机，`standard/exhigh/lossless/sky`，`flac24bit→sky` 96kHz/24bit）；`provider()` 单一眼仍由 `src/providers/*` 提供 `platforms/chain/maxQuality/maxQualityByPlatform/anchors/note`，链层按平台过滤 `maxQualityByPlatform`；`25-handlers` 增加按平台 id/档位映射，不改 App 平台枚举与导出面。
 >
 > **架构收口（v9.12.0）**：①`dep()` 隐式依赖显式化——高频运行态模块全部改为直接 import canonical 模块，`dep()` 仅剩 `19-dispatch.js` 4 处调用 / 2 个注入名（`admit`/`computeEligibility`，形成 19↔22 最小环），`legacy.js` 仅保留 2 条 `bindDep`；②运行态与常量单一持有：新增 `26-handler-registry`（`SOURCE_HANDLERS` 共享注册表）、`36-runtime-state`（探测态/半开试探/片段旁路/限速窗口/冷启暖机/`boundedMapSet` 等唯一持有）、`37-health-constants`（`HEALTH_*` 叶子常量）；③`legacy.js` 恢复纯装配入口（229 行）：`sourceConfig` 组装抽到 `41-source-config`，14-action 请求分发抽到 `42-action-router`，保留 27 项公共导出与 89 项 `__debug`；④`25-handlers` 抽 `assertProviderPlatform`/`previewFragmentError`/`resolveTxSongMid`/`suyinPlatformProvider` 适配器收敛重复样板（912 行）；⑤兼容 re-export 标注 `[compat-reexport-frozen]` 冻结（新代码一律直连 canonical）；⑥配置热更新白名单/范围集合冻结，`g-meta` M6 守扩键。core 45 模块 / legacy 229 行 / 产物 468792 bytes。
 >
