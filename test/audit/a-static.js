@@ -231,7 +231,9 @@ function await0(p) { p.catch(() => {}); }
   }
   // 真判据（R23）：交付对象必须同时带 url / type / subSourceName 三个字段。
   // 旧写法 `|| /url\s*,/.test(code)` 在全文件里几乎必然命中，等于恒真。
-  const deliverShape = /return \{ url, type: [^}]*subSourceName:/.test(code);
+  // v10.0.0：主交付返回统一走 finalizeDelivery({ url, type: ..., subSourceName: ... })，
+  // 同时保留旧直返形态兼容（缓存/跨平台等分支仍经 finalizeDelivery 包装）。
+  const deliverShape = /return (?:finalizeDelivery\(\{ )?url, type: [^}]*subSourceName:/.test(code);
   const appNeeds = !!appFields && /\burl\b/.test(appFields) && /\btype\b/.test(appFields);
   // CI 只 checkout 源仓，App 仓常不在场：此时只看源侧判据（源侧必须成立），并把「App 未取到」如实写进 detail，
   // 不因环境缺 App 而把门禁弄红。

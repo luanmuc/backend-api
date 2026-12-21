@@ -246,6 +246,16 @@ function setCachedUrl(cacheKey, url, quality, source, platform, extra) {
   successCache.set(cacheKey, item);
 }
 
+// v10.0.0 K32：播放失败回传 → 精确失效该子源的 successCache 条目，防止死链被后续请求复用 6h。
+function clearCachedUrlsBySource(sourceId) {
+  let cleared = 0;
+  for (const k of Array.from(successCache.keys())) {
+    const e = successCache.get(k);
+    if (e && e.source === sourceId) { successCache.delete(k); cleared++; }
+  }
+  return cleared;
+}
+
 function setFailCached(failKey, code, ttl) { failCache.set(failKey, { code: code || ERROR_CODES.NETWORK_ERROR, ts: Date.now(), ttl }); } // v6.0(A3)：支持自定义 TTL（网络类全链失败 30s 短缓存）
 
 function getFailCachedEntry(failKey) {
@@ -276,6 +286,7 @@ module.exports = {
   successCache,
   getCachedUrl,
   setCachedUrl,
+  clearCachedUrlsBySource,
   getFailCachedEntry,
   setFailCached,
   buildCacheKey,

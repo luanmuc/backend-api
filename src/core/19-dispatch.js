@@ -20,6 +20,7 @@ const { BREAKER_COOLDOWN_MS, canExecute, isPlayDead, isResolveDead, PLAY_DEAD_ST
 const { boundedMapSet, deliveryQualityMap, fragmentSourceMap, FRAGMENT_SOURCE_TTL_MS, fragmentUrlMap, previewCooldownMap, inflightCount, reqTimestamps, lastUsedAt, SOURCE_MAX_CONCURRENCY, RATE_WINDOW_MS, RATE_WINDOW_MAX, fragmentHandlerSongsMap, clearPlayDeadTrials, clearResolveDeadTrials, clearResolveDead } = require("./36-runtime-state.js");
 const { raceFirst } = require("./20-race-first.js");
 const { recordRecentHealthSample } = require("./17-health-score.js");
+const { recordFaultDomainFailure, recordFaultDomainSuccess } = require("./38-fault-domain.js");
 
 async function fallbackRace(chain, platform, songInfo, quality, deadline) {
   // v8.8：预算耗尽快速失败（跨音质档共享）
@@ -366,6 +367,8 @@ function recordSuccess(sourceId, duration, quality, opts = {}) {
   if (b.state === 'half-open') { b.state = 'closed'; b.failureCount = 0; }
   b.failureCount = 0;
   syncSourceBreaker(b);
+  // v10.0.0：任一源成功即清除同故障域熔断记录。
+  if (SOURCE_HANDLERS[sourceId] && SOURCE_HANDLERS[sourceId].faultDomain) recordFaultDomainSuccess(SOURCE_HANDLERS[sourceId].faultDomain, sourceId);
   // v8.14：真实成功同时解除 autoOff（比探测更硬的恢复证据）。
   if (autoOff[sourceId] && isUserEnabled(sourceId)) {
     delete autoOff[sourceId]; delete autoOffReason[sourceId]; delete autoOffAt[sourceId];
@@ -480,6 +483,8 @@ function recordFailure(sourceId, quality, opts = {}) {  const b = getBreaker(sou
     // v8.16.4（疑-31）：播放失败必须带档位归因——旧实现只按 sourceId 累计，
     // 一档播不了（如高档解码失败）三次就把整源连 128k 保底一起摘掉。
     bumpPlayDead(sourceId, quality);
+    // v10.0.0 K32：播放失败也进入最近健康样本（不写累计账本），让最近窗口排序感知真实播放失败。
+    recordRecentHealthSample(sourceId, quality, false, 0);
     return;
   }
   const wasSourceHalfOpen = b.state === 'half-open';
@@ -510,6 +515,8 @@ function recordFailure(sourceId, quality, opts = {}) {  const b = getBreaker(sou
     logWarn(`断路器[${sourceId}] ${quality || "128k"} 连续失败${thr}次，熔断${cfg('breakerCooldownMs', BREAKER_COOLDOWN_MS) / 1000}秒`);
   }
   syncSourceBreaker(b);
+  // v10.0.0：按 manifest faultDomain 记录基础设施失败，供故障域短时熔断。
+  if (SOURCE_HANDLERS[sourceId] && SOURCE_HANDLERS[sourceId].faultDomain) recordFaultDomainFailure(sourceId, SOURCE_HANDLERS[sourceId].faultDomain, opts.code);
   if (wasSourceHalfOpen) b.state = 'open';
 }
 

@@ -1,6 +1,6 @@
 # 架构与调用链（ARCHITECTURE）
 
-> 单文件聚合音源：`lx-source.js`（9600 行 / 488236 bytes，v9.15.0）在 App 的 QuickJS 沙箱里运行，不是 Node。
+> 单文件聚合音源：`lx-source.js`（10529 行 / 514514 bytes，v10.0.0）在 App 的 QuickJS 沙箱里运行，不是 Node。
 > 本文只讲**边界、调用顺序、状态机**；逐段职责见 [`DEV_GUIDE.md`](./DEV_GUIDE.md)，历史取舍见 [`AUDIT_RESULTS.md`](./AUDIT_RESULTS.md)。
 
 ## 一、运行环境边界（决定了很多"不能做"）
@@ -22,7 +22,7 @@
 | ③ 日志/缓存/断路器 | `logInfo/logWarn`、`createLRUCache`（成功 500 / 失败 300）、源级+音质档级双层 `getBreaker`、限流退避、健康事件环形缓冲 500 |
 | ④ HTTP/判据/L0/L4 | `httpRequest` 自动 JSON、cancelToken、5xx→`SERVER_ERROR`、429→`RATE_LIMIT`、410→`LINK_EXPIRED`、4xx→`NETWORK_ERROR`，仅超时/网络/5xx 重试 1 次；1KB Range 字节嗅探（FLAC/MP3/OGG/M4A/WAV/m3u8/HTML/JSON/空体）、真实时长解析、`probeAudioDelivery`、`verifyDelivery`、`ADMISSION_POLICY` / `admit` / `applyAdmission` / `clearSourceLedger` |
 | ⑤ 匹配工具 | `normalizeKeyword`、`getHashOrMid`、平台映射、跨平台候选严格匹配 |
-| ⑥ 源实现 | 22 个登记源 handler（20 上链 / 2 观察，默认开启 16）；元数据单一真源在 `src/providers/*`，`25-handlers` 只登记实现函数，`validateProviderContracts()` 启动强校验 |
+| ⑥ 源实现 | 22 个登记源 handler（20 上链 / 2 观察，默认开启 16）；元数据/探针/端点/故障域/handler 声明单一真源在 `src/providers/*`，经 `scripts/generate-manifest.js` 派生 `generated.js`，`25-handlers` 按清单装配实现，`validateProviderContracts()` 启动强校验 |
 | ⑦ 注册表与调度 | `sourceConfig`、`buildSourceChain`、`sortChainByHealth`、`fallbackRace`、`raceFirst`、`wrapExecute`；`getUrlWithFallback` 负责缓存、跨档、预算、失败兜底与跨平台兜底；健康分与 `getHealthSnapshot` |
 | ⑧ 上报与事件 | `on(EVENT_NAMES.request)` 14 个 action 分发、`inited` 上报 `mediaEnvelope:2`、健康态导出/恢复 |
 
@@ -32,6 +32,8 @@
 >
 > **框架续作（v9.11.0）**：①配置热更新白名单/上下限校验/脱敏视图从 legacy 迁到 `40-config-admin.js`（`publicConfig`/`applyConfigUpdate`，日志/事件/熔断重置/缓存清理副作用仍由 legacy 配置 action 持有），core 40 模块、legacy 1214 行；②`17-health-score` 新增 `computeQualityHealthScore(sourceId, quality)`（有效样本 ≥2 才 applied），`13-chain-helpers` 的 `sortChainByHealth(chain, quality)` 在样本足够时把源级健康分与档位分按 0.5/0.5 混合、均时优先用档位均时并回退源级，无样本/未传 quality 与旧排序逐字段一致且同分保持输入序；`22-chain` 取链主路径显式传 `selectedQuality`；③`scripts/source-pipeline.js` 以 `src/providers/*` manifest（lifecycle/defaultEnabled/reviewAt/reviewEveryDays）为真源，合并 `ecosystem-scan --json` 候选产出 discover/resurrect/promote/maintain/rejected 队列，`scripts/lib/pdone-map.js` 收敛 pdone→local 单一映射。
 >
+> **源接入引擎 v2（v10.0.0，2026-12-21）**：`src/providers/*.js` 每个源一份完整清单（meta + `handler` + `order` + `probe` + `endpoints` + `faultDomain` + `deliveryPlatform`），`scripts/generate-manifest.js` 派生 `generated.js`（注册顺序/handlerNames/计数/开关/探针表/故障域/端点/交付平台/HostKeeper 规则）、`index.generated.js` 与 `docs/hostkeeper-allow.generated.txt`，`npm run manifest:check` 防漂移；`25-handlers` 按清单顺序绑定实现函数并在声明/实现缺失时装配期抛错；`35-source-switch`/`12-provider-contract`/`17-health-check.buildProbeConfig`/`22-chain` 全部改读生成物。新增 `38-fault-domain` 故障域熔断（同域 2 个不同源基础设施失败/60s → 冷却 5min，最多 100 域；业务码不计；`computeEligibility` 返回 `fault-domain-open`/`SOURCE_UNREACHABLE`）。`22-chain.finalizeDelivery` 统一全部交付出口的 `crossPlatform` 与 `fallback:{mode,from,to}`。`reportPlayback` 失败清 `successCache`/跨平台缓存并写最近窗口样本（不改累计账本）。core **46** 模块，导出 27 / `__debug` **101**；契约仍 22/20/2、默认开启 16；产物 514514 bytes / 10529 行。
+
 > **可信调度修复（v9.15.0，2026-12-21）**：`provider()` 由 `anchors` 派生 `matchMode`（`anchors:[]` ⇒ `search`，否则 `id`）并纳入契约校验；`chainSortMetric` 删除静态 `verified +0.15`，`raceFirst` 删除 verified 立即结算，改为 ID 匹配源优先、搜索匹配源只作候选等待（无剩余 ID 源/全部 ID 源失败才结算；`raceMatchWaitMs` 新语义）；`suyinKuwo`/`qishuiFallback`/`kuwoOfficial` 搜索源启用 `identityStrict`（无标签 ≥`fragmentFallbackMinSec` 片段拒绝兜底，短片段保留 `PREVIEW_FRAGMENT`）；`17-health-score` 增加每源/源×档最近 20 条、6h 半衰窗口，恢复健康态清空该窗口；异常原曲时长 >24h 视为不可判定。契约仍 22 登记 / 20 上链 / 2 观察，默认开启 16；产物 488236 bytes / 9600 行。
 >
 > **洛雪音源包反混淆补查（v9.14.0，2026-12-20）**：`cxzjaWy`（wy11，flac 上限）、`bileizhenWy`（wy12，flac24bit，hires 部分真 24bit/部分回退 flac16 由交付验真判档）、`nanorockyWy`（wy13，flac24bit，999000 实测 192kHz/24bit）作为独立 active 源接入 wy 链尾；契约 22 登记 / 20 上链 / 2 观察，默认开启 16；零新增平台枚举/导出面。

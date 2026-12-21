@@ -135,8 +135,10 @@ function align(p, re, build, label) {
 }
 
 function srcBlock() {
-  const src = readAll();
-  return src.split('const SOURCE_TOGGLES = {')[1].split('};')[0];
+  // v10.0.0：开关由 src/providers/*.js 生成到 src/providers/generated.js
+  const raw = read('src/providers/generated.js');
+  const m = raw.match(/"sourceToggles":\s*\{([\s\S]*?)\n\s*\}/);
+  return m ? m[1] : '';
 }
 
 function handlerBlock() {

@@ -1,5 +1,10 @@
 # 音源仓库审计计划 v11.0（重构版 · 活文档 · 唯一入口）
 
+> **v10.0.0 增补基线（2026-12-21）**：
+> - 源仓 `luanmuc/backend-api` **v10.0.0**（产物 **514514 bytes / 10529 行**，`@version 10.0.0`，契约 **22 登记 / 20 上链 / 2 观察，默认开启 16**，core **46** 模块（新增 `38-fault-domain`），导出 27 / `__debug` **101** / 错误码 19 / 事件字段 12 / 快照键 6（仅 `__debug` +12）；无新增源/端点/平台枚举；manifest 待推送后 CI `sign-release` 重签）。
+> - 新增审计面：`test/audit/v10-engine.js` V1~V6 7/0（Manifest v2 22 源 handler/order/probe/endpoints/faultDomain + 生成物漂移零；故障域 2 源/60s 开域-业务码不计-跨域独立-冷却到期-成功恢复；K32 播放失败清 successCache/跨平台缓存+最近样本、不改累计账本；跨平台 `finalizeDelivery` 同形 `crossPlatform/fallback`；生成探针 22 vs 运行期 18；HostKeeper 派生 24 域名）；`manifest:gen/check` 生成器；`scripts/check-hostkeeper-allow.js` 检出 HostKeeper 缺 `api.audius.co`/`api.vkeys.cn`/`api.xunhuisi.store` 3 条，已按 HostKeeper 维护流程本地提交 v1.2.0（allow 28→31，审计 FIN-AUD-59~63、压测 T-01~T-10 主机侧 PASS，包 453,919 字节，未推送），源仓复查 24/24 覆盖；`f-repo` Z5 单文件上限 500→600KB（v10 产物 502.5KB），`tg-truth` G1 改读生成清单 order/handlerNames，`a-static` B4 适配 `finalizeDelivery` 直返；`api-surface.json` 基线 `__debug` 89→101，`chain-golden.json` 重生成（链序不变）。
+> - **v10.0.0 实跑（2026-12-21）**：`npm test` 57 脚本 rc=0（56 node 脚本 + 1 生成器检查）；`verify:bundle` 8/0；`api-surface` 27/101/19/12/6；`self-check` @version=10.0.0；`docs-audit` 硬失败 0；`v9-gate[core]` 通过；`test:stress` S 12/0 + T 14/0 + V 138/0；`test:mutation --full --strict` **22 killed / 0 survived**（100%）；等价基线全量 1440 例（对比 v9.15 基线 digest `134d1b73acd9e896180ba25d25478012`，`sourceHandlers=22`）**差异 0**，`v10-engine` 内含故障域/K32/跨平台/探针/HostKeeper 回归。
+>
 > **v9.15.0 增补基线（2026-12-21）**：
 > - 源仓 `luanmuc/backend-api` **v9.15.0**（产物 **488236 bytes / 9600 行**，`@version 9.15.0`，契约 **22 登记 / 20 上链 / 2 观察，默认开启 16**，core 45 模块，导出 27 / `__debug` 89 / 错误码 19 / 事件字段 12 / 快照键 6 不变；无新增源/端点/平台枚举，仅调度与健康分；manifest 待推送后 CI `sign-release` 重签）。
 > - 新增审计面：`quality-chain-sort` Q8~Q10（冷启动稳定序 / 24h 健康分回升 / 三搜索源 `matchMode:"search"`+`identityStrict`）；`z-cancel` Z6b/Z6c（搜索候选等 ID 源 / 仅搜索源不空等）；`lx-source-smoke-test` T11/T11b/T21/T24/T61b~T61d（T61d 搜索源 40s 无标签片段拒 `SONG_MISMATCH`）；`e-extra`/`b-logic`/`d-func`/`nianxin-preview-floor`/`stress-test`/`stress-round3`/`stress-round4` 片段兜底夹具改用非搜索源或带标签 FLAC 保留原判据覆盖；`chain-golden.json` 重生成。

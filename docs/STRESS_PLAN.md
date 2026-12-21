@@ -1,5 +1,7 @@
 # 音源仓库压力测试计划 v2.0（重构版）
 
+> **v10.0.0 增补（2026-12-21）**：源仓 v10.0.0（514514 bytes / 10529 行，契约 22/20/2、默认开启 16）为源接入引擎 v2，无新增源/端点/能力缺口；压测关注：①故障域熔断（同域 2 个不同源基础设施失败/60s → 冷却 5min，`NOT_FOUND` 等业务码不计，其他故障域独立，任一源成功恢复正常）由 `v10-engine` V2a/V2b 覆盖；②K32 播放失败清 successCache/跨平台缓存且只写最近窗口样本不改累计账本（V3）；③跨平台所有交付出口统一 `crossPlatform/fallback.mode`（V4）；④生成探针 22 源 vs 运行期默认 18 源（V5）；⑤HostKeeper 派生清单 24 域名（V6）；⑥既有压测 164 条（S12+T14+V138）全量回归。2026-12-21 实跑 **S 12/0 + T 14/0 + V 138/0（164/0）**；`test:mutation --full --strict` **22 killed / 0 survived**。
+>
 > **v9.15.0 增补（2026-12-21）**：源仓 v9.15.0（488236 bytes / 9600 行，契约 22/20/2、默认开启 16）为可信调度修复，无新增源/端点；压测关注：①搜索匹配源（`suyinKuwo`/`qishuiFallback`/`kuwoOfficial`）`matchMode:"search"` 成功只写候选，仍有 ID 匹配源时等 `raceMatchWaitMs`，无剩余 ID 源立即结算，ID 源全失败结算候选；②冷启动排序与 `buildSourceChain` 一致（无 verified 静态偏置）；③`identityStrict` 拒绝 ≥30s 无标签片段为 `SONG_MISMATCH`，<30s 仍 `PREVIEW_FRAGMENT`；④健康分最近 20 条 / 6h 半衰窗口与恢复清零；⑤`stress-test` S9、`stress-round3` T5、`stress-round4` V12/V39 片段兜底夹具改用 `helloworldKw` 或给 FLAC 加 TITLE 标签，保留原闸门/时长边界覆盖；`z-cancel` Z6b/Z6c、`quality-chain-sort` Q8~Q10 新增。2026-12-21 实跑 **S 12/0 + T 14/0 + V 138/0（164/0）**，`test:mutation --full --strict` **22 killed / 0 survived**。
 >
 > **v9.14.0 增补（2026-12-20）**：源仓 v9.14.0（483823 bytes / 9524 行）新增 `cxzjaWy`/`bileizhenWy`/`nanorockyWy` 三条网易补源（wy 链 11/12/13，契约 22/20/2、默认开启 16）；压测关注：新源缺 id/不支持档位 PARAM_ERROR、JSON `data.url` / 直出 URL 的 128k 保底与 flac24bit 验真判档、chain-golden 与等价基线新链序；已有压测断言口径不变；2026-12-20 实跑 **S 12/0 + T 14/0 + V 138/0（164/0）**，`test:mutation --strict` **22 killed / 0 survived**。

@@ -72,6 +72,16 @@ function stripLineComment(raw) {
  * @returns {{toggles: Record<string,boolean>, lineNo: Record<string,number>}}
  */
 function parseToggles(srcPath = SRC) {
+  // v10.0.0：开关单一真源迁至 src/providers/generated.js（由 manifest 生成）；默认/bundle 路径统一读生成表。
+  const genPath = path.join(__dirname, '..', 'src', 'providers', 'generated.js');
+  if (fs.existsSync(genPath) && (srcPath === SRC || /lx-source\.js$/.test(String(srcPath)))) {
+    delete require.cache[require.resolve(genPath)];
+    const gen = require(genPath);
+    const toggles = { ...(gen.sourceToggles || {}) };
+    const lineNo = {};
+    for (const id of Object.keys(toggles)) lineNo[id] = 0;
+    return { toggles, lineNo };
+  }
   const src = fs.readFileSync(srcPath, 'utf8');
   const decl = src.match(MARK_RE);
   if (!decl) throw new Error('lx-source.js 中未找到 SOURCE_TOGGLES，无法判定启用状态');

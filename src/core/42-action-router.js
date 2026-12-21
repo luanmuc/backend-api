@@ -21,8 +21,9 @@ const { QUALITY_FIRST } = require("./16-chain-misc.js");
 const { buildInflightKey, INFLIGHT_URL_MAX } = require("./10-vendors.js");
 const { USER_CONFIG } = require("./02-config.js");
 const { ERROR_CODES } = require("./02-error-codes.js");
-const { logInfo, logDebug } = require("./01-log.js");
-const { successCache } = require("./07-net.js");
+const { logInfo, logWarn, logDebug } = require("./01-log.js");
+const { successCache, clearCachedUrlsBySource } = require("./07-net.js");
+const { clearCrossFallbackCachedBySource } = require("./33-cross-cache.js");
 
 function handleRequest({ action, source, info }) {
   // 2.4：只读事件环形缓冲（App 健康页/导出诊断包消费；不提供任何写能力）
@@ -79,7 +80,11 @@ function handleRequest({ action, source, info }) {
       return Promise.resolve({ ok: true, id, state: getBreaker(id).state, playDead: isPlayDead(id), resolveDead: isResolveDead(id) });
     }
     recordFailure(id, quality, { playDead: true, playbackOnly: true, code: (info && info.code) || ERROR_CODES.NETWORK_ERROR });
-    return Promise.resolve({ ok: false, id, state: getBreaker(id).state, playDead: isPlayDead(id), code: (info && info.code) || ERROR_CODES.NETWORK_ERROR });
+    // v10.0.0 K32：真实播放失败闭环——清该源成功缓存与跨平台缓存（App 侧已同步清本地 musicUrl 缓存）。
+    const clearedCache = clearCachedUrlsBySource(id);
+    const clearedCrossCache = clearCrossFallbackCachedBySource(id);
+    if (clearedCache || clearedCrossCache) logWarn(`[播放反馈] ${id} 播放失败，清理成功缓存 ${clearedCache} 条、跨平台缓存 ${clearedCrossCache} 条`);
+    return Promise.resolve({ ok: false, id, state: getBreaker(id).state, playDead: isPlayDead(id), clearedCache, clearedCrossCache, code: (info && info.code) || ERROR_CODES.NETWORK_ERROR });
   }
   // v4.0：健康快照 action（聚合查询，与请求的 source 无关）
   if (action === "health") {

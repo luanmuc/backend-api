@@ -9,6 +9,8 @@ const { PLATFORM_QUALITIES, QUALITY_CEILING_TTL_MS, QUALITY_PRIORITY, flattenSon
 const { ERROR_CODES } = require("./02-error-codes.js");
 const { resolveCrossPlatformCandidate } = require("./21-cross-search.js");
 const { LOG_DEBUG, logDebug, logInfo, logWarn } = require("./01-log.js");
+const { isFaultDomainOpen, getFaultDomainOpenUntil } = require("./38-fault-domain.js");
+const { deliveryPlatform: GENERATED_DELIVERY_PLATFORM } = require("../providers/generated.js");
 const { extractErrorCode, verdictOfCode, admissionLedger, adjudicateAttempts, allFailCacheTtl, evaluateFragmentFallback, isDefinitiveNoMatch, isPreviewCooldownActive, qualityCeilingReasonForCodes, QUALITY_CEILING_TTL_BY_REASON, shouldFilterKnownFragmentSources } = require("./05-verdict.js");
 const { CROSS_PLATFORM_NAMES } = require("./10-vendors.js");
 const { FAIL_CACHE_TTL_MS, buildCacheKey, getCachedUrl, getFailCachedEntry, setCachedUrl, setFailCached, successCache } = require("./07-net.js");
@@ -51,11 +53,11 @@ async function tryCrossPlatformFallback(primaryPlatform, songInfo, quality, prim
     logInfo(`[跨平台] ${primaryPlatform}→${target} 命中: ${candidate.name} / ${candidate.singer} / ${candidate.duration || "?"}s (${candidate.id})`);
     try {
       const r = await getUrlWithFallback(target, targetInfo, quality, cancelToken);
-      return {
+      return finalizeDelivery({
         ...r,
         sourcePlatform: r.sourcePlatform || target,
-        fallback: { from: primaryPlatform, reason: extractErrorCode(primaryErr) || "FAILED", matched: candidate.id },
-      };
+        fallback: { from: primaryPlatform, reason: extractErrorCode(primaryErr) || "FAILED", matched: candidate.id, mode: "shared-chain" },
+      }, primaryPlatform, "shared-chain");
     } catch (e) {
       lastErr = e;
       if (!isDefinitiveNoMatch(e)) hadUncertain = true;
@@ -171,7 +173,7 @@ async function getUrlWithFallback(platform, songInfo, quality, cancelToken = nul
       if (realQ && slotQ && realQ !== slotQ) {
         logInfo(`[缓存回填] ${songInfo?.name || ""} 槽位[${cached.quality}]→实交付[${realQ}]，标签按真实档显示`);
       }
-      return { url: cached.url, type: tagQ, subSource: cached.source || "", subSourceName: SOURCE_HANDLERS[cached.source]?.name || "", sourcePlatform: actualDeliveryPlatform(cached.source, cached.platform || platform), lowBitrate: cachedLow, qualityConfidence: cachedConf || "exact" };
+      return finalizeDelivery({ url: cached.url, type: tagQ, subSource: cached.source || "", subSourceName: SOURCE_HANDLERS[cached.source]?.name || "", sourcePlatform: actualDeliveryPlatform(cached.source, cached.platform || platform), lowBitrate: cachedLow, qualityConfidence: cachedConf || "exact" }, platform);
     }
     successCache.delete(matchedCacheKey);
   }
@@ -340,7 +342,7 @@ async function getUrlWithFallback(platform, songInfo, quality, cancelToken = nul
         const reqFailCodes = details.filter(d => String(d.quality || "").toLowerCase() === reqQ).map(d => d.code);
         noteQualityCeiling(platform, songInfo, truthQ, qualityCeilingReasonForCodes(reqFailCodes), source || null);
       }
-      return { url, type: truthQ, subSource: source || "", subSourceName: SOURCE_HANDLERS[source]?.name || "", sourcePlatform: actualDeliveryPlatform(source, platform), qualityConfidence: truthConfidence, qualityCeilingApplied: ceilingApplied, lowBitrate };
+      return finalizeDelivery({ url, type: truthQ, subSource: source || "", subSourceName: SOURCE_HANDLERS[source]?.name || "", sourcePlatform: actualDeliveryPlatform(source, platform), qualityConfidence: truthConfidence, qualityCeilingApplied: ceilingApplied, lowBitrate }, platform);
     } catch (e) {
       noteAttempt(extractErrorCode(e), (e && e.evidence) || "strong"); // L4：收集 attempt，末尾统一裁决
       errors.push(`[${q}] ${e.message}`);
@@ -390,7 +392,7 @@ async function getUrlWithFallback(platform, songInfo, quality, cancelToken = nul
     const best = fragPolicy.candidate;
     if (best) {
       logWarn(`[全档片段] ${songInfo?.name || ""} 所有源都只给试听片段 → 按 B 方案交付片段并标注「试听版」（不设 6h 缓存）`);
-      return {
+      return finalizeDelivery({
         url: best.url,
         type: best.quality,
         subSource: best.source,
@@ -398,7 +400,7 @@ async function getUrlWithFallback(platform, songInfo, quality, cancelToken = nul
         sourcePlatform: actualDeliveryPlatform(best.source, platform),
         fragment: true,
         qualityConfidence: "unknown",
-      };
+      }, platform);
     }
     if (fragPolicy.tooShort) {
       logWarn(`[全档片段] ${songInfo?.name || ""} 片段短于兜底下限 ${fragPolicy.minSec}s（${fragPolicy.tooShort} 条）→ 不按试听版交付，按失败返回`);
@@ -427,7 +429,7 @@ async function getUrlWithFallback(platform, songInfo, quality, cancelToken = nul
     if (expired && expired.url) {
       if (qualityRank(expired.quality || "128k") >= qualityRank(quality)) {
         logWarn(`全部音源失败，返回过期缓存兜底(缓存音质${expired.quality}, 请求${quality})`);
-        return { url: expired.url, type: expired.quality || "128k", subSource: expired.source || "", subSourceName: SOURCE_HANDLERS[expired.source]?.name || "", sourcePlatform: actualDeliveryPlatform(expired.source, platform), lowBitrate: !!expired.lowBitrate, qualityConfidence: expired.qualityConfidence || "exact" };
+        return finalizeDelivery({ url: expired.url, type: expired.quality || "128k", subSource: expired.source || "", subSourceName: SOURCE_HANDLERS[expired.source]?.name || "", sourcePlatform: actualDeliveryPlatform(expired.source, platform), lowBitrate: !!expired.lowBitrate, qualityConfidence: expired.qualityConfidence || "exact" }, platform);
       }
       logWarn(`过期缓存音质(${expired.quality})低于请求(${quality})，不兜底`);
     }
@@ -576,6 +578,10 @@ function computeEligibility(source, platform, quality, opts) {
   if (manualOff[id]) return { eligible: false, reason: "user-off", code: "USER_OFF", untilMs: null };
   if (!isUserEnabled(id)) return { eligible: false, reason: "default-off", code: "DEFAULT_OFF", untilMs: null };
   if (autoOff[id]) return { eligible: false, reason: "auto-off", code: "AUTO_OFF_PROBE", untilMs: autoOffAt[id] ? autoOffAt[id] + cfg("playDeadReviveMs", 5 * 60 * 1000) : null };
+  // v10.0.0：同上游故障域短时熔断（多个源在同域基础设失败后跳过该域全部源）。
+  if (h.faultDomain && isFaultDomainOpen(h.faultDomain)) {
+    return { eligible: false, reason: "fault-domain-open", code: "SOURCE_UNREACHABLE", untilMs: getFaultDomainOpenUntil(h.faultDomain) };
+  }
   if (probeState.sleeping[id]) return { eligible: false, reason: "sleeping", code: "SOURCE_SLEEPING", untilMs: null };
   // v8.16.2（R-12③）：平台不支持 ≠ 质量档未开放。旧实现复用了 QUALITY_OPEN，诊断消费者
   // 会把「该源根本不支持这个平台」误读成「这一档还能恢复」，故改为专用码。
@@ -793,7 +799,26 @@ function admit(input) {
   return { verdict, code: code || null, evidence, deliverable, quality, qualityConfidence, reason, ledger };
 }
 
-const DELIVERY_PLATFORM_OVERRIDE = Object.freeze({ suyinKuwo: "kw" });
+// v10.0.0：交付平台覆盖来自 provider manifest（suyinKuwo.deliveryPlatform="kw"），由生成器派生。
+const DELIVERY_PLATFORM_OVERRIDE = Object.freeze({ ...GENERATED_DELIVERY_PLATFORM });
+
+/**
+ * v10.0.0 统一跨平台交付出口：suyinKuwo 源内跨平台与 tryCrossPlatformFallback 共享链跨平台
+ * 都经此补齐 sourcePlatform / crossPlatform / fallback{mode,from,to}，下游只认一种元数据形状。
+ */
+function finalizeDelivery(result, requestedPlatform, explicitMode) {
+  if (!result || typeof result !== "object") return result;
+  const out = { ...result };
+  const sp = out.sourcePlatform || actualDeliveryPlatform(out.subSource, requestedPlatform);
+  if (sp) out.sourcePlatform = sp;
+  const cross = !!(requestedPlatform && sp && sp !== requestedPlatform);
+  out.crossPlatform = cross;
+  if (cross) {
+    const mode = explicitMode || (out.fallback && out.fallback.mode) || (DELIVERY_PLATFORM_OVERRIDE[out.subSource] ? "source-internal" : "shared-chain");
+    out.fallback = Object.assign({ from: requestedPlatform, to: sp }, out.fallback || {}, { mode });
+  }
+  return out;
+}
 
 const BUDGET_TOTAL_HARD_LIMIT_MS = 16000;
 
@@ -805,6 +830,7 @@ module.exports = {
   buildCrossTargetInfo,
   getUrlWithFallback,
   actualDeliveryPlatform,
+  finalizeDelivery,
   warmUpColdStartSources,
   resolveBudgetBounds,
   buildSourceChain,

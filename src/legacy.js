@@ -1,8 +1,8 @@
 /*!
 
  * @name 豆包定制[聚合音源]
- * @description v9.15.0 可信调度修复版：移除静态 verified 排序/竞速偏置；搜索匹配源（suyinKuwo/qishuiFallback/kuwoOfficial）不抢先结算并启用 identityStrict；健康分增加 6 小时半衰窗口；22 登记 / 20 上链 / 2 观察，默认开启 16。
- * @version 9.15.0 可信调度修复版（搜索匹配源等待 ID 源 + 健康分时间衰减 + 搜索源 identityStrict）
+ * @description v10.0.0 源接入引擎 v2：Provider 清单 v2（meta+probe+endpoints+handler+faultDomain）+ 生成器派生注册表/开关/探针/契约/HostKeeper 清单；故障域跨源熔断；跨平台交付元数据统一；K32 播放失败清缓存闭环；22 登记 / 20 上链 / 2 观察，默认开启 16。
+ * @version 10.0.0 源接入引擎 v2（Manifest v2 生成器 + 故障域熔断 + 跨平台交付统一 + K32 播放反馈闭环）
  * @author 豆包定制
  * @contribution 基线同v11.11(2026-10-15实测)；v11.12为代码加固(防错歌/https/熔断分类/探测一致性/清理)；v11.13(2026-10-28)：D11日志防御——vm无console沙箱验证通过(修复前加载抛TypeError复现)，真机装包待验证；v12.0(2026-10-28)：星海后端kw高音质——E10实测(128k/320k/flac/flac24bit四档code200、URL均Range 206、魔数正确、码率吻合、ID3歌名对应songmid)，解除仅128k限制并接入kw链双源，URL http→https升级(实测https 206可播)；v12.1-v13.4(2026-10-28)：失败缓存差异化+探测收敛+决策日志+updateAlert+自动化测试CI+端点巡检+音质表收敛+配置化，走验证链L0-L1(L2按需)
  */
@@ -15,7 +15,7 @@
 // ============================================================
 const { SOURCE_TOGGLES, userEnabled, autoOff, autoOffReason, autoOffAt, isUserEnabled, effectiveEnabled, runtimeToggles, manualOff, manualOffAt } = require("./core/35-source-switch.js");
 const { breakerMap, playDeadStreak, playDeadQuality, playDeadDeadline, resolveDeadStreak, resolveDeadDeadline, qualitySkipProbeAt, qualityShortCircuitKey, getBreaker, forceQualityProbe } = require("./core/34-breaker-state.js");
-const { CROSS_FALLBACK_CACHE_TTL_MS, crossFallbackCache, getCrossFallbackCached, setCrossFallbackCached, deleteCrossFallbackCached } = require("./core/33-cross-cache.js");
+const { CROSS_FALLBACK_CACHE_TTL_MS, crossFallbackCache, getCrossFallbackCached, setCrossFallbackCached, deleteCrossFallbackCached, clearCrossFallbackCachedBySource } = require("./core/33-cross-cache.js");
 const { PROVIDER_LIFECYCLE } = require("./core/11-provider-meta.js");
 const { bindDep } = require("./core/06-binding.js");
 const { normalizeProbeSongPool, USER_CONFIG, cfg } = require("./core/02-config.js");
@@ -28,7 +28,7 @@ const { exportHealthState, HEALTH_QUALITIES, HEALTH_QUALITY_NUMBER_FIELDS, HEALT
 const { suyinKuwoSearch, setDurationHint, boundedMapSet, MEMORY_MAP_MAX } = require("./core/29-search.js");
 const { fallbackRace, wrapExecute, raceFirst, throttleCheck, inflightCount, reqTimestamps, lastUsedAt, validateUrl, recordSuccess, noteQualityDowngrade, applyAdmission, SOURCE_MAX_CONCURRENCY, RATE_WINDOW_MS, RATE_WINDOW_MAX, recordRateLimit, recordFailure, recordBusinessFail, rememberFragmentSource, bumpPlayDead, bumpResolveDead, fragmentHandlerSongsMap } = require("./core/19-dispatch.js");
 const { resolveCrossPlatformCandidate, crossSearchPlatform, pickCrossCandidate, scoreCrossCandidate, crossVariantCompatible, crossVariantWords } = require("./core/21-cross-search.js");
-const { tryCrossPlatformFallback, CROSS_PLATFORM_ORDER, buildCrossTargetInfo, getUrlWithFallback, actualDeliveryPlatform, resolveBudgetBounds, buildSourceChain, computeEligibility, noteQualityCeiling, fragmentUrlMap, admit, coldStartWarmAt, fragmentSourceMap, FRAGMENT_SOURCE_TTL_MS, isResolveDead, isPlayDead, BREAKER_COOLDOWN_MS, canExecute, isQualityHopeless, previewCooldownMap, deliveryQualityMap, admissionLedger, PLAY_DEAD_STREAK, qualityLedger } = require("./core/22-chain.js");
+const { tryCrossPlatformFallback, CROSS_PLATFORM_ORDER, buildCrossTargetInfo, getUrlWithFallback, actualDeliveryPlatform, finalizeDelivery, resolveBudgetBounds, buildSourceChain, computeEligibility, noteQualityCeiling, fragmentUrlMap, admit, coldStartWarmAt, fragmentSourceMap, FRAGMENT_SOURCE_TTL_MS, isResolveDead, isPlayDead, BREAKER_COOLDOWN_MS, canExecute, isQualityHopeless, previewCooldownMap, deliveryQualityMap, admissionLedger, PLAY_DEAD_STREAK, qualityLedger } = require("./core/22-chain.js");
 const { kuwoOfficialGetUrl, kuwoOfficialSearch } = require("./core/24-kuwo-official.js");
 const { ERROR_CODES } = require("./core/02-error-codes.js");
 const { createCancelToken, canceledError, throwIfCanceled, raceWithCancel } = require("./core/04-cancel.js");
@@ -43,7 +43,8 @@ const { startHealthCheck, probeSchedule, hasActiveWork, runHealthCheck, inflight
 const { restoreHealthState, checkHealthForbiddenKeys, isAcceptedSourceVersion } = require("./core/18-health-persist.js");
 const { HEALTH_EVENT_FIELDS, assertEventFieldPolicy, clipText, recordHealthEvent, getHealthEventFieldAudit, getHealthEvents, attachHealthTrace, getHealthEventSeq } = require("./core/03-events.js");
 const { LOG_DEBUG, logInfo, logDebug } = require("./core/01-log.js");
-const { httpRequest, RETRY_TIMES, getMobileUserAgent, successCache, setCachedUrl, getFailCachedEntry, setFailCached, buildCacheKey, failCache } = require("./core/07-net.js");
+const { httpRequest, RETRY_TIMES, getMobileUserAgent, successCache, setCachedUrl, clearCachedUrlsBySource, getFailCachedEntry, setFailCached, buildCacheKey, failCache } = require("./core/07-net.js");
+const { isFaultDomainOpen, getFaultDomainOpenUntil, recordFaultDomainFailure, recordFaultDomainSuccess, getFaultDomainSnapshot, resetFaultDomains } = require("./core/38-fault-domain.js");
 const { mediaEnvelopeErrorCode, sniffAudioBytes, kindOf, toBytes } = require("./core/08-media.js");
 const { titleMatch, normalizeKeyword, QUALITY_TO_X, QUALITY_PRIORITY, PLATFORM_QUALITIES, getQualityCeiling, getQualityCeilingBySource, qualityCeilingBySourceMap, classifyQualityFailureCode, qualityCeilingMap } = require("./core/09-match.js");
 const { suyinKuwoGetUrl, skipReason, sortChainByHealth, getUrlWithCrossPlatformFallback } = require("./core/13-chain-helpers.js");
@@ -82,7 +83,7 @@ send(EVENT_NAMES.inited, {
 // `/豆包定制聚合音源\s+v(\S+)/` 取第一个匹配并与 @version 比对，App 内置升级正则同理。
 // 因此：①不能改成模板变量；②本注释也不要写出被该正则命中的完整串（否则注释先于 logInfo
 // 被匹配到，会报「版本串不同步」）。升版本时这里和 `src/00-header.js` 的 @version 一起改。
-logInfo(`豆包定制聚合音源 v9.15.0 已加载（22 登记 / 20 上链 / 2 观察，默认开启 16（suyin163+huibq+ikun+juheTx 默认关闭）；Provider Contract + 生命周期治理 + 真取消；单文件构建），上报 ${Object.keys(SOURCE_CONFIG).length} 个音源（历史版本见 docs/CHANGELOG.md）`);
+logInfo(`豆包定制聚合音源 v10.0.0 已加载（22 登记 / 20 上链 / 2 观察，默认开启 16（suyin163+huibq+ikun+juheTx 默认关闭）；Provider Contract + 生命周期治理 + 真取消；单文件构建），上报 ${Object.keys(SOURCE_CONFIG).length} 个音源（历史版本见 docs/CHANGELOG.md）`);
 
 // 启动健康探测（全自动自愈）
 startHealthCheck();
@@ -169,12 +170,25 @@ if (typeof module !== "undefined" && module.exports) {
       probeByHeaders,
       verifyDelivery,      // K14：medium 尺寸比分支需要直接驱动
       successCache,        // P3：断言恢复不写缓存
+      crossFallbackCache,
       crossPlatformOrder: CROSS_PLATFORM_ORDER,
       crossSearchPlatform,
       buildCrossTargetInfo,
       applyAdmission,      // K14：reducer 的 PASS/记账分支
       getHealthSnapshot,   // F42：取链/播放摘除分层断言
       trialMarkOf,
+      // v10.0.0：故障域 / 跨平台统一交付 / K32 播放反馈闭环测试钩子
+      handleRequest,
+      finalizeDelivery,
+      actualDeliveryPlatform,
+      isFaultDomainOpen,
+      getFaultDomainOpenUntil,
+      recordFaultDomainFailure,
+      recordFaultDomainSuccess,
+      getFaultDomainSnapshot,
+      resetFaultDomains,
+      clearCachedUrlsBySource,
+      clearCrossFallbackCachedBySource,
       HEALTH_EVENT_FIELDS,        // S5b：策略校验需要能注入漂移的白名单
       assertEventFieldPolicy,     // S5b：白名单漂移必须加载即炸
       getHealthEventFieldAudit,   // S5b：未知/隐私字段计数（只读快照）

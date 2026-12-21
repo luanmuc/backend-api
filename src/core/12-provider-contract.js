@@ -4,6 +4,7 @@
 // ============================================================
 const { SOURCE_HANDLERS } = require("./26-handler-registry.js");
 const PROVIDER_SPECS = require("../providers/index.js");
+const { summary: PROVIDER_SUMMARY, handlerNames: GENERATED_HANDLER_NAMES } = require("../providers/generated.js");
 const { PROVIDER_AUTH, PROVIDER_LIFECYCLE } = require("./11-provider-meta.js");
 const { PLATFORM_QUALITIES } = require("./09-match.js");
 const { ERROR_CODES } = require("./02-error-codes.js");
@@ -109,9 +110,10 @@ function validateProviderContracts(nowMs = Date.now()) {
   const active = ids.filter(id => SOURCE_HANDLERS[id].lifecycle === PROVIDER_LIFECYCLE.ACTIVE);
   const probation = ids.filter(id => SOURCE_HANDLERS[id].lifecycle === PROVIDER_LIFECYCLE.PROBATION);
 
-  if (registered !== 22) errors.push(`登记源必须为 22，实际 ${registered}`);
-  if (active.length !== 20) errors.push(`上链源必须为 20，实际 ${active.length}`);
-  if (probation.length !== 2) errors.push(`观察源必须为 2，实际 ${probation.length}`);
+  // v10.0.0：期望计数由 manifest 生成（不再硬编码 22/20/2）；生成物校验保证与清单一致。
+  if (registered !== PROVIDER_SUMMARY.registered) errors.push(`登记源必须为 ${PROVIDER_SUMMARY.registered}，实际 ${registered}`);
+  if (active.length !== PROVIDER_SUMMARY.active) errors.push(`上链源必须为 ${PROVIDER_SUMMARY.active}，实际 ${active.length}`);
+  if (probation.length !== PROVIDER_SUMMARY.probation) errors.push(`观察源必须为 ${PROVIDER_SUMMARY.probation}，实际 ${probation.length}`);
   if (toggleIds.length !== registered) errors.push(`SOURCE_TOGGLES 必须与 SOURCE_HANDLERS 等量，toggles=${toggleIds.length}, handlers=${registered}`);
   for (const id of toggleIds) if (!SOURCE_HANDLERS[id]) errors.push(`SOURCE_TOGGLES 存在未登记源 ${id}`);
 
@@ -124,6 +126,9 @@ function validateProviderContracts(nowMs = Date.now()) {
     if (manifestIds.has(spec.id)) errors.push(`PROVIDER_MANIFEST 重复 id ${spec.id}`);
     manifestIds.add(spec.id);
     if (!SOURCE_HANDLERS[spec.id]) errors.push(`PROVIDER_MANIFEST 存在未登记 handler ${spec.id}`);
+    else if (SOURCE_HANDLERS[spec.id].handlerName !== spec.handler || GENERATED_HANDLER_NAMES[spec.id] !== spec.handler) {
+      errors.push(`${spec.id}: handler 声明漂移（清单=${spec.handler}，运行时=${SOURCE_HANDLERS[spec.id].handlerName}）`);
+    }
     if (SOURCE_TOGGLES[spec.id] !== spec.defaultEnabled) {
       errors.push(`${spec.id}: defaultEnabled=${spec.defaultEnabled} 与 SOURCE_TOGGLES 不一致`);
     }

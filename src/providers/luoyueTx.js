@@ -1,4 +1,5 @@
 // luoyueTx: 落月(tx)
+
 module.exports = {
   "id": "luoyueTx",
   "name": "落月(tx)",
@@ -30,5 +31,23 @@ module.exports = {
   "identityStrict": false,
   "reviewAt": "2026-12-17",
   "reviewEveryDays": 60,
-  "note": "R79（2026-11-23 实测）：`api.vkeys.cn` 落月线路，128k 4.31MB / 320k 10.79MB / flac 55.39MB（真 `fLaC`），三档均为 QQ 官方 CDN `ws.stream.qqmusic.qq.com`（M500/M800/F000 前缀）。只接 v3 `song/link`——同站 `/v2/music/tencent/geturl` 只给 960KB 试听片段。2026-12-17 复核：song/link 200 code:0 128kbps 正常"
+  "note": "R79（2026-11-23 实测）：`api.vkeys.cn` 落月线路，128k 4.31MB / 320k 10.79MB / flac 55.39MB（真 `fLaC`），三档均为 QQ 官方 CDN `ws.stream.qqmusic.qq.com`（M500/M800/F000 前缀）。只接 v3 `song/link`——同站 `/v2/music/tencent/geturl` 只给 960KB 试听片段。2026-12-17 复核：song/link 200 code:0 128kbps 正常",
+  "probe": {
+    "tier": "secondary",
+    "quality": "128k",
+    "useHandler": true,
+    "handlerPlatform": "tx",
+    "handlerSong": {
+      "songmid": "0039MnYb0qxYhV",
+      "name": "晴天",
+      "singer": "周杰伦",
+      "duration": 269000
+    }
+  },
+  "endpoints": [
+    "https://api.vkeys.cn/music/tencent/song/link"
+  ],
+  "faultDomain": "vkeys",
+  "order": 11,
+  "handler": "luoyueTxGetUrl"
 };

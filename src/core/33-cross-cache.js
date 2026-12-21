@@ -36,7 +36,18 @@ function deleteCrossFallbackCached(platform, songInfo, quality) {
   return crossFallbackCache.delete(crossCacheKey(platform, songInfo, quality));
 }
 
+// v10.0.0 K32：播放失败回传时清掉指向该子源的跨平台缓存条目，避免继续复用坏链。
+function clearCrossFallbackCachedBySource(sourceId) {
+  let cleared = 0;
+  for (const [k, e] of Array.from(crossFallbackCache.entries())) {
+    const r = e && e.result;
+    if (r && (r.subSource === sourceId || r.sourceId === sourceId)) { crossFallbackCache.delete(k); cleared++; }
+  }
+  return cleared;
+}
+
 module.exports = {
+  clearCrossFallbackCachedBySource,
   CROSS_FALLBACK_CACHE_MAX,
   CROSS_FALLBACK_CACHE_TTL_MS,
   crossFallbackCache,

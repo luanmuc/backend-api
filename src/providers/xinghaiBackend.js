@@ -1,4 +1,5 @@
 // xinghaiBackend: 星海后端（kw/wy/kg）
+
 module.exports = {
   "id": "xinghaiBackend",
   "name": "星海后端",
@@ -38,5 +39,24 @@ module.exports = {
   "identityStrict": true,
   "reviewAt": null,
   "reviewEveryDays": null,
-  "note": "2026-12-20 实测：kw 上限 flac；wy 档位 master 返 192kHz/24bit（flac24bit 映射 master）；kg 档位 hires 返 44.1kHz/24bit（flac24bit 映射 hires，mainHash 传参）；tx 403 不接；高并发触发 429 归一 RATE_LIMIT"
-}
+  "note": "2026-12-20 实测：kw 上限 flac；wy 档位 master 返 192kHz/24bit（flac24bit 映射 master）；kg 档位 hires 返 44.1kHz/24bit（flac24bit 映射 hires，mainHash 传参）；tx 403 不接；高并发触发 429 归一 RATE_LIMIT",
+  "probe": {
+    "tier": "core",
+    "quality": "128k",
+    "useHandler": true,
+    "handlerPlatform": "kw",
+    "handlerSong": {
+      "name": "晴天",
+      "singer": "周杰伦",
+      "songmid": "228908",
+      "id": "228908",
+      "duration": 271000
+    }
+  },
+  "endpoints": [
+    "https://yy.kxwa.top/lx/api/"
+  ],
+  "faultDomain": "kxwa",
+  "order": 5,
+  "handler": "xinghaiBackendGetUrl"
+};

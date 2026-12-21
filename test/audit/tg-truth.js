@@ -18,9 +18,12 @@ const S = (id, msg) => { red++; console.log('  ❌  ' + '[' + id + '] ' + msg + 
 
 // G1 源数：provider 定义数 vs run.js 断言值
 try {
-  const allSrc = fs.readdirSync(path.join(root, 'src/core')).filter((f) => f.endsWith('.js'))
-    .map((f) => rd('src/core/' + f)).join('\n') + '\n' + rd('src/legacy.js')
-  const provs = [...allSrc.matchAll(/\n\s+([A-Za-z0-9_]+):\s+provider\(/g)].map(m => m[1])
+  // v10.0.0：provider 注册由 Manifest v2 清单生成（order + handlerNames），
+  // 25-handlers 按 GENERATED_PROVIDER_ORDER 动态装配，不再有静态 `id: provider(` 字面量。
+  const gen = require(path.join(root, 'src/providers/generated.js'))
+  const provs = Array.isArray(gen.order) ? gen.order.slice() : []
+  const handlerNames = Object.keys(gen.handlerNames || {})
+  if (provs.length !== handlerNames.length) F('G1', `generated.order=${provs.length} 与 handlerNames=${handlerNames.length} 不一致`)
   const m = rd('tools/live/run.js').match(/real\.length === (\d+)/)
   if (!m) F('G1 run.js 找不到 real.length 断言')
   else if (Number(m[1]) === provs.length) P('G1', `源数 ${m[1]} = 实际 provider ${provs.length}`)

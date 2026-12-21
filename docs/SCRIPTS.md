@@ -1,6 +1,6 @@
 # 脚本索引（scripts/）
 
-> 31 个脚本（含 1 条 shell runner `v9-gate.sh`，其余为 .js）+ `scripts/lib/` 5 个子库文件（不计入以上顶层台账）+ 4 个 git hook 相关文件。**改任何脚本前先看「副作用」列**——有的会改文件、有的会起定时器、有的会打网络。
+> 33 个脚本（含 1 条 shell runner `v9-gate.sh`，其余为 .js）+ `scripts/lib/` 5 个子库文件（不计入以上顶层台账）+ 4 个 git hook 相关文件。**改任何脚本前先看「副作用」列**——有的会改文件、有的会起定时器、有的会打网络。
 > 单一真相原则：端点清单只认 `endpoint-registry.js`，开关只认 `source-toggles.js`，日期只认 `cn-date.js`。别在别的脚本里再抄一份。
 > v8.15.1 起本文件纳入 `docs-audit.js` 规则 22：脚本数、每个脚本行数、幽灵条目都会被门禁校验（登记不全直接报红）。
 
@@ -35,8 +35,10 @@
 | 脚本 | 职责 | 触发 | 副作用 |
 |---|---|---|---|
 | `source-pipeline.js` (237) | **源发现/复活/转正/维护流水线（v9.11.0）**：以 `src/providers/*` manifest 为真源（lifecycle/defaultEnabled/reviewAt/reviewEveryDays）输出 discover/resurrect/promote/maintain/rejected 五类队列；`--ecosystem <file>` 合并 `ecosystem-scan --json` 的新候选并按映射/判否/已接入归入 rejected；`--now YYYY-MM-DD` 可注入日期，`--json` 输出机器可读结果，默认人读报告；`require` 不加载产物、不启动定时器、无网络 | 例行源治理 / 新候选评估 / 复核到期检查；手动 | 只读 + 打印报告（不改文件） |
+| `generate-manifest.js` (174) | **v10.0.0 Manifest v2 生成器**：读 `src/providers/*.js` 校验必填字段/唯一 upstreamGroup/合法 handler，生成 `generated.js`（order/handlerNames/summary/toggles/probe/故障域/端点/交付平台/HostKeeper 清单）、`index.generated.js`、`docs/hostkeeper-allow.generated.txt`；`--check` 只验漂移不写文件 | `npm run manifest:gen` / `manifest:check`（已进 npm test） | 默认**写** 3 个生成物；`--check` 只读 + 漂移 exit 1 |
+| `check-hostkeeper-allow.js` (54) | **v10.0.0 HostKeeper 白名单派生检查**：解析 `docs/hostkeeper-allow.generated.txt` 对照 `/home/user/HostKeeper/repo/allow-default.list`，报告缺失域名；`--write` 自动追加；`--target` 可指定清单 | 手动 / v10 验收 | 只读；`--write` 会改 HostKeeper 清单文件 |
 | `self-check.js` (131) | 发布自检门 L2：`@version` ↔ logInfo 串、各平台 actions 声明、README/ROADMAP 三向同步 | 手动 / CI | 只读 + 报错退出 |
-| `docs-audit.js` (572) | 文档一致性 L4：23 条规则（新增规则23：v9-gate 分组完整性），可自动修数字/版本/行数/脚本清单 | CI 每日 / `--dry-run` | **默认会改文档**；`--dry-run` 只报告 |
+| `docs-audit.js` (574) | 文档一致性 L4：23 条规则（新增规则23：v9-gate 分组完整性），可自动修数字/版本/行数/脚本清单 | CI 每日 / `--dry-run` | **默认会改文档**；`--dry-run` 只报告 |
 | `layer-check.js` (92) | 分层依赖检查：core 模块无环、不反向 require legacy、无同名顶层定义、不直读 globalThis.lx | `v9-gate --group fast/core` | 只读 |
 | `cross-repo-version.js` (55) | 跨仓版本闸门：用 App 的 `HEADER_VERSION_LINE_REGEX` 真实解析源仓产物，断言产物版本 = legacy 版本、形态合法、App 内置源不高于源仓 | `v9-gate --group core` | 只读 |
 | `schema-parity.js` (48) | probe/telemetry 同 schema 校验：源仓 probeRequests/probeSuccess/totalRequests/totalSuccess ↔ App DigestSourceCount{total,ok}，顶层 probe/play/chain/schema 齐备 | `v9-gate --group core` | 只读 |
@@ -51,7 +53,7 @@
 | 脚本 | 职责 | 关键出口 |
 |---|---|---|
 | `endpoint-registry.js` (95) | 33 条端点登记表（按 kind 分 10 payload + 19 param + 4 endpoint；v9.14 +3 条网易补源 param 端点），探测与巡检的唯一来源 | `ENDPOINTS`/`urls`/`sourcesOf`/`EXCLUDE_DOMAINS` |
-| `source-toggles.js` (129) | 单遍字符扫描解析 `SOURCE_TOGGLES` 真值（health-daily 与 probe 共用） | `parseToggles`/`stripLineComment`/`matchBrace` |
+| `source-toggles.js` (139) | 单遍字符扫描解析 `SOURCE_TOGGLES` 真值（health-daily 与 probe 共用） | `parseToggles`/`stripLineComment`/`matchBrace` |
 | `cn-date.js` (17) | 北京日期（CI cron 是 UTC，直接 `new Date()` 会差一天） | `todayCN` |
 | `lib/history.js` (v9.1.4) | 巡检历史（`probe-history.jsonl`）的唯一读写口：归一化旧 schema、原子追加、30 天清理、探测级/天级聚合、Wilson 下限、全历史连续失败天数 | `load`/`append`/`windowStats`/`dailyAggregate`/`consecutiveFailDays`/`prevDataDate` |
 | `lib/probe-songs.js` (v9.1.4) | 巡检固定探测歌（《晴天》271s）的五平台 id 单一真相，probe 与 source-audit 共用 | `SONGS`/`songOf`/`idOf`/`EXPECT_SEC` |

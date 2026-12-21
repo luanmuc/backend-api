@@ -1,4 +1,5 @@
 // suyinKuwo: 溯音酷我
+
 module.exports = {
   "id": "suyinKuwo",
   "name": "溯音酷我",
@@ -35,5 +36,32 @@ module.exports = {
   "identityStrict": true,
   "reviewAt": null,
   "reviewEveryDays": null,
-  "note": "五平台兜底；v9.8（2026-12-17）：按 data.types 动态选 1-based br（128k/320k/flac），时长回填 data.time；旧固定映射 128k=9 已修；v9.15.0 起无标签片段兜底拒绝（搜索源默认 identityStrict）"
+  "note": "五平台兜底；v9.8（2026-12-17）：按 data.types 动态选 1-based br（128k/320k/flac），时长回填 data.time；旧固定映射 128k=9 已修；v9.15.0 起无标签片段兜底拒绝（搜索源默认 identityStrict）",
+  "probe": {
+    "tier": "core",
+    "probes": [
+      {
+        "quality": "flac",
+        "useHandler": true,
+        "songName": "__PROBE_SONG__"
+      },
+      {
+        "quality": "320k",
+        "useHandler": true,
+        "songName": "__PROBE_SONG__"
+      },
+      {
+        "quality": "128k",
+        "useHandler": true,
+        "songName": "__PROBE_SONG__"
+      }
+    ]
+  },
+  "endpoints": [
+    "https://oiapi.net/api/Kuwo"
+  ],
+  "faultDomain": "oiapi",
+  "deliveryPlatform": "kw",
+  "order": 1,
+  "handler": "suyinKuwoGetUrl"
 };

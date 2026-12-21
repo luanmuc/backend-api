@@ -4,6 +4,7 @@
 // ============================================================
 const { utils } = require("./00-host.js");
 const PROVIDER_SPECS = require("../providers/index.js");
+const { order: GENERATED_PROVIDER_ORDER } = require("../providers/generated.js");
 
 const PROVIDER_QUALITY_ORDER = ["128k", "320k", "flac", "flac24bit"];
 
@@ -120,6 +121,12 @@ function provider(id, fn) {
     minQuality: spec.minQuality || null,
     maxQualityByPlatform: spec.maxQualityByPlatform ? Object.assign({}, spec.maxQualityByPlatform) : null,
     identityStrict: spec.identityStrict === true,
+    // v10.0.0 Manifest v2：探针/端点/故障域/交付平台随清单进入 handler，探针与契约不再手写第二份。
+    probe: spec.probe ? JSON.parse(JSON.stringify(spec.probe)) : null,
+    endpoints: Array.isArray(spec.endpoints) ? spec.endpoints.slice() : [],
+    faultDomain: spec.faultDomain || spec.upstreamGroup || id,
+    deliveryPlatform: spec.deliveryPlatform || null,
+    handlerName: spec.handler || null,
     note: spec.note || "",
   };
 }
@@ -984,34 +991,39 @@ async function kuwoStreamGetUrl(platform, songId, quality, songInfo, cancelToken
   throw lastErr || new Error(`${ERROR_CODES.NOT_FOUND}: 酷我高音质无可用档位`);
 }
 
-const SOURCE_HANDLERS = {
-  // 元数据（名称/平台/链/质量档/anchors/生命周期/开关默认值）全部定义在 src/providers/ 下清单文件，
-  // 这里只登记每个源的实现函数；22 个登记源 = 20 个上链源 + 2 个观察源。
-  // ---- 上链源：20 个（其中 suyin163/huibq/ikun/juheTx 默认暂停但保留登记与链位次） ----
-  suyinKuwo: provider("suyinKuwo", (platform, songId, quality, songInfo, cancelToken) => suyinKuwoGetUrl(songInfo, quality, cancelToken)),
-  wyOuter: provider("wyOuter", wyOuterGetUrl),
-  kuwoOfficial: provider("kuwoOfficial", kuwoOfficialGetUrl),
-  suyin163: provider("suyin163", suyinPlatformProvider("wy")),
-  xinghaiBackend: provider("xinghaiBackend", xinghaiBackendGetUrl),
-  helloworldKw: provider("helloworldKw", helloworldKwGetUrl),
-  changqingVip: provider("changqingVip", changqingGetUrl),
-  huibq: provider("huibq", huibqGetUrl),
-  luoyueTx: provider("luoyueTx", luoyueTxGetUrl),
-  audius: provider("audius", audiusGetUrl),
-  juheTx: provider("juheTx", juheGetUrl),
-  qingliangTx: provider("qingliangTx", qingliangTxGetUrl),
-  ikun: provider("ikun", ikunGetUrl),
-  nianxinMcp: provider("nianxinMcp", nianxinMcpGetUrl),
-  miguOfficial: provider("miguOfficial", miguOfficialGetUrl),
-  qishuiFallback: provider("qishuiFallback", qishuiFallbackGetUrl),
-  kuwoStream: provider("kuwoStream", kuwoStreamGetUrl),
-  cxzjaWy: provider("cxzjaWy", cxzjaWyGetUrl),
-  bileizhenWy: provider("bileizhenWy", bileizhenWyGetUrl),
-  nanorockyWy: provider("nanorockyWy", nanorockyWyGetUrl),
-  // ---- 观察源：2 个（probation，只探测、不进链） ----
-  suyinQQ: provider("suyinQQ", suyinPlatformProvider("tx")),
-  suyinMigu: provider("suyinMigu", suyinPlatformProvider("mg")),
+// v10.0.0 Manifest v2：handler 名也由清单声明；本表只做「声明名 -> 本地实现」绑定，
+// 注册顺序、开关、探针、端点、故障域全部由 generated.js 派生，改名/漏实现会在装配期直接报错。
+const HANDLER_IMPLS = {
+  suyinKuwoGetUrl: (platform, songId, quality, songInfo, cancelToken) => suyinKuwoGetUrl(songInfo, quality, cancelToken),
+  wyOuterGetUrl,
+  kuwoOfficialGetUrl,
+  xinghaiBackendGetUrl,
+  helloworldKwGetUrl,
+  changqingGetUrl,
+  huibqGetUrl,
+  luoyueTxGetUrl,
+  audiusGetUrl,
+  juheGetUrl,
+  qingliangTxGetUrl,
+  ikunGetUrl,
+  nianxinMcpGetUrl,
+  miguOfficialGetUrl,
+  qishuiFallbackGetUrl,
+  kuwoStreamGetUrl,
+  cxzjaWyGetUrl,
+  bileizhenWyGetUrl,
+  nanorockyWyGetUrl,
 };
+const SOURCE_HANDLERS = {};
+for (const id of GENERATED_PROVIDER_ORDER) {
+  const spec = PROVIDER_SPEC_BY_ID[id];
+  if (!spec) throw new Error(`未登记的供应商规格: ${id}`);
+  let fn;
+  if (spec.handler === "suyinPlatformProvider") fn = suyinPlatformProvider(spec.probe.handlerPlatform || spec.platforms[0]);
+  else fn = HANDLER_IMPLS[spec.handler];
+  if (typeof fn !== "function") throw new Error(`未实现的 handler: ${id} -> ${spec.handler}`);
+  SOURCE_HANDLERS[id] = provider(id, fn);
+}
 
 // v9.12.0：注册表单一对象引用——25 直接填充，其余模块统一读 26-handler-registry，
 // 避免对 25-handlers 的反向依赖；SOURCE_HANDLERS 导出仍保持原引用。

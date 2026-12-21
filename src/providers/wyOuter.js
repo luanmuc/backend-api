@@ -1,4 +1,5 @@
 // wyOuter: 网易云官方
+
 module.exports = {
   "id": "wyOuter",
   "name": "网易云官方",
@@ -28,5 +29,24 @@ module.exports = {
   "identityStrict": false,
   "reviewAt": null,
   "reviewEveryDays": null,
-  "note": "官方 outer 直连，默认只做 128k"
+  "note": "官方 outer 直连，默认只做 128k",
+  "probe": {
+    "tier": "core",
+    "quality": "128k",
+    "useHandler": true,
+    "handlerPlatform": "wy",
+    "handlerSong": {
+      "id": "347230",
+      "songmid": "347230",
+      "name": "海阔天空",
+      "singer": "Beyond",
+      "duration": 326000
+    }
+  },
+  "endpoints": [
+    "https://music.163.com/song/media/outer/url?id={id}.mp3"
+  ],
+  "faultDomain": "163-outer",
+  "order": 2,
+  "handler": "wyOuterGetUrl"
 };

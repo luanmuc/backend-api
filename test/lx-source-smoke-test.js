@@ -1440,22 +1440,10 @@ async function test(name, fn) {
     const fsx = require('fs');
     const pathx = require('path');
     const { ENDPOINTS } = require(pathx.join(__dirname, '..', 'scripts', 'endpoint-registry.js'));
-    const srcx = fsx.readFileSync(pathx.join(__dirname, '..', 'lx-source.js'), 'utf8');
-    const toggleDecl = srcx.match(/(?:const|let|var) SOURCE_TOGGLES = \{/);
-    const start = toggleDecl ? toggleDecl.index : -1;
-    assert.ok(start > 0, 'SOURCE_TOGGLES 必须存在');
-    const open = srcx.indexOf('{', start);
-    let depth = 0;
-    let end = -1;
-    for (let i = open; i < srcx.length; i++) {
-      if (srcx[i] === '{') depth++;
-      else if (srcx[i] === '}') { depth--; if (!depth) { end = i; break; } }
-    }
-    const clean = srcx.slice(open + 1, end).replace(/\/\/[^\n]*/g, '');
-    const keys = new Set();
-    const re = /([A-Za-z_$][\w$]*)\s*:\s*(true|false)/g;
-    let m;
-    while ((m = re.exec(clean))) keys.add(m[1]);
+    // v10.0.0：SOURCE_TOGGLES 由 manifest 生成在 src/providers/generated.js（不再手写于 bundle 源码）
+    const { sourceToggles: togglesObj } = require(pathx.join(__dirname, '..', 'src', 'providers', 'generated.js'));
+    assert.ok(togglesObj && Object.keys(togglesObj).length > 0, 'SOURCE_TOGGLES 必须存在');
+    const keys = new Set(Object.keys(togglesObj));
     assert.strictEqual(keys.size, 22, 'SOURCE_TOGGLES 必须为 22 个登记源，实际 ' + keys.size);
     for (const ep of ENDPOINTS) {
       if (ep.toggleable === false) continue;

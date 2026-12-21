@@ -8,9 +8,11 @@
 
 > 最近一次巡检：**2026-11-06**（v8.4 修复后）；**2026-11-07 未巡检**——v8.10.3 只改了链路逻辑（状态机收口/缓存槽/预算/探针），不改变任何上游端点，且沙箱出口 IP 被三平台风控（L4 不可达），故本基线不回填。真实网络下请跑 `node scripts/source-audit.js` 后对照。
 
-## 〇、v9.15.0 当前口径（22 登记 / 20 上链 / 2 观察，默认开启 16；调度修复，无新增源）
+## 〇、v10.0.0 当前口径（22 登记 / 20 上链 / 2 观察，默认开启 16；源接入引擎 v2，无新增源）
 
-- 登记源：**22 个登记源**；上链源：**20**；观察源：**2**（`suyinQQ` / `suyinMigu`，默认关闭、只探测、不进链）。
+> **v10.0.0 增量**：22 源清单补 `handler/order/probe/endpoints/faultDomain/deliveryPlatform` 并由 `scripts/generate-manifest.js` 生成 `generated.js`/`index.generated.js`/HostKeeper 清单（`manifest:check` 漂移门禁进 npm test）；新增 `38-fault-domain` 故障域熔断（2 源/60s → 冷却 5min；业务码不计；`computeEligibility` 报 `fault-domain-open/SOURCE_UNREACHABLE`）；`22-chain.finalizeDelivery` 统一 `crossPlatform/fallback` 元数据；`reportPlayback` 失败清 successCache/跨平台缓存 + 写最近窗口样本（不改累计账本）；core 46 模块、`__debug` 101；新增 `test/audit/v10-engine.js` 7/0。
+
+- 登记源：**0 个登记源**；上链源：**20**；观察源：**2**（`suyinQQ` / `suyinMigu`，默认关闭、只探测、不进链）。
 - 默认开启 16 个：`suyinKuwo` `wyOuter` `kuwoOfficial` `xinghaiBackend` `helloworldKw` `changqingVip` `qingliangTx` `luoyueTx` `audius` `nianxinMcp` `miguOfficial` `qishuiFallback` `kuwoStream` `cxzjaWy` `bileizhenWy` `nanorockyWy`。
 - 默认关闭 6 个：观察源 `suyinQQ` / `suyinMigu`；关源保留 `suyin163`（30s/VIP + CDN 403）/ `huibq`（503）/ `ikun`（404）/ `juheTx`（429 挂起）。`source-audit.js` 默认全开 `runtimeToggles` 后按链逐源取证；日常巡检默认开关口径以 `SOURCE_TOGGLES` 为准。
 - 平台结构（v9.9）：kw 9 源（+`kuwoStream` kw9、`qishuiFallback` kw10）；wy 7 源（+`nianxinMcp` wy2、`qishuiFallback` wy9）；tx 6 源（+`nianxinMcp` tx5、`qishuiFallback` tx6）；mg 3 源（`miguOfficial` mg1 + `suyinKuwo` mg2 + `qishuiFallback` mg3）；kg 3 源（`nianxinMcp` kg1 + `suyinKuwo` kg2 + `qishuiFallback` kg3）；au 1 源（audius）。**mg/kg 零源缺口已解除**，`KNOWN_COVERAGE_GAPS` 仅余 tx medium。
