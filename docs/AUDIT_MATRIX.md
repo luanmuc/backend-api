@@ -23,13 +23,13 @@
 | `docs/音源架构执行全过程-2026-11-12.md` | 143 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
 | `.github/workflows/ci.yml` | 492 | .yml | ✓ | — | — | ✓ | — | — | — | U12/X7/X8 |
 | `.github/workflows/docs-audit.yml` | 56 | .yml | ✓ | — | — | ✓ | — | — | — | U12/X7/X8 |
-| `README.md` | 160 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
+| `README.md` | 161 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
 | `README_HEALTH.md` | 52 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
 | `docs/P2_TRIAGE.md` | 104 | .md | ✓ | ✓ | — | — | — | — | — | (P2 定档表) |
 | `docs/AGENTS.md` | 207 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
 | `docs/ARCHIVE_OLD_TAGS.md` | 138 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
 | `docs/AUDIT_RESULTS.md` | 2019 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
-| `docs/DEV_GUIDE.md` | 639 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
+| `docs/DEV_GUIDE.md` | 641 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
 | `docs/DOC_SEMANTIC_CHECKLIST.md` | 36 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
 | `docs/INTERFACE_CHANGE_PLAYBOOK.md` | 62 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
 | `docs/ITERATION_ROADMAP.md` | 328 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
@@ -40,9 +40,9 @@
 | `docs/archive/QUALITY_POLICY_OPTIMIZATION_PLAN.md` | 266 | .md | ✓ | ✓ | — | — | — | — | — | 音质策略优化方案（已执行 P0/P1，2026-11-20 归档） |
 | `docs/archive/音源架构执行全过程-2026-11-12.md` | 143 | .md | ✓ | ✓ | — | — | — | — | — | v8.6~v8.13 架构阶段纪要（2026-11-20 归档） |
 | `docs/candidate-status.md` | 8 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
-| `docs/health-daily/` | 6544 | .md+.json | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8/U10 |
-| `docs/probe-history.jsonl` | 1750 | .jsonl | ✓ | — | — | ✓ | — | — | — | U11/X2 |
-| `lx-source.js` | 9524 | .js | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | U1/W1/Y1/H a~e/X |
+| `docs/health-daily/` | 7015 | .md+.json | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8/U10 |
+| `docs/probe-history.jsonl` | 1849 | .jsonl | ✓ | — | — | ✓ | — | — | — | U11/X2 |
+| `lx-source.js` | 9600 | .js | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | U1/W1/Y1/H a~e/X |
 | `scripts/preflight-push.sh` | 53 | .sh | ✓ | — | — | — | — | — | — | (推送前校验) |
 | `scripts/candidate-audit.js` | 342 | .js | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | U1/W1/Y1/X |
 | `scripts/cn-date.js` | 17 | .js | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | U1/W1/Y1/X |
@@ -67,8 +67,8 @@
 | `scripts/source-audit.js` | 224 | .js | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | U1/W1/Y1/X |
 | `scripts/source-toggles.js` | 129 | .js | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | U1/W1/Y1/X |
 | `test/audit/a-static.js` | 260 | .js | ✓ | — | ✓ | — | ✓ | — | ✓ | U1/W1/Y1/H a~e |
-| `test/audit/b-logic.js` | 246 | .js | ✓ | — | ✓ | — | ✓ | — | ✓ | U1/W1/Y1/H a~e |
-| `test/audit/d-func.js` | 242 | .js | ✓ | — | ✓ | — | ✓ | — | ✓ | U1/W1/Y1/H a~e |
+| `test/audit/b-logic.js` | 253 | .js | ✓ | — | ✓ | — | ✓ | — | ✓ | U1/W1/Y1/H a~e |
+| `test/audit/d-func.js` | 251 | .js | ✓ | — | ✓ | — | ✓ | — | ✓ | U1/W1/Y1/H a~e |
 | `test/audit/p-gaps.js` | 182 | .js | — | — | ✓ | ✓ | ✓ | — | ✓ | P1~P4/X (新增) |
 | `test/audit/q-dfix.js` | 142 | .js | — | — | ✓ | — | ✓ | — | ✓ | Q1~Q5/D-01/D-04/F-01 |
 | `test/audit/q2-dseries.js` | 84 | .js | — | — | ✓ | — | ✓ | — | ✓ | R1~R3/D-05/D-06/D-26 |
@@ -94,27 +94,27 @@
 | `test/audit/health-probe-fidelity.js` | 171 | .js | ✓ | — | ✓ | — | ✓ | — | ✓ | F20/F22 F1~F10 探测保真 |
 | `test/audit/health-transition-events.js` | 112 | .js | ✓ | — | ✓ | — | ✓ | — | ✓ | F33 U1~U7 迁移事件优先级 |
 | `test/audit/health-snapshot-eta.js` | 172 | .js | ✓ | — | ✓ | — | ✓ | — | ✓ | F35/F45/F46/F06/F32/F17 ETA/限速/冷启/事件/计数 S1~S11 |
-| `test/audit/e-extra.js` | 968 | .js | ✓ | — | ✓ | — | ✓ | — | ✓ | U1/W1/Y1/H a~e |
+| `test/audit/e-extra.js` | 972 | .js | ✓ | — | ✓ | — | ✓ | — | ✓ | U1/W1/Y1/H a~e |
 | `test/candidate-audit-test.js` | 135 | .js | ✓ | — | ✓ | — | ✓ | — | ✓ | U1/W1/Y1/H a~e |
-| `test/lx-source-smoke-test.js` | 1731 | .js | ✓ | — | ✓ | — | ✓ | — | ✓ | U1/W1/Y1/H a~e |
-| `test/stress-test.js` | 228 | .js | ✓ | — | ✓ | — | ✓ | — | ✓ | U1/W1/Y1/H a~e |
-| `docs/ARCHITECTURE.md` | 105 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
+| `test/lx-source-smoke-test.js` | 1751 | .js | ✓ | — | ✓ | — | ✓ | — | ✓ | U1/W1/Y1/H a~e |
+| `test/stress-test.js` | 232 | .js | ✓ | — | ✓ | — | ✓ | — | ✓ | U1/W1/Y1/H a~e |
+| `docs/ARCHITECTURE.md` | 107 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
 | `docs/README.md` | 72 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
 | `docs/SCRIPTS.md` | 101 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
 | `docs/TESTING.md` | 211 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
-| `docs/CHANGELOG.md` | 822 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
+| `docs/CHANGELOG.md` | 834 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
 | `docs/archive/AUDIT_HISTORY.md` | 1441 | .md | ✓ | ✓ | — | — | — | — | — | 归档合集 |
 | `docs/AUDIT_MATRIX.md` | 295 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
 | `test/audit/f-repo.js` | 517 | .js | ✓ | — | ✓ | ✓ | ✓ | — | ✓ | U1/W1/Y1/H a~e/X |
-| `test/stress-round3.js` | 365 | .js | ✓ | — | ✓ | ✓ | ✓ | — | ✓ | U1/W1/Y1/H T1~T14 |
+| `test/stress-round3.js` | 371 | .js | ✓ | — | ✓ | ✓ | ✓ | — | ✓ | U1/W1/Y1/H T1~T14 |
 | `test/audit/g-meta.js` | 470 | .js | ✓ | — | ✓ | ✓ | ✓ | — | ✓ | U1/W1/Y1/M1~M14/M9b/M9c |
 | `test/audit/tg-truth.js` | 136 | .js | ✓ | — | ✓ | — | ✓ | — | ✓ | U1/Y1/G1~G13 |
 | `docs/reports/v8.11.1-第五轮审计结算.md` | 122 | .md | ✓ | ✓ | — | — | — | — | — | 五轮结算 |
 | `test/mutation/run.js` | 323 | .js | ✓ | — | ✓ | ✓ | ✓ | — | ✓ | MU1~MU22（变异测试） |
 | `.gitignore` | 8 | 其他 | ✓ | — | — | — | — | — | — | U13 编码扫描（本轮登记） |
-| `docs/AUDIT_PLAN_v10.md` | 308 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1~V8（本轮登记） |
+| `docs/AUDIT_PLAN_v10.md` | 313 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1~V8（本轮登记） |
 | `docs/archive/PROGRESS_round5.md` | 58 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1~V8（本轮登记） |
-| `docs/STRESS_PLAN.md` | 168 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1（本轮登记） |
+| `docs/STRESS_PLAN.md` | 170 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1（本轮登记） |
 | `docs/reports/v8.11.1-第六轮缺口审计.md` | 480 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1（本轮登记） |
 | `docs/reports/R76-音源全量通读-2026-11-23.md` | 86 | .md | ✓ | ✓ | — | — | — | — | — | R76 产物 7375 行通读定案（P1×2/P2×6，复现 6/4） |
 | `docs/reports/候选接入评审-2026-11-15.md` | 97 | .md | ✓ | ✓ | — | — | — | — | — | R40 生态候选（qingliang tx 5/5 全曲） |
@@ -126,31 +126,31 @@
 | `test/audit/w-fallback-owner.js` | 54 | .js | ✓ | — | ✓ | — | ✓ | — | ✓ | P1 W1~W2（inited 已上报 / 5 平台 fallbackOwner=source） |
 | `test/audit/x-media-envelope.js` | 161 | .js | ✓ | — | ✓ | — | ✓ | — | ✓ | P2 X1~X12（64B/1B/1KB/1MiB/8MiB 信封还原 / kindOf audio / byteLength=BAD_ENVELOPE / 缺片=TRUNCATED_MEDIA / 旧 Buffer 兼容 / mediaEnvelope 能力声明 / 0 字节零长 / admit 错误码 / 1MiB JSON.parse≤10ms） |
 | `test/audit/security-url-guard.js` | 128 | .js | — | — | ✓ | — | ✓ | — | ✓ | G6 非法 URL 防线：`validateUrl`/`probeAudioDelivery`/`upgradeToHttps` 三入口 × `javascript:`/`file://`/`data:`/`//evil.com`/空/100KB，12 条；先红 5/12 → 绿 12/0（放宽 `HTTP_URL_REGEX`） |
-| `test/audit/nianxin-preview-floor.js` | 254 | .js | — | — | ✓ | — | ✓ | — | ✓ | v9.9.1 念心 12 秒试听闸门 17 条：12s+interval 判片段 / 12s 无原曲时长走 `verifyMinPlausibleSec=45s`（medium）/ 200s 整曲不误杀 / 首探超时 `verifyRetryTimeoutMs=8s` 重试后照拦 / 两次无结论放行必须带 `unverified` / 产物 5 条静态锚点（含 `fragmentFallbackMinSec=30`）/ P7~P11 兜底时长下限真链路（12s 全档片段必失败、35s 仍标「试听版」、下限 0 回旧行为、时长未知不受限）；合成 MP3 帧 + 本地 Range 服务（零外网） |
+| `test/audit/nianxin-preview-floor.js` | 256 | .js | — | — | ✓ | — | ✓ | — | ✓ | v9.9.1 念心 12 秒试听闸门 17 条：12s+interval 判片段 / 12s 无原曲时长走 `verifyMinPlausibleSec=45s`（medium）/ 200s 整曲不误杀 / 首探超时 `verifyRetryTimeoutMs=8s` 重试后照拦 / 两次无结论放行必须带 `unverified` / 产物 5 条静态锚点（含 `fragmentFallbackMinSec=30`）/ P7~P11 兜底时长下限真链路（12s 全档片段必失败、35s 仍标「试听版」、下限 0 回旧行为、时长未知不受限）；合成 MP3 帧 + 本地 Range 服务（零外网） |
 | `test/audit/verdict-consolidation.js` | 135 | .js | — | — | ✓ | — | ✓ | — | ✓ | v9.9.1 裁决层收口 32 条：码序/证据/质量失败分类与备档 TTL 表归口 05-verdict、`adjudicateAttempts`/`admissionLedger`/`allFailCacheTtl`/`failCacheTtlForCode`/`isDefinitiveNoMatch`、B 方案 `classifyFragmentCandidate`/`evaluateFragmentFallback`、128k 预览豁免三判据、防双份真相（09/22 只 re-export，07 不再内联 TTL 分支） |
-| `test/audit/quality-chain-sort.js` | 118 | .js | — | — | ✓ | — | ✓ | — | ✓ | v9.11.0 源×档位统计驱动排序 Q1~Q7：无样本旧序 / 档位反超 / businessFail 剔除 / 0.5 混合 / avgTime 回退 / 样本边界 / 主路径传 selectedQuality |
+| `test/audit/quality-chain-sort.js` | 156 | .js | — | — | ✓ | — | ✓ | — | ✓ | v9.11.0 源×档位统计驱动排序 Q1~Q7：无样本旧序 / 档位反超 / businessFail 剔除 / 0.5 混合 / avgTime 回退 / 样本边界 / 主路径传 selectedQuality |
 | `test/audit/source-pipeline.js` | 116 | .js | — | — | ✓ | — | ✓ | — | ✓ | v9.11.0 源流水线 P1~P7：队列计数 / 分类 / 复核窗口 / ecosystem 归队 / 纯函数 / CLI JSON / 非法参数 |
 | `test/audit/r77-fixes.js` | 282 | .js | — | — | ✓ | — | ✓ | — | ✓ | R77（R76 通读缺陷修复回归，v9.1.7）27 条（R78 增 B10 reviewAt 未来日期）：G12 导出→恢复全字段等价 / G13 FLAC 小端 + ID3v2.2/2.3/2.4 真实字节夹具 / G14 快照纯度 / P2-06 档位复位 / G9 缓存 key 含时长 / 契约复核新鲜度（时间注入）/ interval 回退 / 解析顺序 / 预热锚点 / 探针元数据；红绿双向逐点验证（6 轮旧形态重演） |
 | `test/audit/r81-proxy-compat.js` | 74 | .js | — | — | ✓ | — | ✓ | — | ✓ | R81 真机 QuickJS Proxy 兼容（v9.3.1）6 条：产物无可执行 `Date.parse` / 有 `parseYmdToMs` / 无 `new Proxy`，源码调用归零，12 例日期解析等价（闰年 / 跨纪元 / 非法输入） |
 | `test/audit/r83-governance.js` | 123 | .js | — | — | ✓ | — | ✓ | — | ✓ | R83 治理 7 条：E1 真实环境引擎探针不抛 / E2 模拟宿主 `Date["parse"]` Proxy invariant 抛错被捕获 / R1 带 `reviewAt` 必声明窗口 / R2 窗口 7~365 整数 / R3 到期日 ≥3 个 / R4 时间回拨仍拒未来日期 / R5 最新复核日次日通过、最早声明窗口过期后先报对应窗口 |
 | `test/audit/readthrough-fixes.js` | 454 | .js | ✓ | — | — | ✓ | ✓ | — | ✓ | v8.16.2 RF1~RF18（R-01 档位熔断持久化 / R-02 真实音质入账 / R-03 播放分账 / R-04 快照运行期资格 / R-05 试探键清理 / R-06 半开名额后置 / R-07 gateErr 带码 / R-09 跨平台可取消 / R-10 兜底结构化 / R-11 ttl 死分支 / R-12 七项 / R-08 版本口径）；先红 0/18 → 绿 18/0 |
-| `docs/chain-sample.jsonl` | 310 | .jsonl | ✓ | — | — | — | — | — | — | 出链抽样数据（`scripts/chain-sample.js` 产出，日报消费） |
-| `docs/device-digests.jsonl` | 11 | .jsonl | ✓ | — | — | — | — | — | — | 真机摘要数据（`scripts/pull-device-digests.js` 产出） |
+| `docs/chain-sample.jsonl` | 339 | .jsonl | ✓ | — | — | — | — | — | — | 出链抽样数据（`scripts/chain-sample.js` 产出，日报消费） |
+| `docs/device-digests.jsonl` | 10 | .jsonl | ✓ | — | — | — | — | — | — | 真机摘要数据（`scripts/pull-device-digests.js` 产出） |
 | `test/audit/s-health-events.js` | 290 | .js | ✓ | — | ✓ | — | ✓ | — | ✓ | S 组 S1~S6 + S5b（事件白名单 27 条；S5b 白名单漂移加载即炸） |
 | `test/audit/t-health-events-stress.js` | 146 | .js | ✓ | — | ✓ | — | ✓ | — | ✓ | T 组 T1~T9（2.4 方案压力 12 条） |
-| `test/stress-round4.js` | 1397 | .js | ✓ | — | ✓ | ✓ | ✓ | — | ✓ | U1/W1/Y1/V1a~V39b（133 条） |
+| `test/stress-round4.js` | 1417 | .js | ✓ | — | ✓ | ✓ | ✓ | — | ✓ | U1/W1/Y1/V1a~V39b（133 条） |
 | `tools/live/host.js` | 84 | .js | ✓ | — | ✓ | ✓ | ✓ | ✓ | — | U1/W1/Y1/Z*（真宿主桩，L1~L7） |
 | `tools/live/run.js` | 348 | .js | ✓ | — | — | ✓ | ✓ | ✓ | — | U1/Y1/Z*（L1~L7 三分支实跑） |
 | `docs/READTHROUGH.md` | 351 | .md | ✓ | ✓ | — | — | — | — | — | 本轮通读台账（规则18 自校验） |
 | `docs/archive/READTHROUGH_v8.16.1.md` | 337 | .md | ✓ | ✓ | — | — | — | — | — | 2026-11-17 `lx-source.js` 逐行通读结论（R-01~R-12 + 证伪记录） |
 | `docs/archive/READTHROUGH_v8.16.2.md` | 170 | .md | ✓ | ✓ | — | — | — | — | — | 8.16.2 产物 6045 行 7 段逐行通读（R-13 + 14 观察项 + 15 排除） |
 | `docs/DOC_INDEX.md` | 82 | .md | ✓ | ✓ | — | — | — | — | — | 文档登记表（规则19 自校验） |
-| `docs/KNOWN_ISSUES.md` | 122 | .md | ✓ | ✓ | — | — | — | — | — | 已知问题/技术债台账（K01~K20） |
+| `docs/KNOWN_ISSUES.md` | 123 | .md | ✓ | ✓ | — | — | — | — | — | 已知问题/技术债台账（K01~K20） |
 | `docs/QUALITY_POLICY_OPTIMIZATION_PLAN.md` | 266 | .md | ✓ | ✓ | — | — | — | — | — | 音质策略优化方案（含复现证据） |
 ## 汇总
 
 - 文件总数：**228**（`git ls-files` 实测；四轮新增 g-meta + round1~4，五轮新增 round5 + test/mutation/run.js + 第五轮结算报告）
-- 总行数：**75396**（`git ls-files | xargs wc -l` 实测，随改动自动变化）
+- 总行数：**76321**（`git ls-files | xargs wc -l` 实测，随改动自动变化）
 - U：**65/65** 文件全覆盖（U 组逐个 `node --check` / 编码 / 待办 / 密钥 / 调试残留）
 - V/W/X/Y/Z：对应组断言条数（V1~V8 / W1~W9 / X1~X9 / Y1~Y6 / Z1~Z5），不按文件重复计数
 | `docs/SOURCE_CAPABILITY.md` | 259 | .md | ✓ | ✓ | — | — | ✓ | ✓ | — | 13 源逐档实测矩阵（U2~U6/V2/Y1~Y6/Z3） |
@@ -191,7 +191,7 @@
 | `src/providers/xinghaiBackend.js` | 42 | .js | ✓ | ✓ | — | — | ✓ | ✓ | — | U2~U6/V2/Y1~Y6/Z3 |
 | `test/audit/s-source-lifecycle.js` | 125 | .js | ✓ | ✓ | — | — | ✓ | ✓ | — | U2~U6/V2/Y1~Y6/Z3 |
 | `test/audit/y-provider-contract.js` | 172 | .js | ✓ | ✓ | — | — | ✓ | ✓ | — | U2~U6/V2/Y1~Y6/Z3 |
-| `test/audit/z-cancel.js` | 170 | .js | ✓ | ✓ | — | — | ✓ | ✓ | — | U2~U6/V2/Y1~Y6/Z3 |
+| `test/audit/z-cancel.js` | 189 | .js | ✓ | ✓ | — | — | ✓ | ✓ | — | U2~U6/V2/Y1~Y6/Z3 |
 | `scripts/dump-chain.js` | 75 | .js | ✓ | ✓ | — | — | ✓ | ✓ | — | U2~U6/V2/Y1~Y6 |
 | `test/fixtures/chain-golden.json` | 162 | .json | ✓ | ✓ | — | — | — | ✓ | ✓ | U2~U6/V2/Y9 |
 | `docs/V9_MODULE_MAP.md` | 18 | .md | ✓ | — | — | — | — | — | — | U1~U13 |
@@ -243,22 +243,22 @@
 | `src/core/09-match.js` | 237 | .js | ✓ | — | — | — | — | — | — | U1~U13 |
 | `src/core/10-vendors.js` | 147 | .js | ✓ | — | — | — | — | — | — | U1~U13 |
 | `src/core/11-provider-meta.js` | 8 | .js | ✓ | — | — | — | — | — | — | U1~U13 |
-| `src/core/12-provider-contract.js` | 194 | .js | ✓ | — | — | — | — | — | — | U1~U13 |
+| `src/core/12-provider-contract.js` | 196 | .js | ✓ | — | — | — | — | — | — | U1~U13 |
 | `src/core/13-chain-helpers.js` | 232 | .js | ✓ | — | — | — | — | — | — | U1~U13 |
 | `src/core/14-lyric.js` | 92 | .js | ✓ | — | — | — | — | — | — | U1~U13 |
-| `src/core/15-verify.js` | 478 | .js | ✓ | — | — | — | — | — | — | U1~U13 |
+| `src/core/15-verify.js` | 488 | .js | ✓ | — | — | — | — | — | — | U1~U13 |
 | `src/core/16-chain-misc.js` | 133 | .js | ✓ | — | — | — | — | — | — | U1~U13 |
 | `src/core/17-health-check.js` | 741 | .js | ✓ | — | — | — | — | — | — | U1~U13 |
-| `src/core/17-health-score.js` | 183 | .js | ✓ | — | — | — | — | — | — | U1~U13 |
+| `src/core/17-health-score.js` | 251 | .js | ✓ | — | — | — | — | — | — | U1~U13 |
 | `src/core/17-health-snapshot.js` | 193 | .js | ✓ | — | — | — | — | — | — | U1~U13 |
-| `src/core/18-health-persist.js` | 285 | .js | ✓ | — | — | — | — | — | — | U1~U13 |
-| `src/core/19-dispatch.js` | 634 | .js | ✓ | — | — | — | — | — | — | U1~U13 |
-| `src/core/20-race-first.js` | 117 | .js | ✓ | — | — | — | — | — | — | U1~U13 |
+| `src/core/18-health-persist.js` | 288 | .js | ✓ | — | — | — | — | — | — | U1~U13 |
+| `src/core/19-dispatch.js` | 637 | .js | ✓ | — | — | — | — | — | — | U1~U13 |
+| `src/core/20-race-first.js` | 124 | .js | ✓ | — | — | — | — | — | — | U1~U13 |
 | `src/core/21-cross-search.js` | 188 | .js | ✓ | — | — | — | — | — | — | U1~U13 |
 | `src/core/22-chain.js` | 836 | .js | ✓ | — | — | — | — | — | — | U1~U13 |
 | `src/core/23-chain-state.js` | 176 | .js | ✓ | — | — | — | — | — | — | U1~U13 |
 | `src/core/24-kuwo-official.js` | 107 | .js | ✓ | — | — | — | — | — | — | U1~U13 |
-| `src/core/25-handlers.js` | 1065 | .js | ✓ | — | — | — | — | — | — | U1~U13 |
+| `src/core/25-handlers.js` | 1069 | .js | ✓ | — | — | — | — | — | — | U1~U13 |
 | `src/core/26-handler-registry.js` | 7 | .js | ✓ | — | — | — | — | — | — | v9.12.0 `SOURCE_HANDLERS` 共享注册表（空对象，25-handlers 末尾 Object.assign 填充；34-breaker-state 等直接依赖叶子） |
 | `src/core/36-runtime-state.js` | 95 | .js | ✓ | — | — | — | — | — | — | v9.12.0 运行态单一持有：探测态/半开试探表/片段与交付旁路/限速窗口/冷启暖机/`boundedMapSet`/`MEMORY_MAP_MAX`/`clearResolveDead` |
 | `src/core/37-health-constants.js` | 23 | .js | ✓ | — | — | — | — | — | — | v9.12.0 `HEALTH_*` 健康常量叶子模块（避免 18→28→22 环） |

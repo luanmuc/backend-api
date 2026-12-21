@@ -136,6 +136,8 @@ function validateProviderContracts(nowMs = Date.now()) {
     if (!h || h.id !== id) { errors.push(`${id}: id 与键不一致`); continue; }
     if (!h.name || typeof h.name !== "string") errors.push(`${id}: 缺少 name`);
     if (typeof h.fn !== "function") errors.push(`${id}: 缺少 fn`);
+    if (h.matchMode !== "id" && h.matchMode !== "search") errors.push(`${id}: matchMode 非法 ${h.matchMode}`);
+    if (Array.isArray(h.anchors) && h.anchors.length === 0 && h.matchMode !== "search") errors.push(`${id}: 无 ID 锚点必须标记为 search 匹配`);
     if (!h.qualitys.includes("128k")) errors.push(`${id}: qualitys 必须包含 128k`);
     if (!h.qualitys.includes(h.maxQuality)) errors.push(`${id}: qualitys 未包含 maxQuality=${h.maxQuality}`);
     if (!Array.isArray(h.platforms) || !h.platforms.length) errors.push(`${id}: platforms 为空`);

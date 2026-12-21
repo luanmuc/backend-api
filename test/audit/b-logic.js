@@ -48,6 +48,11 @@ const oneSource = (url = 'https://audio.test/a.mp3') => (u) => {
   if (u.includes('oiapi.net/api/Kuwo')) return json({ data: { url } });
   return { error: 'ECONNREFUSED' };
 };
+const hwSource = (url = 'https://audio.test/a.mp3') => (u) => {
+  if (u.includes('audio.test')) return audio(flac(269.7, 44100), 'audio/flac', 55397039);
+  if (u.includes('nmobi.kuwo.cn')) return json({ code: 200, data: { url, format: 'flac', bitrate: 2000 } });
+  return { error: 'ECONNREFUSED' };
+};
 
 const res = [];
 const rec = (id, name, ok, detail) => { res.push({ id, ok: !!ok, name, detail: String(detail || '') }); console.log(`${ok ? '✓' : '✗'} [${id}] ${name}${detail ? ' — ' + String(detail).slice(0, 200) : ''}`); };
@@ -175,12 +180,14 @@ const restoreTime = () => { Date.now = REAL; };
     try { const r2 = await req('flac', { name: '缓存歌', singer: 'c', duration: 271000, songmid: 'c8a' }); rec('C8a', '源全挂但缓存有效 → 返回缓存', !!r2.url, `type=${r2.type}`); }
     catch (e) { rec('C8a', '源全挂但缓存有效 → 返回缓存', false, e.code); }
 
-    // 场景2：缓存已过期 + 源只给片段 + 片段兜底开 → 过期缓存优先于片段？
+    // v9.15.0：suyinKuwo 是搜索匹配源（identityStrict）会拒绝无标签 40s 片段；
+    // 过期缓存 vs 片段兜底的优先级改由非搜索源 helloworldKw 覆盖。
     globalThis.__lxSourceConfig.fragmentFallback = true;
-    fresh(['suyinKuwo']); scene = oneSource(); probeFn = () => audio(flac(269.7, 44100), 'audio/flac', 55397039); reset();
+    fresh(['helloworldKw']); scene = hwSource(); probeFn = () => audio(flac(269.7, 44100), 'audio/flac', 55397039); reset();
     await req('flac', { name: '过期歌', singer: 'd', duration: 271000, songmid: 'c8b' }).catch(() => {});
     timeOffset += 6 * 3600 * 1000 + 1000; // 越过 6h 缓存
     // v9.9.1 兜底片段下限 30s：片段夹具用 40s（<30s 会被下限拦成失败，不再是「可交付的试听版」）
+    scene = hwSource();
     probeFn = () => audio(mp3(40), 'audio/mpeg', 640000); reset();
     try {
       const r3 = await req('flac', { name: '过期歌', singer: 'd', duration: 271000, songmid: 'c8b' });

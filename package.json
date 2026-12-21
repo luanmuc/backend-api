@@ -1,11 +1,11 @@
 {
   "name": "lx-music-source",
-  "version": "9.14.0",
+  "version": "9.15.0",
   "engines": {
     "node": ">= 18"
   },
   "private": true,
-  "description": "豆包定制聚合音源：22 登记源 / 20 上链 / 2 观察（新增 CXZJA/LeiZ/NanoRocky 三条网易补源；suyin163/huibq/ikun/juheTx 默认关闭），单文件构建",
+  "description": "豆包定制聚合音源：22 登记源 / 20 上链 / 2 观察，v9.15.0 可信调度修复（搜索匹配源不抢答 + 健康分时间衰减），单文件构建",
   "scripts": {
     "build": "node scripts/build-source.js",
     "verify:bundle": "node scripts/verify-bundle.js",

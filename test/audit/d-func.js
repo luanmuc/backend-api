@@ -76,13 +76,18 @@ const GOOD = { name: '晴天', singer: '周杰伦', duration: 271000, songmid: '
   console.log('\n[I4/I5] 闸门开关逐个关闭 → 回到 v8.10 行为');
   {
     // 片段场景：verifyDelivery 开 → 拒收（走兜底测听版）；关 → 当正常交付
-    const fragScene = (u) => (u.includes('audio.test') ? audio(flac(269.7, 44100), 'audio/flac', 55397039) : json({ data: { url: 'https://audio.test/a.mp3' } }));
-    fresh(['suyinKuwo']); scene = fragScene;
+    // v9.15.0：suyinKuwo 是搜索匹配源（identityStrict），片段兜底开关改用非搜索源 helloworldKw 验证
+    const fragScene = (u) => {
+      if (u.includes('audio.test')) return audio(flac(269.7, 44100), 'audio/flac', 55397039);
+      if (u.includes('nmobi.kuwo.cn')) return json({ code: 200, data: { url: 'https://audio.test/a.mp3', format: 'mp3', bitrate: 128 } });
+      return json({ code: 404 });
+    };
+    fresh(['helloworldKw']); scene = fragScene;
     // v9.9.1 兜底片段下限 30s：试听版夹具用 40s（<30s 的片段不再按试听版交付）
     probeFn = () => audio(mp3(40), 'audio/mpeg', 640000); reset();
     const rOn = await req('flac', { ...GOOD, songmid: 'i5on' }).catch(e => null);
     globalThis.__lxSourceConfig.verifyDelivery = false;
-    fresh(['suyinKuwo']); scene = fragScene;
+    fresh(['helloworldKw']); scene = fragScene;
     probeFn = () => audio(mp3(40), 'audio/mpeg', 640000); reset();
     const rOff = await req('flac', { ...GOOD, songmid: 'i5off' }).catch(e => null);
     const onFlagged = !!(rOn && String(rOn.subSourceName || '').includes('试听版'));
@@ -106,8 +111,12 @@ const GOOD = { name: '晴天', singer: '周杰伦', duration: 271000, songmid: '
   {
     // fragmentFallback 关 → 全片段时不兜底，直接失败（用户可拒绝"试听版"）
     globalThis.__lxSourceConfig.fragmentFallback = false;
-    fresh(['suyinKuwo']);
-    scene = (u) => (u.includes('audio.test') ? audio(flac(269.7, 44100), 'audio/flac', 55397039) : json({ data: { url: 'https://audio.test/a.mp3' } }));
+    fresh(['helloworldKw']);
+    scene = (u) => {
+      if (u.includes('audio.test')) return audio(flac(269.7, 44100), 'audio/flac', 55397039);
+      if (u.includes('nmobi.kuwo.cn')) return json({ code: 200, data: { url: 'https://audio.test/a.mp3', format: 'mp3', bitrate: 128 } });
+      return json({ code: 404 });
+    };
     probeFn = () => audio(mp3(40), 'audio/mpeg', 640000); reset();
     let failed = false;
     try { await req('flac', { ...GOOD, songmid: 'if1' }); } catch (e) { failed = /PREVIEW_FRAGMENT/.test(String(e.code) + e.message); }

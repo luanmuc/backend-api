@@ -508,9 +508,12 @@ const GOOD = { name: '晴天', singer: '周杰伦', duration: 271000, songmid: '
     const exp = Object.keys(m).filter(k => typeof m[k] !== 'undefined');
     rec('S5', '导出面齐全（含运行时开关与健康快照）', exp.length >= 5 && !!m.SOURCE_TOGGLES && !!m.getHealthSnapshot, `导出=${exp.join(',')}`);
 
-    fresh(['suyinKuwo']);
-    scene = (u) => (u.includes('audio.test') ? okAudio() : json({ data: { url: 'https://audio.test/a.mp3' } }));
+    fresh(['helloworldKw']);
+    scene = (u) => (u.includes('audio.test') ? okAudio()
+      : u.includes('nmobi.kuwo.cn') ? json({ code: 200, data: { url: 'https://audio.test/a.mp3', format: 'mp3', bitrate: 128 } })
+        : json({ code: 404 }));
     // v9.9.1 兜底片段下限 30s：试听版夹具用 40s 片段（5.3s 会被下限拦成失败，见 nianxin-preview-floor P7）
+    // v9.15.0：suyinKuwo 是搜索匹配源（identityStrict），片段兜底机制改由非搜索源 helloworldKw 覆盖
     probeFn = () => audio(mp3(40), 'audio/mpeg', 640000);
     let s6 = null; try { s6 = await req('flac', { ...GOOD, songmid: 's6' }); } catch (e) { }
     rec('S6', '试听版 subSourceName 与 subSource 同时给出', !!s6 && String(s6.subSourceName).includes('试听版') && !!s6.subSource, s6 ? `${s6.subSource} / ${s6.subSourceName}` : '无');
@@ -581,12 +584,12 @@ const GOOD = { name: '晴天', singer: '周杰伦', duration: 271000, songmid: '
     const fragBytes = () => Buffer.concat([mp3(40), Buffer.alloc(1200)]);
     const fragAudio = () => audio(fragBytes(), 'audio/mpeg', 640000);
     let frag = true;
-    fresh(['suyinKuwo'], { breakerThreshold: 999, fragmentFallback: true, verifyDelivery: true });
+    fresh(['helloworldKw'], { breakerThreshold: 999, fragmentFallback: true, verifyDelivery: true });
     scene = (u) => {
       if (!frag) return { error: 'ECONNREFUSED' };
-      return String(u).includes('audio.test')
-        ? fragAudio()
-        : json({ code: 200, data: { url: 'https://audio.test/frag.mp3' } });
+      if (String(u).includes('audio.test')) return fragAudio();
+      if (String(u).includes('nmobi.kuwo.cn')) return json({ code: 200, data: { url: 'https://audio.test/frag.mp3', format: 'mp3', bitrate: 128 } });
+      return json({ code: 404 });
     };
     probeFn = () => (frag ? fragAudio() : { error: 'ECONNREFUSED' });
     let r1 = null, r2 = null;
@@ -909,11 +912,12 @@ const GOOD = { name: '晴天', singer: '周杰伦', duration: 271000, songmid: '
       `type=${rB && rB.type} subSourceName=${rB && rB.subSourceName}`);
 
     // INV5：幂等——同歌同档两次（各自全新实例）交付的源一致
+    fresh(['suyinKuwo', 'helloworldKw'], { rateWindowMax: 1e6 });
     scene = sceneOk;
     probeFn = sceneOk;
     let i1 = null, i2 = null;
     try { i1 = await req('128k', { ...GOOD, songmid: 'inv5' }); } catch (e) { i1 = null; }
-    fresh(['suyinKuwo'], { rateWindowMax: 1e6 });
+    fresh(['suyinKuwo', 'helloworldKw'], { rateWindowMax: 1e6 });
     scene = sceneOk;
     probeFn = sceneOk;
     try { i2 = await req('128k', { ...GOOD, songmid: 'inv5' }); } catch (e) { i2 = null; }

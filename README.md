@@ -12,7 +12,7 @@
 
 | 事项 | 说明 |
 |---|---|
-| 当前版本 | **v9.14.0** 洛雪音源包反混淆补查版（2026-12-20）：对夸克包 29 份去重脚本全量 webcrack 反混淆并 VM 抓隐藏请求，新增三条独立网易云线路——`cxzjaWy`（wy11，`api.cxzja.cn`，128k/320k/flac）、`bileizhenWy`（wy12，`api.bileizhen.top`，直出 206，hires 部分真 24bit 由验真判档）、`nanorockyWy`（wy13，`metingapi.nanorocky.top`，999000 实测 192kHz/24bit）；契约 **22 登记 / 20 上链 / 2 观察，默认开启 16**；产物 **483823 bytes / 9524 行**，`@version 9.14.0` |
+| 当前版本 | **v9.15.0** 可信调度修复版（2026-12-21）：移除静态 `verified` 排序/竞速偏置；搜索匹配源（`suyinKuwo`/`qishuiFallback`/`kuwoOfficial`，`anchors:[]` 派生 `matchMode:"search"`）不抢先结算、候选等 ID 匹配源（`raceMatchWaitMs`），并启用 `identityStrict` 拒绝无标签 40s 片段兜底；健康分新增 6 小时半衰最近窗口（每源/源×档 20 条），恢复账本清空窗口；契约 **22 登记 / 20 上链 / 2 观察，默认开启 16**；产物 **488236 bytes** / 9600 行，lx-source.js 内 `@version 9.15.0` |
 | 支持平台 | 网易云(wy) / QQ(tx) / 酷我(kw) / 酷狗(kg) / 咪咕(mg) / Audius(au) |
 | 音质能力 | flac24bit / flac / 320k / 128k（按真实来源能力裁剪上报；FLAC 按 STREAMINFO 位深判 flac24bit） |
 | 集成方式 | App CI 用 GitHub Contents API 拉 `luanmuc/backend-api/contents/lx-source.js` |
@@ -58,7 +58,8 @@ https://ghproxy.net/raw.githubusercontent.com/luanmuc/backend-api/master/lx-sour
 
 | 版本 | 核心功能 |
 |---|---|
-| **v9.14.0**（当前，2026-12-20，洛雪音源包反混淆补查） | **三条网易补源** | 对夸克包 29 份去重脚本全量 webcrack 反混淆 + VM 拦截 `lx.request`，补出并接入三条独立网易云线路：`cxzjaWy`（wy11；128k/320k/flac，JSON `data.url`，公开 token）、`bileizhenWy`（wy12；直出 206 音频流，hires 部分真 24bit/部分回退 flac16，由交付验真按实判档）、`nanorockyWy`（wy13；`br=999000` 实测 192kHz/24bit FLAC，flac/flac24bit 共用）；契约 **22 登记 / 20 上链 / 2 观察，默认开启 16**；产物 483823 bytes / 9524 行 |
+| **v9.15.0**（当前，2026-12-21，可信调度修复） | **调度可信度 + 健康衰减 + 搜索源身份严格** | 移除 `chainSortMetric` 的静态 `verified +0.15` 偏置与 `raceFirst` 的 verified 抢先结算；`provider()` 由 `anchors` 派生 `matchMode`（`id`/`search`）并纳入契约校验；搜索源成功只写候选，仍有 ID 匹配源在飞/未启时等 `raceMatchWaitMs`（默认 600ms），ID 源全失败且无剩余主源立即结算候选；`suyinKuwo`/`qishuiFallback`/`kuwoOfficial` 启用 `identityStrict`（无标签 ≥`fragmentFallbackMinSec` 片段拒为 `SONG_MISMATCH`，短片段仍按 `PREVIEW_FRAGMENT`）；健康分增加进程内最近 20 条 / 6h 半衰窗口（恢复健康态时清空），`sortChainByHealth` 冷启动恢复 `buildSourceChain` 稳定序；异常原曲时长（>24h，如 1e9ms）按不可判定处理；契约 **22 登记 / 20 上链 / 2 观察，默认开启 16**；产物 488236 bytes / 9600 行 |
+| **v9.14.0**（2026-12-20，洛雪音源包反混淆补查） | **三条网易补源** | 对夸克包 29 份去重脚本全量 webcrack 反混淆 + VM 拦截 `lx.request`，补出并接入三条独立网易云线路：`cxzjaWy`（wy11；128k/320k/flac，JSON `data.url`，公开 token）、`bileizhenWy`（wy12；直出 206 音频流，hires 部分真 24bit/部分回退 flac16，由交付验真按实判档）、`nanorockyWy`（wy13；`br=999000` 实测 192kHz/24bit FLAC，flac/flac24bit 共用）；契约 **22 登记 / 20 上链 / 2 观察，默认开启 16**；产物 483823 bytes / 9524 行 |
 | **v9.13.0**（2026-12-20，洛雪音源包接入） | **星海扩 wy/kg + 长青海棠扩 wy** | 评估夸克分享「洛雪音源」包 29 份唯一脚本后，把两条仍存活且确有增量的上游扩进在册源（不新增登记源）：`xinghaiBackend` 加 wy/kg（wy flac24bit→master 192kHz/24bit、kg flac24bit→hires 44.1kHz/24bit 且用 `mainHash`；kw 上限仍 flac；429→RATE_LIMIT）；`changqingVip` 更名长青海棠并加 wy（独立 JSON 接口主备主机，standard/exhigh/lossless/sky，flac24bit→sky 96kHz/24bit）；链路 wy 7/10、kg 4；契约仍 19/17/2、默认开启 13；产物 473772 bytes / 9292 行 |
 | **v9.12.0**（2026-12-19，架构收口） | **依赖显式化 + 运行态单一持有 + legacy 纯装配** | `dep()` 354 次/74 名→4 处/2 名（19-dispatch `admit`/`computeEligibility`）；新增 `26-handler-registry`/`36-runtime-state`/`37-health-constants`/`41-source-config`/`42-action-router`，`legacy.js` 229 行纯装配、导出面 27/89 不变；`25-handlers` 取链适配器收敛样板；兼容 re-export 与配置键冻结（`g-meta` M6 守扩键）；core 45 模块；产物 468792 bytes / 9223 行 |
 | **v9.11.0**（2026-12-19，框架续作） | **源流水线 + 源×档位排序 + config-admin 抽离** | `scripts/source-pipeline.js` 统一队列（manifest 真源 + ecosystem 候选，discover/resurrect/promote/maintain/rejected，`--json`/`--ecosystem`/`--now`）+ `test/audit/source-pipeline.js` 7/0；`computeQualityHealthScore` + `sortChainByHealth(chain, quality)` 0.5/0.5 混合（无样本旧序不变）+ `test/audit/quality-chain-sort.js` 7/0；配置热更新白名单/校验迁出 `40-config-admin.js`，core 40 模块、legacy 1214 行；产物 468938 bytes / 9212 行 |

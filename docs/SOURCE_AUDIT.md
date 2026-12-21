@@ -8,7 +8,7 @@
 
 > 最近一次巡检：**2026-11-06**（v8.4 修复后）；**2026-11-07 未巡检**——v8.10.3 只改了链路逻辑（状态机收口/缓存槽/预算/探针），不改变任何上游端点，且沙箱出口 IP 被三平台风控（L4 不可达），故本基线不回填。真实网络下请跑 `node scripts/source-audit.js` 后对照。
 
-## 〇、v9.14.0 当前口径（22 登记 / 20 上链 / 2 观察，默认开启 16）
+## 〇、v9.15.0 当前口径（22 登记 / 20 上链 / 2 观察，默认开启 16；调度修复，无新增源）
 
 - 登记源：**22 个登记源**；上链源：**20**；观察源：**2**（`suyinQQ` / `suyinMigu`，默认关闭、只探测、不进链）。
 - 默认开启 16 个：`suyinKuwo` `wyOuter` `kuwoOfficial` `xinghaiBackend` `helloworldKw` `changqingVip` `qingliangTx` `luoyueTx` `audius` `nianxinMcp` `miguOfficial` `qishuiFallback` `kuwoStream` `cxzjaWy` `bileizhenWy` `nanorockyWy`。
@@ -93,7 +93,7 @@ huibq 存在**假成功**通路：对某平台拿不到链接时仍返回 `code:
 | tx/mg/kg 128k | suyinKuwo(v)，实际酷我 CDN、标签 kw | 1 |
 | tx/mg/kg flac | 仅 suyinKuwo 单源，实际酷我 CDN、标签 kw | 1 |
 
-**关键修正**：全仓只有 2 个 `verified` 源（`suyinKuwo`、`suyinMigu`），而 `suyinKuwo` 排在每条链首位，所以"600ms 白等"在默认态并不发生；真实短板是串行兜底与必败档位空转。
+**关键修正（v9.15.0）**：全仓仍有 2 个 `verified` 源（`suyinKuwo`、`suyinMigu`），但 verified 字段不再参与排序/竞速（仅保留登记），冷启动顺序与 `buildSourceChain` 一致；`suyinKuwo` 等搜索匹配源按 `matchMode:"search"` 只作候选等待 ID 源；`identityStrict` 拒绝无标签片段兜底。
 
 六条落地：
 
@@ -102,6 +102,6 @@ huibq 存在**假成功**通路：对某平台拿不到链接时仍返回 `code:
 3. **档位短路**：`isQualityHopeless` 读 `getBreaker(id).byQuality[q]`，某档 success=0 且 (fail+businessFail)≥`qualityShortCircuitSamples`(3) 即跳过该源该档；整链短路则直接降档并写结构化 detail。**防死锁**：每 `qualityShortCircuitProbeMs`（默认 1h，v8.10 由 6h 收窄）放行一次真实探路。
 4. **冷启动源预热**：`huibq` 打 `coldStart` 标签，首次进链后台 fire-and-forget 预热（不阻塞/不计统计），单源超时放宽到 `coldStartTimeoutMs`(8s)——onrender 免费实例冷态 30s > 旧 5s 必败。
 5. **gdWy 降后批**：`batch:2`，前批全败才打，省 5min/50 次配额。
-6. **verified 精确等待**：`verifiedPending` 计数，候选到手时仅当仍有 verified 源在飞才等 600ms，否则立即交付。
+6. **搜索源候选等待（v9.15.0）**：ID 匹配源成功立即结算；搜索匹配源只写候选，仍有 ID 源在飞/未启动时等 `raceMatchWaitMs`(600ms)，无剩余 ID 源立即结算。
 
 回归：T27 调整为 1200ms 慢源（错峰后原 300ms 场景不再撞满并发上限），新增 T40（后批并发接管，实测 620ms 交付而非等首批 2000ms）、T41（档位短路：注入 flac 5 战 0 胜 → 不再请求 br=1）、T42（gdWy batch/huibq coldStart 标签 + wy flac 首批不含 gdWy）。冒烟 43 组全绿（含 T43：预算耗尽 800ms 快速失败）。

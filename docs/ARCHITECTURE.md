@@ -1,6 +1,6 @@
 # 架构与调用链（ARCHITECTURE）
 
-> 单文件聚合音源：`lx-source.js`（9524 行 / 483823 bytes，v9.14.0）在 App 的 QuickJS 沙箱里运行，不是 Node。
+> 单文件聚合音源：`lx-source.js`（9600 行 / 488236 bytes，v9.15.0）在 App 的 QuickJS 沙箱里运行，不是 Node。
 > 本文只讲**边界、调用顺序、状态机**；逐段职责见 [`DEV_GUIDE.md`](./DEV_GUIDE.md)，历史取舍见 [`AUDIT_RESULTS.md`](./AUDIT_RESULTS.md)。
 
 ## 一、运行环境边界（决定了很多"不能做"）
@@ -32,6 +32,8 @@
 >
 > **框架续作（v9.11.0）**：①配置热更新白名单/上下限校验/脱敏视图从 legacy 迁到 `40-config-admin.js`（`publicConfig`/`applyConfigUpdate`，日志/事件/熔断重置/缓存清理副作用仍由 legacy 配置 action 持有），core 40 模块、legacy 1214 行；②`17-health-score` 新增 `computeQualityHealthScore(sourceId, quality)`（有效样本 ≥2 才 applied），`13-chain-helpers` 的 `sortChainByHealth(chain, quality)` 在样本足够时把源级健康分与档位分按 0.5/0.5 混合、均时优先用档位均时并回退源级，无样本/未传 quality 与旧排序逐字段一致且同分保持输入序；`22-chain` 取链主路径显式传 `selectedQuality`；③`scripts/source-pipeline.js` 以 `src/providers/*` manifest（lifecycle/defaultEnabled/reviewAt/reviewEveryDays）为真源，合并 `ecosystem-scan --json` 候选产出 discover/resurrect/promote/maintain/rejected 队列，`scripts/lib/pdone-map.js` 收敛 pdone→local 单一映射。
 >
+> **可信调度修复（v9.15.0，2026-12-21）**：`provider()` 由 `anchors` 派生 `matchMode`（`anchors:[]` ⇒ `search`，否则 `id`）并纳入契约校验；`chainSortMetric` 删除静态 `verified +0.15`，`raceFirst` 删除 verified 立即结算，改为 ID 匹配源优先、搜索匹配源只作候选等待（无剩余 ID 源/全部 ID 源失败才结算；`raceMatchWaitMs` 新语义）；`suyinKuwo`/`qishuiFallback`/`kuwoOfficial` 搜索源启用 `identityStrict`（无标签 ≥`fragmentFallbackMinSec` 片段拒绝兜底，短片段保留 `PREVIEW_FRAGMENT`）；`17-health-score` 增加每源/源×档最近 20 条、6h 半衰窗口，恢复健康态清空该窗口；异常原曲时长 >24h 视为不可判定。契约仍 22 登记 / 20 上链 / 2 观察，默认开启 16；产物 488236 bytes / 9600 行。
+>
 > **洛雪音源包反混淆补查（v9.14.0，2026-12-20）**：`cxzjaWy`（wy11，flac 上限）、`bileizhenWy`（wy12，flac24bit，hires 部分真 24bit/部分回退 flac16 由交付验真判档）、`nanorockyWy`（wy13，flac24bit，999000 实测 192kHz/24bit）作为独立 active 源接入 wy 链尾；契约 22 登记 / 20 上链 / 2 观察，默认开启 16；零新增平台枚举/导出面。
 >
 > **洛雪音源包接入（v9.13.0，2026-12-20）**：不新增登记源（仍 19/17/2、默认开启 13），只扩两条在册源的能力：`xinghaiBackend` 增 wy/kg（`kw2/wy7/kg4`，wy `flac24bit→master` 192kHz/24bit、kg `flac24bit→hires` 44.1kHz/24bit+`mainHash`、kw 上限 flac、429→`RATE_LIMIT`），`changqingVip` 更名长青海棠并增 wy（`kw6/wy10`，独立 JSON 接口主备主机，`standard/exhigh/lossless/sky`，`flac24bit→sky` 96kHz/24bit）；`provider()` 单一眼仍由 `src/providers/*` 提供 `platforms/chain/maxQuality/maxQualityByPlatform/anchors/note`，链层按平台过滤 `maxQualityByPlatform`；`25-handlers` 增加按平台 id/档位映射，不改 App 平台枚举与导出面。
@@ -49,10 +51,10 @@ App → lx.on(EVENT_NAMES.request)
       │             ↓ 请求档缓存 → 更高档缓存 → 缓存来源已关闭则丢弃 → verifyOnCacheHit（默认 true）
       │             ↓ 失败缓存命中直接抛；truthfulQuality 命中历史 ceiling 时从 ceiling 档起跑
       │             ↓ buildSourceChain：active + 平台匹配 + 有链位 + maxQuality 足够 + computeEligibility 通过
-      │             ↓ 按 chain[platform] 升序，再按健康分 + verified 0.15 加权排序；分差 ≤0.05 按平均耗时升序
+      │             ↓ 按 chain[platform] 升序，再按健康分排序（无样本/冷启动保持 buildSourceChain 顺序，不分差或同分保持链序；v9.15 起无 verified 静态偏置）
       │             ↓ fallbackRace：单链预算 max(deadline-now,0)，≤0 直接抛 BUDGET_EXHAUSTED；
       │             ↓              多链 primary/secondary 合并为 launchers 交给 raceFirst
-      │             ↓ raceFirst：批大小 3、批间错峰 300ms；verified 源优先立即结算，非 verified 等 600ms
+      │             ↓ raceFirst：批大小 3、批间错峰 300ms；matchMode=id 源成功立即结算；search 源成功只写候选，仍有 id 源在飞/未启时等 raceMatchWaitMs(600ms)，无剩余 id 源时立即结算候选
       │             ↓ 预算到期且已有候选 → 交付候选；否则抛 BUDGET_EXHAUSTED 并记录实际 budgetMs
       │             ↓ wrapExecute：冷却/熔断/限流检查 → handler.getUrl → validateUrl → isAudioPlayable
       │             ↓             → verifyDelivery（verifyDelivery=true 时；1KB Range 读真实时长/字节）
@@ -93,7 +95,7 @@ App → lx.on(EVENT_NAMES.request)
 | `totalRequests` / `totalSuccess` | 真实发出的请求 / 真实交付 | 冷却跳过、熔断跳过、限速跳过 |
 | `byQuality.fail` | 该档业务失败 | 429 不计入 |
 | `byQuality.linkExpired` | 410 死链（必须带 `err.code`） | 超时/网络异常（走熔断，不判死链） |
-| 健康分（10 分制） | 真实样本主导 + 探测低权重 + 连续失败惩罚（`HEALTH_PRIOR_K=4`，时间惩罚上限 0.5，连续失败步进 0.08 上限 0.5） | 无版权 404 单独计数，不进成功率分母 |
+| 健康分（10 分制） | 最近窗口样本（每源/源×档最多 20 条，6h 半衰按时间加权成功率/均时）优先；无最近样本回退累计/探测口径；连续失败惩罚（`HEALTH_PRIOR_K=4`，时间惩罚上限 0.5，连续失败步进 0.08 上限 0.5） | 无版权 404 单独计数，不进成功率分母 |
 
 ## 六、跨仓契约（App 侧依赖，改了就炸）
 

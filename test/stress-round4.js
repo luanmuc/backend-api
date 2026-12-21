@@ -468,7 +468,9 @@ const SONG = (i) => ({ name: `压力测试歌${i}`, singer: '周杰伦', duratio
     const flacAt = (sec) => audio(flac(sec), 'audio/flac', totalOf(sec));
     const full = { name: '阈值边界歌', singer: '周杰伦', duration: 271000, songmid: 'dur1' };
     const probeWith = async (sec, song, tag) => {
-      fresh(BASE_CFG, ['suyinKuwo']);
+      // v9.15.0：suyinKuwo 是搜索匹配源（identityStrict）会先把无标签片段判 SONG_MISMATCH，
+      // 这里要压的是时长阈值边界，改用非搜索源 helloworldKw。
+      fresh(BASE_CFG, ['helloworldKw']);
       probeFault = () => flacAt(sec);
       return invoke('kw', 'flac', song || full, tag);
     };
@@ -1313,8 +1315,26 @@ const SONG = (i) => ({ name: `压力测试歌${i}`, singer: '周杰伦', duratio
       body: JSON.stringify({ message: `音乐链接：https://cdn.test/audio.test/v39.mp3\n歌名：交响曲现场\n歌手：某乐团\n时长：1:05:00` }) });
     const m = fresh(Object.assign({}, BASE_CFG, { fragmentFallback: false, verifyMinOriginalSec: 1 }), ['suyinKuwo']);
     fetchFault = okJSON39;
+    // v9.15.0：suyinKuwo 是 identityStrict 搜索源，无标签片段会在时长判据之前被拒成 SONG_MISMATCH；
+    // 这里要验证 hh:mm:ss 时长解析，给片段补上匹配的 FLAC TITLE 标签，让判据走到时长分支。
+    const taggedFlac = (sec, title) => {
+      const base = flac(sec);
+      base[4] = 0x00; // STREAMINFO 不再是最后一个 metadata block
+      const comment = Buffer.from(`TITLE=${title}`, 'utf8');
+      const head = Buffer.alloc(4);
+      head[0] = 0x84; // LAST | VORBIS_COMMENT
+      const payload = Buffer.concat([
+        Buffer.alloc(4), // vendor length = 0
+        (() => { const b = Buffer.alloc(4); b.writeUInt32LE(1); return b; })(),
+        (() => { const b = Buffer.alloc(4); b.writeUInt32LE(comment.length); return b; })(),
+        comment,
+      ]);
+      const len = payload.length;
+      head[1] = (len >> 16) & 0xff; head[2] = (len >> 8) & 0xff; head[3] = len & 0xff;
+      return Buffer.concat([base.subarray(0, 42), head, payload]);
+    };
     // 源声称 1 小时，实际只给 60 秒 → 必须判片段
-    probeFault = () => audio(flac(60), 'audio/flac', 55397039);
+    probeFault = () => audio(taggedFlac(60, '交响曲现场'), 'audio/flac', 55397039);
     let code39 = '', out39 = null;
     try { out39 = await m.getUrlWithFallback('kw', S39, 'flac'); } catch (e) { code39 = e.code || ''; }
     // 必须真的拒（或明确降级为试听版）；「放行」不算通过，否则 hh:mm:ss 解析失败也能变绿

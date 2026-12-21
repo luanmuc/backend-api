@@ -207,10 +207,16 @@ const heap = () => { if (typeof global.gc === 'function') global.gc(); return pa
 
   // ── T5 片段 → 完整版翻转：缓存与标注是否跟着变 ────────────────
   {
-    fresh(['suyinKuwo'], { breakerThreshold: 999, fragmentFallback: true, verifyDelivery: true });
+    // v9.15.0：suyinKuwo 改为搜索匹配源 identityStrict，片段→完整版翻转改由非搜索源 helloworldKw 覆盖
+    fresh(['helloworldKw'], { breakerThreshold: 999, fragmentFallback: true, verifyDelivery: true });
     let frag = true;
     // v9.9.1 兜底下限 30s：这里要测的是「片段→完整版翻转 + 试听版标注」，片段用 40s（≥30s 才按 B 方案交付）
-    scene = (u) => (String(u).includes('audio.test') ? (frag ? audio(mp3(40), 'audio/mpeg', 640000) : okAudio()) : json({ code: 200, data: { url: 'https://audio.test/a.mp3' } }));
+    scene = (u) => {
+      const s = String(u);
+      if (s.includes('audio.test')) return frag ? audio(mp3(40), 'audio/mpeg', 640000) : okAudio();
+      if (s.includes('nmobi.kuwo.cn')) return json({ code: 200, data: { url: 'https://audio.test/a.mp3', format: 'mp3', bitrate: 128 } });
+      return json({ code: 404 });
+    };
     probeFn = () => (frag ? audio(mp3(40), 'audio/mpeg', 640000) : okAudio());
     let r1 = null, r2 = null;
     try { r1 = await req('flac', good('t5')); } catch (e) { r1 = { err: e.code }; }

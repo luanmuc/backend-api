@@ -19,6 +19,7 @@ const { getBreaker, playDeadDeadline, playDeadQuality, playDeadStreak, resolveDe
 const { BREAKER_COOLDOWN_MS, canExecute, isPlayDead, isResolveDead, PLAY_DEAD_STREAK, qualityLedger } = require("./23-chain-state.js");
 const { boundedMapSet, deliveryQualityMap, fragmentSourceMap, FRAGMENT_SOURCE_TTL_MS, fragmentUrlMap, previewCooldownMap, inflightCount, reqTimestamps, lastUsedAt, SOURCE_MAX_CONCURRENCY, RATE_WINDOW_MS, RATE_WINDOW_MAX, fragmentHandlerSongsMap, clearPlayDeadTrials, clearResolveDeadTrials, clearResolveDead } = require("./36-runtime-state.js");
 const { raceFirst } = require("./20-race-first.js");
+const { recordRecentHealthSample } = require("./17-health-score.js");
 
 async function fallbackRace(chain, platform, songInfo, quality, deadline) {
   // v8.8：预算耗尽快速失败（跨音质档共享）
@@ -351,6 +352,7 @@ function recordSuccess(sourceId, duration, quality, opts = {}) {
     b.totalTime += duration;
     const q = qualityLedger(b, quality);
     q.req++; q.success++; q.time += duration;
+    recordRecentHealthSample(sourceId, quality, true, duration);
   }
   b.lastQuality = String(quality || "128k"); // v6.0：记录实际交付音质
   const q = qualityLedger(b, quality);
@@ -484,6 +486,7 @@ function recordFailure(sourceId, quality, opts = {}) {  const b = getBreaker(sou
   b.totalRequests++;
   b.failureCount++;
   b.lastFailureTime = Date.now();
+  recordRecentHealthSample(sourceId, quality, false, 0);
   const q = qualityLedger(b, quality);
   q.req++; q.fail++;
   // v8.15（P1）：档位短路只看“确定性失败”。网络超时/5xx 仍计入 breaker，但不再进短路样本。

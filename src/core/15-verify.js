@@ -52,11 +52,15 @@ function originalDurationSec(songInfo) {
   if ((raw === undefined || raw === null || raw === "") && hinted) return hinted;
   if (typeof raw === "string" && raw.includes(":")) {
     const parts = raw.split(":").map(x => parseInt(x, 10)).filter(x => Number.isFinite(x));
-    if (parts.length === 2) return parts[0] * 60 + parts[1];
-    if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
-    return 0;
+    let sec = 0;
+    if (parts.length === 2) sec = parts[0] * 60 + parts[1];
+    else if (parts.length === 3) sec = parts[0] * 3600 + parts[1] * 60 + parts[2];
+    return sec > 0 && sec <= 86400 ? sec : 0;
   }
-  return normalizeDurationSec(raw);
+  const sec = normalizeDurationSec(raw);
+  // 1e9 这类明显异常的原曲时长（毫秒换算后会成为 11 天）不可作为「片段」判据，
+  // 否则任何正常音频都会被当成片段；按不可判定处理。
+  return sec > 0 && sec <= 86400 ? sec : 0;
 }
 
 function durationHintNameKey(songInfo) {
@@ -102,12 +106,18 @@ function checkDeliveryIdentity(info, ctx) {
   // 所以「无标签」本身不能当错歌证据，否则会误杀真实现场版。
   // 但**片段兜底**是最危险的一条路：长度差一截的音频被包装成「试听版」交付，
   // 用户点一首不存在的歌会听到别人的声音。故：要求身份的源，无标签时不许走片段兜底。
+  // v9.15.0：只拦真正可能被片段兜底接住的片段（≥ fragmentFallbackMinSec）；更短片段让后续
+  // 时长判据给标准 PREVIEW_FRAGMENT（保留「低于下限直接拒」的既有错误码与观测口径）。
   if (ctx.identityStrict === true && isFragmentInfo(info, ctx.songInfo)) {
-    return {
-      ok: false, code: ERROR_CODES.MISMATCH,
-      reason: `该源交付的片段没有任何身份标签，无法证明是《${want}》（源标记 identityStrict，拒绝片段兜底）`,
-      evidence: "weak", info,
-    };
+    const realDur = Number(info && info.durationSec) || 0;
+    const fallbackMinSec = Math.max(0, Number(cfg("fragmentFallbackMinSec", 30)) || 0);
+    if (realDur >= fallbackMinSec) {
+      return {
+        ok: false, code: ERROR_CODES.MISMATCH,
+        reason: `该源交付的片段没有任何身份标签，无法证明是《${want}》（源标记 identityStrict，拒绝片段兜底）`,
+        evidence: "weak", info,
+      };
+    }
   }
   return null;
 }

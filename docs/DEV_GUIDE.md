@@ -1,8 +1,8 @@
 # 聚合音源开发文档（DEV_GUIDE）
-> 当前音源版本：@version 9.14.0（洛雪音源包反混淆补查：全量反混淆 29 份脚本 + VM 抓隐藏请求，新增 `cxzjaWy`（wy11，128k/320k/flac）、`bileizhenWy`（wy12，直出流，hires 部分真 24bit 由验真判档）、`nanorockyWy`（wy13，999000 实测 192kHz/24bit）；契约 22 登记 / 20 上链 / 2 观察，默认开启 16；升版时同步本行与 README/ROADMAP/DEV_GUIDE；f-repo V2 校验）
+> 当前音源版本：@version 9.15.0（可信调度修复版：移除静态 `verified` 排序/竞速偏置；搜索匹配源 `suyinKuwo`/`qishuiFallback`/`kuwoOfficial` 派生 `matchMode:"search"` 不抢先结算并启用 `identityStrict`；健康分增加最近 20 条 / 6h 半衰窗口并在恢复时清空；契约 22 登记 / 20 上链 / 2 观察，默认开启 16；升版时同步本行与 README/ROADMAP/DEV_GUIDE；f-repo V2 校验）
 
 
-> 适用仓库：`luanmuc/backend-api` · 基线文件：`lx-source.js`（当前 **v9.14.0 洛雪音源包反混淆补查版：产物 483823 bytes / 9524 行**；①新增 `cxzjaWy`（wy11，`api.cxzja.cn/api/wymusic`，128k/320k/flac）；②新增 `bileizhenWy`（wy12，`api.bileizhen.top/api/netease` 直出 206，hires 部分真 24bit 由验真判档）；③新增 `nanorockyWy`（wy13，`metingapi.nanorocky.top/`，999000 实测 192kHz/24bit）；④契约 **22 登记 / 20 上链 / 2 观察、默认开启 16**，core 45 模块；历史版本见 [`CHANGELOG.md`](./CHANGELOG.md)）
+> 适用仓库：`luanmuc/backend-api` · 基线文件：`lx-source.js`（当前 **v9.15.0 可信调度修复版：产物 488236 bytes / 9600 行**；①移除静态 `verified` 排序 +0.15 与竞速抢先结算，避免 `suyinKuwo` 冷启动被固定顶到第一；②`provider()` 派生 `matchMode` 并契约校验，搜索源成功只作候选、等 ID 匹配源（`raceMatchWaitMs` 新语义）；③`suyinKuwo`/`qishuiFallback`/`kuwoOfficial` 启用 `identityStrict`；④健康分最近 20 条 / 6h 半衰窗口，恢复清空；⑤契约 **22 登记 / 20 上链 / 2 观察、默认开启 16**，core 45 模块；历史版本见 [`CHANGELOG.md`](./CHANGELOG.md)）
 > 上一版 v9.12.0 架构收口版 468792 bytes / 9223 行；v9.11.0 框架续作版 468938 bytes / 9212 行；v9.10.0 单一真源版 467276 bytes / 9159 行；v9.9.1 念心 12 秒闸门加固版 462685 bytes / 8919 行（45s 整曲可信下限 / 探针 8s 重试 / 未验真跳过缓存 / 全档片段兜底 30s 下限 / 四新源接入）。
 > 本文件 = 代码深度分析 + 官方协议合规对照 + 实证驱动的升级路线图 + 发布 SOP。**改音源前先读此文件。**
 
@@ -28,13 +28,15 @@
 | ⑤ 歌曲信息与匹配工具 | 2633~3780 | `normalizeKeyword`、`titleMatch`/`durationMatch`、`buildSearchKeywords`、`songInfoMatch`、`buildCacheKey`、`getHashOrMid` |
 | ⑥ 音源实现 | 3781~4365 | 22 个登记子源（20 上链 + 2 观察、默认开启 16）；元数据唯一真源在 `src/providers/*`（`maxQuality`/`platforms`/`lifecycle`/`chain`/`anchors`/`defaultEnabled` 等），`25-handlers` 只登记实现函数 |
 | ⑦ 注册表 + 调度 + 健康分 | 4366~4896 | `getHealthSnapshot`、`SOURCE_HANDLERS`、`buildSourceChain`、`sortChainByHealth`、`fallbackRace`、`buildQualityChain`、`getUrlWithFallback`、`wrapExecute`（成功走 `admit({probe})`、失败走 `admit+applyAdmission`）；**v8.12.0**：跨平台兜底（`getUrlWithCrossPlatformFallback`/`tryCrossPlatformFallback`/`crossSearchPlatform`/`resolveCrossPlatformCandidate`/`pickCrossCandidate`，tx→wy→kw，严格身份匹配，3s grace，10min 缓存，`cross_platform` 事件） |
-| ⑧ 上报 + 事件监听 | 9310~9524（EOF） | `sourceConfig`（5 平台 × qualitys 按真实能力裁剪）、`on(request)` 入口、`send(inited)`、启动健康探测 |
+| ⑧ 上报 + 事件监听 | 9386~9600（EOF） | `sourceConfig`（5 平台 × qualitys 按真实能力裁剪）、`on(request)` 入口、`send(inited)`、启动健康探测 |
 
-> **v9.1.3（溯音163 接口兼容修复 + huibq 下线）**：`lx-source.js` / **365415 bytes**，`@version 9.1.3`。`oiapi.net/api/Music_163` 返回形态从 `data[]` 变 `data.items[]`（旧取值恒 `NOT_FOUND`），`suyin163GetUrl` 改为兼容 `data[]` / `data.items[]` / `data{url}` 三形态；`huibq` 默认关闭（上游 onrender 11-16 起 owner 暂停，`503 Service Suspended`），关闭即不进链、不探测，手动开启可恢复（`T38` 覆盖两条路径）。**v9.1.2（门禁与断言加固）**：跨平台缓存（TTL 10min）命中前必须 `isAudioPlayable(cachedUrl, 2000)` 探测，探不过 `deleteCrossFallbackCached` 清缓存后继续走链路；`RF22` 提供静态门禁（含负向自检）。**v9.1.1 修探针误报**：巡检调 handler 时第 2 参（songId）写死空串 `""`，而各 handler 取 id 都是 `songId ?? songInfo?.id` —— `??` 只对 null/undefined 生效，空串被当成"有值"选中后 `if (!id)` 抛 `PARAM_ERROR`（0~1ms，未发请求），导致 `wyOuter` / `xinghaiBackend` / `suyin163` 探测 100% 假失败、健康分被白扣；现传 `null` 让 handler 的 songInfo 兜底生效，并把 `suyin163` / `suyinMigu` 的「songInfo 风格」错配改为 5 参路径。`RF24` 静态门禁（含负向+正向自检）。上一版 v9.1.0 为缓存可用性判据 + 日志脱敏（363581 bytes）。上一版 **v9.0.0（模块化拆包 + 发布签名）**：`lx-source.js` 共 9524 行 / **362008 bytes**，`@version 9.0.0`；`src/legacy.js` 1290 行 + 33 个 `src/core` 模块（装配清单见文件头），`06-binding.js` 的 `bindDep/dep` 解耦；新增 `scripts/sign-release.js`（ed25519 签名/验签/篡改检测）与 `schema-parity.js`；`v9-gate.sh` 分 `fast/core/stress` 三组。上一版 v8.16.4 为播放摘除档位归因（320161 bytes）；真实播放失败改按「触发档」归因（`playDeadQuality`）：三次失败同档则不摘整源、其他有成功史的档（含 128k）继续可用；跨档失败置 `"*"` 按源级摘除、永不豁免；豁免放行不消费半开 trial；归因档随快照 `playDead.quality` 持久化（旧快照按源级）。新增回归 `RF21`（21/0）。上一版 v8.16.3 为本地拦截码收口（6060 行 / 318733 bytes，R-13 / `PLAYBACK_FAILED` 一等码 / Y16 交叉断言）。
+> **v9.1.3（溯音163 接口兼容修复 + huibq 下线）**：`lx-source.js` / **365415 bytes**，`@version 9.1.3`。`oiapi.net/api/Music_163` 返回形态从 `data[]` 变 `data.items[]`（旧取值恒 `NOT_FOUND`），`suyin163GetUrl` 改为兼容 `data[]` / `data.items[]` / `data{url}` 三形态；`huibq` 默认关闭（上游 onrender 11-16 起 owner 暂停，`503 Service Suspended`），关闭即不进链、不探测，手动开启可恢复（`T38` 覆盖两条路径）。**v9.1.2（门禁与断言加固）**：跨平台缓存（TTL 10min）命中前必须 `isAudioPlayable(cachedUrl, 2000)` 探测，探不过 `deleteCrossFallbackCached` 清缓存后继续走链路；`RF22` 提供静态门禁（含负向自检）。**v9.1.1 修探针误报**：巡检调 handler 时第 2 参（songId）写死空串 `""`，而各 handler 取 id 都是 `songId ?? songInfo?.id` —— `??` 只对 null/undefined 生效，空串被当成"有值"选中后 `if (!id)` 抛 `PARAM_ERROR`（0~1ms，未发请求），导致 `wyOuter` / `xinghaiBackend` / `suyin163` 探测 100% 假失败、健康分被白扣；现传 `null` 让 handler 的 songInfo 兜底生效，并把 `suyin163` / `suyinMigu` 的「songInfo 风格」错配改为 5 参路径。`RF24` 静态门禁（含负向+正向自检）。上一版 v9.1.0 为缓存可用性判据 + 日志脱敏（363581 bytes）。上一版 **v9.0.0（模块化拆包 + 发布签名）**：`lx-source.js` 共 9600 行 / **362008 bytes**，`@version 9.0.0`；`src/legacy.js` 1290 行 + 33 个 `src/core` 模块（装配清单见文件头），`06-binding.js` 的 `bindDep/dep` 解耦；新增 `scripts/sign-release.js`（ed25519 签名/验签/篡改检测）与 `schema-parity.js`；`v9-gate.sh` 分 `fast/core/stress` 三组。上一版 v8.16.4 为播放摘除档位归因（320161 bytes）；真实播放失败改按「触发档」归因（`playDeadQuality`）：三次失败同档则不摘整源、其他有成功史的档（含 128k）继续可用；跨档失败置 `"*"` 按源级摘除、永不豁免；豁免放行不消费半开 trial；归因档随快照 `playDead.quality` 持久化（旧快照按源级）。新增回归 `RF21`（21/0）。上一版 v8.16.3 为本地拦截码收口（6060 行 / 318733 bytes，R-13 / `PLAYBACK_FAILED` 一等码 / Y16 交叉断言）。
 > 行段为 **v8.16.0 产物**实测值；构建产物由 `scripts/build-source.js` 生成，`docs-audit` 规则 7 从 `var PROVIDER_CONTRACT` 校验末段边界 = EOF。
 > **v8.15.1 压测适配**：`stress-round4` 的 V18 预热计数按 `coldStartTimeoutMs` 双键隔离；冷启动超时被钳到总预算后，测试需同步抬高 `raceBudgetMs`，否则实际请求超时变成总预算、按 4321ms 计数会假红。
 
 > **v9.11.0 框架续作（2026-12-19）**：配置热更新白名单/校验抽离到 `core/40-config-admin.js`（legacy 1320→1214 行，core 40 模块）；`17-health-score` 新增 `computeQualityHealthScore`，`sortChainByHealth(chain, quality)` 按源×档位真实统计 0.5/0.5 混合（有效样本 ≥2，无样本/未传 quality 保持旧排序），`22-chain` 主路径传 `selectedQuality`；新增 `scripts/source-pipeline.js`（manifest + ecosystem 候选 → discover/resurrect/promote/maintain/rejected 统一队列，`--json`/`--ecosystem`/`--now`），pdone 映射收敛到 `scripts/lib/pdone-map.js`；新增回归 `quality-chain-sort` 7/0 与 `source-pipeline` 7/0。
+>
+> **v9.15.0 可信调度修复（2026-12-21）**：产物 **488236 bytes / 9600 行**，`@version 9.15.0`，契约仍 **22 登记 / 20 上链 / 2 观察、默认开启 16**。①`25-handlers.provider()` 计算 `anchors` 后派生 `matchMode`（`anchors.length===0 ? "search" : "id"`），`12-provider-contract` 校验仅 `id`/`search` 且 `anchors:[]` 必须 `search`；②`17-health-score.chainSortMetric` 删除 `verifiedBoost`，`20-race-first` 删除 verified 抢先结算：ID 匹配源成功立即 `settle`，`search` 源成功只写候选，仍有 ID 源 pending/未启时等 `raceMatchWaitMs`，无剩余 ID 源则立即结算，ID 源全部失败且无剩余主源时结算候选；③`suyinKuwo`/`qishuiFallback`/`kuwoOfficial` `identityStrict:true`（无标签片段 ≥30s 拒 `SONG_MISMATCH`，<30s 仍走时长判据报 `PREVIEW_FRAGMENT`），`15-verify` 的 `identityStrict` 分支按 `fragmentFallbackMinSec` 判定时机并拒异常原曲时长（>24h 视为不可判定）；④健康分新增 `recentHealthSamples` 窗口（每源/源×档最多 20 条，6h 半衰）并接入 `19-dispatch` 成功/失败与 `18-health-persist` 恢复清零，无最近样本回退累计/探测口径；⑤回归：`quality-chain-sort` Q8~Q10、`z-cancel` Z6b/Z6c、`lx-source-smoke-test` T11/T11b/T21/T24/T61b~T61d、`nianxin-preview-floor` P8/P10、`e-extra` S3/S6/W1/INV5、`b-logic` C8b、`d-func` I4b/I5、`stress-round3` T5、`stress-round4` V12/V39 夹具同步；`chain-golden.json` 重生成（链序不变）。
 >
 > **v9.14.0 洛雪音源包反混淆补查（2026-12-20）**：产物 **483823 bytes / 9524 行**，`@version 9.14.0`，契约 **22 登记 / 20 上链 / 2 观察、默认开启 16**。对夸克包 29 份去重脚本全部 webcrack 反混淆，并对混淆/虚拟化脚本用 Node VM 拦截 `lx.request`；新增三条独立网易云线路：`cxzjaWy`（wy11，`api.cxzja.cn/api/wymusic?token=…&mode=json&rid=&br=standard|exhigh|lossless`，hires 同 lossless 不映射 flac24bit）、`bileizhenWy`（wy12，`api.bileizhen.top/api/netease?id=&level=` 直接 206；hires 部分真 24bit、部分回退 flac16，交验真判档）、`nanorockyWy`（wy13，`metingapi.nanorocky.top/?server=netease&type=url&id=&br=128|320|999000`，999000 实测 192kHz/24bit，flac/flac24bit 共用）。端点登记表 30→33（三条 param）；chain-golden 重生成；`package/test` 预算口径同步 22/20/2；`SOURCE_TOGGLES` 默认开启 16。
 >
@@ -70,7 +72,7 @@ on(request musicUrl)
 ### 3.3 竞速回退（fallbackRace）
 
 - **v8.8 分批错峰并发**：链路按 `(h.batch||1)` 分组，首批（batch=1）最多 `raceBatchSize`(3) 个同时启动，批间错峰 `raceBatchStaggerMs`(300ms)；`batch>1` 的配额源（gdWy）排到后续批，前批全败才打；
-- **verified 精确等待**：未校验源先成功时，仅当仍有 `verified` 源在飞才等 `raceMatchWaitMs`(600ms)，否则立即交付（不再无脑白等）；
+- **搜索源候选等待（v9.15.0）**：ID 匹配源（`matchMode:"id"`）成功立即结算；搜索匹配源（`matchMode:"search"`）成功只写候选，若仍有 ID 匹配源在飞/未启动则等 `raceMatchWaitMs`(600ms)，无剩余 ID 源则立即结算候选；ID 源全部失败且无剩余主源时结算已有候选（不再用静态 `verified` 字段抢答）；
 - **跨音质档总预算 + v8.10 分档预算**：`getUrlWithFallback` 生成 `totalDeadline = now + raceBudgetMs`(默认 12s，可配上限 15s)，逐档算 `qBudget = min(该档预算, 剩余总预算)`；最后一档保底 `raceBudgetFloorMs`(3s) 防整次取链失败；v8.14.1 起 `raceBudgetMs + raceBudgetFloorMs` 运行时硬顶 16s，冷启动超时不得超过总预算（防高音质吃满总预算饿死低档致点歌无声）；
 - **档位短路（v8.14.1 口径）**：某源某档 `byQuality[q].success=0` 且 `(definitiveFail + linkExpired) ≥ qualityShortCircuitSamples`(3) → 该档跳过该源（整链短路则直接降档）；非唯一源每 `qualityShortCircuitProbeMs`（实际默认 **1h**，`cfg` 默认 3600000）放行一次真实探路；若平台内只有这一个 active 源能交付该档，改用 `qualityShortCircuitUniqueProbeMs`（默认 **10min**，600000），避免唯一希望被 1h 压死。`forceQualityProbe(sourceId, quality)`（request action `forceQualityProbe`）可把下一次检查标记为到期，只放行一轮，不改 breaker/健康账本。
   - `definitiveFail` 只记“该档交付确实坏掉”的失败：`NOT_AUDIO` / `STREAM_PLAYLIST` / `BAD_ENVELOPE` / `TRUNCATED_MEDIA`；超时、5xx、`LINK_EXPIRED` 中的网络类不进来，交给 breaker 的 180s 冷却/半开。
@@ -125,7 +127,7 @@ on(request musicUrl)
 
 ### 3.4b 健康分评分机制（v3.0 起，v7.0 输出改 10 分制）
 
-**公式**（`computeHealthScore`，真实请求样本主导；无真实样本时退回探测样本率（同 K=4 收缩），有真实样本时探测样本不参与）：
+**公式**（`computeHealthScore`，v9.15.0 优先使用进程内最近 20 条 / 6h 半衰窗口：按样本时间戳做指数衰减加权成功率与均时；无最近窗口样本时回退累计真实请求样本，再无则探测样本率（同 K=4 收缩））：
 
 ```
 score = rateReal(置信度收缩 K=4) − min(avgTime/5000, 1) × 0.5 − min(failureCount × 0.08, 0.5)
@@ -133,8 +135,8 @@ score = rateReal(置信度收缩 K=4) − min(avgTime/5000, 1) × 0.5 − min(fa
 
 | 项 | 说明 |
 |---|---|
-| `rateReal` | 真实请求成功率，K=4 伪计数向 0.5 收缩（样本少时防"1 次成功=满分"） |
-| 均时惩罚 | 归一化到 5000ms，封顶 0.5（响应越快越接近无惩罚） |
+| `rateReal` | 最近窗口加权成功率（无最近样本回退累计/探测），K=4 伪计数向 0.5 收缩（样本少时防"1 次成功=满分"） |
+| 均时惩罚 | 最近窗口加权均时（无样本回退累计），归一化到 5000ms，封顶 0.5（响应越快越接近无惩罚） |
 | 连续失败惩罚 | 每连败 1 次扣 0.08，封顶 0.5 |
 | 中性基线 | 无样本时内部 0（×10 输出 0.0）——无样本按 9999ms 最劣均时惩罚压分（配合 App「待采样」状态提示，避免未采样源显示虚高） |
 
@@ -585,7 +587,7 @@ node scripts/probe-identity.js --mid 228908 --quality flac        # flac 档看 
 | `probeConcurrency` | 3 | min 1 / max 8 | 探测并发上限（App 面板键；源仓可注入） |
 | `probeTierCoreInterval` | 1 | min 1 / max 10 | 核心源探测轮次间隔 |
 | `probeTierSecondaryInterval` | 3 | min 1 / max 20 | 次要源探测轮次间隔 |
-| `raceMatchWaitMs` | 600 | max 5s | verified 精确等待窗口 |
+| `raceMatchWaitMs` | 600 | max 5s | 搜索匹配源候选等待 ID 匹配源窗口（v9.15.0 起；无剩余 ID 源/全部失败立即结算） |
 | `raceBudgetMs` | 12000 | max 15s | 单次取链总预算（跨音质档共享）；与 floor 合计硬顶 16s |
 | `raceBudgetFloorMs` | 3000 | max 15s | 末档保底；与总预算合计不得超过 16s，超出部分运行时钳掉 |
 | `raceBatchSize` | 3 | max 10 | 每批并发源数 |

@@ -1,5 +1,10 @@
 # 音源仓库审计计划 v11.0（重构版 · 活文档 · 唯一入口）
 
+> **v9.15.0 增补基线（2026-12-21）**：
+> - 源仓 `luanmuc/backend-api` **v9.15.0**（产物 **488236 bytes / 9600 行**，`@version 9.15.0`，契约 **22 登记 / 20 上链 / 2 观察，默认开启 16**，core 45 模块，导出 27 / `__debug` 89 / 错误码 19 / 事件字段 12 / 快照键 6 不变；无新增源/端点/平台枚举，仅调度与健康分；manifest 待推送后 CI `sign-release` 重签）。
+> - 新增审计面：`quality-chain-sort` Q8~Q10（冷启动稳定序 / 24h 健康分回升 / 三搜索源 `matchMode:"search"`+`identityStrict`）；`z-cancel` Z6b/Z6c（搜索候选等 ID 源 / 仅搜索源不空等）；`lx-source-smoke-test` T11/T11b/T21/T24/T61b~T61d（T61d 搜索源 40s 无标签片段拒 `SONG_MISMATCH`）；`e-extra`/`b-logic`/`d-func`/`nianxin-preview-floor`/`stress-test`/`stress-round3`/`stress-round4` 片段兜底夹具改用非搜索源或带标签 FLAC 保留原判据覆盖；`chain-golden.json` 重生成。
+> - **v9.15.0 实跑（2026-12-21）**：`npm test` 55 脚本 rc=0；`verify:bundle` 8/0；`api-surface` 27/89/19/12/6；`self-check` @version=9.15.0；`docs-audit` 硬失败 0；`v9-gate[core]` 通过；`test:stress` S 12/0 + T 14/0 + V 138/0；`test:mutation --full --strict` 22 killed / 0 survived；等价基线 1440 例（digest `134d1b73acd9e896180ba25d25478012`，`sourceHandlers=22`）+ `--fast --sample 5` 120 例差异 0。
+>
 > **v9.14.0 增补基线（2026-12-20）**：
 > - 源仓 `luanmuc/backend-api` **v9.14.0**（产物 **483823 bytes / 9524 行**，`@version 9.14.0`，契约 **22 登记 / 20 上链 / 2 观察，默认开启 16**，core 45 模块，导出 27 / `__debug` 89 / 错误码 19 / 事件字段 12 / 快照键 6 不变；manifest 待推送后 CI `sign-release` 重签）；端点登记表 33 条（+3 条网易补源 param）。
 > - 新增审计面：`cxzjaWy` / `bileizhenWy` / `nanorockyWy` 三源契约（providers manifest / SOURCE_TOGGLES / anchors / chain-golden wy11-13）、`anchors-contract` 22 源、`source-pipeline` 16 maintain、`f-repo` 33 端点、`smoke` T25 夹具与预算段；App 侧不改平台枚举，仅需 `health_source_*` 文案/指南同步。

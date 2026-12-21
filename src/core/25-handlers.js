@@ -96,6 +96,7 @@ function provider(id, fn) {
   if (!spec) throw new Error(`未登记的供应商规格: ${id}`);
   const lifecycle = spec.lifecycle || PROVIDER_LIFECYCLE.ACTIVE;
   const maxQuality = spec.maxQuality;
+  const anchors = Array.isArray(spec.anchors) ? spec.anchors.slice() : ["songmid", "id"];
   return {
     id,
     name: spec.name,
@@ -103,7 +104,10 @@ function provider(id, fn) {
     maxQuality,
     qualitys: providerQualitys(maxQuality),
     platforms: Array.isArray(spec.platforms) ? spec.platforms.slice() : ["kw", "wy", "tx", "mg", "kg"],
-    anchors: Array.isArray(spec.anchors) ? spec.anchors.slice() : ["songmid", "id"],
+    anchors,
+    // v9.15.0：无平台 ID 锚点的源只能靠歌名/歌名+歌手搜索匹配；显式派生成 matchMode，
+    // 供健康排序与竞速区分「原生 ID 命中」和「搜索匹配」（后者不得优先结算）。
+    matchMode: spec.matchMode || (anchors.length === 0 ? "search" : "id"),
     chain: lifecycle === PROVIDER_LIFECYCLE.ACTIVE ? Object.freeze(Object.assign({}, spec.chain || {})) : Object.freeze({}),
     upstreamGroup: spec.upstreamGroup || id,
     auth: spec.auth || PROVIDER_AUTH.NONE,

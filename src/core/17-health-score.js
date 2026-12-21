@@ -14,6 +14,57 @@ const qualityLastProbeAt = new Map();
 
 const PROBE_WAKE_EVERY_ROUND = 10;
 
+// v9.15.0：排序用的最近样本窗口（不动累计账本/snapshot 口径）。
+// 每个源/源×档保留最近 20 条真实取链结果，按 6 小时半衰加权；旧失败会随时间变轻，
+// 新成功能更快把源拉回链前。累计账本仍作为无窗口样本（如重启后）的兜底。
+const RECENT_SAMPLE_WINDOW = 20;
+const RECENT_HALF_LIFE_MS = 6 * 60 * 60 * 1000;
+const recentHealthSamples = new Map();
+
+function recentList(entry, quality) {
+  if (!quality) return entry.all;
+  const q = String(quality).toLowerCase();
+  let list = entry.byQuality.get(q);
+  if (!list) { list = []; entry.byQuality.set(q, list); }
+  return list;
+}
+
+function recordRecentHealthSample(sourceId, quality, ok, duration) {
+  if (!sourceId) return;
+  let entry = recentHealthSamples.get(sourceId);
+  if (!entry) {
+    entry = { all: [], byQuality: new Map() };
+    recentHealthSamples.set(sourceId, entry);
+  }
+  const sample = { ok: !!ok, time: ok ? Math.max(0, Number(duration) || 0) : 0, ts: Date.now() };
+  for (const list of [entry.all, recentList(entry, quality || "128k")]) {
+    list.push(sample);
+    if (list.length > RECENT_SAMPLE_WINDOW) list.splice(0, list.length - RECENT_SAMPLE_WINDOW);
+  }
+}
+
+function resetRecentHealthStats(sourceId) {
+  if (sourceId === undefined) recentHealthSamples.clear();
+  else recentHealthSamples.delete(sourceId);
+}
+
+function getRecentHealthMetrics(sourceId, quality) {
+  const entry = recentHealthSamples.get(sourceId);
+  if (!entry) return null;
+  const list = quality ? entry.byQuality.get(String(quality).toLowerCase()) : entry.all;
+  if (!list || !list.length) return null;
+  const now = Date.now();
+  let weight = 0, success = 0, timeSum = 0;
+  for (const s of list) {
+    const age = Math.max(0, now - Number(s.ts || 0));
+    const w = Math.pow(0.5, age / RECENT_HALF_LIFE_MS);
+    weight += w;
+    if (s.ok) { success += w; timeSum += w * Number(s.time || 0); }
+  }
+  if (!(weight > 0)) return null;
+  return { weight, success, avgTime: success > 0 ? timeSum / success : null };
+}
+
 function getSourceStats(sourceId) {
   const b = getBreaker(sourceId);
   // v4.0：无样本时返回 null（App 显示"-"），不再用 1/9999 误导；同时暴露样本计数
@@ -58,11 +109,16 @@ function computeQualityHealthScore(sourceId, quality) {
   const businessFail = Number(q.businessFail || 0);
   const valid = Math.max(req - businessFail, 0);
   const success = Number(q.success || 0);
-  const avgTime = success > 0 ? Number(q.time || 0) / success : null;
+  const recent = getRecentHealthMetrics(sourceId, qKey);
+  const avgTime = recent && recent.weight > 0
+    ? recent.avgTime
+    : (success > 0 ? Number(q.time || 0) / success : null);
   if (valid < QUALITY_STAT_MIN_SAMPLES) {
     return { score: null, rate: null, avgTime, samples: valid, applied: false };
   }
-  const rate = (success + HEALTH_PRIOR_K * 0.5) / (valid + HEALTH_PRIOR_K);
+  const rate = recent && recent.weight > 0
+    ? (recent.success + HEALTH_PRIOR_K * 0.5) / (recent.weight + HEALTH_PRIOR_K)
+    : (success + HEALTH_PRIOR_K * 0.5) / (valid + HEALTH_PRIOR_K);
   const timePenalty = Math.min((avgTime === null ? 9999 : avgTime) / 5000, 1) * HEALTH_TIME_PENALTY;
   const streak = q.breaker ? Number(q.breaker.failureCount || 0) : 0;
   const streakPenalty = Math.min(streak * HEALTH_STREAK_STEP, HEALTH_STREAK_CAP);
@@ -83,11 +139,18 @@ function computeHealthScore(sourceId) {
   const probeReq = b.probeRequests || 0;
   const probeSuccess = b.probeSuccess || 0;
   const rateProbe = probeReq === 0 ? 0.5 : (probeSuccess + HEALTH_PRIOR_K * 0.5) / (probeReq + HEALTH_PRIOR_K);
-  const rate = realReq > 0 ? rateReal : rateProbe; // 真实样本存在时主导，否则退回探测参考
-  // 均时惩罚：真实样本均时优先，纯探测用探测均时；无样本按 9999 最劣
-  const avgTime = realSuccess > 0
-    ? b.totalTime / realSuccess   // v6.0：totalTime 只计真实成功耗时，不再减 probeTime（同 S1 口径修复）
-    : (probeSuccess > 0 ? (b.probeTime || 0) / probeSuccess : 9999);
+  // v9.15.0：有最近真实样本窗口时，排序优先用时间衰减后的窗口成功率/均时；
+  // 无窗口（从未调用或重启恢复后）保持旧累计/探测口径不变。
+  const recent = getRecentHealthMetrics(sourceId, null);
+  const useRecent = !!(recent && recent.weight > 0);
+  const rate = useRecent ? (recent.success + HEALTH_PRIOR_K * 0.5) / (recent.weight + HEALTH_PRIOR_K)
+    : (realReq > 0 ? rateReal : rateProbe);
+  // 均时惩罚：最近窗口优先；无窗口时真实样本优先，纯探测用探测均时；无样本按 9999 最劣
+  const avgTime = useRecent
+    ? (recent.avgTime === null ? 9999 : recent.avgTime)
+    : (realSuccess > 0
+      ? b.totalTime / realSuccess   // v6.0：totalTime 只计真实成功耗时，不再减 probeTime（同 S1 口径修复）
+      : (probeSuccess > 0 ? ((b.probeTime || 0) / probeSuccess) : 9999));
   const timePenalty = Math.min(avgTime / 5000, 1) * HEALTH_TIME_PENALTY;
   // 连续失败惩罚（熔断阈值内递增；已熔断由 canExecute 挡链，此处仅影响参考分）
   const streakPenalty = Math.min(b.failureCount * HEALTH_STREAK_STEP, HEALTH_STREAK_CAP);
@@ -137,14 +200,15 @@ const HEALTH_STREAK_CAP = 0.5;   // 连续失败惩罚上限
 
 function chainSortMetric(h, quality) {
   const source = computeHealthScore(h.id);
-  const verifiedBoost = h.verified ? 0.15 : 0;
-  if (!quality) return { score: source.score + verifiedBoost, avgTime: source.avgTime };
+  // v9.15.0：移除静态 verified 加分。verified 只是历史人工标签，不能压过冷启动链位先验
+  // 和真实交付统计；搜索源身份风险由 raceFirst 的 matchMode="search" 等待机制处理。
+  if (!quality) return { score: source.score, avgTime: source.avgTime };
   const qs = computeQualityHealthScore(h.id, quality);
   // v9.11.0：只有该源×该档达到最小真实样本数才混合档位分；否则保持源级分不变。
   // 权重 0.5/0.5：档位分能纠正「总成功率高但某档一直挂」的源，又不会被 2 次小样本完全支配。
-  if (!qs.applied) return { score: source.score + verifiedBoost, avgTime: source.avgTime };
+  if (!qs.applied) return { score: source.score, avgTime: source.avgTime };
   return {
-    score: source.score * 0.5 + qs.score * 0.5 + verifiedBoost,
+    score: source.score * 0.5 + qs.score * 0.5,
     avgTime: qs.avgTime !== null ? qs.avgTime : source.avgTime,
   };
 }
@@ -172,6 +236,10 @@ module.exports = {
   computeHealthScore,
   computeQualityHealthScore,
   QUALITY_STAT_MIN_SAMPLES,
+  recordRecentHealthSample,
+  resetRecentHealthStats,
+  RECENT_SAMPLE_WINDOW,
+  RECENT_HALF_LIFE_MS,
   getHealthOffState,
   peekThrottle,
   chainSortMetric,

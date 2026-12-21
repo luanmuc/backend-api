@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
  * v9.11.0 源×档位统计驱动排序（Q1~Q7）
+ * v9.15.0 冷启动去 verified + 时间衰减 + 搜索源契约（Q8~Q10）
  * 目标：无样本/少样本时必须与旧排序完全一致；样本足够时按「源级分 + 档位分」0.5/0.5 混合，
  * 且业务失败/版权失败不计入有效样本。
  */
@@ -110,6 +111,43 @@ rec('Q6', '最小样本边界：1 条不启用，2 条启用', () => {
 rec('Q7', '取链主路径显式传入 selectedQuality（集成不脱节）', () => {
   const src = fs.readFileSync(path.join(ROOT, 'src', 'core', '22-chain.js'), 'utf8');
   assert.ok(src.includes('sortChainByHealth(buildSourceChain(platform, selectedQuality, songInfo), selectedQuality)'));
+});
+
+rec('Q8', 'v9.15.0 冷启动不再被静态 verified 插队：各平台排序保持链位先验', () => {
+  for (const platform of ['kw', 'wy', 'tx', 'mg', 'kg']) {
+    const chain = D.buildSourceChain(platform, '128k');
+    const sorted = D.sortChainByHealth(chain, '128k');
+    assert.deepStrictEqual(sorted.map(h => h.id), chain.map(h => h.id), `${platform} 冷启动排序应保持链位先验`);
+  }
+  const wy = D.sortChainByHealth(D.buildSourceChain('wy', '128k'), '128k').map(h => h.id);
+  assert.strictEqual(wy[0], 'nianxinMcp', `wy 首源应为 nianxinMcp，实际=${wy[0]}`);
+  assert.ok(wy.indexOf('suyinKuwo') > 0, 'suyinKuwo 不应再被 verified 顶到 wy 第一');
+});
+
+rec('Q9', 'v9.15.0 健康分时间衰减：旧失败随时间变轻，新成功可拉回排序分', () => {
+  const realNow = Date.now;
+  let now = 1800000000000;
+  Date.now = () => now;
+  try {
+    put('__q_decay', { req: 0, success: 0, time: 0 }, {});
+    for (let i = 0; i < 5; i++) mod.recordFailure('__q_decay', '128k', { playDead: false, code: mod.ERROR_CODES.NETWORK_TIMEOUT });
+    mod.recordSuccess('__q_decay', 300, '128k');
+    const before = mod.computeHealthScore('__q_decay').score;
+    now += 24 * 60 * 60 * 1000; // 4 个半衰期，旧失败权重降到 1/16
+    const after = mod.computeHealthScore('__q_decay').score;
+    assert.ok(after > before, `时间衰减后健康分应回升: ${before} -> ${after}`);
+  } finally {
+    Date.now = realNow;
+  }
+});
+
+rec('Q10', 'v9.15.0 搜索匹配源契约：matchMode=search 且默认 identityStrict', () => {
+  for (const id of ['suyinKuwo', 'qishuiFallback', 'kuwoOfficial']) {
+    const h = mod.SOURCE_HANDLERS[id];
+    assert.strictEqual(h.matchMode, 'search', `${id} 应标记 search 匹配`);
+    assert.strictEqual(h.identityStrict, true, `${id} 应启用 identityStrict`);
+  }
+  assert.strictEqual(mod.SOURCE_HANDLERS.xinghaiBackend.matchMode, 'id', '有 ID 锚点的源应标记 id 匹配');
 });
 
 console.log(`\nQuality chain sort: ${pass} passed, ${fails.length} failed`);

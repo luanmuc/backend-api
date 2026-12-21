@@ -7,6 +7,7 @@ const { SOURCE_HANDLERS } = require("./26-handler-registry.js");
 const { userEnabled, manualOff, manualOffAt, autoOff, autoOffReason, autoOffAt } = require("./35-source-switch.js");
 const { getBreaker, playDeadStreak, playDeadDeadline, playDeadQuality, resolveDeadStreak, resolveDeadDeadline, qualitySkipProbeAt } = require("./34-breaker-state.js");
 const { HEALTH_STATES, HEALTH_QUALITIES, HEALTH_QUALITY_NUMBER_FIELDS, HEALTH_STATE_SOURCE_VERSION } = require("./37-health-constants.js");
+const { resetRecentHealthStats } = require("./17-health-score.js");
 
 function restoreHealthState(state) {
   try {
@@ -163,6 +164,8 @@ function restoreHealthState(state) {
       const b = getBreaker(id);
       Object.assign(b, item.breaker);
       b.byQuality = item.byQuality;
+      // v9.15.0：恢复累计账本后清空进程内最近窗口，避免旧进程样本污染新账本。
+      resetRecentHealthStats(id);
       if (item.playDead.streak > 0) playDeadStreak.set(id, item.playDead.streak);
       else playDeadStreak.delete(id);
       if (item.playDead.deadline > 0) playDeadDeadline.set(id, item.playDead.deadline);

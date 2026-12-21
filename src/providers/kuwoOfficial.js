@@ -22,8 +22,8 @@ module.exports = {
   "coldStart": false,
   "minQuality": null,
   "maxQualityByPlatform": null,
-  "identityStrict": false,
+  "identityStrict": true,
   "reviewAt": null,
   "reviewEveryDays": null,
-  "note": ""
+  "note": "v9.15.0 起搜索匹配源启用 identityStrict（无标签片段兜底拒绝）"
 };

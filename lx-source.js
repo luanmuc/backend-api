@@ -1,7 +1,7 @@
 /*!
  * @name 豆包定制[聚合音源]
- * @description v9.14.0 洛雪音源包反混淆补查版（2026-12-20）：新增 CXZJA 网易（wy 11，flac 上限）· LeiZ 网易（wy 12，hires 部分真 24bit）· NanoRocky 网易（wy 13，999000 实测 192kHz/24bit）三条独立线路 · 契约 22 登记源 / 20 上链 / 2 观察，默认开启 16（suyin163/huibq/ikun/juheTx 默认关闭）
- * @version 9.14.0 洛雪音源包反混淆补查版（新增三源：22 登记 20 上链 2 观察，默认开启 16）
+ * @description v9.15.0 可信调度修复版（2026-12-21）：移除静态 verified 排序/竞速偏置；搜索匹配源（suyinKuwo/qishuiFallback/kuwoOfficial）不抢先结算并启用 identityStrict；健康分增加 6 小时半衰窗口；契约 22 登记源 / 20 上链 / 2 观察，默认开启 16（suyin163/huibq/ikun/juheTx 默认关闭）
+ * @version 9.15.0 可信调度修复版（搜索匹配源等待 ID 源 + 健康分时间衰减 + 搜索源 identityStrict）
  * @author 豆包定制
  */
 var __lxSourceBundle = (() => {
@@ -276,7 +276,7 @@ var __lxSourceBundle = (() => {
   // src/core/02-config.js
   var require_config = __commonJS({
     "src/core/02-config.js"(exports, module) {
-      var SOURCE_VERSION = true ? "9.14.0" : "9.13.0";
+      var SOURCE_VERSION = true ? "9.15.0" : "9.13.0";
       var DEFAULT_PROBE_SONG_POOL = ["\u6674\u5929", "\u6D77\u9614\u5929\u7A7A", "\u7A3B\u9999", "\u9752\u82B1\u74F7", "\u4E03\u91CC\u9999", "\u591C\u66F2", "\u540E\u6765", "\u5149\u5E74\u4E4B\u5916", "\u6F14\u5458", "\u5E73\u51E1\u4E4B\u8DEF", "\u6210\u90FD", "\u5C0F\u5E78\u8FD0"];
       function normalizeProbeSongPool(value) {
         if (!Array.isArray(value)) return null;
@@ -2514,11 +2514,13 @@ var __lxSourceBundle = (() => {
         if ((raw === void 0 || raw === null || raw === "") && hinted) return hinted;
         if (typeof raw === "string" && raw.includes(":")) {
           const parts = raw.split(":").map((x) => parseInt(x, 10)).filter((x) => Number.isFinite(x));
-          if (parts.length === 2) return parts[0] * 60 + parts[1];
-          if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
-          return 0;
+          let sec2 = 0;
+          if (parts.length === 2) sec2 = parts[0] * 60 + parts[1];
+          else if (parts.length === 3) sec2 = parts[0] * 3600 + parts[1] * 60 + parts[2];
+          return sec2 > 0 && sec2 <= 86400 ? sec2 : 0;
         }
-        return normalizeDurationSec(raw);
+        const sec = normalizeDurationSec(raw);
+        return sec > 0 && sec <= 86400 ? sec : 0;
       }
       function durationHintNameKey(songInfo) {
         if (!songInfo || typeof songInfo !== "object" || !songInfo.name) return "";
@@ -2549,13 +2551,17 @@ var __lxSourceBundle = (() => {
           return null;
         }
         if (ctx.identityStrict === true && isFragmentInfo(info, ctx.songInfo)) {
-          return {
-            ok: false,
-            code: ERROR_CODES.MISMATCH,
-            reason: `\u8BE5\u6E90\u4EA4\u4ED8\u7684\u7247\u6BB5\u6CA1\u6709\u4EFB\u4F55\u8EAB\u4EFD\u6807\u7B7E\uFF0C\u65E0\u6CD5\u8BC1\u660E\u662F\u300A${want}\u300B\uFF08\u6E90\u6807\u8BB0 identityStrict\uFF0C\u62D2\u7EDD\u7247\u6BB5\u515C\u5E95\uFF09`,
-            evidence: "weak",
-            info
-          };
+          const realDur = Number(info && info.durationSec) || 0;
+          const fallbackMinSec = Math.max(0, Number(cfg("fragmentFallbackMinSec", 30)) || 0);
+          if (realDur >= fallbackMinSec) {
+            return {
+              ok: false,
+              code: ERROR_CODES.MISMATCH,
+              reason: `\u8BE5\u6E90\u4EA4\u4ED8\u7684\u7247\u6BB5\u6CA1\u6709\u4EFB\u4F55\u8EAB\u4EFD\u6807\u7B7E\uFF0C\u65E0\u6CD5\u8BC1\u660E\u662F\u300A${want}\u300B\uFF08\u6E90\u6807\u8BB0 identityStrict\uFF0C\u62D2\u7EDD\u7247\u6BB5\u515C\u5E95\uFF09`,
+              evidence: "weak",
+              info
+            };
+          }
         }
         return null;
       }
@@ -3277,10 +3283,10 @@ var __lxSourceBundle = (() => {
         "coldStart": false,
         "minQuality": null,
         "maxQualityByPlatform": null,
-        "identityStrict": false,
+        "identityStrict": true,
         "reviewAt": null,
         "reviewEveryDays": null,
-        "note": "\u4E94\u5E73\u53F0\u515C\u5E95\uFF1Bv9.8\uFF082026-12-17\uFF09\uFF1A\u6309 data.types \u52A8\u6001\u9009 1-based br\uFF08128k/320k/flac\uFF09\uFF0C\u65F6\u957F\u56DE\u586B data.time\uFF1B\u65E7\u56FA\u5B9A\u6620\u5C04 128k=9 \u5DF2\u4FEE"
+        "note": "\u4E94\u5E73\u53F0\u515C\u5E95\uFF1Bv9.8\uFF082026-12-17\uFF09\uFF1A\u6309 data.types \u52A8\u6001\u9009 1-based br\uFF08128k/320k/flac\uFF09\uFF0C\u65F6\u957F\u56DE\u586B data.time\uFF1B\u65E7\u56FA\u5B9A\u6620\u5C04 128k=9 \u5DF2\u4FEE\uFF1Bv9.15.0 \u8D77\u65E0\u6807\u7B7E\u7247\u6BB5\u515C\u5E95\u62D2\u7EDD\uFF08\u641C\u7D22\u6E90\u9ED8\u8BA4 identityStrict\uFF09"
       };
     }
   });
@@ -3348,10 +3354,10 @@ var __lxSourceBundle = (() => {
         "coldStart": false,
         "minQuality": null,
         "maxQualityByPlatform": null,
-        "identityStrict": false,
+        "identityStrict": true,
         "reviewAt": null,
         "reviewEveryDays": null,
-        "note": ""
+        "note": "v9.15.0 \u8D77\u641C\u7D22\u5339\u914D\u6E90\u542F\u7528 identityStrict\uFF08\u65E0\u6807\u7B7E\u7247\u6BB5\u515C\u5E95\u62D2\u7EDD\uFF09"
       };
     }
   });
@@ -3886,10 +3892,10 @@ var __lxSourceBundle = (() => {
         "coldStart": false,
         "minQuality": null,
         "maxQualityByPlatform": null,
-        "identityStrict": false,
+        "identityStrict": true,
         "reviewAt": "2026-12-18",
         "reviewEveryDays": 30,
-        "note": "v9.9\uFF082026-12-18 \u5B9E\u6D4B\uFF09\uFF1A\u661F\u6D77\u540E\u7AEF qs.php \u641C\u7D22 + /lx/api/?source=qs \u53D6\u94FE\uFF08X-Token/X-Client\uFF09\uFF0C\u6309\u6B4C\u540D+\u6B4C\u624B\u5339\u914D\uFF0C320k highest \u5B9E\u6D4B AAC ~260kbps\uFF1B\u4E94\u5E73\u53F0\u94FE\u5C3E\u6700\u540E\u515C\u5E95\uFF0C\u4E0D\u6539 App \u5E73\u53F0\u679A\u4E3E\uFF1B\u6C7D\u6C34\u5B98\u65B9\u76F4\u8FDE\u4ECD\u53EA\u6709 30s \u9884\u89C8"
+        "note": "v9.9\uFF082026-12-18 \u5B9E\u6D4B\uFF09\uFF1A\u661F\u6D77\u540E\u7AEF qs.php \u641C\u7D22 + /lx/api/?source=qs \u53D6\u94FE\uFF08X-Token/X-Client\uFF09\uFF0C\u6309\u6B4C\u540D+\u6B4C\u624B\u5339\u914D\uFF0C320k highest \u5B9E\u6D4B AAC ~260kbps\uFF1B\u4E94\u5E73\u53F0\u94FE\u5C3E\u6700\u540E\u515C\u5E95\uFF0C\u4E0D\u6539 App \u5E73\u53F0\u679A\u4E3E\uFF1B\u6C7D\u6C34\u5B98\u65B9\u76F4\u8FDE\u4ECD\u53EA\u6709 30s \u9884\u89C8\uFF1Bv9.15.0 \u8D77\u65E0\u6807\u7B7E\u7247\u6BB5\u515C\u5E95\u62D2\u7EDD"
       };
     }
   });
@@ -4461,9 +4467,10 @@ var __lxSourceBundle = (() => {
           };
           let started = 0;
           let pending = 0;
-          let verifiedPending = 0;
-          let verifiedStarted = 0;
-          const verifiedTotal = launchers.filter((item) => item && item.handler && item.handler.verified).length;
+          let primaryPending = 0;
+          let primaryStarted = 0;
+          const isPrimaryLauncher = (item) => !(item && item.handler && item.handler.matchMode === "search");
+          const primaryTotal = launchers.filter(isPrimaryLauncher).length;
           let batchTimer = null;
           let candidate = null;
           let waiter = null;
@@ -4510,26 +4517,26 @@ var __lxSourceBundle = (() => {
             const item = launchers[i];
             const h = item && item.handler || null;
             const run = typeof item === "function" ? item : item && item.run;
-            const isVerified = !!(h && h.verified);
+            const isPrimary = isPrimaryLauncher(item);
             started += 1;
             pending += 1;
-            if (isVerified) {
-              verifiedPending += 1;
-              verifiedStarted += 1;
+            if (isPrimary) {
+              primaryPending += 1;
+              primaryStarted += 1;
             }
             Promise.resolve().then(() => run(cancelTokens[i])).then(
               (res) => {
                 pending -= 1;
-                if (isVerified) verifiedPending -= 1;
+                if (isPrimary) primaryPending -= 1;
                 if (settled) return;
                 const url = res && typeof res === "object" && res.url ? res.url : res;
                 const source = res && typeof res === "object" && res.source ? res.source : h && h.id || "";
-                logDebug(`[\u7ADE\u901F] \u5019\u9009\u6210\u529F: \u6E90=${source || "\u672A\u77E5"} verified=${isVerified}`);
-                if (isVerified) return settle({ url, source: source || "" });
+                logDebug(`[\u7ADE\u901F] \u5019\u9009\u6210\u529F: \u6E90=${source || "\u672A\u77E5"} matchMode=${isPrimary ? "id" : "search"}`);
+                if (isPrimary) return settle({ url, source: source || "" });
                 if (!candidate) {
                   candidate = { url, source: source || "" };
-                  const shouldWait = matchWaitMs > 0 && (verifiedPending > 0 || verifiedStarted < verifiedTotal);
-                  if (shouldWait) {
+                  const primaryRemaining = primaryPending > 0 || primaryStarted < primaryTotal;
+                  if (matchWaitMs > 0 && primaryRemaining) {
                     waiter = setTimeout(() => {
                       waiter = null;
                       if (!settled && candidate) settle(candidate);
@@ -4541,10 +4548,13 @@ var __lxSourceBundle = (() => {
               },
               (e) => {
                 pending -= 1;
-                if (isVerified) verifiedPending -= 1;
+                if (isPrimary) primaryPending -= 1;
                 errs.push(e);
                 if (settled) return;
-                if (candidate && (matchWaitMs <= 0 || verifiedPending === 0 && verifiedStarted >= verifiedTotal)) return settle(candidate);
+                if (candidate) {
+                  const primaryRemaining = primaryPending > 0 || primaryStarted < primaryTotal;
+                  if (matchWaitMs <= 0 || !primaryRemaining) return settle(candidate);
+                }
                 if (pending === 0 && started >= total) {
                   logDebug(`[\u7ADE\u901F] \u5019\u9009\u5168\u8D25: ${errs.length} \u4E2A: ${errs.map((x) => String(x && x.message || "")).join(" | ")}`);
                   return fail({ allFailed: true, errors: errs });
@@ -4571,6 +4581,211 @@ var __lxSourceBundle = (() => {
     }
   });
 
+  // src/core/17-health-score.js
+  var require_health_score = __commonJS({
+    "src/core/17-health-score.js"(exports, module) {
+      var { cfg } = require_config();
+      var { getBreaker } = require_breaker_state();
+      var { manualOff, manualOffAt, autoOff, autoOffAt, isUserEnabled } = require_source_switch();
+      var { probeState, inflightCount, reqTimestamps, SOURCE_MAX_CONCURRENCY, RATE_WINDOW_MS, RATE_WINDOW_MAX } = require_runtime_state();
+      var { isPlayDead } = require_chain_state();
+      var probeSchedule = { lastStartedAt: 0, nextAt: 0 };
+      var qualityLastProbeAt = /* @__PURE__ */ new Map();
+      var PROBE_WAKE_EVERY_ROUND = 10;
+      var RECENT_SAMPLE_WINDOW = 20;
+      var RECENT_HALF_LIFE_MS = 6 * 60 * 60 * 1e3;
+      var recentHealthSamples = /* @__PURE__ */ new Map();
+      function recentList(entry, quality) {
+        if (!quality) return entry.all;
+        const q = String(quality).toLowerCase();
+        let list = entry.byQuality.get(q);
+        if (!list) {
+          list = [];
+          entry.byQuality.set(q, list);
+        }
+        return list;
+      }
+      function recordRecentHealthSample(sourceId, quality, ok, duration) {
+        if (!sourceId) return;
+        let entry = recentHealthSamples.get(sourceId);
+        if (!entry) {
+          entry = { all: [], byQuality: /* @__PURE__ */ new Map() };
+          recentHealthSamples.set(sourceId, entry);
+        }
+        const sample = { ok: !!ok, time: ok ? Math.max(0, Number(duration) || 0) : 0, ts: Date.now() };
+        for (const list of [entry.all, recentList(entry, quality || "128k")]) {
+          list.push(sample);
+          if (list.length > RECENT_SAMPLE_WINDOW) list.splice(0, list.length - RECENT_SAMPLE_WINDOW);
+        }
+      }
+      function resetRecentHealthStats(sourceId) {
+        if (sourceId === void 0) recentHealthSamples.clear();
+        else recentHealthSamples.delete(sourceId);
+      }
+      function getRecentHealthMetrics(sourceId, quality) {
+        const entry = recentHealthSamples.get(sourceId);
+        if (!entry) return null;
+        const list = quality ? entry.byQuality.get(String(quality).toLowerCase()) : entry.all;
+        if (!list || !list.length) return null;
+        const now = Date.now();
+        let weight = 0, success = 0, timeSum = 0;
+        for (const s of list) {
+          const age = Math.max(0, now - Number(s.ts || 0));
+          const w = Math.pow(0.5, age / RECENT_HALF_LIFE_MS);
+          weight += w;
+          if (s.ok) {
+            success += w;
+            timeSum += w * Number(s.time || 0);
+          }
+        }
+        if (!(weight > 0)) return null;
+        return { weight, success, avgTime: success > 0 ? timeSum / success : null };
+      }
+      function getSourceStats(sourceId) {
+        const b = getBreaker(sourceId);
+        const reqCount = b.totalRequests || 0;
+        const probeCount = b.probeRequests || 0;
+        const validCount = Math.max(reqCount - (b.copyrightFail || 0), 0);
+        return {
+          successRate: validCount === 0 ? null : b.totalSuccess / validCount,
+          avgTime: b.totalSuccess === 0 ? null : b.totalTime / b.totalSuccess,
+          state: b.state,
+          reqCount,
+          probeCount,
+          copyrightFail: b.copyrightFail || 0,
+          // v4.0：按音质分档 { quality: {rate, avgTime, req, success, businessFail} }——flac 坏但 128k 好的源可精确呈现
+          byQuality: Object.fromEntries(Object.entries(b.byQuality || {}).map(([quality, q]) => {
+            const valid = Math.max(q.req - q.businessFail, 0);
+            return [quality, {
+              rate: valid === 0 ? null : q.success / valid,
+              avgTime: q.success === 0 ? null : q.time / q.success,
+              req: q.req,
+              success: q.success,
+              fail: q.fail,
+              businessFail: q.businessFail,
+              // F39/F41：按档熔断/限流状态必须能被快照/诊断读到，不再只看源级 state。
+              state: q.breaker ? q.breaker.state : "closed",
+              rateLimited: !!q.rateLimited,
+              rateLimitUntil: Number(q.rateLimitUntil || 0)
+            }];
+          }))
+        };
+      }
+      var QUALITY_STAT_MIN_SAMPLES = 2;
+      function computeQualityHealthScore(sourceId, quality) {
+        const b = getBreaker(sourceId);
+        const qKey = String(quality || "128k").toLowerCase();
+        const q = b && b.byQuality ? b.byQuality[qKey] : null;
+        if (!q) return { score: null, rate: null, avgTime: null, samples: 0, applied: false };
+        const req = Number(q.req || 0);
+        const businessFail = Number(q.businessFail || 0);
+        const valid = Math.max(req - businessFail, 0);
+        const success = Number(q.success || 0);
+        const recent = getRecentHealthMetrics(sourceId, qKey);
+        const avgTime = recent && recent.weight > 0 ? recent.avgTime : success > 0 ? Number(q.time || 0) / success : null;
+        if (valid < QUALITY_STAT_MIN_SAMPLES) {
+          return { score: null, rate: null, avgTime, samples: valid, applied: false };
+        }
+        const rate = recent && recent.weight > 0 ? (recent.success + HEALTH_PRIOR_K * 0.5) / (recent.weight + HEALTH_PRIOR_K) : (success + HEALTH_PRIOR_K * 0.5) / (valid + HEALTH_PRIOR_K);
+        const timePenalty = Math.min((avgTime === null ? 9999 : avgTime) / 5e3, 1) * HEALTH_TIME_PENALTY;
+        const streak = q.breaker ? Number(q.breaker.failureCount || 0) : 0;
+        const streakPenalty = Math.min(streak * HEALTH_STREAK_STEP, HEALTH_STREAK_CAP);
+        const score = rate - timePenalty - streakPenalty;
+        return { score, rate, avgTime, samples: valid, applied: true };
+      }
+      function computeHealthScore(sourceId) {
+        const b = getBreaker(sourceId);
+        const realReq = Math.max(b.totalRequests - (b.copyrightFail || 0), 0);
+        const realSuccess = b.totalSuccess;
+        const rateReal = realReq === 0 ? 0.5 : (realSuccess + HEALTH_PRIOR_K * 0.5) / (realReq + HEALTH_PRIOR_K);
+        const probeReq = b.probeRequests || 0;
+        const probeSuccess = b.probeSuccess || 0;
+        const rateProbe = probeReq === 0 ? 0.5 : (probeSuccess + HEALTH_PRIOR_K * 0.5) / (probeReq + HEALTH_PRIOR_K);
+        const recent = getRecentHealthMetrics(sourceId, null);
+        const useRecent = !!(recent && recent.weight > 0);
+        const rate = useRecent ? (recent.success + HEALTH_PRIOR_K * 0.5) / (recent.weight + HEALTH_PRIOR_K) : realReq > 0 ? rateReal : rateProbe;
+        const avgTime = useRecent ? recent.avgTime === null ? 9999 : recent.avgTime : realSuccess > 0 ? b.totalTime / realSuccess : probeSuccess > 0 ? (b.probeTime || 0) / probeSuccess : 9999;
+        const timePenalty = Math.min(avgTime / 5e3, 1) * HEALTH_TIME_PENALTY;
+        const streakPenalty = Math.min(b.failureCount * HEALTH_STREAK_STEP, HEALTH_STREAK_CAP);
+        const score = rate - timePenalty - streakPenalty;
+        return { score, rate, avgTime, state: b.state };
+      }
+      function getHealthOffState(id, h) {
+        if (manualOff[id]) return { offReason: "USER_OFF", offAt: Number(manualOffAt[id] || 0) };
+        if (!isUserEnabled(id)) return { offReason: "DEFAULT_OFF", offAt: 0 };
+        if (autoOff[id]) return { offReason: "AUTO_OFF_PROBE", offAt: Number(autoOffAt[id] || 0) };
+        if (probeState.sleeping[id]) return { offReason: "SLEEPING", offAt: Number(probeState.sleepAt[id] || 0) };
+        if (isPlayDead(id)) return { offReason: "PLAY_DEAD", offAt: 0 };
+        return { offReason: null, offAt: 0 };
+      }
+      function peekThrottle(sourceId) {
+        const now = Date.now();
+        const inflight = inflightCount.get(sourceId) || 0;
+        const maxConc = cfg("maxConcurrency", SOURCE_MAX_CONCURRENCY);
+        const winMs = cfg("rateWindowMs", RATE_WINDOW_MS);
+        const winMax = cfg("rateWindowMax", RATE_WINDOW_MAX);
+        const original = reqTimestamps.get(sourceId) || [];
+        const ts = original.filter((t) => now - t < winMs);
+        const concurrent = inflight >= maxConc;
+        const windowFull = ts.length >= winMax;
+        return {
+          active: concurrent || windowFull,
+          reason: concurrent ? "LOCAL_THROTTLE_CONCURRENCY" : windowFull ? "LOCAL_THROTTLE_WINDOW" : null,
+          inflight,
+          maxConcurrency: maxConc,
+          windowCount: ts.length,
+          windowMax: winMax,
+          untilMs: windowFull ? Number(ts[0] || now) + winMs : 0
+        };
+      }
+      var HEALTH_PRIOR_K = 4;
+      var HEALTH_TIME_PENALTY = 0.5;
+      var HEALTH_STREAK_STEP = 0.08;
+      var HEALTH_STREAK_CAP = 0.5;
+      function chainSortMetric(h, quality) {
+        const source = computeHealthScore(h.id);
+        if (!quality) return { score: source.score, avgTime: source.avgTime };
+        const qs = computeQualityHealthScore(h.id, quality);
+        if (!qs.applied) return { score: source.score, avgTime: source.avgTime };
+        return {
+          score: source.score * 0.5 + qs.score * 0.5,
+          avgTime: qs.avgTime !== null ? qs.avgTime : source.avgTime
+        };
+      }
+      function sortChainByHealth(chain, quality = null) {
+        return chain.slice().filter((x) => x && x.eligible !== false && !x.skipReason).map((h, index) => ({ h, index })).sort((a, b) => {
+          const ma = chainSortMetric(a.h, quality);
+          const mb = chainSortMetric(b.h, quality);
+          if (Math.abs(mb.score - ma.score) > 0.05) return mb.score - ma.score;
+          const dt = (ma.avgTime === null ? 9999 : ma.avgTime) - (mb.avgTime === null ? 9999 : mb.avgTime);
+          if (Math.abs(dt) > 1e-3) return dt;
+          return a.index - b.index;
+        }).map((x) => x.h);
+      }
+      module.exports = {
+        probeSchedule,
+        PROBE_WAKE_EVERY_ROUND,
+        qualityLastProbeAt,
+        getSourceStats,
+        computeHealthScore,
+        computeQualityHealthScore,
+        QUALITY_STAT_MIN_SAMPLES,
+        recordRecentHealthSample,
+        resetRecentHealthStats,
+        RECENT_SAMPLE_WINDOW,
+        RECENT_HALF_LIFE_MS,
+        getHealthOffState,
+        peekThrottle,
+        chainSortMetric,
+        sortChainByHealth,
+        HEALTH_PRIOR_K,
+        HEALTH_TIME_PENALTY,
+        HEALTH_STREAK_STEP,
+        HEALTH_STREAK_CAP
+      };
+    }
+  });
+
   // src/core/19-dispatch.js
   var require_dispatch = __commonJS({
     "src/core/19-dispatch.js"(exports, module) {
@@ -4591,6 +4806,7 @@ var __lxSourceBundle = (() => {
       var { BREAKER_COOLDOWN_MS, canExecute, isPlayDead, isResolveDead, PLAY_DEAD_STREAK, qualityLedger } = require_chain_state();
       var { boundedMapSet, deliveryQualityMap, fragmentSourceMap, FRAGMENT_SOURCE_TTL_MS, fragmentUrlMap, previewCooldownMap, inflightCount, reqTimestamps, lastUsedAt, SOURCE_MAX_CONCURRENCY, RATE_WINDOW_MS, RATE_WINDOW_MAX, fragmentHandlerSongsMap, clearPlayDeadTrials, clearResolveDeadTrials, clearResolveDead } = require_runtime_state();
       var { raceFirst } = require_race_first();
+      var { recordRecentHealthSample } = require_health_score();
       async function fallbackRace(chain, platform, songInfo, quality, deadline) {
         if (deadline && Date.now() >= deadline) {
           const budgetErr = new Error(`${ERROR_CODES.BUDGET_EXHAUSTED}: \u7ADE\u901F\u9884\u7B97\u8017\u5C3D\uFF08\u672C\u6863\u5DF2\u5230\u671F\uFF09\uFF0C\u8DF3\u8FC7\u672C\u6863`);
@@ -4860,6 +5076,7 @@ var __lxSourceBundle = (() => {
           q2.req++;
           q2.success++;
           q2.time += duration;
+          recordRecentHealthSample(sourceId, quality, true, duration);
         }
         b.lastQuality = String(quality || "128k");
         const q = qualityLedger(b, quality);
@@ -4981,6 +5198,7 @@ var __lxSourceBundle = (() => {
         b.totalRequests++;
         b.failureCount++;
         b.lastFailureTime = Date.now();
+        recordRecentHealthSample(sourceId, quality, false, 0);
         const q = qualityLedger(b, quality);
         q.req++;
         q.fail++;
@@ -5381,156 +5599,6 @@ var __lxSourceBundle = (() => {
         crossVariantCompatible,
         crossVariantWords,
         CROSS_VARIANT_RE
-      };
-    }
-  });
-
-  // src/core/17-health-score.js
-  var require_health_score = __commonJS({
-    "src/core/17-health-score.js"(exports, module) {
-      var { cfg } = require_config();
-      var { getBreaker } = require_breaker_state();
-      var { manualOff, manualOffAt, autoOff, autoOffAt, isUserEnabled } = require_source_switch();
-      var { probeState, inflightCount, reqTimestamps, SOURCE_MAX_CONCURRENCY, RATE_WINDOW_MS, RATE_WINDOW_MAX } = require_runtime_state();
-      var { isPlayDead } = require_chain_state();
-      var probeSchedule = { lastStartedAt: 0, nextAt: 0 };
-      var qualityLastProbeAt = /* @__PURE__ */ new Map();
-      var PROBE_WAKE_EVERY_ROUND = 10;
-      function getSourceStats(sourceId) {
-        const b = getBreaker(sourceId);
-        const reqCount = b.totalRequests || 0;
-        const probeCount = b.probeRequests || 0;
-        const validCount = Math.max(reqCount - (b.copyrightFail || 0), 0);
-        return {
-          successRate: validCount === 0 ? null : b.totalSuccess / validCount,
-          avgTime: b.totalSuccess === 0 ? null : b.totalTime / b.totalSuccess,
-          state: b.state,
-          reqCount,
-          probeCount,
-          copyrightFail: b.copyrightFail || 0,
-          // v4.0：按音质分档 { quality: {rate, avgTime, req, success, businessFail} }——flac 坏但 128k 好的源可精确呈现
-          byQuality: Object.fromEntries(Object.entries(b.byQuality || {}).map(([quality, q]) => {
-            const valid = Math.max(q.req - q.businessFail, 0);
-            return [quality, {
-              rate: valid === 0 ? null : q.success / valid,
-              avgTime: q.success === 0 ? null : q.time / q.success,
-              req: q.req,
-              success: q.success,
-              fail: q.fail,
-              businessFail: q.businessFail,
-              // F39/F41：按档熔断/限流状态必须能被快照/诊断读到，不再只看源级 state。
-              state: q.breaker ? q.breaker.state : "closed",
-              rateLimited: !!q.rateLimited,
-              rateLimitUntil: Number(q.rateLimitUntil || 0)
-            }];
-          }))
-        };
-      }
-      var QUALITY_STAT_MIN_SAMPLES = 2;
-      function computeQualityHealthScore(sourceId, quality) {
-        const b = getBreaker(sourceId);
-        const qKey = String(quality || "128k").toLowerCase();
-        const q = b && b.byQuality ? b.byQuality[qKey] : null;
-        if (!q) return { score: null, rate: null, avgTime: null, samples: 0, applied: false };
-        const req = Number(q.req || 0);
-        const businessFail = Number(q.businessFail || 0);
-        const valid = Math.max(req - businessFail, 0);
-        const success = Number(q.success || 0);
-        const avgTime = success > 0 ? Number(q.time || 0) / success : null;
-        if (valid < QUALITY_STAT_MIN_SAMPLES) {
-          return { score: null, rate: null, avgTime, samples: valid, applied: false };
-        }
-        const rate = (success + HEALTH_PRIOR_K * 0.5) / (valid + HEALTH_PRIOR_K);
-        const timePenalty = Math.min((avgTime === null ? 9999 : avgTime) / 5e3, 1) * HEALTH_TIME_PENALTY;
-        const streak = q.breaker ? Number(q.breaker.failureCount || 0) : 0;
-        const streakPenalty = Math.min(streak * HEALTH_STREAK_STEP, HEALTH_STREAK_CAP);
-        const score = rate - timePenalty - streakPenalty;
-        return { score, rate, avgTime, samples: valid, applied: true };
-      }
-      function computeHealthScore(sourceId) {
-        const b = getBreaker(sourceId);
-        const realReq = Math.max(b.totalRequests - (b.copyrightFail || 0), 0);
-        const realSuccess = b.totalSuccess;
-        const rateReal = realReq === 0 ? 0.5 : (realSuccess + HEALTH_PRIOR_K * 0.5) / (realReq + HEALTH_PRIOR_K);
-        const probeReq = b.probeRequests || 0;
-        const probeSuccess = b.probeSuccess || 0;
-        const rateProbe = probeReq === 0 ? 0.5 : (probeSuccess + HEALTH_PRIOR_K * 0.5) / (probeReq + HEALTH_PRIOR_K);
-        const rate = realReq > 0 ? rateReal : rateProbe;
-        const avgTime = realSuccess > 0 ? b.totalTime / realSuccess : probeSuccess > 0 ? (b.probeTime || 0) / probeSuccess : 9999;
-        const timePenalty = Math.min(avgTime / 5e3, 1) * HEALTH_TIME_PENALTY;
-        const streakPenalty = Math.min(b.failureCount * HEALTH_STREAK_STEP, HEALTH_STREAK_CAP);
-        const score = rate - timePenalty - streakPenalty;
-        return { score, rate, avgTime, state: b.state };
-      }
-      function getHealthOffState(id, h) {
-        if (manualOff[id]) return { offReason: "USER_OFF", offAt: Number(manualOffAt[id] || 0) };
-        if (!isUserEnabled(id)) return { offReason: "DEFAULT_OFF", offAt: 0 };
-        if (autoOff[id]) return { offReason: "AUTO_OFF_PROBE", offAt: Number(autoOffAt[id] || 0) };
-        if (probeState.sleeping[id]) return { offReason: "SLEEPING", offAt: Number(probeState.sleepAt[id] || 0) };
-        if (isPlayDead(id)) return { offReason: "PLAY_DEAD", offAt: 0 };
-        return { offReason: null, offAt: 0 };
-      }
-      function peekThrottle(sourceId) {
-        const now = Date.now();
-        const inflight = inflightCount.get(sourceId) || 0;
-        const maxConc = cfg("maxConcurrency", SOURCE_MAX_CONCURRENCY);
-        const winMs = cfg("rateWindowMs", RATE_WINDOW_MS);
-        const winMax = cfg("rateWindowMax", RATE_WINDOW_MAX);
-        const original = reqTimestamps.get(sourceId) || [];
-        const ts = original.filter((t) => now - t < winMs);
-        const concurrent = inflight >= maxConc;
-        const windowFull = ts.length >= winMax;
-        return {
-          active: concurrent || windowFull,
-          reason: concurrent ? "LOCAL_THROTTLE_CONCURRENCY" : windowFull ? "LOCAL_THROTTLE_WINDOW" : null,
-          inflight,
-          maxConcurrency: maxConc,
-          windowCount: ts.length,
-          windowMax: winMax,
-          untilMs: windowFull ? Number(ts[0] || now) + winMs : 0
-        };
-      }
-      var HEALTH_PRIOR_K = 4;
-      var HEALTH_TIME_PENALTY = 0.5;
-      var HEALTH_STREAK_STEP = 0.08;
-      var HEALTH_STREAK_CAP = 0.5;
-      function chainSortMetric(h, quality) {
-        const source = computeHealthScore(h.id);
-        const verifiedBoost = h.verified ? 0.15 : 0;
-        if (!quality) return { score: source.score + verifiedBoost, avgTime: source.avgTime };
-        const qs = computeQualityHealthScore(h.id, quality);
-        if (!qs.applied) return { score: source.score + verifiedBoost, avgTime: source.avgTime };
-        return {
-          score: source.score * 0.5 + qs.score * 0.5 + verifiedBoost,
-          avgTime: qs.avgTime !== null ? qs.avgTime : source.avgTime
-        };
-      }
-      function sortChainByHealth(chain, quality = null) {
-        return chain.slice().filter((x) => x && x.eligible !== false && !x.skipReason).map((h, index) => ({ h, index })).sort((a, b) => {
-          const ma = chainSortMetric(a.h, quality);
-          const mb = chainSortMetric(b.h, quality);
-          if (Math.abs(mb.score - ma.score) > 0.05) return mb.score - ma.score;
-          const dt = (ma.avgTime === null ? 9999 : ma.avgTime) - (mb.avgTime === null ? 9999 : mb.avgTime);
-          if (Math.abs(dt) > 1e-3) return dt;
-          return a.index - b.index;
-        }).map((x) => x.h);
-      }
-      module.exports = {
-        probeSchedule,
-        PROBE_WAKE_EVERY_ROUND,
-        qualityLastProbeAt,
-        getSourceStats,
-        computeHealthScore,
-        computeQualityHealthScore,
-        QUALITY_STAT_MIN_SAMPLES,
-        getHealthOffState,
-        peekThrottle,
-        chainSortMetric,
-        sortChainByHealth,
-        HEALTH_PRIOR_K,
-        HEALTH_TIME_PENALTY,
-        HEALTH_STREAK_STEP,
-        HEALTH_STREAK_CAP
       };
     }
   });
@@ -6708,6 +6776,7 @@ var __lxSourceBundle = (() => {
         if (!spec) throw new Error(`\u672A\u767B\u8BB0\u7684\u4F9B\u5E94\u5546\u89C4\u683C: ${id}`);
         const lifecycle = spec.lifecycle || PROVIDER_LIFECYCLE.ACTIVE;
         const maxQuality = spec.maxQuality;
+        const anchors = Array.isArray(spec.anchors) ? spec.anchors.slice() : ["songmid", "id"];
         return {
           id,
           name: spec.name,
@@ -6715,7 +6784,10 @@ var __lxSourceBundle = (() => {
           maxQuality,
           qualitys: providerQualitys(maxQuality),
           platforms: Array.isArray(spec.platforms) ? spec.platforms.slice() : ["kw", "wy", "tx", "mg", "kg"],
-          anchors: Array.isArray(spec.anchors) ? spec.anchors.slice() : ["songmid", "id"],
+          anchors,
+          // v9.15.0：无平台 ID 锚点的源只能靠歌名/歌名+歌手搜索匹配；显式派生成 matchMode，
+          // 供健康排序与竞速区分「原生 ID 命中」和「搜索匹配」（后者不得优先结算）。
+          matchMode: spec.matchMode || (anchors.length === 0 ? "search" : "id"),
           chain: lifecycle === PROVIDER_LIFECYCLE.ACTIVE ? Object.freeze(Object.assign({}, spec.chain || {})) : Object.freeze({}),
           upstreamGroup: spec.upstreamGroup || id,
           auth: spec.auth || PROVIDER_AUTH.NONE,
@@ -7671,6 +7743,8 @@ var __lxSourceBundle = (() => {
           }
           if (!h.name || typeof h.name !== "string") errors.push(`${id}: \u7F3A\u5C11 name`);
           if (typeof h.fn !== "function") errors.push(`${id}: \u7F3A\u5C11 fn`);
+          if (h.matchMode !== "id" && h.matchMode !== "search") errors.push(`${id}: matchMode \u975E\u6CD5 ${h.matchMode}`);
+          if (Array.isArray(h.anchors) && h.anchors.length === 0 && h.matchMode !== "search") errors.push(`${id}: \u65E0 ID \u951A\u70B9\u5FC5\u987B\u6807\u8BB0\u4E3A search \u5339\u914D`);
           if (!h.qualitys.includes("128k")) errors.push(`${id}: qualitys \u5FC5\u987B\u5305\u542B 128k`);
           if (!h.qualitys.includes(h.maxQuality)) errors.push(`${id}: qualitys \u672A\u5305\u542B maxQuality=${h.maxQuality}`);
           if (!Array.isArray(h.platforms) || !h.platforms.length) errors.push(`${id}: platforms \u4E3A\u7A7A`);
@@ -8825,6 +8899,7 @@ var __lxSourceBundle = (() => {
       var { userEnabled, manualOff, manualOffAt, autoOff, autoOffReason, autoOffAt } = require_source_switch();
       var { getBreaker, playDeadStreak, playDeadDeadline, playDeadQuality, resolveDeadStreak, resolveDeadDeadline, qualitySkipProbeAt } = require_breaker_state();
       var { HEALTH_STATES, HEALTH_QUALITIES, HEALTH_QUALITY_NUMBER_FIELDS, HEALTH_STATE_SOURCE_VERSION } = require_health_constants();
+      var { resetRecentHealthStats } = require_health_score();
       function restoreHealthState(state) {
         try {
           if (!isHealthPlainObject(state)) return { ok: false, reason: "state \u5FC5\u987B\u662F\u5BF9\u8C61" };
@@ -8963,6 +9038,7 @@ var __lxSourceBundle = (() => {
             const b = getBreaker(id);
             Object.assign(b, item.breaker);
             b.byQuality = item.byQuality;
+            resetRecentHealthStats(id);
             if (item.playDead.streak > 0) playDeadStreak.set(id, item.playDead.streak);
             else playDeadStreak.delete(id);
             if (item.playDead.deadline > 0) playDeadDeadline.set(id, item.playDead.deadline);
@@ -9318,7 +9394,7 @@ var __lxSourceBundle = (() => {
         mediaEnvelope: 2,
         sources: SOURCE_CONFIG
       });
-      logInfo(`\u8C46\u5305\u5B9A\u5236\u805A\u5408\u97F3\u6E90 v9.14.0 \u5DF2\u52A0\u8F7D\uFF0822 \u767B\u8BB0 / 20 \u4E0A\u94FE / 2 \u89C2\u5BDF\uFF0C\u9ED8\u8BA4\u5F00\u542F 16\uFF08suyin163+huibq+ikun+juheTx \u9ED8\u8BA4\u5173\u95ED\uFF09\uFF1BProvider Contract + \u751F\u547D\u5468\u671F\u6CBB\u7406 + \u771F\u53D6\u6D88\uFF1B\u5355\u6587\u4EF6\u6784\u5EFA\uFF09\uFF0C\u4E0A\u62A5 ${Object.keys(SOURCE_CONFIG).length} \u4E2A\u97F3\u6E90\uFF08\u5386\u53F2\u7248\u672C\u89C1 docs/CHANGELOG.md\uFF09`);
+      logInfo(`\u8C46\u5305\u5B9A\u5236\u805A\u5408\u97F3\u6E90 v9.15.0 \u5DF2\u52A0\u8F7D\uFF0822 \u767B\u8BB0 / 20 \u4E0A\u94FE / 2 \u89C2\u5BDF\uFF0C\u9ED8\u8BA4\u5F00\u542F 16\uFF08suyin163+huibq+ikun+juheTx \u9ED8\u8BA4\u5173\u95ED\uFF09\uFF1BProvider Contract + \u751F\u547D\u5468\u671F\u6CBB\u7406 + \u771F\u53D6\u6D88\uFF1B\u5355\u6587\u4EF6\u6784\u5EFA\uFF09\uFF0C\u4E0A\u62A5 ${Object.keys(SOURCE_CONFIG).length} \u4E2A\u97F3\u6E90\uFF08\u5386\u53F2\u7248\u672C\u89C1 docs/CHANGELOG.md\uFF09`);
       startHealthCheck();
       if (typeof module !== "undefined" && module.exports) {
         module.exports = {

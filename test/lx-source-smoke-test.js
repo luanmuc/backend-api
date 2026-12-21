@@ -310,7 +310,7 @@ async function test(name, fn) {
   assert.strictEqual(d.totalRequests, 0, '探测样本不应计入 totalRequests');
   assert.strictEqual(d.totalSuccess, 0, '探测样本不应计入 totalSuccess');
 
-  console.log('[T11] v3.0 竞速结果匹配校验：verified 源优先，未校验源不抢答');
+  console.log('[T11] v9.15.0 竞速可信度：搜索匹配源先返回不抢答，ID 匹配源窗口内可反超');
   // 重置 T8/T10 累计状态（熔断 + v7.0 播放摘除）：重新加载实例
   if (require.cache[require.resolve(SRC)]) delete require.cache[require.resolve(SRC)];
   requestHandler = null;
@@ -320,31 +320,30 @@ async function test(name, fn) {
   try { require(SRC); } finally { globalThis.console = savedConsole11; }
   mod = require(SRC);
   const json = (body) => ({ statusCode: 200, headers: { 'content-type': 'application/json' }, body });
-  // 11a：星海(未verified)快 2ms 先返回，溯音酷我(verified)慢 80ms → 应等 verified 源，返回其 URL
+  // 11a：溯音酷我(search) 快 2ms 先成功，星海(id) 慢 80ms → search 只作候选，等 ID 源返回后反超
   // （溯音酷我内部 songInfoMatch 校验要求响应带 song/singer/duration 字段）
   resetMock();
   mockRoute = (u) => {
-    if (u.includes('kxwa.top')) return { ...json({ code: 200, url: 'https://example.com/xh.flac' }), delay: 2 };
-    if (u.includes('oiapi.net/api/Kuwo')) return { ...json({ data: { url: 'https://example.com/kw.flac', song: '匹配校验测试歌', singer: '未知', duration: 200 } }), delay: 80 };
+    if (u.includes('kxwa.top')) return { ...json({ code: 200, url: 'https://example.com/xh.flac' }), delay: 80 };
+    if (u.includes('oiapi.net/api/Kuwo')) return { ...json({ data: { url: 'https://example.com/kw.flac', song: '匹配校验测试歌', singer: '未知', duration: 200 } }), delay: 2 };
     if (u.includes('example.com')) return { statusCode: 206, headers: { 'content-type': 'audio/mpeg', 'content-range': 'bytes 0-1023/4315200' }, body: REAL_MP3_128K_BODY(269.7) }; // CDN Range 探测可播
     return { error: 'ECONNREFUSED' };
   };
   const matchSong = { name: '匹配校验测试歌', singer: '未知', duration: 200000, songmid: 'match-song-1' };
-  const verifiedUrl = await requestUrl('kw', 'flac', matchSong);
-  assert.ok(verifiedUrl.url.includes('example.com/kw.flac'), `verified 源应优先，实际=${verifiedUrl.url}`);
-  assert.ok(verifiedUrl.subSource, `verified 路径应透出子源: ${JSON.stringify(verifiedUrl)}`);
-  // 11b：verified 源失败，未校验候选窗口后兜底返回
+  const preferredUrl = await requestUrl('kw', 'flac', matchSong);
+  assert.ok(preferredUrl.url.includes('example.com/xh.flac'), `ID 匹配源应在窗口内反超 search 候选，实际=${preferredUrl.url}`);
+  assert.strictEqual(preferredUrl.subSource, 'xinghaiBackend', `胜者应透出 ID 源子源，实际=${JSON.stringify(preferredUrl)}`);
+  // 11b：ID 匹配源全部失败，search 候选等待窗口后兜底返回（不因 identityStrict 误杀整曲）
   resetMock();
   mockRoute = (u) => {
-    if (u.includes('kxwa.top')) return { ...json({ code: 200, url: 'https://example.com/xh.flac' }), delay: 2 };
-    if (u.includes('oiapi.net/api/Kuwo')) return { error: 'ECONNREFUSED' };
+    if (u.includes('oiapi.net/api/Kuwo')) return { ...json({ data: { url: 'https://example.com/kw.flac', song: '匹配校验兜底歌', singer: '未知', duration: 200 } }), delay: 2 };
     if (u.includes('example.com')) return { statusCode: 206, headers: { 'content-type': 'audio/mpeg', 'content-range': 'bytes 0-1023/4315200' }, body: REAL_MP3_128K_BODY(269.7) };
     return { error: 'ECONNREFUSED' };
   };
   const fallbackSong = { name: '匹配校验兜底歌', singer: '未知', duration: 200000, songmid: 'match-song-2' };
   const fallbackUrl = await requestUrl('kw', 'flac', fallbackSong);
-  assert.ok(fallbackUrl.url.includes('example.com/xh.flac'), `未校验候选应兜底返回，实际=${fallbackUrl.url}`);
-  assert.ok(fallbackUrl.subSource, `兜底路径应透出子源: ${JSON.stringify(fallbackUrl)}`);
+  assert.ok(fallbackUrl.url.includes('example.com/kw.flac'), `ID 源全败后 search 候选应兜底返回，实际=${fallbackUrl.url}`);
+  assert.strictEqual(fallbackUrl.subSource, 'suyinKuwo', `兜底路径应透出子源，实际=${JSON.stringify(fallbackUrl)}`);
 
   console.log('[T12] v3.0 探测巡检增强：分级轮次 + 失效源休眠复活');
   // 12a：分级轮次判定——core 每轮，secondary 每3轮一探
@@ -547,14 +546,15 @@ async function test(name, fn) {
   assert.ok(snapV20.juheTx, '快照应含 juheTx');
   assert.ok(snapV20.juheTx.maxQuality === '320k', 'juheTx 能力声明应为 320k（flac 档实测实返 mp3）');
 
-  console.log('[T21] v4.0 健康分排序源链：verified 源附加优先，串行兜底按健康分降序');
+  console.log('[T21] v9.15.0 健康分排序：静态 verified 不再加权，冷启动按链位先验');
   const fakeChain = [
     { id: 'v19fakeA', name: 'A', verified: false, maxQuality: 'flac' },
     { id: 'v19fakeB', name: 'B', verified: true, maxQuality: 'flac' },
     { id: 'v19fakeC', name: 'C', verified: false, maxQuality: 'flac' }
   ];
   const sortedChain = mod.sortChainByHealth(fakeChain);
-  assert.ok(sortedChain[0].id === 'v19fakeB', `verified 源应优先，实际 ${sortedChain[0].id}`);
+  assert.strictEqual(sortedChain[0].id, 'v19fakeA', `静态 verified 不应插队，实际 ${sortedChain[0].id}`);
+  assert.deepStrictEqual(sortedChain.map(h => h.id), ['v19fakeA', 'v19fakeB', 'v19fakeC'], '无样本时保持输入链位顺序');
   assert.ok(sortedChain.length === 3, '链长度不变');
 
   console.log('[T22] v4.0 UA池轮换：多次获取应覆盖≥2种移动UA');
@@ -582,9 +582,11 @@ async function test(name, fn) {
   globalThis.console = undefined; // 静默重载日志
   try { require(SRC); } finally { globalThis.console = savedConsole; }
   // 网络失败 1 次 → 阈值 1 → 立即熔断
+  // v9.15.0：改用 kw 平台验证（wy 的 nianxinMcp 直接拼 URL + 默认 206 探针会在全挂 mock 下成功，
+  // 旧用例只是因为 verified 源被顶到 wy 第一才恰好看到它失败；kw 全链都必须真实外呼）。
   resetMock();
   mockRoute = () => ({ error: 'ETIMEDOUT' });
-  try { await requestUrl('wy', '128k', { name: '配置化测试', singer: '测试', duration: 200000, songmid: '424242' }); } catch (e) { /* 预期失败 */ }
+  try { await requestUrl('kw', '128k', { name: '配置化测试', singer: '测试', duration: 200000, songmid: '424242' }); } catch (e) { /* 预期失败 */ }
   const modV24 = require(SRC); // 缓存已删，重取新模块实例
   const snapV24 = modV24.getHealthSnapshot();
   let openCount = 0;
@@ -1541,13 +1543,13 @@ async function test(name, fn) {
     assert.strictEqual(err && err.code, 'PREVIEW_FRAGMENT', '代表码应为 PREVIEW_FRAGMENT，实际=' + (err && err.code));
   }
 
-  console.log('[T61b] v9.9.1 验真闸门：达到下限的试听片段（40s ≥ 30s）仍按 B 方案交付并标「试听版」，不进 6h 缓存');
+  console.log('[T61b] v9.9.1 验真闸门：非搜索源达到下限的试听片段（40s ≥ 30s）仍按 B 方案交付并标「试听版」，不进 6h 缓存');
   {
     const mod = freshMod({});
     const song = { name: '八千里路明月照', singer: '泽国同学', duration: 200000, songmid: '660878096' };
-    mod.runtimeToggles.suyinKuwo = true;
+    mod.runtimeToggles.helloworldKw = true;
     mockRoute = (u) => {
-      if (u.includes('oiapi.net/api/Kuwo')) return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ data: { url: 'https://example.com/seg40.mp3' } }), delay: 2 };
+      if (u.includes('nmobi.kuwo.cn')) return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: 200, data: { url: 'https://example.com/hw40.flac', format: 'flac', bitrate: 2000 } }), delay: 2 };
       if (u.includes('example.com')) return okAudio();
       return { error: 'ETIMEDOUT' };
     };
@@ -1556,7 +1558,7 @@ async function test(name, fn) {
     try { r = await requestUrl('kw', 'flac', song); } catch (e) { err = e; }
     probeRoute = null;
     assert.ok(r, '40s 片段（≥30s）应按 B 方案交付: ' + (err && err.message));
-    assert.ok(r.url.includes('seg40.mp3'), '应交付片段 URL，实际=' + JSON.stringify(r.url));
+    assert.ok(r.url.includes('hw40.flac'), '应交付片段 URL，实际=' + JSON.stringify(r.url));
     assert.strictEqual(r.type, '128k', '片段是真 128k mp3，标签必须按真实格式，实际=' + r.type);
     assert.ok(String(r.subSourceName).includes('试听版'), '子源名必须标注「试听版」，实际=' + r.subSourceName);
     // 不设 6h 成功缓存 —— 下次仍要重新找完整版
@@ -1567,16 +1569,16 @@ async function test(name, fn) {
     assert.ok(r2 && r2.url, '第二次仍应返回可用片段');
   }
 
-  console.log('[T61c] v9.9.1 fragmentFallbackMinSec=0（关闭下限）：5.3s 片段回到旧行为——按 B 方案标「试听版」交付');
+  console.log('[T61c] v9.9.1 fragmentFallbackMinSec=0（关闭下限）：非搜索源 5.3s 片段回到旧行为——按 B 方案标「试听版」交付');
   {
     // freshMod 会合并上一轮的 __lxSourceConfig：本用例改动配置后必须还原，否则后面的用例会继承 0
     const prevCfg = globalThis.__lxSourceConfig;
     try {
       const mod = freshMod({ fragmentFallbackMinSec: 0 });
       const song = { name: '八千里路明月照', singer: '泽国同学', duration: 200000, songmid: '660878097' };
-      mod.runtimeToggles.suyinKuwo = true;
+      mod.runtimeToggles.helloworldKw = true;
       mockRoute = (u) => {
-        if (u.includes('oiapi.net/api/Kuwo')) return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ data: { url: 'https://example.com/seg5.mp3' } }), delay: 2 };
+        if (u.includes('nmobi.kuwo.cn')) return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: 200, data: { url: 'https://example.com/hw5.flac', format: 'flac', bitrate: 2000 } }), delay: 2 };
         if (u.includes('example.com')) return okAudio();
         return { error: 'ETIMEDOUT' };
       };
@@ -1588,6 +1590,24 @@ async function test(name, fn) {
     } finally {
       globalThis.__lxSourceConfig = prevCfg;
     }
+  }
+
+  console.log('[T61d] v9.15.0 搜索匹配源 identityStrict：40s 无身份标签片段拒绝进入片段兜底');
+  {
+    const mod = freshMod({});
+    const song = { name: '八千里路明月照', singer: '泽国同学', duration: 200000, songmid: '660878098' };
+    mod.runtimeToggles.suyinKuwo = true;
+    mockRoute = (u) => {
+      if (u.includes('oiapi.net/api/Kuwo')) return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ data: { url: 'https://example.com/seg40.mp3' } }), delay: 2 };
+      if (u.includes('example.com')) return okAudio();
+      return { error: 'ETIMEDOUT' };
+    };
+    probeRoute = () => ({ statusCode: 206, headers: { 'content-type': 'audio/mpeg', 'content-range': 'bytes 0-1023/640000' }, body: mp3Buf(40.0) });
+    let r = null, err = null;
+    try { r = await requestUrl('kw', 'flac', song); } catch (e) { err = e; }
+    probeRoute = null;
+    assert.ok(!r, '搜索源无标签 40s 片段不得按试听版交付');
+    assert.strictEqual(err && err.code, 'SONG_MISMATCH', '搜索源 identityStrict 应给出 SONG_MISMATCH，实际=' + (err && err.code));
   }
 
   console.log('[T62] v8.11 验真闸门：完整版放行，且标签回填真实音质（请求 flac 实得 128k mp3 → 128k）');

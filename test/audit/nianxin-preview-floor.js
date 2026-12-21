@@ -192,6 +192,7 @@ const urlOf = (server) => `http://127.0.0.1:${server.address().port}/f.mp3`
           const u = String(url);
           let r;
           if (u.includes('audio.test')) r = audioResp();
+          else if (MODE === 'hw') r = json({ code: 200, data: { url: 'https://audio.test/a.mp3', format: 'mp3', bitrate: 128 } });
           else if (MODE === 'luoyue') r = json({ code: 0, message: '访问成功', data: { songMID: '0039MnYb0qxYhV', kbps: 128, link: 'https://audio.test/preview_demo.mp3', url: 'https://audio.test/preview_demo.mp3' } });
           else r = json({ code: 200, data: { url: 'https://audio.test/a.mp3' } });
           setTimeout(() => cb(null, Object.assign({ headers: {}, body: '', url: u }, r)), 1);
@@ -222,8 +223,9 @@ const urlOf = (server) => `http://127.0.0.1:${server.address().port}/f.mp3`
   }
 
   // P8：35s 片段（≥30s 且 <45s 整曲下限）→ 仍按 B 方案标「试听版」交付
+  // v9.15.0：suyinKuwo 是搜索匹配源（identityStrict）会拒绝片段兜底，改由非搜索源 helloworldKw 覆盖
   {
-    const out = runChain({ audioSec: 35 })
+    const out = runChain({ audioSec: 35, toggles: ['helloworldKw'], mode: 'hw' })
     rec('P8', '35s 片段（≥30s）→ 仍按 B 方案交付并标「试听版」', [out.ok, /试听版/.test(String(out.subSourceName || '')), out.fragment], [true, true, true])
   }
 
@@ -235,7 +237,7 @@ const urlOf = (server) => `http://127.0.0.1:${server.address().port}/f.mp3`
 
   // P10：fragmentFallbackMinSec=0 → 关闭下限，回到旧行为（12s 也标试听版交付）
   {
-    const out = runChain({ audioSec: 12, cfg: { fragmentFallbackMinSec: 0 } })
+    const out = runChain({ audioSec: 12, cfg: { fragmentFallbackMinSec: 0 }, toggles: ['helloworldKw'], mode: 'hw' })
     rec('P10', 'fragmentFallbackMinSec=0（关闭下限）→ 12s 片段仍按旧行为标「试听版」交付', [out.ok, /试听版/.test(String(out.subSourceName || ''))], [true, true])
   }
 

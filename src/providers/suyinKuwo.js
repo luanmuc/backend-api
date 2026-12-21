@@ -32,8 +32,8 @@ module.exports = {
   "coldStart": false,
   "minQuality": null,
   "maxQualityByPlatform": null,
-  "identityStrict": false,
+  "identityStrict": true,
   "reviewAt": null,
   "reviewEveryDays": null,
-  "note": "五平台兜底；v9.8（2026-12-17）：按 data.types 动态选 1-based br（128k/320k/flac），时长回填 data.time；旧固定映射 128k=9 已修"
+  "note": "五平台兜底；v9.8（2026-12-17）：按 data.types 动态选 1-based br（128k/320k/flac），时长回填 data.time；旧固定映射 128k=9 已修；v9.15.0 起无标签片段兜底拒绝（搜索源默认 identityStrict）"
 };

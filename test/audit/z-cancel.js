@@ -80,8 +80,8 @@ const baseSong = { name: '晴天', singer: '周杰伦', duration: 269, songmid: 
   await rec('Z6', 'raceFirst 胜者触发落败 token 取消', async () => {
     let loserCanceled = false;
     const launchers = [
-      { handler: { id: 'fakeA', verified: true }, run: () => Promise.resolve({ url: 'https://example.com/a.mp3', source: 'fakeA' }) },
-      { handler: { id: 'fakeB', verified: false }, run: (token) => new Promise((resolve, reject) => {
+      { handler: { id: 'fakeA', matchMode: 'id' }, run: () => Promise.resolve({ url: 'https://example.com/a.mp3', source: 'fakeA' }) },
+      { handler: { id: 'fakeB', matchMode: 'id' }, run: (token) => new Promise((resolve, reject) => {
         token.onCancel(() => { loserCanceled = true; reject(dbg.canceledError('race_winner')); });
       }) },
     ];
@@ -90,9 +90,28 @@ const baseSong = { name: '晴天', singer: '周杰伦', duration: 269, songmid: 
     await sleep(20);
     assert.strictEqual(loserCanceled, true, '落败 launcher 未收到取消');
   });
+  await rec('Z6b', 'raceFirst 搜索匹配先成功不抢答，ID 匹配窗口内反超', async () => {
+    const launchers = [
+      { handler: { id: 'searchFast', matchMode: 'search' }, run: () => Promise.resolve({ url: 'https://example.com/search.mp3', source: 'searchFast' }) },
+      { handler: { id: 'idSlow', matchMode: 'id' }, run: (token) => new Promise((resolve) => {
+        setTimeout(() => resolve({ url: 'https://example.com/id.mp3', source: 'idSlow' }), 25);
+      }) },
+    ];
+    const res = await dbg.raceFirst(launchers, { batchSize: 2, matchWaitMs: 200, deadline: Date.now() + 1000 });
+    assert.strictEqual(res.source, 'idSlow', `ID 匹配源应在窗口内反超，实际=${res.source}`);
+  });
+  await rec('Z6c', 'raceFirst 仅剩搜索匹配候选时立即结算，不白等窗口', async () => {
+    const start = Date.now();
+    const launchers = [
+      { handler: { id: 'searchOnly', matchMode: 'search' }, run: () => Promise.resolve({ url: 'https://example.com/s.mp3', source: 'searchOnly' }) },
+    ];
+    const res = await dbg.raceFirst(launchers, { batchSize: 1, matchWaitMs: 300, deadline: Date.now() + 1000 });
+    assert.strictEqual(res.source, 'searchOnly');
+    assert.ok(Date.now() - start < 180, `不应等待满 matchWaitMs，实际=${Date.now() - start}ms`);
+  });
   await rec('Z7', 'raceFirst 预算失败取消全部已启动 launcher', async () => {
     let canceled = 0;
-    const mk = (id) => ({ handler: { id, verified: false }, run: (token) => new Promise((resolve, reject) => {
+    const mk = (id) => ({ handler: { id, matchMode: 'id' }, run: (token) => new Promise((resolve, reject) => {
       token.onCancel(() => { canceled++; reject(dbg.canceledError('race_failed')); });
     }) });
     await assert.rejects(dbg.raceFirst([mk('x'), mk('y')], { batchSize: 2, deadline: Date.now() + 40 }), e => { assert.ok(e, '预算失败必须 reject'); return true; });

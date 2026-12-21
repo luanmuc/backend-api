@@ -1,5 +1,7 @@
 # 音源仓库压力测试计划 v2.0（重构版）
 
+> **v9.15.0 增补（2026-12-21）**：源仓 v9.15.0（488236 bytes / 9600 行，契约 22/20/2、默认开启 16）为可信调度修复，无新增源/端点；压测关注：①搜索匹配源（`suyinKuwo`/`qishuiFallback`/`kuwoOfficial`）`matchMode:"search"` 成功只写候选，仍有 ID 匹配源时等 `raceMatchWaitMs`，无剩余 ID 源立即结算，ID 源全失败结算候选；②冷启动排序与 `buildSourceChain` 一致（无 verified 静态偏置）；③`identityStrict` 拒绝 ≥30s 无标签片段为 `SONG_MISMATCH`，<30s 仍 `PREVIEW_FRAGMENT`；④健康分最近 20 条 / 6h 半衰窗口与恢复清零；⑤`stress-test` S9、`stress-round3` T5、`stress-round4` V12/V39 片段兜底夹具改用 `helloworldKw` 或给 FLAC 加 TITLE 标签，保留原闸门/时长边界覆盖；`z-cancel` Z6b/Z6c、`quality-chain-sort` Q8~Q10 新增。2026-12-21 实跑 **S 12/0 + T 14/0 + V 138/0（164/0）**，`test:mutation --full --strict` **22 killed / 0 survived**。
+>
 > **v9.14.0 增补（2026-12-20）**：源仓 v9.14.0（483823 bytes / 9524 行）新增 `cxzjaWy`/`bileizhenWy`/`nanorockyWy` 三条网易补源（wy 链 11/12/13，契约 22/20/2、默认开启 16）；压测关注：新源缺 id/不支持档位 PARAM_ERROR、JSON `data.url` / 直出 URL 的 128k 保底与 flac24bit 验真判档、chain-golden 与等价基线新链序；已有压测断言口径不变；2026-12-20 实跑 **S 12/0 + T 14/0 + V 138/0（164/0）**，`test:mutation --strict` **22 killed / 0 survived**。
 >
 > **v9.13.0 增补（2026-12-20）**：源仓 v9.13.0（473772 bytes / 9292 行）新增两条多平台源路径，压测/回归关注：①`xinghaiBackend` wy `flac24bit→master`、kg `flac24bit→hires`（`mainHash`）与 429→`RATE_LIMIT`；②长青海棠 wy `standard/exhigh/lossless/sky` 档位映射与主备主机切换；回归用例在 `test/audit/h-toggles.js` H15~H19（5 条），原有 S12 / T14 / V138 / D3 共 167 条压测断言口径不变；`test:mutation` 仍 22 killed。

@@ -178,7 +178,11 @@ const handles = () => (typeof process.getActiveResourcesInfo === 'function' ? pr
   {
     const runGroup = async (label, toggles, cfg) => {
       fresh(toggles, cfg);
-      scene = (u) => (String(u).includes('audio.test') ? okAudio() : json({ code: 200, data: { url: 'https://audio.test/a.mp3' } }));
+      // v9.15.0：suyinKuwo 为搜索匹配源（identityStrict）会拒绝无标签片段兜底，
+      // 验真闸门开/关的试听版对照改由非搜索源 helloworldKw 覆盖。
+      scene = (u) => (String(u).includes('audio.test') ? okAudio()
+        : String(u).includes('nmobi.kuwo.cn') ? json({ code: 200, data: { url: 'https://audio.test/a.mp3', format: 'mp3', bitrate: 128 } })
+          : json({ code: 404 }));
       probeFn = () => audio(mp3(40), 'audio/mpeg', 640000); // v9.9.1：40s 片段（≥30s 兜底下限）才按试听版交付
       let delivered = 0, thr = 0, marked = 0;
       for (let i = 0; i < 50; i++) {
@@ -189,8 +193,8 @@ const handles = () => (typeof process.getActiveResourcesInfo === 'function' ? pr
       }
       return { delivered, thr, marked };
     };
-    const on = await runGroup('s9on', ['suyinKuwo'], {});
-    const off = await runGroup('s9off', ['suyinKuwo'], { verifyDelivery: false, fragmentFallback: true, truthfulQuality: false });
+    const on = await runGroup('s9on', ['helloworldKw'], {});
+    const off = await runGroup('s9off', ['helloworldKw'], { verifyDelivery: false, fragmentFallback: true, truthfulQuality: false });
     // 正确口径：闸门开 = 片段被识别并标注「试听版」后交付；闸门关 = 片段被当作正常成功放行（不标注）
     rec('S9', '闸门开=片段标「试听版」 / 闸门关=按旧行为放行（回滚有效）', on.marked > 40 && off.marked === 0,
       `开：交付 ${on.delivered}/50，其中标试听版 ${on.marked} ｜ 关：交付 ${off.delivered}/50，标试听版 ${off.marked}`);
