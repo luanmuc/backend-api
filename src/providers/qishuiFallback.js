@@ -17,14 +17,15 @@ module.exports = {
     "wy": 9,
     "tx": 6,
     "mg": 3,
-    "kg": 3
+    "kg": 4
   },
   "upstreamGroup": "xinghai-qs",
   "auth": "none",
-  "maxQuality": "320k",
+  "maxQuality": "flac",
   "qualitys": [
     "128k",
-    "320k"
+    "320k",
+    "flac"
   ],
   "anchors": [],
   "batch": 1,
@@ -33,28 +34,46 @@ module.exports = {
   "minQuality": null,
   "maxQualityByPlatform": null,
   "identityStrict": true,
-  "reviewAt": "2026-12-18",
+  "reviewAt": "2026-12-22",
   "reviewEveryDays": 30,
-  "note": "v9.9（2026-12-18 实测）：星海后端 qs.php 搜索 + /lx/api/?source=qs 取链（X-Token/X-Client），按歌名+歌手匹配，320k highest 实测 AAC ~260kbps；五平台链尾最后兜底，不改 App 平台枚举；汽水官方直连仍只有 30s 预览；v9.15.0 起无标签片段兜底拒绝",
+  "note": "v9.9（2026-12-18 实测）：星海后端 qs.php 搜索 + /lx/api/?source=qs 取链（X-Token/X-Client），按歌名+歌手匹配，128k/320k 为 AAC（higher/highest）；v10.1（2026-12-22 实测）：flac 档走汽水原始 WAV 分支——track_v2 取 vid → api-vehicle.volcengine.com codec_type=6 取 quality=original/vtype=wav 的 data.video_list main_url（《成都》44.1kHz/16bit / 328.363s / 57,924,324B，Range 206 RIFF/WAVE），不接 track_v2 的 60s 试听、不接 flac24bit；五平台链尾兜底，不改 App 平台枚举；flac 失败不拿 320k AAC 冒充",
   "probe": {
     "tier": "secondary",
-    "quality": "128k",
-    "useHandler": true,
-    "handlerPlatform": "kw",
-    "handlerSong": {
-      "id": "7058504108760401921",
-      "songmid": "7058504108760401921",
-      "name": "成都",
-      "singer": "赵雷",
-      "duration": 328000
-    }
+    "probes": [
+      {
+        "quality": "flac",
+        "useHandler": true,
+        "handlerPlatform": "kw",
+        "handlerSong": {
+          "id": "7058504108760401921",
+          "songmid": "7058504108760401921",
+          "name": "成都",
+          "singer": "赵雷",
+          "duration": 328000
+        }
+      },
+      {
+        "quality": "128k",
+        "useHandler": true,
+        "handlerPlatform": "kw",
+        "handlerSong": {
+          "id": "7058504108760401921",
+          "songmid": "7058504108760401921",
+          "name": "成都",
+          "singer": "赵雷",
+          "duration": 328000
+        }
+      }
+    ]
   },
   "endpoints": [
     "https://yy.kxwa.top/lx/api/qs.php",
     "https://yy.kxwa.top/lx/api/",
-    "https://zrcdy.dpdns.org/lx/api/qs.php"
+    "https://zrcdy.dpdns.org/lx/api/qs.php",
+    "https://beta-luna.douyin.com/luna/h5/track_v2",
+    "https://api-vehicle.volcengine.com/v1/video/url"
   ],
-  "faultDomain": "kxwa",
+  "faultDomain": "qishui",
   "order": 16,
   "handler": "qishuiFallbackGetUrl"
 };

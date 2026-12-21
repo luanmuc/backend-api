@@ -2,7 +2,7 @@
 /**
  * v8.13 源库存与预算校验（生命周期治理的机器闸门）
  *
- * 口径：22 登记源 = 20 上链（active）+ 2 观察（probation）。
+ * 口径：23 登记源 = 21 上链（active）+ 2 观察（probation）。
  * 用法：
  *   node scripts/source-inventory.js          # 打印清单
  *   node scripts/source-inventory.js --check  # 只校验，违规退出 1
@@ -13,7 +13,7 @@ const path = require('path');
 
 const SOURCE_FILE = path.join(__dirname, '..', 'lx-source.js');
 const RETIRED = ['xinghaiBackup', 'lingchuan', 'gdWy', 'juheKw', 'juheWy', 'juheKg', 'juheMg', 'nianxinVip'];
-const BUDGET = { total: 22, active: 20, probation: 2 };
+const BUDGET = { total: 23, active: 21, probation: 2 };
 const AUTH = new Set(['none', 'optional', 'card', 'paid']);
 const LIFECYCLE = new Set(['active', 'probation']);
 

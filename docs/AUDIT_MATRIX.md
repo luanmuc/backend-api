@@ -23,26 +23,26 @@
 | `docs/音源架构执行全过程-2026-11-12.md` | 143 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
 | `.github/workflows/ci.yml` | 492 | .yml | ✓ | — | — | ✓ | — | — | — | U12/X7/X8 |
 | `.github/workflows/docs-audit.yml` | 56 | .yml | ✓ | — | — | ✓ | — | — | — | U12/X7/X8 |
-| `README.md` | 162 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
+| `README.md` | 163 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
 | `README_HEALTH.md` | 52 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
 | `docs/P2_TRIAGE.md` | 104 | .md | ✓ | ✓ | — | — | — | — | — | (P2 定档表) |
 | `docs/AGENTS.md` | 207 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
 | `docs/ARCHIVE_OLD_TAGS.md` | 138 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
 | `docs/AUDIT_RESULTS.md` | 2019 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
-| `docs/DEV_GUIDE.md` | 643 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
+| `docs/DEV_GUIDE.md` | 646 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
 | `docs/DOC_SEMANTIC_CHECKLIST.md` | 36 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
 | `docs/INTERFACE_CHANGE_PLAYBOOK.md` | 62 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
 | `docs/ITERATION_ROADMAP.md` | 328 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
-| `docs/SOURCE_AUDIT.md` | 109 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
+| `docs/SOURCE_AUDIT.md` | 111 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
 | `docs/archive/AUDIT_PROGRESS-2026-11-07.md` | 82 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
 | `docs/archive/AUDIT_REPORT-2026-11-05.md` | 146 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
 | `docs/archive/AUDIT_REPORT-2026-11-07.md` | 295 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
 | `docs/archive/QUALITY_POLICY_OPTIMIZATION_PLAN.md` | 266 | .md | ✓ | ✓ | — | — | — | — | — | 音质策略优化方案（已执行 P0/P1，2026-11-20 归档） |
 | `docs/archive/音源架构执行全过程-2026-11-12.md` | 143 | .md | ✓ | ✓ | — | — | — | — | — | v8.6~v8.13 架构阶段纪要（2026-11-20 归档） |
 | `docs/candidate-status.md` | 8 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
-| `docs/health-daily/` | 7015 | .md+.json | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8/U10 |
-| `docs/probe-history.jsonl` | 1849 | .jsonl | ✓ | — | — | ✓ | — | — | — | U11/X2 |
-| `lx-source.js` | 10529 | .js | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | U1/W1/Y1/H a~e/X |
+| `docs/health-daily/` | 7019 | .md+.json | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8/U10 |
+| `docs/probe-history.jsonl` | 1948 | .jsonl | ✓ | — | — | ✓ | — | — | — | U11/X2 |
+| `lx-source.js` | 11099 | .js | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | U1/W1/Y1/H a~e/X |
 | `scripts/preflight-push.sh` | 53 | .sh | ✓ | — | — | — | — | — | — | (推送前校验) |
 | `scripts/candidate-audit.js` | 342 | .js | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | U1/W1/Y1/X |
 | `scripts/cn-date.js` | 17 | .js | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | U1/W1/Y1/X |
@@ -51,7 +51,7 @@
 | `scripts/docs-audit.js` | 574 | .js | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | U1/W1/Y1/X |
 | `scripts/ecosystem-scan.js` | 178 | .js | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | U1/W1/Y1/X |
 | `scripts/source-pipeline.js` | 237 | .js | — | — | — | — | ✓ | — | — | v9.11.0 源发现/复活/转正/维护统一流水线（manifest 真源 + ecosystem 候选；discover/resurrect/promote/maintain/rejected；--json/--ecosystem/--now） |
-| `scripts/endpoint-registry.js` | 95 | .js | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | U1/W1/Y1/X |
+| `scripts/endpoint-registry.js` | 99 | .js | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | U1/W1/Y1/X |
 | `scripts/health-alert.js` | 73 | .js | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | U1/W1/Y1/X |
 | `scripts/health-daily.js` | 465 | .js | ✓ | ✓ | ✓ | ✓ | ✓ | — | — | U1/W1/Y1/X |
 | `scripts/hooks/commit-msg` | 7 | .sh | ✓ | — | — | — | — | — | — | U5 |
@@ -98,13 +98,13 @@
 | `test/candidate-audit-test.js` | 135 | .js | ✓ | — | ✓ | — | ✓ | — | ✓ | U1/W1/Y1/H a~e |
 | `test/lx-source-smoke-test.js` | 1739 | .js | ✓ | — | ✓ | — | ✓ | — | ✓ | U1/W1/Y1/H a~e |
 | `test/stress-test.js` | 232 | .js | ✓ | — | ✓ | — | ✓ | — | ✓ | U1/W1/Y1/H a~e |
-| `docs/ARCHITECTURE.md` | 109 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
+| `docs/ARCHITECTURE.md` | 111 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
 | `docs/README.md` | 72 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
 | `docs/SCRIPTS.md` | 103 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
-| `docs/TESTING.md` | 215 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
-| `docs/CHANGELOG.md` | 848 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
+| `docs/TESTING.md` | 218 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
+| `docs/CHANGELOG.md` | 858 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
 | `docs/archive/AUDIT_HISTORY.md` | 1441 | .md | ✓ | ✓ | — | — | — | — | — | 归档合集 |
-| `docs/AUDIT_MATRIX.md` | 302 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
+| `docs/AUDIT_MATRIX.md` | 304 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
 | `test/audit/f-repo.js` | 520 | .js | ✓ | — | ✓ | ✓ | ✓ | — | ✓ | U1/W1/Y1/H a~e/X |
 | `test/stress-round3.js` | 371 | .js | ✓ | — | ✓ | ✓ | ✓ | — | ✓ | U1/W1/Y1/H T1~T14 |
 | `test/audit/g-meta.js` | 470 | .js | ✓ | — | ✓ | ✓ | ✓ | — | ✓ | U1/W1/Y1/M1~M14/M9b/M9c |
@@ -112,9 +112,9 @@
 | `docs/reports/v8.11.1-第五轮审计结算.md` | 122 | .md | ✓ | ✓ | — | — | — | — | — | 五轮结算 |
 | `test/mutation/run.js` | 323 | .js | ✓ | — | ✓ | ✓ | ✓ | — | ✓ | MU1~MU22（变异测试） |
 | `.gitignore` | 8 | 其他 | ✓ | — | — | — | — | — | — | U13 编码扫描（本轮登记） |
-| `docs/AUDIT_PLAN_v10.md` | 318 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1~V8（本轮登记） |
+| `docs/AUDIT_PLAN_v10.md` | 323 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1~V8（本轮登记） |
 | `docs/archive/PROGRESS_round5.md` | 58 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1~V8（本轮登记） |
-| `docs/STRESS_PLAN.md` | 172 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1（本轮登记） |
+| `docs/STRESS_PLAN.md` | 174 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1（本轮登记） |
 | `docs/reports/v8.11.1-第六轮缺口审计.md` | 480 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1（本轮登记） |
 | `docs/reports/R76-音源全量通读-2026-11-23.md` | 86 | .md | ✓ | ✓ | — | — | — | — | — | R76 产物 7375 行通读定案（P1×2/P2×6，复现 6/4） |
 | `docs/reports/候选接入评审-2026-11-15.md` | 97 | .md | ✓ | ✓ | — | — | — | — | — | R40 生态候选（qingliang tx 5/5 全曲） |
@@ -141,21 +141,21 @@
 | `test/stress-round4.js` | 1417 | .js | ✓ | — | ✓ | ✓ | ✓ | — | ✓ | U1/W1/Y1/V1a~V39b（133 条） |
 | `tools/live/host.js` | 84 | .js | ✓ | — | ✓ | ✓ | ✓ | ✓ | — | U1/W1/Y1/Z*（真宿主桩，L1~L7） |
 | `tools/live/run.js` | 348 | .js | ✓ | — | — | ✓ | ✓ | ✓ | — | U1/Y1/Z*（L1~L7 三分支实跑） |
-| `docs/READTHROUGH.md` | 358 | .md | ✓ | ✓ | — | — | — | — | — | 本轮通读台账（规则18 自校验） |
+| `docs/READTHROUGH.md` | 360 | .md | ✓ | ✓ | — | — | — | — | — | 本轮通读台账（规则18 自校验） |
 | `docs/archive/READTHROUGH_v8.16.1.md` | 337 | .md | ✓ | ✓ | — | — | — | — | — | 2026-11-17 `lx-source.js` 逐行通读结论（R-01~R-12 + 证伪记录） |
 | `docs/archive/READTHROUGH_v8.16.2.md` | 170 | .md | ✓ | ✓ | — | — | — | — | — | 8.16.2 产物 6045 行 7 段逐行通读（R-13 + 14 观察项 + 15 排除） |
 | `docs/DOC_INDEX.md` | 83 | .md | ✓ | ✓ | — | — | — | — | — | 文档登记表（规则19 自校验） |
-| `docs/KNOWN_ISSUES.md` | 124 | .md | ✓ | ✓ | — | — | — | — | — | 已知问题/技术债台账（K01~K20） |
+| `docs/KNOWN_ISSUES.md` | 125 | .md | ✓ | ✓ | — | — | — | — | — | 已知问题/技术债台账（K01~K20） |
 | `docs/QUALITY_POLICY_OPTIMIZATION_PLAN.md` | 266 | .md | ✓ | ✓ | — | — | — | — | — | 音质策略优化方案（含复现证据） |
 ## 汇总
 
-- 文件总数：**235**（`git ls-files` 实测；四轮新增 g-meta + round1~4，五轮新增 round5 + test/mutation/run.js + 第五轮结算报告）
-- 总行数：**78748**（`git ls-files | xargs wc -l` 实测，随改动自动变化）
+- 文件总数：**237**（`git ls-files` 实测；四轮新增 g-meta + round1~4，五轮新增 round5 + test/mutation/run.js + 第五轮结算报告）
+- 总行数：**80203**（`git ls-files | xargs wc -l` 实测，随改动自动变化）
 - U：**65/65** 文件全覆盖（U 组逐个 `node --check` / 编码 / 待办 / 密钥 / 调试残留）
 - V/W/X/Y/Z：对应组断言条数（V1~V8 / W1~W9 / X1~X9 / Y1~Y6 / Z1~Z5），不按文件重复计数
-| `docs/SOURCE_CAPABILITY.md` | 259 | .md | ✓ | ✓ | — | — | ✓ | ✓ | — | 13 源逐档实测矩阵（U2~U6/V2/Y1~Y6/Z3） |
+| `docs/SOURCE_CAPABILITY.md` | 262 | .md | ✓ | ✓ | — | — | ✓ | ✓ | — | 13 源逐档实测矩阵（U2~U6/V2/Y1~Y6/Z3） |
 | `docs/SOURCE_LIFECYCLE.md` | 76 | .md | ✓ | ✓ | — | — | ✓ | ✓ | — | U2~U6/V2/Y1~Y6/Z3 |
-| `docs/SOURCE_REGISTRY.md` | 139 | .md | ✓ | ✓ | — | — | ✓ | ✓ | — | U2~U6/V2/Y1~Y6/Z3 |
+| `docs/SOURCE_REGISTRY.md` | 148 | .md | ✓ | ✓ | — | — | ✓ | ✓ | — | U2~U6/V2/Y1~Y6/Z3 |
 | `docs/SOURCE_RETIREMENT.md` | 108 | .md | ✓ | ✓ | — | — | ✓ | ✓ | — | U2~U6/V2/Y1~Y6/Z3 |
 | `package-lock.json` | 502 | .json | ✓ | ✓ | — | — | ✓ | ✓ | — | U2~U6/V2/Y1~Y6/Z3 |
 | `package.json` | 27 | .json | ✓ | ✓ | — | — | ✓ | ✓ | — | U2~U6/V2/Y1~Y6/Z3 |
@@ -164,7 +164,7 @@
 | `scripts/verify-bundle.js` | 105 | .js | ✓ | ✓ | — | — | ✓ | ✓ | — | U2~U6/V2/Y1~Y6/Z3 |
 | `scripts/verify-real-platforms.js` | 83 | .js | ✓ | — | — | — | ✓ | ✓ | — | 真实 HTTP 宿主五平台取链证据 |
 | `scripts/verify-real-platform-chains.js` | 106 | .js | ✓ | — | — | — | ✓ | ✓ | — | G7 平台 ID 链真实证据 |
-| `src/00-header.js` | 6 | .js | ✓ | ✓ | — | — | ✓ | ✓ | — | U2~U6/V2/Y1~Y6/Z3 |
+| `src/00-header.js` | 5 | .js | ✓ | ✓ | — | — | ✓ | ✓ | — | U2~U6/V2/Y1~Y6/Z3 |
 | `src/80-entry.js` | 10 | .js | ✓ | ✓ | — | — | ✓ | ✓ | — | U2~U6/V2/Y1~Y6/Z3 |
 | `src/legacy.js` | 243 | .js | ✓ | ✓ | — | — | ✓ | ✓ | — | U2~U6/V2/Y1~Y6/Z3 |
 | `src/providers/55-probation.js` | 111 | .js | ✓ | ✓ | — | — | ✓ | ✓ | — | U2~U6/V2/Y1~Y6/Z3 |
@@ -174,13 +174,14 @@
 | `src/providers/changqingVip.js` | 65 | .js | ✓ | ✓ | — | — | ✓ | ✓ | — | U2~U6/V2/Y1~Y6/Z3 |
 | `src/providers/helloworldKw.js` | 54 | .js | ✓ | ✓ | — | — | ✓ | ✓ | — | U2~U6/V2/Y1~Y6/Z3 |
 | `src/providers/qingliangTx.js` | 53 | .js | ✓ | ✓ | — | — | ✓ | ✓ | — | V2/Y1~Y6/Z3 |
-| `src/providers/luoyueTx.js` | 53 | .js | ✓ | ✓ | — | — | ✓ | ✓ | — | V2/Y1~Y6/Z3 |
+| `src/providers/luoyueTx.js` | 90 | .js | ✓ | ✓ | — | — | ✓ | ✓ | — | V2/Y1~Y6/Z3 |
 | `src/providers/audius.js` | 52 | .js | ✓ | ✓ | — | — | ✓ | ✓ | — | V2/Y1~Y6/Z3/D1 |
 | `src/providers/kuwoStream.js` | 57 | .js | ✓ | ✓ | — | — | ✓ | ✓ | — | U2~U6/V2/Y1~Y6/Z3 |
 | `src/providers/miguOfficial.js` | 58 | .js | ✓ | ✓ | — | — | ✓ | ✓ | — | U2~U6/V2/Y1~Y6/Z3 |
 | `src/providers/nianxinMcp.js` | 59 | .js | ✓ | ✓ | — | — | ✓ | ✓ | — | U2~U6/V2/Y1~Y6/Z3 |
-| `src/providers/qishuiFallback.js` | 60 | .js | ✓ | ✓ | — | — | ✓ | ✓ | — | U2~U6/V2/Y1~Y6/Z3 |
+| `src/providers/qishuiFallback.js` | 78 | .js | ✓ | ✓ | — | — | ✓ | ✓ | — | U2~U6/V2/Y1~Y6/Z3 |
 | `src/providers/huibq.js` | 56 | .js | ✓ | ✓ | — | — | ✓ | ✓ | — | U2~U6/V2/Y1~Y6/Z3 |
+| `src/providers/kugouOfficial.js` | 74 | .js | ✓ | ✓ | — | — | ✓ | ✓ | — | v10.1.0 新增：酷狗官方直连源（kg chain 2 / 128k·320k·flac / kugou-official 族）；免费曲 tracker 直链，付费曲 NOT_FOUND |
 | `src/providers/ikun.js` | 59 | .js | ✓ | ✓ | — | — | ✓ | ✓ | — | U2~U6/V2/Y1~Y6/Z3 |
 | `src/providers/index.js` | 2 | .js | ✓ | ✓ | — | — | ✓ | ✓ | — | U2~U6/V2/Y1~Y6/Z3 |
 | `src/providers/juheTx.js` | 54 | .js | ✓ | ✓ | — | — | ✓ | ✓ | — | U2~U6/V2/Y1~Y6/Z3 |
@@ -193,7 +194,7 @@
 | `test/audit/y-provider-contract.js` | 172 | .js | ✓ | ✓ | — | — | ✓ | ✓ | — | U2~U6/V2/Y1~Y6/Z3 |
 | `test/audit/z-cancel.js` | 189 | .js | ✓ | ✓ | — | — | ✓ | ✓ | — | U2~U6/V2/Y1~Y6/Z3 |
 | `scripts/dump-chain.js` | 75 | .js | ✓ | ✓ | — | — | ✓ | ✓ | — | U2~U6/V2/Y1~Y6 |
-| `test/fixtures/chain-golden.json` | 162 | .json | ✓ | ✓ | — | — | — | ✓ | ✓ | U2~U6/V2/Y9 |
+| `test/fixtures/chain-golden.json` | 171 | .json | ✓ | ✓ | — | — | — | ✓ | ✓ | U2~U6/V2/Y9 |
 | `docs/V9_MODULE_MAP.md` | 18 | .md | ✓ | — | — | — | — | — | — | U1~U13 |
 | `docs/health-daily/2026-11-03.md` | 42 | .md | ✓ | — | — | — | — | — | — | U1~U13 |
 | `docs/health-daily/2026-11-04.md` | 41 | .md | ✓ | — | — | — | — | — | — | U1~U13 |
@@ -258,16 +259,17 @@
 | `src/core/22-chain.js` | 862 | .js | ✓ | — | — | — | — | — | — | U1~U13 |
 | `src/core/23-chain-state.js` | 176 | .js | ✓ | — | — | — | — | — | — | U1~U13 |
 | `src/core/24-kuwo-official.js` | 107 | .js | ✓ | — | — | — | — | — | — | U1~U13 |
-| `src/core/25-handlers.js` | 1081 | .js | ✓ | — | — | — | — | — | — | U1~U13 |
+| `src/core/25-handlers.js` | 1345 | .js | ✓ | — | — | — | — | — | — | U1~U13 |
 | `src/core/26-handler-registry.js` | 7 | .js | ✓ | — | — | — | — | — | — | v9.12.0 `SOURCE_HANDLERS` 共享注册表（空对象，25-handlers 末尾 Object.assign 填充；34-breaker-state 等直接依赖叶子） |
 | `src/core/36-runtime-state.js` | 95 | .js | ✓ | — | — | — | — | — | — | v9.12.0 运行态单一持有：探测态/半开试探表/片段与交付旁路/限速窗口/冷启暖机/`boundedMapSet`/`MEMORY_MAP_MAX`/`clearResolveDead` |
-| `docs/hostkeeper-allow.generated.txt` | 28 | .txt | ✓ | ✓ | — | — | — | — | — | U2~U6/V1；v10.0.0 生成器派生 HostKeeper 24 域名 + 1 裸 IP 注释 |
-| `scripts/check-hostkeeper-allow.js` | 54 | .js | ✓ | — | ✓ | ✓ | — | — | ✓ | U1/W1/X；v10.0.0 派生白名单对照，HostKeeper v1.2.0 补 3 域后 24/24 覆盖 |
+| `docs/hostkeeper-allow.generated.txt` | 32 | .txt | ✓ | ✓ | — | — | — | — | — | U2~U6/V1；v10.1.0 生成器派生 HostKeeper 28 域名 + 1 裸 IP 注释（含 kugou/douyin-beta/volcengine-vehicle） |
+| `scripts/check-hostkeeper-allow.js` | 54 | .js | ✓ | — | ✓ | ✓ | — | — | ✓ | U1/W1/X；v10.1.0 派生白名单对照，待 HostKeeper 补 beta-luna/api-vehicle 2 域 |
 | `scripts/generate-manifest.js` | 174 | .js | ✓ | — | ✓ | ✓ | ✓ | — | ✓ | U1/W1/Y1/v10-engine V1/V5/V6；Manifest v2 生成器 + --check |
 | `src/core/38-fault-domain.js` | 125 | .js | ✓ | — | ✓ | ✓ | ✓ | — | ✓ | U1~U13/H/v10-engine V2a/V2b；故障域熔断（2 源/60s/冷却 5min） |
-| `src/providers/generated.js` | 542 | .js | ✓ | ✓ | ✓ | ✓ | ✓ | — | ✓ | U1/V/W/X/Y/v10-engine V1/V5/V6；生成注册表/开关/探针/端点/故障域/交付/HostKeeper 清单 |
-| `src/providers/index.generated.js` | 25 | .js | ✓ | — | ✓ | ✓ | — | — | ✓ | U1/W1/X；按生成顺序显式 require 20 active + 2 观察 |
-| `test/audit/v10-engine.js` | 173 | .js | ✓ | — | ✓ | — | ✓ | — | ✓ | v10-engine 7/0：Manifest v2/故障域/K32 清缓存/跨平台交付/探针 22 vs 18/HostKeeper 清单 |
+| `src/providers/generated.js` | 646 | .js | ✓ | ✓ | ✓ | ✓ | ✓ | — | ✓ | U1/V/W/X/Y/v10-engine V1/V5/V6；生成注册表/开关/探针/端点/故障域/交付/HostKeeper 清单 |
+| `src/providers/index.generated.js` | 26 | .js | ✓ | — | ✓ | ✓ | — | — | ✓ | U1/W1/X；按生成顺序显式 require 21 active + 2 观察 |
+| `test/audit/v10-engine.js` | 182 | .js | ✓ | — | ✓ | — | ✓ | — | ✓ | v10.1 engine 7/0：23 源 Manifest/故障域（qishui 独立）/K32 清缓存/跨平台交付/探针 23 vs 默认 19/HostKeeper 28 域清单 |
+| `test/audit/v101-sources.js` | 214 | .js | ✓ | — | ✓ | — | ✓ | — | ✓ | v10.1.0 三源扩展 4/0：落月 q14 flac24bit · 酷狗官方纯 JS MD5 三档/付费 NOT_FOUND · 汽水原始 WAV 分支不回落 AAC · kg/tx 链序与探针 |
 | `src/core/37-health-constants.js` | 23 | .js | ✓ | — | — | — | — | — | — | v9.12.0 `HEALTH_*` 健康常量叶子模块（避免 18→28→22 环） |
 | `src/core/41-source-config.js` | 38 | .js | ✓ | — | — | — | — | — | — | v9.12.0 `sourceConfig` 组装（`sourceConfig`/`buildSourceConfig`/`actionsForPlatform`，保持 10-vendors 单例引用） |
 | `src/core/42-action-router.js` | 184 | .js | ✓ | — | — | — | — | — | — | v9.12.0 14-action `handleRequest` 分发（从 legacy 抽离；含 musicUrl/health/toggle/probe/probeSource/config/trend/healthEvents/exportHealthState/restoreHealthState/forceQualityProbe/reportPlayback/lyric/pic） |

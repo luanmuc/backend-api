@@ -22,6 +22,7 @@ module.exports = {
     "cxzjaWy",
     "bileizhenWy",
     "nanorockyWy",
+    "kugouOfficial",
     "suyinQQ",
     "suyinMigu"
   ],
@@ -45,17 +46,18 @@ module.exports = {
     "kuwoStream",
     "cxzjaWy",
     "bileizhenWy",
-    "nanorockyWy"
+    "nanorockyWy",
+    "kugouOfficial"
   ],
   "probationIds": [
     "suyinQQ",
     "suyinMigu"
   ],
   "summary": {
-    "registered": 22,
-    "active": 20,
+    "registered": 23,
+    "active": 21,
     "probation": 2,
-    "defaultEnabled": 16
+    "defaultEnabled": 17
   },
   "handlerNames": {
     "suyinKuwo": "suyinKuwoGetUrl",
@@ -78,6 +80,7 @@ module.exports = {
     "cxzjaWy": "cxzjaWyGetUrl",
     "bileizhenWy": "bileizhenWyGetUrl",
     "nanorockyWy": "nanorockyWyGetUrl",
+    "kugouOfficial": "kugouOfficialGetUrl",
     "suyinQQ": "suyinPlatformProvider",
     "suyinMigu": "suyinPlatformProvider"
   },
@@ -102,6 +105,7 @@ module.exports = {
     "cxzjaWy": true,
     "bileizhenWy": true,
     "nanorockyWy": true,
+    "kugouOfficial": true,
     "suyinQQ": false,
     "suyinMigu": false
   },
@@ -242,15 +246,52 @@ module.exports = {
     },
     "luoyueTx": {
       "tier": "secondary",
-      "quality": "128k",
-      "useHandler": true,
-      "handlerPlatform": "tx",
-      "handlerSong": {
-        "songmid": "0039MnYb0qxYhV",
-        "name": "晴天",
-        "singer": "周杰伦",
-        "duration": 269000
-      }
+      "probes": [
+        {
+          "quality": "flac24bit",
+          "useHandler": true,
+          "handlerPlatform": "tx",
+          "handlerSong": {
+            "songmid": "0039MnYb0qxYhV",
+            "name": "晴天",
+            "singer": "周杰伦",
+            "duration": 269000
+          }
+        },
+        {
+          "quality": "flac",
+          "useHandler": true,
+          "handlerPlatform": "tx",
+          "handlerSong": {
+            "songmid": "0039MnYb0qxYhV",
+            "name": "晴天",
+            "singer": "周杰伦",
+            "duration": 269000
+          }
+        },
+        {
+          "quality": "320k",
+          "useHandler": true,
+          "handlerPlatform": "tx",
+          "handlerSong": {
+            "songmid": "0039MnYb0qxYhV",
+            "name": "晴天",
+            "singer": "周杰伦",
+            "duration": 269000
+          }
+        },
+        {
+          "quality": "128k",
+          "useHandler": true,
+          "handlerPlatform": "tx",
+          "handlerSong": {
+            "songmid": "0039MnYb0qxYhV",
+            "name": "晴天",
+            "singer": "周杰伦",
+            "duration": 269000
+          }
+        }
+      ]
     },
     "audius": {
       "tier": "secondary",
@@ -305,16 +346,32 @@ module.exports = {
     },
     "qishuiFallback": {
       "tier": "secondary",
-      "quality": "128k",
-      "useHandler": true,
-      "handlerPlatform": "kw",
-      "handlerSong": {
-        "id": "7058504108760401921",
-        "songmid": "7058504108760401921",
-        "name": "成都",
-        "singer": "赵雷",
-        "duration": 328000
-      }
+      "probes": [
+        {
+          "quality": "flac",
+          "useHandler": true,
+          "handlerPlatform": "kw",
+          "handlerSong": {
+            "id": "7058504108760401921",
+            "songmid": "7058504108760401921",
+            "name": "成都",
+            "singer": "赵雷",
+            "duration": 328000
+          }
+        },
+        {
+          "quality": "128k",
+          "useHandler": true,
+          "handlerPlatform": "kw",
+          "handlerSong": {
+            "id": "7058504108760401921",
+            "songmid": "7058504108760401921",
+            "name": "成都",
+            "singer": "赵雷",
+            "duration": 328000
+          }
+        }
+      ]
     },
     "kuwoStream": {
       "tier": "secondary",
@@ -369,6 +426,41 @@ module.exports = {
         "duration": 326000
       }
     },
+    "kugouOfficial": {
+      "tier": "secondary",
+      "probes": [
+        {
+          "quality": "flac",
+          "useHandler": true,
+          "handlerPlatform": "kg",
+          "handlerSong": {
+            "name": "晴天",
+            "singer": "周杰伦",
+            "duration": 269000
+          }
+        },
+        {
+          "quality": "320k",
+          "useHandler": true,
+          "handlerPlatform": "kg",
+          "handlerSong": {
+            "name": "晴天",
+            "singer": "周杰伦",
+            "duration": 269000
+          }
+        },
+        {
+          "quality": "128k",
+          "useHandler": true,
+          "handlerPlatform": "kg",
+          "handlerSong": {
+            "name": "晴天",
+            "singer": "周杰伦",
+            "duration": 269000
+          }
+        }
+      ]
+    },
     "suyinQQ": {
       "tier": "secondary",
       "probes": [
@@ -422,11 +514,12 @@ module.exports = {
     "ikun": "ikun",
     "nianxinMcp": "nianxin",
     "miguOfficial": "migu-official",
-    "qishuiFallback": "kxwa",
+    "qishuiFallback": "qishui",
     "kuwoStream": "kwstream",
     "cxzjaWy": "cxzja",
     "bileizhenWy": "bileizhen",
     "nanorockyWy": "nanorocky",
+    "kugouOfficial": "kugou-official",
     "suyinQQ": "oiapi",
     "suyinMigu": "xcvts"
   },
@@ -486,7 +579,9 @@ module.exports = {
     "qishuiFallback": [
       "https://yy.kxwa.top/lx/api/qs.php",
       "https://yy.kxwa.top/lx/api/",
-      "https://zrcdy.dpdns.org/lx/api/qs.php"
+      "https://zrcdy.dpdns.org/lx/api/qs.php",
+      "https://beta-luna.douyin.com/luna/h5/track_v2",
+      "https://api-vehicle.volcengine.com/v1/video/url"
     ],
     "kuwoStream": [
       "http://175.27.166.236:8928/kwstream"
@@ -500,6 +595,10 @@ module.exports = {
     "nanorockyWy": [
       "https://metingapi.nanorocky.top/"
     ],
+    "kugouOfficial": [
+      "https://songsearch.kugou.com/song_search_v2",
+      "https://trackercdn.kugou.com/i/v2/"
+    ],
     "suyinQQ": [
       "https://oiapi.net/api/QQ_Music"
     ],
@@ -508,10 +607,12 @@ module.exports = {
     ]
   },
   "deliveryPlatform": {
-    "suyinKuwo": "kw"
+    "suyinKuwo": "kw",
+    "kugouOfficial": "kg"
   },
   "hostkeeperRules": [
     "antiserver.kuwo.cn",
+    "api-vehicle.volcengine.com",
     "api.audius.co",
     "api.bileizhen.top",
     "api.cxzja.cn",
@@ -521,6 +622,7 @@ module.exports = {
     "api.xunhuisi.store",
     "app.c.nf.migu.cn",
     "app.c.vip.migu.cn",
+    "beta-luna.douyin.com",
     "c.wwwweb.top",
     "lxmusicapi.onrender.com",
     "mcp.nianxinxz.com",
@@ -533,6 +635,8 @@ module.exports = {
     "nmobi.kuwo.cn",
     "oiapi.net",
     "search.kuwo.cn",
+    "songsearch.kugou.com",
+    "trackercdn.kugou.com",
     "yy.kxwa.top",
     "zrcdy.dpdns.org"
   ],

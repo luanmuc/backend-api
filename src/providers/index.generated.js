@@ -19,7 +19,8 @@ const active = [
   require('./kuwoStream.js'),
   require('./cxzjaWy.js'),
   require('./bileizhenWy.js'),
-  require('./nanorockyWy.js')
+  require('./nanorockyWy.js'),
+  require('./kugouOfficial.js')
 ];
 const probation = require('./55-probation.js');
 module.exports = { active, probation, all: active.concat(Object.values(probation)) };

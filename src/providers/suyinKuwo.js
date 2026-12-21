@@ -17,7 +17,7 @@ module.exports = {
     "wy": 6,
     "tx": 1,
     "mg": 2,
-    "kg": 2
+    "kg": 3
   },
   "upstreamGroup": "oiapi-kuwo",
   "auth": "none",

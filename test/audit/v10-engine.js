@@ -31,9 +31,9 @@ async function recAsync(id, name, fn) {
   catch (e) { fails.push(id); console.log(`❌ [${id}] ${name}\n   ${e.stack || e.message}`); }
 }
 
-rec('V1', 'Manifest v2 完整：22 源均有 probe/endpoints/faultDomain/order，生成物无漂移', () => {
+rec('V1', 'Manifest v2 完整：23 源均有 probe/endpoints/faultDomain/order，生成物无漂移', () => {
   const specs = require(path.join(ROOT, 'src/providers/index.js'));
-  assert.strictEqual(specs.all.length, 22);
+  assert.strictEqual(specs.all.length, 23);
   for (const s of specs.all) {
     assert.ok(s.probe && s.probe.tier, `${s.id} 缺 probe`);
     assert.ok(Array.isArray(s.endpoints) && s.endpoints.length, `${s.id} 缺 endpoints`);
@@ -46,26 +46,31 @@ rec('V1', 'Manifest v2 完整：22 源均有 probe/endpoints/faultDomain/order�
     assert.strictEqual(h.handlerName, s.handler, `${s.id} 运行时 handlerName 漂移`);
     assert.ok(h && h.faultDomain === s.faultDomain && h.probe && h.endpoints.length === s.endpoints.length, `${s.id} handler 未挂 manifest v2 字段`);
   }
-  assert.deepStrictEqual(gen.summary, { registered: 22, active: 20, probation: 2, defaultEnabled: 16 });
+  assert.deepStrictEqual(gen.summary, { registered: 23, active: 21, probation: 2, defaultEnabled: 17 });
   assert.deepStrictEqual(Object.keys(gen.sourceToggles).sort(), Object.keys(mod.SOURCE_HANDLERS).sort());
   execFileSync(process.execPath, [path.join(ROOT, 'scripts/generate-manifest.js'), '--check'], { cwd: ROOT, stdio: 'pipe' });
 });
 
 rec('V2a', '故障域：同域两个源基础设施失败 → 开域熔断，链资格跳过；另一域不受影响', () => {
   D.resetFaultDomains();
-  mod.recordFailure('xinghaiBackend', '128k', { code: 'NETWORK_ERROR' });
-  assert.strictEqual(D.isFaultDomainOpen('kxwa'), false, '单源失败不应开域');
-  mod.recordFailure('qishuiFallback', '128k', { code: 'SERVER_ERROR' });
-  assert.strictEqual(D.isFaultDomainOpen('kxwa'), true, 'kxwa 两源失败应开域');
-  const e = D.computeEligibility('xinghaiBackend', 'kw', '128k', { runtime: true, peekRuntime: true });
+  // v10.1：qishuiFallback 改用独立故障域 qishui（官方原始 WAV 分支不再污染 kxwa）；用 haitangw 两源验证跨源熔断。
+  mod.recordFailure('helloworldKw', '128k', { code: 'NETWORK_ERROR' });
+  assert.strictEqual(D.isFaultDomainOpen('haitangw'), false, '单源失败不应开域');
+  mod.recordFailure('changqingVip', '128k', { code: 'SERVER_ERROR' });
+  assert.strictEqual(D.isFaultDomainOpen('haitangw'), true, 'haitangw 两源失败应开域');
+  assert.strictEqual(D.isFaultDomainOpen('kxwa'), false, '同域失败不得牵连 kxwa');
+  assert.strictEqual(D.isFaultDomainOpen('qishui'), false, '同域失败不得牵连 qishui');
+  const e = D.computeEligibility('changqingVip', 'kw', '128k', { runtime: true, peekRuntime: true });
   assert.strictEqual(e.eligible, false);
   assert.strictEqual(e.reason, 'fault-domain-open');
   const other = D.computeEligibility('luoyueTx', 'tx', '128k', { runtime: true, peekRuntime: true });
   assert.strictEqual(other.eligible, true, '其他故障域不应被牵连');
-  mod.recordSuccess('xinghaiBackend', 100, '128k');
-  assert.strictEqual(D.isFaultDomainOpen('kxwa'), false, '任一源成功应立即恢复');
-  const back = D.computeEligibility('xinghaiBackend', 'kw', '128k', { runtime: true, peekRuntime: true });
+  mod.recordSuccess('helloworldKw', 100, '128k');
+  assert.strictEqual(D.isFaultDomainOpen('haitangw'), false, '任一源成功应立即恢复');
+  const back = D.computeEligibility('changqingVip', 'kw', '128k', { runtime: true, peekRuntime: true });
   assert.strictEqual(back.eligible, true);
+  assert.strictEqual(mod.SOURCE_HANDLERS.qishuiFallback.faultDomain, 'qishui');
+  assert.strictEqual(mod.SOURCE_HANDLERS.xinghaiBackend.faultDomain, 'kxwa');
 });
 
 rec('V2b', '故障域：业务失败/NOT_FOUND 不计入，冷却到期自动放行', () => {
@@ -102,10 +107,10 @@ rec('V4', '跨平台交付统一出口：suyinKuwo 源内跨平台与共享链�
   assert.strictEqual(same.fallback, undefined);
 });
 
-rec('V5', '生成探针表覆盖 22 源且必需字段完整（suyinKuwo 3 档 / suyin163 动态 ID）', () => {
-  assert.strictEqual(Object.keys(gen.probeConfig).length, 22, '生成探针表应覆盖全部 22 源');
+rec('V5', '生成探针表覆盖 23 源且必需字段完整（suyinKuwo 3 档 / suyin163 动态 ID）', () => {
+  assert.strictEqual(Object.keys(gen.probeConfig).length, 23, '生成探针表应覆盖全部 23 源');
   const cfg = mod.buildProbeConfig();
-  assert.strictEqual(Object.keys(cfg).length, 18, '运行期探针表应排除 4 个默认关闭的非观察源');
+  assert.strictEqual(Object.keys(cfg).length, 19, '运行期探针表应排除 4 个默认关闭的非观察源');
   assert.strictEqual(cfg.suyinKuwo.probes.length, 3);
   assert.strictEqual(cfg.suyinKuwo.probes[0].useHandler, true);
   assert.strictEqual(cfg.suyin163, undefined, '默认关闭的 suyin163 不进运行期探针表');
@@ -135,6 +140,10 @@ rec('V6', 'HostKeeper 派生清单：端点域名全部落入生成规则，裸 
   assert.ok(gen.hostkeeperRules.includes('api.audius.co'));
   assert.ok(gen.hostkeeperRules.includes('api.vkeys.cn'));
   assert.ok(gen.hostkeeperRules.includes('api.xunhuisi.store'));
+  assert.ok(gen.hostkeeperRules.includes('beta-luna.douyin.com'));
+  assert.ok(gen.hostkeeperRules.includes('api-vehicle.volcengine.com'));
+  assert.ok(gen.hostkeeperRules.includes('songsearch.kugou.com'));
+  assert.ok(gen.hostkeeperRules.includes('trackercdn.kugou.com'));
 });
 
 (async () => {

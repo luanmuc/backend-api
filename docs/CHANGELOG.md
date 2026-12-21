@@ -1,5 +1,15 @@
 # 版本历史（CHANGELOG）
 
+## v10.1.0 — 三源扩展：落月 flac24bit + 酷狗官方直连 + 汽水原始 WAV flac（2026-12-22，本地提交）
+
+**范围**：按既定三项方案落地 ① `luoyueTx` 增加 QQ `flac24bit`（`api.vkeys.cn` quality `14`）；② 新增酷狗官方直连源 `kugouOfficial`；③ 扩展 `qishuiFallback` 原始 WAV `flac` 分支。契约 **23 登记 / 21 上链 / 2 观察，默认开启 17**；产物 `lx-source.js` **537653 bytes / 11099 行**，`@version 10.1.0`；导出 27 / `__debug` 101 / 错误码 19 / 事件字段 12 / 快照键 6；core 46 模块；端点登记 **37**。
+
+- **落月 tx `flac24bit`**：`LUOYUE_TX_QUALITY` 新增 `flac24bit:"14"`（实测 192kHz/24bit FLAC）；`luoyueTx` `maxQuality:"flac24bit"`、`qualitys:["128k","320k","flac","flac24bit"]`、探针四档、`reviewAt:"2026-12-22"`；tx `flac24bit` 链 `luoyueTx → nianxinMcp`。
+- **酷狗官方直连 `kugouOfficial`**：新增 `src/providers/kugouOfficial.js`（`platforms:["kg"]`、`kg:2`、`maxQuality:"flac"`、`qualitys:["128k","320k","flac"]`、`faultDomain/upstreamGroup:"kugou-official"`、`order:23`）；`25-handlers` 新增纯 JS `kugouMd5Hex` 与 `kugouOfficialGetUrl`：`songsearch.kugou.com/song_search_v2` 搜索并按歌名/歌手/时长 ±5s 匹配免费候选，按档取 `FileHash/HQFileHash/SQFileHash`；`trackercdn.kugou.com/i/v2/` 用 `MD5(UPPER_HASH+"kgcloudv2")` 取直链，仅接受 `status===1`，付费/版权曲明确 `NOT_FOUND`，不跨曲凑数；kg 链改为 `nianxinMcp → kugouOfficial → suyinKuwo → qishuiFallback → xinghaiBackend`（`suyinKuwo.kg 2→3`、`qishuiFallback.kg 3→4`、`xinghaiBackend.kg 4→5`）。
+- **汽水原始 WAV `flac`**：`qishuiFallback` `maxQuality:"flac"`、`qualitys` 增 flac、`faultDomain:"qishui"`、探针 `flac/128k`；新增 `qishuiOriginalWavGetUrl` / `qishuiHitScore`：仅 `flac` 走原始 WAV（`beta-luna.douyin.com/luna/h5/track_v2` 校验 `track.id` 与时长 → `api-vehicle.volcengine.com/v1/video/url` 取 `data.video_list` 中 `quality=original & vtype=wav` 的 `main_url`；`video_model.video_list...main_url` 为 base64 元数据不可用），失败不回落 320k AAC；128k/320k 仍走原 `/lx/api/?source=qs` AAC 链。
+- **门禁与文档**：`npm run manifest:gen` 生成 23 源 / HostKeeper 28 域名规则；`endpoint-registry` 33→37；`chain-golden.json` 重建；新增 `test/audit/v101-sources.js` 4/0；`npm test` 58 脚本；同步 README/ARCHITECTURE/DEV_GUIDE/ITERATION_ROADMAP/SOURCE_REGISTRY/SOURCE_LIFECYCLE/SOURCE_CAPABILITY/SOURCE_AUDIT/AUDIT_PLAN_v10/STRESS_PLAN/TESTING/AUDIT_MATRIX/READTHROUGH/KNOWN_ISSUES/CHANGELOG 与 App 仓 `MUSIC_SOURCE_GUIDE`/`CUSTOM_CHANGELOG`/三语 `health_source_kugouOfficial`；HostKeeper 白名单补 `beta-luna.douyin.com` 与 `api-vehicle.volcengine.com`。
+- **验证**：`npm run build` 通过（537653 bytes / 11099 行）；`v101-sources` 4/0、`v10-engine` 7/0、`y-provider-contract` 16/0、`s-source-lifecycle` 14/0、`g-meta` 16/0；`npm test` 58 脚本 rc=0；`verify:bundle` 8/0；`api-surface` 27/101/19/12/6；`docs-audit` 硬失败 0；`self-check` @version=10.1.0 通过。
+
 ## v10.0.0 — 源接入引擎 v2（2026-12-21，本地提交）
 
 **范围**：把「新增/调整一个源要改 5+ 处手写清单」收口为 Provider 清单 v2 单一真源 + 生成器派生；补齐同上游多源雪崩的故障域熔断、跨平台交付元数据统一出口与 K32 播放失败清缓存闭环。不新增源/端点/平台枚举；契约仍 **22 登记 / 20 上链 / 2 观察，默认开启 16**；产物 `lx-source.js` **514514 bytes / 10529 行**，`@version 10.0.0`；导出 27 / `__debug` 101（+12 验证钩子）/ 错误码 19 / 事件字段 12 / 快照键 6；core **46** 模块。

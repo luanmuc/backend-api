@@ -1,4 +1,4 @@
-# 源登记表（v10.0.0）
+# 源登记表（v10.1.0）
 
 > 单一真相：运行时 `PROVIDER_CONTRACT` / `SOURCE_HANDLERS`。本表由 `scripts/source-inventory.js` 校验；任何增删源先改契约，再同步本表。
 
@@ -6,23 +6,23 @@
 
 | 项 | 预算 | 当前 |
 |---|---:|---:|
-| 登记源 | 22 | 22 |
-| 上链源（active） | 20 | 20 |
+| 登记源 | 23 | 23 |
+| 上链源（active） | 21 | 21 |
 | 观察源（probation） | 2 | 2 |
 
 - 上链源 = 参与 `buildSourceChain()` 竞速、计入健康分/熔断/探测托管。
 - 观察源 = 默认关闭、不进链、持续探测；只在复核日期前保留名额，到期必须裁决。
 - 同族只保留一条；同族第二条只能作为观察源，且不得与在册源同 `upstreamGroup`。
 
-## 22 个登记源
+## 23 个登记源
 
 | # | id | 名称 | 生命周期 | 平台 | 链位次 | 上游族 | 鉴权 | maxQuality | 备注 |
 |---:|---|---|---|---|---|---|---|---|---|
-| 1 | `suyinKuwo` | 溯音酷我 | active | kw/wy/tx/mg/kg | kw1, wy6, tx1, mg2, kg2 | oiapi-kuwo | none | flac | 五平台入口；非 kw 交付回填 `sourcePlatform=kw`。2026-12-17 实测搜索返回动态 `data.types` 与 `time`，按 1-based 动态选档并回填时长；v9.9 起 mg/kg 让位原生新源（mg2/kg2） |
+| 1 | `suyinKuwo` | 溯音酷我 | active | kw/wy/tx/mg/kg | kw1, wy6, tx1, mg2, kg3 | oiapi-kuwo | none | flac | 五平台入口；非 kw 交付回填 `sourcePlatform=kw`。2026-12-17 实测搜索返回动态 `data.types` 与 `time`，按 1-based 动态选档并回填时长；v10.1 起 kg 让位念心/酷狗官方后降至 kg3 |
 | 2 | `wyOuter` | 网易云官方 | active | wy | wy4 | wy-official | none | 128k | 官方 outer 直连 |
 | 3 | `kuwoOfficial` | 酷我官方直连 | active | kw | kw5 | kuwo-official | none | 128k | 官方接口 |
 | 4 | `suyin163` | 溯音163 | active（默认关） | wy | wy3 | oiapi-163 | none | 128k | 2026-12-17 复核：仅 30s/VIP 试听且 CDN 403 反盗链，默认暂停，保留登记与链位次 |
-| 5 | `xinghaiBackend` | 星海后端 | active | kw/wy/kg | kw2, wy7, kg4 | xinghai-backend | none | flac24bit（kw 上限 flac） | v9.13（2026-12-20）扩 wy/kg：官方域 `yy.kxwa.top/lx/api/`，wy flac24bit→master 192kHz/24bit、kg flac24bit→hires 44.1kHz/24bit（`mainHash`）、kw 上限 flac；tx 403 不接；429→RATE_LIMIT；同域 `/lx/api/` 也承载 `qishuiFallback` 的 qs 取链 |
+| 5 | `xinghaiBackend` | 星海后端 | active | kw/wy/kg | kw2, wy7, kg5 | xinghai-backend | none | flac24bit（kw 上限 flac） | v9.13（2026-12-20）扩 wy/kg：官方域 `yy.kxwa.top/lx/api/`，wy flac24bit→master 192kHz/24bit、kg flac24bit→hires 44.1kHz/24bit（`mainHash`）、kw 上限 flac；tx 403 不接；429→RATE_LIMIT；同域 `/lx/api/` 也承载 `qishuiFallback` 的 qs 取链 |
 | 6 | `helloworldKw` | helloworld(kw) | active | kw | kw4 | kuwo-convert | none | flac | 可能只给片段，靠验真闸门 |
 | 7 | `changqingVip` | 长青海棠 | active | kw/wy | kw6, wy10 | changqing-haitang | none | flac24bit（kw 上限 flac） | v9.13（2026-12-20）更名并扩 wy：kw 走 `/music/kw.php`（standard/higher/lossless 302→M500/M800/F000，上限 flac）；wy 走 `/music/wy_song_kw.php`（standard/exhigh/lossless/sky，flac24bit→sky 96kHz/24bit FLAC；主备 `musicapi.haitangw.net` / `music.haitangw.cc`，JSON `data.url` 直出） |
 | 8 | `huibq` | Huibq | active（默认关） | kw/wy | kw8, wy8 | huibq | none | 320k | 唯一 `coldStart`；2026-11-16 起上游 503 暂停，保留便于复活 |
@@ -31,25 +31,26 @@
 | 11 | `ikun` | ikun | active（默认关） | kw/wy | kw7, wy5 | ikun | optional | flac | 公益版免卡密；2026-12-10 关源（上游 12-05 归档、端点 404） |
 | 12 | `suyinQQ` | 溯音QQ | probation | tx | 无 | oiapi-qq | none | flac | 2026-11-23 复核：404 code -13001 接口已下线；观察源 |
 | 13 | `suyinMigu` | 溯音咪咕 | probation | mg | 无 | xcvts-migu | none | flac | 2026-12-17 复核：上游 502（IP 被咪咕限）；观察源 |
-| 14 | `luoyueTx` | 落月(tx) | active | tx | tx3 | vkeys-luoyue | none | flac | `api.vkeys.cn/music/tencent/song/link` 三档真音频；只接 v3，v2 geturl 只给 960KB 片段；复核 2026-12-17 窗口 60 天 |
+| 14 | `luoyueTx` | 落月(tx) | active | tx | tx3 | vkeys-luoyue | none | flac24bit | **v10.1（2026-12-22 实测）**：`api.vkeys.cn/music/tencent/song/link` 增 flac24bit→quality=14（192kHz/24bit FLAC，《晴天》~187MB），flac 仍用 quality=10（44.1kHz/24bit 55.4MB）；quality=13 实测 44.1/16 不接；只接 v3，v2 geturl 只给 960KB 片段；复核 2026-12-22 窗口 60 天 |
 | 15 | `audius` | Audius | active | au | au1 | audius | none | 320k | `api.audius.co/v1`，免 key；`is_streamable` 校验 + `/stream` 302→206 audio/mpeg；au 独立平台（仅 mp3） |
 | 16 | `nianxinMcp` | 念心MCP | active | wy/tx/kg | wy2, tx5, kg1 | nianxin-mcp | none | flac24bit | **v9.9（2026-12-18 实测）**：`mcp.nianxinxz.com/share/ceshi/{wy,tx,kg}.php` 免 key 直链（302）；wy standard/exhigh/lossless/jymaster(96k/24bit)，tx standard/exhigh/lossless(44.1k/24bit)，kg 用基础 `songInfo.hash` 出全曲 16/24bit；mg.php 空 body、kw lossless 仅 76KB 片段，均不接入 |
 | 17 | `miguOfficial` | 咪咕官方 | active | mg | mg1 | migu-official | none | flac24bit | **v9.9（2026-12-18 实测）**：`app.c.vip.migu.cn/MIGUM3.0/strategy/pc/listen/v1.0`（Channel 014X031）取 PQ 后按请求档位替换路径：320k→`标清高清/MP3_320_16_Stero`，flac→`歌曲下载/flac`，flac24bit→`歌曲下载/flac_24bit`；海阔天空/起风了/晴天Live 四档 206；VIP 受限无 url；搜索 `content/search_all.do` 补 copyrightId |
-| 18 | `qishuiFallback` | 汽水兜底 | active | kw/wy/tx/mg/kg | kw10, wy9, tx6, mg3, kg3 | xinghai-qs | none | 320k | **v9.9（2026-12-18 实测）**：星海后端 `qs.php?action=search` 搜索 + `/lx/api/?source=qs` 取链（X-Token/X-Client），按歌名+歌手过滤（时长 ±30s 优先），128k=higher/320k=highest（实测 AAC ~132/260kbps）；五平台链尾最后兜底，不改 App 平台枚举；汽水官方直连仍只有 30s 预览（K51） |
+| 18 | `qishuiFallback` | 汽水兜底 | active | kw/wy/tx/mg/kg | kw10, wy9, tx6, mg3, kg4 | xinghai-qs | none | flac | **v10.1（2026-12-22 实测）**：128k=higher / 320k=highest 仍走 `qs.php` 搜索 + `/lx/api/?source=qs` 星海 AAC 链；**flac 档走汽水原始 WAV 分支**：search 命中并按歌名+歌手+时长(±5s) 选曲 → `beta-luna.douyin.com/luna/h5/track_v2` 校验 `track.id` 取 vid → `api-vehicle.volcengine.com/v1/video/url` codec_type=6 取 `data.video_list[].main_url`（video_model quality=original/vtype=wav；《成都》44.1kHz/16bit 328.363s 57,924,324B，Range 206 RIFF/WAVE），外层判档回填 flac；不接 track_v2 60s 试听/base64 元数据/flac24bit；flac 失败不回落 320k AAC；faultDomain 独立为 `qishui` |
 | 19 | `kuwoStream` | 酷我高音质 | active | kw | kw9 | kwstream | none | flac24bit | **v9.9（2026-12-18 实测）**：`http://175.27.166.236:8928/kwstream?id=&level=&stream=1`，仅 master(192kHz/24bit FLAC)/atmos_plus(6ch 44.1/16)/atmos(2ch 44.1/16)；128k/320k/flac 参数 400；handler 逐档 `Range bytes=0-0` 找 206；127/320 请求由外层回填实际 flac/flac24bit |
 | 20 | `cxzjaWy` | CXZJA 网易 | active | wy | wy11 | cxzja-wy | none | flac | **v9.14（2026-12-20 实测）**：`https://api.cxzja.cn/api/wymusic?token=8d5f…&mode=json&rid={wyid}&br={standard\|exhigh\|lossless}`；128k 5.2MB mp3 / 320k 13MB mp3 / flac 32.5MB FLAC 44.1kHz/16bit（206 出 126 CDN）；hires 同 lossless 不映射 flac24bit；上游公开 token 失效需复核 |
 | 21 | `bileizhenWy` | LeiZ 网易 | active | wy | wy12 | bileizhen-wy | none | flac24bit | **v9.14（2026-12-20 实测）**：`https://api.bileizhen.top/api/netease?id={wyid}&level={standard\|exhigh\|lossless\|hires}` 直接 206 音频流；128k/320k mp3、lossless flac 44.1k/16；hires 部分真 24bit（《起风了》88.2k/24bit、1901371647 48k/24bit），部分回退 flac16 交交付验真判档；VIP 歌 404 |
 | 22 | `nanorockyWy` | NanoRocky 网易 | active | wy | wy13 | nanorocky-wy | none | flac24bit | **v9.14（2026-12-20 实测）**：`https://metingapi.nanorocky.top/?server=netease&type=url&id={wyid}&br={128\|320\|999000}` 直接 206；999000 实测 192kHz/24bit FLAC（《海阔天空》181.8MB、《起风了》213.6MB），flac/flac24bit 共用 999000；tx 503 不接 |
+| 23 | `kugouOfficial` | 酷狗官方 | active | kg | kg2 | kugou-official | none | flac | **v10.1（2026-12-22 实测）**：`songsearch.kugou.com/song_search_v2`（pagesize=20）按歌名+歌手+时长(±5s) 匹配免费候选，按档取 FileHash/HQFileHash/SQFileHash，`trackercdn.kugou.com/i/v2/` key=`md5(大写hash+"kgcloudv2")` 出链；《千与千寻(钢琴纯音乐)》jaycd 三档 Range 206 真音频；《海阔天空》228s 免费版 128/320；付费/版权曲（如《晴天》周杰伦）tracker status=2 → 明确 NOT_FOUND，不伪装不回落 |
 
-## 平台链（v10 golden，全 active 开着口径；本版仅引擎生成器/熔断/交付元数据变化，链序不变）
+## 平台链（v10.1 golden，全 active 开着口径；v10.1 变更：kg 插入 kugouOfficial、tx flac24bit 纳入 luoyueTx、qishuiFallback 提至 flac 档链尾）
 
 | 平台 | 128k 链 | flac 链 | flac24bit 链 |
 |---|---|---|---|
-| kw | suyinKuwo → xinghaiBackend → helloworldKw → kuwoOfficial → changqingVip → ikun（默认关） → huibq（默认关） → kuwoStream → qishuiFallback | suyinKuwo → xinghaiBackend → helloworldKw → changqingVip → ikun（默认关） → kuwoStream | kuwoStream |
-| wy | nianxinMcp → suyin163（默认关） → wyOuter → ikun（默认关） → suyinKuwo → xinghaiBackend → huibq（默认关） → qishuiFallback → changqingVip → cxzjaWy → bileizhenWy → nanorockyWy | nianxinMcp → suyinKuwo → xinghaiBackend → changqingVip → cxzjaWy → bileizhenWy → nanorockyWy | nianxinMcp → xinghaiBackend → changqingVip → bileizhenWy → nanorockyWy |
-| tx | suyinKuwo → qingliangTx → luoyueTx → juheTx（默认关） → nianxinMcp → qishuiFallback | suyinKuwo → luoyueTx → nianxinMcp | nianxinMcp |
-| mg | miguOfficial → suyinKuwo → qishuiFallback | miguOfficial → suyinKuwo | miguOfficial |
-| kg | nianxinMcp → suyinKuwo → qishuiFallback → xinghaiBackend | nianxinMcp → suyinKuwo → xinghaiBackend | nianxinMcp → xinghaiBackend |
+| kw | suyinKuwo → xinghaiBackend → helloworldKw → kuwoOfficial → changqingVip → ikun（默认关） → huibq（默认关） → kuwoStream → qishuiFallback | suyinKuwo → xinghaiBackend → helloworldKw → changqingVip → ikun（默认关） → kuwoStream → qishuiFallback | kuwoStream |
+| wy | nianxinMcp → suyin163（默认关） → wyOuter → ikun（默认关） → suyinKuwo → xinghaiBackend → huibq（默认关） → qishuiFallback → changqingVip → cxzjaWy → bileizhenWy → nanorockyWy | nianxinMcp → suyinKuwo → xinghaiBackend → qishuiFallback → changqingVip → cxzjaWy → bileizhenWy → nanorockyWy | nianxinMcp → xinghaiBackend → changqingVip → bileizhenWy → nanorockyWy |
+| tx | suyinKuwo → qingliangTx → luoyueTx → juheTx（默认关） → nianxinMcp → qishuiFallback | suyinKuwo → luoyueTx → nianxinMcp → qishuiFallback | luoyueTx → nianxinMcp |
+| mg | miguOfficial → suyinKuwo → qishuiFallback | miguOfficial → suyinKuwo → qishuiFallback | miguOfficial |
+| kg | nianxinMcp → kugouOfficial → suyinKuwo → qishuiFallback → xinghaiBackend | nianxinMcp → kugouOfficial → suyinKuwo → qishuiFallback → xinghaiBackend | nianxinMcp → xinghaiBackend |
 | au | audius | —（仅 mp3） | —（仅 mp3） |
 
 ### v9.14 洛雪音源包反混淆补查摘要（2026-12-20）
@@ -110,7 +111,7 @@ v9.9（2026-12-18）起 mg/kg 已接入原生源 + 汽水 qs 兜底，缺口解�
 
 | 状态 | 源 |
 |---|---|
-| 默认开启（16） | `suyinKuwo` `wyOuter` `kuwoOfficial` `xinghaiBackend` `helloworldKw` `changqingVip` `qingliangTx` `luoyueTx` `audius` `nianxinMcp` `miguOfficial` `qishuiFallback` `kuwoStream` `cxzjaWy` `bileizhenWy` `nanorockyWy` |
+| 默认开启（17） | `suyinKuwo` `wyOuter` `kuwoOfficial` `xinghaiBackend` `helloworldKw` `changqingVip` `qingliangTx` `luoyueTx` `audius` `nianxinMcp` `miguOfficial` `qishuiFallback` `kuwoStream` `cxzjaWy` `bileizhenWy` `nanorockyWy` `kugouOfficial` |
 | 默认关闭（6） | `suyinQQ` `suyinMigu`（观察，只探测不进链）；`suyin163`（2026-12-17 仅 30s/VIP + CDN 403 暂停）；`huibq`（2026-11-20 上游 503 暂停）；`ikun`（2026-12-10 上游归档/端点 404）；`juheTx`（2026-12-10 CF 1027 站点挂起） |
 
 ## 退役源（不在册、不探测）
@@ -137,3 +138,11 @@ v9.9（2026-12-18）起 mg/kg 已接入原生源 + 汽水 qs 兜底，缺口解�
 - **退役源**：规则可保留（代价极低），避免上游复活时还要回滚两边。
 - **通配边界**：`*.kuwo.cn` 只覆盖子域，不会放行 `notkuwo.cn` —— 逐级剥离前缀匹配，同名子串不误伤。
 - **不要指望它修网络故障**：放行清单只防“被拦截列表误杀”，App 侧连接失败、DNS、代理等问题不在其覆盖范围。
+
+## v10.1（2026-12-22）三项扩展摘要
+
+- **落月 tx `flac24bit`**：`luoyueTx` maxQuality 提到 `flac24bit`，`LUOYUE_TX_QUALITY` 增 `flac24bit→14`；实测《晴天》q14 为 192kHz/24bit FLAC（约 187MB，magic `AI00001...`），q10 仍为 44.1kHz/24bit 55.4MB；q13 仅 44.1kHz/16bit 不映射。`luoyueTx` 探针补 `flac24bit/flac/320k/128k` 四档，tx flac24bit 链变为 `luoyueTx → nianxinMcp`。
+- **酷狗官方直连 `kugouOfficial`**：新增 kg 第 2 源（链序 `nianxinMcp → kugouOfficial → suyinKuwo → qishuiFallback → xinghaiBackend`）；搜索 `song_search_v2?platform=WebFilter&pagesize=20` 返回 `FileHash/HQFileHash/SQFileHash/Duration/Privilege/PayType` 等；tracker `trackercdn.kugou.com/i/v2/` key 必须 `md5(大写原样 hash + kgcloudv2)`（小写 hash 计算会 Bad key）；仅免费可播曲目出链（《千与千寻(钢琴纯音乐)》jaycd 182s 三档 status=1，Range 206 真 128/320/FLAC；《遗失的心跳》萧亚轩 216s 三档可播；《海阔天空》BEYOND 228s 免费版 128/320）；付费/版权曲（《晴天》周杰伦）Privilege/PayType=10/3 → tracker status=2，handler 直接 `NOT_FOUND`，不伪装成功不跨曲凑数；探针 `flac/320k/128k` 三档（轮换歌名均有免费三档候选）。
+- **汽水原始 WAV flac 分支**：`qishuiFallback` maxQuality `320k→flac`、qualitys 增 `flac`、faultDomain `kxwa→qishui`（与星海后端解耦）、kg 链位 3→4；`flac` 不走 AAC 代理链，改为 `qs.php` 搜索（同名+歌手+时长 ±5s 严格选曲）→ `beta-luna.douyin.com/luna/h5/track_v2` 校验 `track.id === 请求 id` 取 `vid` → `api-vehicle.volcengine.com/v1/video/url?video_id=<vid>&codec_type=6&format_type=0` 取 `data.video_list[].main_url`（`data.video_model.video_list.video_1` 为 `quality=original/vtype=wav`，其 main_url 是 base64 元数据，不可当 URL；`track_player.video_model` 仅 60s 试听，不接）；《成都》赵雷实测 44.1kHz/16bit WAV 57,924,324B / 328.363s，Range 206 `audio/wav` + `RIFF/WAVE`，外层 `qualityFromDelivery` 回填 `flac`；`track_v2`/vehicle 各 2500ms 超时，qs 搜索 6000ms 以容纳实测 3.8–4.6s；`flac` 失败明确 `NOT_FOUND/PREVIEW_FRAGMENT`，绝不回落 320k AAC；探针补 `flac + 128k` 两档。
+- **HostKeeper**：新增 `beta-luna.douyin.com`、`api-vehicle.volcengine.com`（酷狗 `songsearch.kugou.com`/`trackercdn.kugou.com` 归 `*.kugou.com` 但生成清单显式列出）；生成清单域名 24→27（+3 非裸 IP 新域；酷狗两域显式化，规则总数 28）。HostKeeper `allow-default.list` 同步补两个新域（v1.2.1 本地提交，不推送）。
+- **测试与门禁**：新增 `test/audit/v101-sources.js`（4 条 mock 回归：luoyue q14、酷狗 MD5/免费过滤/付费 NOT_FOUND、汽水 WAV 分支/id 校验/不回落 AAC、链序+探针契约）；`npm test` 58 步。

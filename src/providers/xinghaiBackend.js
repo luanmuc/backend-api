@@ -13,7 +13,7 @@ module.exports = {
   "chain": {
     "kw": 2,
     "wy": 7,
-    "kg": 4
+    "kg": 5
   },
   "upstreamGroup": "xinghai-backend",
   "auth": "none",

@@ -1,8 +1,8 @@
 /*!
 
  * @name 豆包定制[聚合音源]
- * @description v10.0.0 源接入引擎 v2：Provider 清单 v2（meta+probe+endpoints+handler+faultDomain）+ 生成器派生注册表/开关/探针/契约/HostKeeper 清单；故障域跨源熔断；跨平台交付元数据统一；K32 播放失败清缓存闭环；22 登记 / 20 上链 / 2 观察，默认开启 16。
- * @version 10.0.0 源接入引擎 v2（Manifest v2 生成器 + 故障域熔断 + 跨平台交付统一 + K32 播放反馈闭环）
+ * @description v10.1.0 三源扩展：酷狗官方直连 kugouOfficial + 落月 tx flac24bit（q14）+ 汽水兜底 flac 原始 WAV 分支；契约 23 登记 / 21 上链 / 2 观察，默认开启 17。
+ * @version 10.1.0 三源扩展（酷狗官方直连 + 落月 flac24bit + 汽水原始 WAV flac）
  * @author 豆包定制
  * @contribution 基线同v11.11(2026-10-15实测)；v11.12为代码加固(防错歌/https/熔断分类/探测一致性/清理)；v11.13(2026-10-28)：D11日志防御——vm无console沙箱验证通过(修复前加载抛TypeError复现)，真机装包待验证；v12.0(2026-10-28)：星海后端kw高音质——E10实测(128k/320k/flac/flac24bit四档code200、URL均Range 206、魔数正确、码率吻合、ID3歌名对应songmid)，解除仅128k限制并接入kw链双源，URL http→https升级(实测https 206可播)；v12.1-v13.4(2026-10-28)：失败缓存差异化+探测收敛+决策日志+updateAlert+自动化测试CI+端点巡检+音质表收敛+配置化，走验证链L0-L1(L2按需)
  */
@@ -83,7 +83,7 @@ send(EVENT_NAMES.inited, {
 // `/豆包定制聚合音源\s+v(\S+)/` 取第一个匹配并与 @version 比对，App 内置升级正则同理。
 // 因此：①不能改成模板变量；②本注释也不要写出被该正则命中的完整串（否则注释先于 logInfo
 // 被匹配到，会报「版本串不同步」）。升版本时这里和 `src/00-header.js` 的 @version 一起改。
-logInfo(`豆包定制聚合音源 v10.0.0 已加载（22 登记 / 20 上链 / 2 观察，默认开启 16（suyin163+huibq+ikun+juheTx 默认关闭）；Provider Contract + 生命周期治理 + 真取消；单文件构建），上报 ${Object.keys(SOURCE_CONFIG).length} 个音源（历史版本见 docs/CHANGELOG.md）`);
+logInfo(`豆包定制聚合音源 v10.1.0 已加载（23 登记 / 21 上链 / 2 观察，默认开启 17（suyin163+huibq+ikun+juheTx+2 观察源默认关闭）；Provider Contract + 生命周期治理 + 真取消；单文件构建），上报 ${Object.keys(SOURCE_CONFIG).length} 个音源（历史版本见 docs/CHANGELOG.md）`);
 
 // 启动健康探测（全自动自愈）
 startHealthCheck();

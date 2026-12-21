@@ -1,6 +1,6 @@
 # 架构与调用链（ARCHITECTURE）
 
-> 单文件聚合音源：`lx-source.js`（10529 行 / 514514 bytes，v10.0.0）在 App 的 QuickJS 沙箱里运行，不是 Node。
+> 单文件聚合音源：`lx-source.js`（11099 行 / 537653 bytes，v10.1.0）在 App 的 QuickJS 沙箱里运行，不是 Node。
 > 本文只讲**边界、调用顺序、状态机**；逐段职责见 [`DEV_GUIDE.md`](./DEV_GUIDE.md)，历史取舍见 [`AUDIT_RESULTS.md`](./AUDIT_RESULTS.md)。
 
 ## 一、运行环境边界（决定了很多"不能做"）
@@ -17,12 +17,12 @@
 
 | 段 | 职责 |
 |---|---|
-| ① 常量配置 | `USER_CONFIG`（40 个数字键 + 9 个布尔键 + `probeSongPool` 数组 + 卡密/设备 ID 字符串 + `raceBudgetPerQuality` 对象；App 面板契约 41 键 = 32 数字 + 9 布尔，source-only 8 个）、`SOURCE_TOGGLES`（22 键）、19 个错误码、`CODE_HINT`、预算常量 |
+| ① 常量配置 | `USER_CONFIG`（40 个数字键 + 9 个布尔键 + `probeSongPool` 数组 + 卡密/设备 ID 字符串 + `raceBudgetPerQuality` 对象；App 面板契约 41 键 = 32 数字 + 9 布尔，source-only 8 个）、`SOURCE_TOGGLES`（23 键）、19 个错误码、`CODE_HINT`、预算常量 |
 | ② 开关与探测 | 三层开关真值（`userEnabled` / `autoOff` / `probeState.sleeping`）、`manualOff`、探测歌池、核心/次要轮次、并发 1~8、抖动、播放/取链在飞暂停、冷启动预热 |
 | ③ 日志/缓存/断路器 | `logInfo/logWarn`、`createLRUCache`（成功 500 / 失败 300）、源级+音质档级双层 `getBreaker`、限流退避、健康事件环形缓冲 500 |
 | ④ HTTP/判据/L0/L4 | `httpRequest` 自动 JSON、cancelToken、5xx→`SERVER_ERROR`、429→`RATE_LIMIT`、410→`LINK_EXPIRED`、4xx→`NETWORK_ERROR`，仅超时/网络/5xx 重试 1 次；1KB Range 字节嗅探（FLAC/MP3/OGG/M4A/WAV/m3u8/HTML/JSON/空体）、真实时长解析、`probeAudioDelivery`、`verifyDelivery`、`ADMISSION_POLICY` / `admit` / `applyAdmission` / `clearSourceLedger` |
 | ⑤ 匹配工具 | `normalizeKeyword`、`getHashOrMid`、平台映射、跨平台候选严格匹配 |
-| ⑥ 源实现 | 22 个登记源 handler（20 上链 / 2 观察，默认开启 16）；元数据/探针/端点/故障域/handler 声明单一真源在 `src/providers/*`，经 `scripts/generate-manifest.js` 派生 `generated.js`，`25-handlers` 按清单装配实现，`validateProviderContracts()` 启动强校验 |
+| ⑥ 源实现 | 23 个登记源 handler（21 上链 / 2 观察，默认开启 17）；元数据/探针/端点/故障域/handler 声明单一真源在 `src/providers/*`，经 `scripts/generate-manifest.js` 派生 `generated.js`，`25-handlers` 按清单装配实现，`validateProviderContracts()` 启动强校验 |
 | ⑦ 注册表与调度 | `sourceConfig`、`buildSourceChain`、`sortChainByHealth`、`fallbackRace`、`raceFirst`、`wrapExecute`；`getUrlWithFallback` 负责缓存、跨档、预算、失败兜底与跨平台兜底；健康分与 `getHealthSnapshot` |
 | ⑧ 上报与事件 | `on(EVENT_NAMES.request)` 14 个 action 分发、`inited` 上报 `mediaEnvelope:2`、健康态导出/恢复 |
 
@@ -31,6 +31,8 @@
 > **架构收口（v9.10.0）**：供应商元数据以 `src/providers/*` 为唯一真源（id/name/lifecycle/平台/链/质量档/anchors/开关默认值/复核日等），`25-handlers` 的 `provider(id, fn)` 只补实现函数并派生运行时字段，契约层交叉校验清单与 `SOURCE_TOGGLES` 一致。按职责拆出 `08-media-parse`（纯字节解析器）、`17-health-score`（健康分/只读指标）、`17-health-snapshot`（只读快照装配）、`20-race-first`（并发竞速）、`23-chain-state`（熔断/摘除/短路状态机）、`32-suyin163`（从 legacy 迁出的取链适配）；父模块只做再导出，导出面零变化。K30 的资格层锚点剔源由 `test/audit/anchors-contract.js` 持续回归。
 >
 > **框架续作（v9.11.0）**：①配置热更新白名单/上下限校验/脱敏视图从 legacy 迁到 `40-config-admin.js`（`publicConfig`/`applyConfigUpdate`，日志/事件/熔断重置/缓存清理副作用仍由 legacy 配置 action 持有），core 40 模块、legacy 1214 行；②`17-health-score` 新增 `computeQualityHealthScore(sourceId, quality)`（有效样本 ≥2 才 applied），`13-chain-helpers` 的 `sortChainByHealth(chain, quality)` 在样本足够时把源级健康分与档位分按 0.5/0.5 混合、均时优先用档位均时并回退源级，无样本/未传 quality 与旧排序逐字段一致且同分保持输入序；`22-chain` 取链主路径显式传 `selectedQuality`；③`scripts/source-pipeline.js` 以 `src/providers/*` manifest（lifecycle/defaultEnabled/reviewAt/reviewEveryDays）为真源，合并 `ecosystem-scan --json` 候选产出 discover/resurrect/promote/maintain/rejected 队列，`scripts/lib/pdone-map.js` 收敛 pdone→local 单一映射。
+>
+> **三源扩展（v10.1.0，2026-12-22）**：①`luoyueTx` 增 QQ `flac24bit`（`LUOYUE_TX_QUALITY` 新增 `flac24bit:"14"`，`maxQuality` 提至 `flac24bit`，探针四档）；②新增 `kugouOfficial`（`platforms:["kg"]`、`order:23`、`kg:2`、`maxQuality:"flac"`、`faultDomain/upstreamGroup:"kugou-official"`）——`songsearch.kugou.com/song_search_v2` 按歌名/歌手/时长 ±5s 匹配免费候选，`trackercdn.kugou.com/i/v2/` 用纯 JS MD5（`MD5(UPPER_HASH+"kgcloudv2")`）取直链，付费/版权曲 `status=2` 明确 `NOT_FOUND`；③`qishuiFallback` 扩 `flac` 分支（`beta-luna.douyin.com/luna/h5/track_v2` 校验 `track.id` → `api-vehicle.volcengine.com/v1/video/url` 取 `data.video_list` 原始 WAV，失败不回落 320k AAC；128k/320k 仍走原 AAC 链；`faultDomain` 独立为 `qishui`）；kg 链变为 `nianxinMcp → kugouOfficial → suyinKuwo → qishuiFallback → xinghaiBackend`，tx flac24bit 链 `luoyueTx → nianxinMcp`；core 仍 46 模块，导出 27 / `__debug` 101；契约 **23 登记 / 21 上链 / 2 观察、默认开启 17**；产物 537653 bytes / 11099 行。
 >
 > **源接入引擎 v2（v10.0.0，2026-12-21）**：`src/providers/*.js` 每个源一份完整清单（meta + `handler` + `order` + `probe` + `endpoints` + `faultDomain` + `deliveryPlatform`），`scripts/generate-manifest.js` 派生 `generated.js`（注册顺序/handlerNames/计数/开关/探针表/故障域/端点/交付平台/HostKeeper 规则）、`index.generated.js` 与 `docs/hostkeeper-allow.generated.txt`，`npm run manifest:check` 防漂移；`25-handlers` 按清单顺序绑定实现函数并在声明/实现缺失时装配期抛错；`35-source-switch`/`12-provider-contract`/`17-health-check.buildProbeConfig`/`22-chain` 全部改读生成物。新增 `38-fault-domain` 故障域熔断（同域 2 个不同源基础设施失败/60s → 冷却 5min，最多 100 域；业务码不计；`computeEligibility` 返回 `fault-domain-open`/`SOURCE_UNREACHABLE`）。`22-chain.finalizeDelivery` 统一全部交付出口的 `crossPlatform` 与 `fallback:{mode,from,to}`。`reportPlayback` 失败清 `successCache`/跨平台缓存并写最近窗口样本（不改累计账本）。core **46** 模块，导出 27 / `__debug` **101**；契约仍 22/20/2、默认开启 16；产物 514514 bytes / 10529 行。
 

@@ -31,7 +31,7 @@ const QINGLIANG_TX_TIMEOUT_MS = 8000;
 // R79：落月（api.vkeys.cn）—— tx 第二源。只接 v3 `song/link`：同站 `/v2/music/tencent/geturl`
 // 实测只给 960,887 字节（约 30 秒）试听片段，接错会把片段当全曲交付。
 const LUOYUE_TX_API = "https://api.vkeys.cn/music/tencent/song/link";
-const LUOYUE_TX_QUALITY = { "128k": "6", "320k": "8", flac: "10" };
+const LUOYUE_TX_QUALITY = { "128k": "6", "320k": "8", flac: "10", flac24bit: "14" };
 const LUOYUE_TX_TIMEOUT_MS = 8000;
 
 // R80：Audius（国外开源曲库，免 key）。`/v1/tracks/{id}` 只用来校验 `is_streamable`（小 JSON），
@@ -49,7 +49,20 @@ const MIGU_SEARCH_API = "https://app.c.nf.migu.cn/MIGUM2.0/v1.0/content/search_a
 const MIGU_LISTEN_API = "https://app.c.vip.migu.cn/MIGUM3.0/strategy/pc/listen/v1.0";
 const QISHUI_QS_SEARCH_API = "https://yy.kxwa.top/lx/api/qs.php";
 const QISHUI_QS_HOSTS = ["yy.kxwa.top", "zrcdy.dpdns.org"];
-const QISHUI_QS_QUALITY = { "128k": "higher", "320k": "highest", flac: "highest", flac24bit: "highest" };
+const QISHUI_QS_QUALITY = { "128k": "higher", "320k": "highest" };
+const QISHUI_TRACK_V2_API = "https://beta-luna.douyin.com/luna/h5/track_v2";
+const QISHUI_VEHICLE_API = "https://api-vehicle.volcengine.com/v1/video/url";
+const QISHUI_OFFICIAL_TIMEOUT_MS = 2500;
+const KUGOU_SEARCH_API = "https://songsearch.kugou.com/song_search_v2";
+const KUGOU_TRACKER_API = "https://trackercdn.kugou.com/i/v2/";
+const KUGOU_TIMEOUT_MS = 4500;
+const KUGOU_QUALITY_FIELD = { "128k": "FileHash", "320k": "HQFileHash", flac: "SQFileHash" };
+const KUGOU_QUALITY_PRIV = {
+  "128k": ["Privilege", "PayType"],
+  "320k": ["HQPrivilege", "HQPayType"],
+  flac: ["SQPrivilege", "SQPayType"],
+};
+const QISHUI_OFFICIAL_UA = "okhttp/3.12.13";
 const KUWOSTREAM_API = "http://175.27.166.236:8928/kwstream";
 const KUWOSTREAM_LEVELS = {
   flac24bit: ["master", "atmos_plus", "atmos"],
@@ -608,8 +621,8 @@ async function luoyueTxGetUrl(platform, songId, quality, songInfo, cancelToken =
   const mid = resolveTxSongMid(songId, songInfo, "落月tx");
   const selectedQuality = String(quality || "128k").toLowerCase();
   const q = LUOYUE_TX_QUALITY[selectedQuality];
-  // 上游按数字档位取链（6=128k / 8=320k / 10=flac）。未知档位明确报错，不得回落到别的档，
-  // 否则「请求 flac 拿到 128k」会被能力层记成 flac 成功。
+  // 上游按数字档位取链（6=128k / 8=320k / 10=flac / 14=flac24bit 192kHz·24bit）。
+  // 未知档位明确报错，不得回落到别的档，否则「请求 flac 拿到 128k」会被能力层记成 flac 成功。
   if (!q) throw new Error(`${ERROR_CODES.PARAM_ERROR}: 落月tx不支持音质 ${selectedQuality}`);
   const res = await httpRequestWithRetry(`${LUOYUE_TX_API}?mid=${encodeURIComponent(mid.trim())}&quality=${q}`, {
     method: "GET",
@@ -880,6 +893,83 @@ function qsNormText(v) {
     .toLowerCase();
 }
 
+// v10.1：汽水原始 WAV 分支（flac 档专用）。只返回 data.video_list[].main_url；
+// data.video_model.video_list.video_1.main_url 是 base64 元数据（不是可播 URL），track_v2 自身的
+// track_player.video_model 只有 60s 试听，都不接。外层 verifyDelivery 会 Range 验 WAV 并回填 flac。
+async function qishuiOriginalWavGetUrl(trackId, wantSec, cancelToken = null) {
+  const id = String(trackId || "").trim();
+  if (!id) throw new Error(`${ERROR_CODES.NOT_FOUND}: 汽水原曲缺少 track_id`);
+  const tUrl = `${QISHUI_TRACK_V2_API}?track_id=${encodeURIComponent(id)}&device_platform=web`;
+  const tRes = await httpRequest(tUrl, {
+    method: "GET",
+    headers: { "User-Agent": QISHUI_OFFICIAL_UA, "Accept": "application/json" },
+    timeout: QISHUI_OFFICIAL_TIMEOUT_MS,
+    cancelToken,
+  });
+  const tb = tRes && tRes.body;
+  const tr = tb && tb.track;
+  if (!tr || String(tr.id || "") !== id) {
+    throw new Error(`${ERROR_CODES.NOT_FOUND}: 汽水原曲校验失败(track_id 不一致)`);
+  }
+  const trSec = normalizeDurationSec(tr.duration);
+  if (wantSec && trSec && Math.abs(trSec - wantSec) > 5) {
+    throw new Error(`${ERROR_CODES.NOT_FOUND}: 汽水原曲时长不匹配(${trSec}s vs ${wantSec}s)`);
+  }
+  const vid = String(tr.vid || "").trim();
+  if (!vid) throw new Error(`${ERROR_CODES.NOT_FOUND}: 汽水原曲缺少 vid`);
+  const vUrl = `${QISHUI_VEHICLE_API}?video_id=${encodeURIComponent(vid)}&codec_type=6&format_type=0`;
+  const vRes = await httpRequest(vUrl, {
+    method: "GET",
+    headers: { "User-Agent": QISHUI_OFFICIAL_UA, "Accept": "application/json" },
+    timeout: QISHUI_OFFICIAL_TIMEOUT_MS,
+    cancelToken,
+  });
+  const vb = vRes && vRes.body;
+  if (!vb || Number(vb.errno) !== 0) {
+    throw new Error(`${ERROR_CODES.NOT_FOUND}: 汽水原版取链失败(${(vb && vb.msg) || "errno"})`);
+  }
+  const vd = vb.data || {};
+  let vm = vd.video_model;
+  if (typeof vm === "string") {
+    try { vm = JSON.parse(vm); } catch (_) { vm = null; }
+  }
+  const modelList = vm && vm.video_list;
+  const keys = modelList && typeof modelList === "object" ? Object.keys(modelList) : [];
+  let picked = null;
+  let pickedKey = "";
+  for (const k of keys) {
+    const it = modelList[k];
+    if (!it || typeof it !== "object") continue;
+    if (String(it.quality || "").toLowerCase() !== "original") continue;
+    if (String(it.vtype || "").toLowerCase() !== "wav") continue;
+    if (it.encryption_method) continue;
+    if (!it.main_url) continue;
+    picked = it;
+    pickedKey = k;
+    break;
+  }
+  if (!picked) throw new Error(`${ERROR_CODES.NOT_FOUND}: 汽水未返回未加密的原始 WAV 档`);
+  const arr = Array.isArray(vd.video_list) ? vd.video_list : [];
+  let entry = arr[keys.indexOf(pickedKey)];
+  if (!entry || typeof entry.main_url !== "string" || !HTTP_URL_REGEX.test(entry.main_url)) {
+    entry = arr.find((x) => x && typeof x.main_url === "string" && HTTP_URL_REGEX.test(x.main_url));
+  }
+  if (!entry) throw new Error(`${ERROR_CODES.NOT_FOUND}: 汽水原始 WAV 缺少可播直链`);
+  const u = upgradeToHttps(entry.main_url);
+  if (isPreviewFragmentUrl(u)) {
+    throw new Error(`${ERROR_CODES.PREVIEW_FRAGMENT}: 汽水原始 WAV 链接疑似试听片段`);
+  }
+  return u;
+}
+
+function qishuiHitScore(it, wantName, wantSinger, wantSec) {
+  const n = qsNormText(it && it.name);
+  const a = qsNormText(it && it.artist);
+  const sec = Number(it && it.duration) / 1000;
+  const diff = wantSec && sec > 0 ? Math.abs(sec - wantSec) : 9999;
+  return (n === wantName ? 0 : 10000) + (wantSinger && a === wantSinger ? 0 : (wantSinger ? 5000 : 0)) + diff;
+}
+
 async function qishuiFallbackGetUrl(platform, songId, quality, songInfo, cancelToken = null) {
   if (!platform || !["kw", "wy", "tx", "mg", "kg"].includes(platform)) {
     throw new Error(`${ERROR_CODES.PARAM_ERROR}: 汽水兜底不支持该平台`);
@@ -889,11 +979,15 @@ async function qishuiFallbackGetUrl(platform, songId, quality, songInfo, cancelT
   const singer = String(info.singer || "").trim();
   if (!name) throw new Error(`${ERROR_CODES.PARAM_ERROR}: 汽水兜底缺少歌名`);
   const q = String(quality || "128k").toLowerCase();
+  if (q !== "128k" && q !== "320k" && q !== "flac") {
+    throw new Error(`${ERROR_CODES.PARAM_ERROR}: 汽水兜底不支持音质 ${q}`);
+  }
   const qsQuality = QISHUI_QS_QUALITY[q] || "highest";
   const wantName = qsNormText(name);
   const wantSinger = qsNormText(singer);
   const wantSec = normalizeDurationSec(info.duration ?? info.interval);
   let lastErr = null;
+  let flacMatched = false;
   for (const host of QISHUI_QS_HOSTS) {
     try {
       const searchUrl = `https://${host}/lx/api/qs.php?action=search&keywords=${encodeURIComponent(name)}&page=1`;
@@ -920,7 +1014,19 @@ async function qishuiFallbackGetUrl(platform, songId, quality, songInfo, cancelT
         return it.id !== undefined && it.id !== null && String(it.id).trim() !== "";
       });
       if (!matched.length) throw new Error("汽水搜索未命中同名歌手匹配");
-      const hit = matched.find((it) => {
+      let hit;
+      if (q === "flac") {
+        const durOk = matched.filter((it) => {
+          const sec = Number(it.duration) / 1000;
+          return !wantSec || !sec || Math.abs(sec - wantSec) <= 5;
+        });
+        if (!durOk.length) throw new Error(`${ERROR_CODES.NOT_FOUND}: 汽水原曲未命中时长匹配`);
+        hit = durOk.slice().sort((a, b) => qishuiHitScore(a, wantName, wantSinger, wantSec) - qishuiHitScore(b, wantName, wantSinger, wantSec))[0];
+        if (!hit) throw new Error(`${ERROR_CODES.NOT_FOUND}: 汽水原曲未命中`);
+        flacMatched = true;
+        return await qishuiOriginalWavGetUrl(hit.id, wantSec, cancelToken);
+      }
+      hit = matched.find((it) => {
         const sec = Number(it.duration) / 1000;
         return !wantSec || !sec || Math.abs(sec - wantSec) <= 30;
       }) || matched[0];
@@ -950,9 +1056,161 @@ async function qishuiFallbackGetUrl(platform, songId, quality, songInfo, cancelT
     } catch (e) {
       lastErr = e;
       if (e && (e.canceled || e.code === ERROR_CODES.CANCELED)) throw e;
+      // flac 已命中歌曲后官方原版失败没有再换搜索镜像重试的意义（原版接口不依赖 qs 镜像），直接收口。
+      if (q === "flac" && flacMatched) break;
     }
   }
   throw lastErr || new Error(`${ERROR_CODES.NOT_FOUND}: 汽水兜底不可用`);
+}
+
+// v10.1：酷狗官方直连（kg）。纯 JS MD5（QuickJS 无 Node crypto），输入为大写 hash + "kgcloudv2"。
+function kugouMd5Hex(input) {
+  const s = String(input == null ? "" : input);
+  const bytes = [];
+  for (let i = 0; i < s.length; i++) {
+    const cp = s.charCodeAt(i);
+    if (cp < 0x80) bytes.push(cp);
+    else if (cp < 0x800) bytes.push(0xC0 | (cp >> 6), 0x80 | (cp & 0x3F));
+    else bytes.push(0xE0 | (cp >> 12), 0x80 | ((cp >> 6) & 0x3F), 0x80 | (cp & 0x3F));
+  }
+  const bitLen = bytes.length * 8;
+  bytes.push(0x80);
+  while (bytes.length % 64 !== 56) bytes.push(0);
+  bytes.push(bitLen & 255, (bitLen >>> 8) & 255, (bitLen >>> 16) & 255, (bitLen >>> 24) & 255, 0, 0, 0, 0);
+  let a0 = 0x67452301, b0 = 0xefcdab89, c0 = 0x98badcfe, d0 = 0x10325476;
+  const K = [];
+  for (let i = 0; i < 64; i++) K[i] = Math.floor(Math.abs(Math.sin(i + 1)) * 0x100000000) | 0;
+  const S = [7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22,
+    5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20,
+    4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23,
+    6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21];
+  const rotl = (x, c) => ((x << c) | (x >>> (32 - c))) | 0;
+  for (let off = 0; off < bytes.length; off += 64) {
+    const M = [];
+    for (let i = 0; i < 16; i++) {
+      const j = off + i * 4;
+      M[i] = (bytes[j] | (bytes[j + 1] << 8) | (bytes[j + 2] << 16) | (bytes[j + 3] << 24)) | 0;
+    }
+    let A = a0, B = b0, C = c0, D = d0;
+    for (let i = 0; i < 64; i++) {
+      let F, g;
+      if (i < 16) { F = (B & C) | (~B & D); g = i; }
+      else if (i < 32) { F = (D & B) | (~D & C); g = (5 * i + 1) % 16; }
+      else if (i < 48) { F = B ^ C ^ D; g = (3 * i + 5) % 16; }
+      else { F = C ^ (B | ~D); g = (7 * i) % 16; }
+      const tmp = D;
+      D = C;
+      C = B;
+      B = (B + rotl((A + F + K[i] + M[g]) | 0, S[i])) | 0;
+      A = tmp;
+    }
+    a0 = (a0 + A) | 0;
+    b0 = (b0 + B) | 0;
+    c0 = (c0 + C) | 0;
+    d0 = (d0 + D) | 0;
+  }
+  const hex = (n) => {
+    let out = "";
+    for (let i = 0; i < 4; i++) {
+      const v = (n >>> (i * 8)) & 255;
+      out += (v < 16 ? "0" : "") + v.toString(16);
+    }
+    return out;
+  };
+  return hex(a0) + hex(b0) + hex(c0) + hex(d0);
+}
+
+function kgPlain(v) {
+  return String(v == null ? "" : v).replace(/<[^>]*>/g, "").trim();
+}
+
+function kgNum(v) {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : 0;
+}
+
+async function kugouOfficialGetUrl(platform, songId, quality, songInfo, cancelToken = null) {
+  assertProviderPlatform(platform, ["kg"], "酷狗官方只注册了 kg");
+  const info = songInfo || {};
+  const name = String(info.name || "").trim();
+  if (!name) throw new Error(`${ERROR_CODES.PARAM_ERROR}: 酷狗官方缺少歌名`);
+  const q = String(quality || "128k").toLowerCase();
+  const field = KUGOU_QUALITY_FIELD[q];
+  if (!field) throw new Error(`${ERROR_CODES.PARAM_ERROR}: 酷狗官方不支持音质 ${q}`);
+  const singer = String(info.singer || "").trim();
+  const wantName = qsNormText(name);
+  const wantSinger = qsNormText(singer);
+  const wantSec = normalizeDurationSec(info.duration ?? info.interval);
+  const searchUrl = `${KUGOU_SEARCH_API}?keyword=${encodeURIComponent(name)}&page=1&pagesize=20&platform=WebFilter&userid=-1&clientver=2000&iscorrection=1&privilege_filter=0&filter=10`;
+  const sRes = await httpRequestWithRetry(searchUrl, {
+    method: "GET",
+    headers: { "User-Agent": QISHUI_OFFICIAL_UA, "Accept": "application/json" },
+    timeout: KUGOU_TIMEOUT_MS,
+    cancelToken,
+  }, 1);
+  const sb = sRes && sRes.body;
+  const rawList = sb && sb.data && Array.isArray(sb.data.lists) ? sb.data.lists : [];
+  if (!rawList.length) throw new Error(`${ERROR_CODES.NOT_FOUND}: 酷狗搜索无结果`);
+  const matched = rawList.filter((it) => {
+    if (!it || typeof it !== "object") return false;
+    const n = qsNormText(kgPlain(it.SongName));
+    if (!n) return false;
+    if (wantName && n !== wantName && !n.includes(wantName) && !wantName.includes(n)) return false;
+    if (wantSinger) {
+      const a = qsNormText(kgPlain(it.SingerName));
+      if (!a || (!a.includes(wantSinger) && !wantSinger.includes(a))) return false;
+    }
+    if (wantSec && kgNum(it.Duration) > 0 && Math.abs(kgNum(it.Duration) - wantSec) > 5) return false;
+    return true;
+  });
+  if (!matched.length) throw new Error(`${ERROR_CODES.NOT_FOUND}: 酷狗未命中同名歌手/时长匹配`);
+  const privKeys = KUGOU_QUALITY_PRIV[q] || [];
+  const free = matched.filter((it) => {
+    if (kgNum(it.Privilege) > 0 || kgNum(it.PayType) > 0) return false;
+    for (const k of privKeys) if (kgNum(it[k]) > 0) return false;
+    const h = kgPlain(it[field]).toUpperCase();
+    return !!h && h !== "0";
+  });
+  if (!free.length) {
+    throw new Error(`${ERROR_CODES.NOT_FOUND}: 酷狗未找到免费可播 ${q} 曲目（付费/版权曲不提供官方直连）`);
+  }
+  const score = (it) => {
+    const n = qsNormText(kgPlain(it.SongName));
+    const a = qsNormText(kgPlain(it.SingerName));
+    const sec = kgNum(it.Duration);
+    return (n === wantName ? 0 : 1000) + (wantSinger && a === wantSinger ? 0 : (wantSinger ? 100 : 0)) + (wantSec && sec > 0 ? Math.abs(sec - wantSec) : 0);
+  };
+  free.sort((a, b) => score(a) - score(b));
+  let lastErr = null;
+  for (const it of free.slice(0, 3)) {
+    try {
+      const hash = kgPlain(it[field]).toUpperCase();
+      const key = kugouMd5Hex(hash + "kgcloudv2");
+      const tUrl = `${KUGOU_TRACKER_API}?cdnBackup=1&behavior=download&pid=1&cmd=21&appid=1001&hash=${encodeURIComponent(hash)}&key=${encodeURIComponent(key)}`;
+      const tRes = await httpRequestWithRetry(tUrl, {
+        method: "GET",
+        headers: { "User-Agent": QISHUI_OFFICIAL_UA, "Accept": "application/json" },
+        timeout: KUGOU_TIMEOUT_MS,
+        cancelToken,
+      }, 1);
+      const tb = tRes && tRes.body;
+      if (!tb || Number(tb.status) !== 1) {
+        throw new Error(`${ERROR_CODES.NOT_FOUND}: 酷狗曲目不可下载(status=${tb && tb.status})`);
+      }
+      const urls = Array.isArray(tb.url) ? tb.url : (Array.isArray(tb.mp3Url) ? tb.mp3Url : []);
+      const raw = urls.find((x) => typeof x === "string" && HTTP_URL_REGEX.test(x));
+      if (!raw) throw new Error(`${ERROR_CODES.NOT_FOUND}: 酷狗 tracker 未返回直链`);
+      const u = upgradeToHttps(raw);
+      if (isPreviewFragmentUrl(u)) {
+        throw new Error(`${ERROR_CODES.PREVIEW_FRAGMENT}: 酷狗只返回试听片段`);
+      }
+      return u;
+    } catch (e) {
+      lastErr = e;
+      if (e && (e.canceled || e.code === ERROR_CODES.CANCELED)) throw e;
+    }
+  }
+  throw lastErr || new Error(`${ERROR_CODES.NOT_FOUND}: 酷狗官方直连不可用`);
 }
 
 // v9.9：酷我 kwstream（175.27.166.236:8928）—— 仅 master / atmos_plus / atmos 三档，
@@ -1009,6 +1267,7 @@ const HANDLER_IMPLS = {
   nianxinMcpGetUrl,
   miguOfficialGetUrl,
   qishuiFallbackGetUrl,
+  kugouOfficialGetUrl,
   kuwoStreamGetUrl,
   cxzjaWyGetUrl,
   bileizhenWyGetUrl,
@@ -1051,6 +1310,7 @@ module.exports = {
   miguSearchSong,
   miguRewriteQualityUrl,
   qishuiFallbackGetUrl,
+  kugouOfficialGetUrl,
   kuwoStreamGetUrl,
   providerQualitys,
   WY_OUTER_API,
@@ -1061,6 +1321,10 @@ module.exports = {
   MIGU_SEARCH_API,
   MIGU_LISTEN_API,
   QISHUI_QS_SEARCH_API,
+  QISHUI_TRACK_V2_API,
+  QISHUI_VEHICLE_API,
+  KUGOU_SEARCH_API,
+  KUGOU_TRACKER_API,
   KUWOSTREAM_API,
   HELLOWORLD_HTW_API,
   CHANGQING_KW_URL_TEMPLATE,

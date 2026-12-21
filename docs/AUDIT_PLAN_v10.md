@@ -1,5 +1,10 @@
 # 音源仓库审计计划 v11.0（重构版 · 活文档 · 唯一入口）
 
+> **v10.1.0 增补基线（2026-12-22）**：
+> - 源仓 `luanmuc/backend-api` **v10.1.0**（产物 **537653 bytes / 11099 行**，`@version 10.1.0`，契约 **23 登记 / 21 上链 / 2 观察，默认开启 17**，core **46** 模块，导出 27 / `__debug` **101** / 错误码 19 / 事件字段 12 / 快照键 6；端点登记 **37**；HostKeeper 派生 **27** 域名）。
+> - 本轮审计面：新增 `test/audit/v101-sources.js` V101-1~4（4/0）——落月 q14/flac24bit 能力；酷狗官方纯 JS MD5 key、三档免费直链、付费曲零 tracker 请求 `NOT_FOUND`；汽水 WAV `track_v2` id 校验→vehicle `data.video_list`，拒绝 base64/试听、失败不回落 AAC；kg/tx 链序与探针契约。同步 `v10-engine`（23/21/2/17、qishui 独立故障域）、`y-provider-contract` 16/0、`s-source-lifecycle` 14/0、`g-meta` 16/0、`health-snapshot-eta`、`source-pipeline`、`f-repo`、`r77-fixes`、`readthrough-fixes`、`z-cancel`、`lx-source-smoke-test` 及 `chain-golden.json`。
+> - **v10.1.0 实跑（2026-12-22）**：`npm test` 58 脚本 rc=0（57 node 脚本 + 1 生成器检查）；`verify:bundle` 8/0；`api-surface` 27/101/19/12/6；`self-check` @version=10.1.0；`docs-audit` 硬失败 0；`v9-gate[core]` 通过。
+>
 > **v10.0.0 增补基线（2026-12-21）**：
 > - 源仓 `luanmuc/backend-api` **v10.0.0**（产物 **514514 bytes / 10529 行**，`@version 10.0.0`，契约 **22 登记 / 20 上链 / 2 观察，默认开启 16**，core **46** 模块（新增 `38-fault-domain`），导出 27 / `__debug` **101** / 错误码 19 / 事件字段 12 / 快照键 6（仅 `__debug` +12）；无新增源/端点/平台枚举；manifest 待推送后 CI `sign-release` 重签）。
 > - 新增审计面：`test/audit/v10-engine.js` V1~V6 7/0（Manifest v2 22 源 handler/order/probe/endpoints/faultDomain + 生成物漂移零；故障域 2 源/60s 开域-业务码不计-跨域独立-冷却到期-成功恢复；K32 播放失败清 successCache/跨平台缓存+最近样本、不改累计账本；跨平台 `finalizeDelivery` 同形 `crossPlatform/fallback`；生成探针 22 vs 运行期 18；HostKeeper 派生 24 域名）；`manifest:gen/check` 生成器；`scripts/check-hostkeeper-allow.js` 检出 HostKeeper 缺 `api.audius.co`/`api.vkeys.cn`/`api.xunhuisi.store` 3 条，已按 HostKeeper 维护流程本地提交 v1.2.0（allow 28→31，审计 FIN-AUD-59~63、压测 T-01~T-10 主机侧 PASS，包 453,919 字节，未推送），源仓复查 24/24 覆盖；`f-repo` Z5 单文件上限 500→600KB（v10 产物 502.5KB），`tg-truth` G1 改读生成清单 order/handlerNames，`a-static` B4 适配 `finalizeDelivery` 直返；`api-surface.json` 基线 `__debug` 89→101，`chain-golden.json` 重生成（链序不变）。

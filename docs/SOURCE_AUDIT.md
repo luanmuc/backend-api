@@ -8,15 +8,17 @@
 
 > 最近一次巡检：**2026-11-06**（v8.4 修复后）；**2026-11-07 未巡检**——v8.10.3 只改了链路逻辑（状态机收口/缓存槽/预算/探针），不改变任何上游端点，且沙箱出口 IP 被三平台风控（L4 不可达），故本基线不回填。真实网络下请跑 `node scripts/source-audit.js` 后对照。
 
-## 〇、v10.0.0 当前口径（22 登记 / 20 上链 / 2 观察，默认开启 16；源接入引擎 v2，无新增源）
+## 〇、v10.1.0 当前口径（23 登记 / 21 上链 / 2 观察，默认开启 17；三源扩展：落月 flac24bit / 酷狗官方直连 / 汽水原始 WAV flac）
 
+> **v10.1.0 增量**：`luoyueTx` 增 QQ `flac24bit`（quality 14）；新增第 23 位登记源 `kugouOfficial`（kg chain 2，免费曲 128k/320k/flac，付费/版权曲 NOT_FOUND）；`qishuiFallback` 扩 `flac` 原始 WAV（track_v2 + vehicle，失败不回落 320k AAC，faultDomain 独立 `qishui`）；kg 链 `nianxinMcp → kugouOfficial → suyinKuwo → qishuiFallback → xinghaiBackend`；端点登记 37；HostKeeper 派生 28 域名。
+>
 > **v10.0.0 增量**：22 源清单补 `handler/order/probe/endpoints/faultDomain/deliveryPlatform` 并由 `scripts/generate-manifest.js` 生成 `generated.js`/`index.generated.js`/HostKeeper 清单（`manifest:check` 漂移门禁进 npm test）；新增 `38-fault-domain` 故障域熔断（2 源/60s → 冷却 5min；业务码不计；`computeEligibility` 报 `fault-domain-open/SOURCE_UNREACHABLE`）；`22-chain.finalizeDelivery` 统一 `crossPlatform/fallback` 元数据；`reportPlayback` 失败清 successCache/跨平台缓存 + 写最近窗口样本（不改累计账本）；core 46 模块、`__debug` 101；新增 `test/audit/v10-engine.js` 7/0。
 
-- 登记源：**0 个登记源**；上链源：**20**；观察源：**2**（`suyinQQ` / `suyinMigu`，默认关闭、只探测、不进链）。
-- 默认开启 16 个：`suyinKuwo` `wyOuter` `kuwoOfficial` `xinghaiBackend` `helloworldKw` `changqingVip` `qingliangTx` `luoyueTx` `audius` `nianxinMcp` `miguOfficial` `qishuiFallback` `kuwoStream` `cxzjaWy` `bileizhenWy` `nanorockyWy`。
+- 登记源：**23**（上链 21 + 观察 2）；观察源：**2**（`suyinQQ` / `suyinMigu`，默认关闭、只探测、不进链）。
+- 默认开启 17 个：`suyinKuwo` `wyOuter` `kuwoOfficial` `xinghaiBackend` `helloworldKw` `changqingVip` `qingliangTx` `luoyueTx` `audius` `nianxinMcp` `miguOfficial` `qishuiFallback` `kuwoStream` `cxzjaWy` `bileizhenWy` `nanorockyWy` `kugouOfficial`。
 - 默认关闭 6 个：观察源 `suyinQQ` / `suyinMigu`；关源保留 `suyin163`（30s/VIP + CDN 403）/ `huibq`（503）/ `ikun`（404）/ `juheTx`（429 挂起）。`source-audit.js` 默认全开 `runtimeToggles` 后按链逐源取证；日常巡检默认开关口径以 `SOURCE_TOGGLES` 为准。
-- 平台结构（v9.9）：kw 9 源（+`kuwoStream` kw9、`qishuiFallback` kw10）；wy 7 源（+`nianxinMcp` wy2、`qishuiFallback` wy9）；tx 6 源（+`nianxinMcp` tx5、`qishuiFallback` tx6）；mg 3 源（`miguOfficial` mg1 + `suyinKuwo` mg2 + `qishuiFallback` mg3）；kg 3 源（`nianxinMcp` kg1 + `suyinKuwo` kg2 + `qishuiFallback` kg3）；au 1 源（audius）。**mg/kg 零源缺口已解除**，`KNOWN_COVERAGE_GAPS` 仅余 tx medium。
-- 24bit 判档：v9.9 起 FLAC 由 `parseFlacStreamInfo`（STREAMINFO 位深）判 `flac` / `flac24bit`，不再用 2500kbps 码率阈值；`REPORT_QUALITIES` 的 wy/tx/kw/kg/mg 均含 `flac24bit`（au 仅 128k/320k）。
+- 平台结构（v10.1）：kw 10 源（kuwoStream kw9、qishuiFallback kw10）；wy 13 源（nianxinMcp wy2、qishuiFallback wy9）；tx 6 源（nianxinMcp tx5、qishuiFallback tx6，luoyueTx tx3 提供 flac24bit）；mg 3 源（miguOfficial mg1、qishuiFallback mg3）；kg 5 源（nianxinMcp kg1 → kugouOfficial kg2 → suyinKuwo kg3 → qishuiFallback kg4 → xinghaiBackend kg5）。
+- 24bit 判档：v9.9 起 FLAC 由 `parseFlacStreamInfo`（STREAMINFO 位深）判 `flac` / `flac24bit`，不再用 2500kbps 码率阈值；`REPORT_QUALITIES` 的 wy/tx/kw/kg/mg 均含 `flac24bit`（au 仅 128k/320k）。 v10.1 起 tx `flac24bit` 由 `luoyueTx` quality=14 提供（192kHz/24bit FLAC），汽水 `flac` 为原始 WAV（交付验真按实际容器/码率回填）。
 - 本节以下“21/35 可用”等为 v8.4 及更早历史时点基线，不代表 v9.9 源表。
 
 

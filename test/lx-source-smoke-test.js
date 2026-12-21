@@ -1058,14 +1058,14 @@ async function test(name, fn) {
     assert.ok(!urls41.some(u => /br=1(?!\d)/.test(u)), `flac(br=1) 死链档不应被实际请求（短路生效），实际请求 ${urls41.filter(u => u.includes('oiapi')).join(' | ')}`);
   }
 
-  console.log('[T42] v9.9 Provider Contract：22 登记 / 20 上链 / 2 观察 + 冷启动标签');
+  console.log('[T42] v9.9 Provider Contract：23 登记 / 21 上链 / 2 观察 + 冷启动标签');
   {
     const mod42 = require(SRC);
     const ids = Object.keys(mod42.SOURCE_HANDLERS);
-    assert.strictEqual(ids.length, 22, `登记源必须 22，实际 ${ids.length}`);
+    assert.strictEqual(ids.length, 23, `登记源必须 23，实际 ${ids.length}`);
     const active = ids.filter(id => mod42.SOURCE_HANDLERS[id].lifecycle === 'active');
     const probation = ids.filter(id => mod42.SOURCE_HANDLERS[id].lifecycle === 'probation');
-    assert.strictEqual(active.length, 20, `上链源必须 20，实际 ${active.length}`);
+    assert.strictEqual(active.length, 21, `上链源必须 21，实际 ${active.length}`);
     assert.strictEqual(probation.length, 2, `观察源必须 2，实际 ${probation.length}`);
     assert.deepStrictEqual(probation.sort(), ['suyinMigu', 'suyinQQ'].sort(), '观察源应为 suyinQQ/suyinMigu');
     assert.strictEqual(mod42.SOURCE_HANDLERS.huibq.coldStart, true, 'huibq 应带 coldStart:true');
@@ -1444,7 +1444,7 @@ async function test(name, fn) {
     const { sourceToggles: togglesObj } = require(pathx.join(__dirname, '..', 'src', 'providers', 'generated.js'));
     assert.ok(togglesObj && Object.keys(togglesObj).length > 0, 'SOURCE_TOGGLES 必须存在');
     const keys = new Set(Object.keys(togglesObj));
-    assert.strictEqual(keys.size, 22, 'SOURCE_TOGGLES 必须为 22 个登记源，实际 ' + keys.size);
+    assert.strictEqual(keys.size, 23, 'SOURCE_TOGGLES 必须为 23 个登记源，实际 ' + keys.size);
     for (const ep of ENDPOINTS) {
       if (ep.toggleable === false) continue;
       for (const sid of ep.sources) {
