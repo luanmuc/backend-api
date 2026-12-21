@@ -3,7 +3,7 @@
   "chainSample": {
     "date": "2026-12-21",
     "total": 29,
-    "ok": 18,
+    "ok": 20,
     "rows": [
       {
         "date": "2026-12-21",
@@ -12,7 +12,7 @@
         "ok": true,
         "code": "OK",
         "playable": "307 ",
-        "ms": 304,
+        "ms": 311,
         "msg": ""
       },
       {
@@ -22,7 +22,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 audio/mpeg; charset=UTF-8",
-        "ms": 940,
+        "ms": 1131,
         "msg": ""
       },
       {
@@ -32,7 +32,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 audio/mpeg",
-        "ms": 1130,
+        "ms": 2219,
         "msg": ""
       },
       {
@@ -42,7 +42,7 @@
         "ok": false,
         "code": "NOT_FOUND",
         "playable": "",
-        "ms": 231,
+        "ms": 234,
         "msg": "NOT_FOUND: 资源不存在(HTTP 404)"
       },
       {
@@ -52,7 +52,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 audio/mpeg; charset=UTF-8",
-        "ms": 2873,
+        "ms": 3542,
         "msg": ""
       },
       {
@@ -62,7 +62,7 @@
         "ok": false,
         "code": "NOT_FOUND",
         "playable": "",
-        "ms": 2191,
+        "ms": 12855,
         "msg": "NOT_FOUND: helloworld convert_url未返回有效链接"
       },
       {
@@ -71,8 +71,8 @@
         "plat": "kw",
         "ok": true,
         "code": "OK",
-        "playable": "206 audio/mpeg",
-        "ms": 2348,
+        "playable": "TIMEOUT",
+        "ms": 14561,
         "msg": ""
       },
       {
@@ -82,7 +82,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 application/octet-stream",
-        "ms": 890,
+        "ms": 3640,
         "msg": ""
       },
       {
@@ -92,7 +92,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 application/x-www-form-urlencoded",
-        "ms": 1496,
+        "ms": 1535,
         "msg": ""
       },
       {
@@ -102,7 +102,7 @@
         "ok": false,
         "code": "NOT_FOUND",
         "playable": "",
-        "ms": 641,
+        "ms": 706,
         "msg": "NOT_FOUND: 咪咕官方未返回可用URL(操作成功)"
       },
       {
@@ -112,7 +112,7 @@
         "ok": true,
         "code": "OK",
         "playable": "403 text/html; charset=UTF-8",
-        "ms": 44,
+        "ms": 49,
         "msg": ""
       },
       {
@@ -121,8 +121,8 @@
         "plat": "wy",
         "ok": true,
         "code": "OK",
-        "playable": "522 ",
-        "ms": 5933,
+        "playable": "TIMEOUT",
+        "ms": 6347,
         "msg": ""
       },
       {
@@ -131,8 +131,8 @@
         "plat": "tx",
         "ok": true,
         "code": "OK",
-        "playable": "522 ",
-        "ms": 5247,
+        "playable": "TIMEOUT",
+        "ms": 6302,
         "msg": ""
       },
       {
@@ -141,8 +141,8 @@
         "plat": "kg",
         "ok": true,
         "code": "OK",
-        "playable": "520 ",
-        "ms": 932,
+        "playable": "TIMEOUT",
+        "ms": 6485,
         "msg": ""
       },
       {
@@ -152,7 +152,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 application/x-www-form-urlencoded",
-        "ms": 21171,
+        "ms": 22441,
         "msg": ""
       },
       {
@@ -162,7 +162,7 @@
         "ok": false,
         "code": "ERR",
         "playable": "",
-        "ms": 4108,
+        "ms": 6005,
         "msg": "汽水搜索未命中同名歌手匹配"
       },
       {
@@ -172,7 +172,7 @@
         "ok": false,
         "code": "ERR",
         "playable": "",
-        "ms": 7537,
+        "ms": 8923,
         "msg": "汽水搜索未命中同名歌手匹配"
       },
       {
@@ -182,7 +182,7 @@
         "ok": false,
         "code": "ERR",
         "playable": "",
-        "ms": 2956,
+        "ms": 5612,
         "msg": "汽水搜索未命中同名歌手匹配"
       },
       {
@@ -192,7 +192,7 @@
         "ok": false,
         "code": "ERR",
         "playable": "",
-        "ms": 7399,
+        "ms": 8020,
         "msg": "汽水搜索未命中同名歌手匹配"
       },
       {
@@ -202,18 +202,18 @@
         "ok": false,
         "code": "ERR",
         "playable": "",
-        "ms": 8141,
+        "ms": 8342,
         "msg": "汽水搜索未命中同名歌手匹配"
       },
       {
         "date": "2026-12-21",
         "src": "suyinKuwo",
         "plat": "kw",
-        "ok": false,
-        "code": "LINK_EXPIRED",
-        "playable": "",
-        "ms": 1992,
-        "msg": "LINK_EXPIRED: 溯音酷我签名URL已过期(CDN 410)，不可播"
+        "ok": true,
+        "code": "OK",
+        "playable": "206 audio/mpeg",
+        "ms": 2663,
+        "msg": ""
       },
       {
         "date": "2026-12-21",
@@ -222,18 +222,18 @@
         "ok": true,
         "code": "OK",
         "playable": "206 audio/mpeg",
-        "ms": 1301,
+        "ms": 881,
         "msg": ""
       },
       {
         "date": "2026-12-21",
         "src": "suyinKuwo",
         "plat": "tx",
-        "ok": false,
-        "code": "LINK_EXPIRED",
-        "playable": "",
-        "ms": 980,
-        "msg": "LINK_EXPIRED: 溯音酷我签名URL已过期(CDN 410)，不可播"
+        "ok": true,
+        "code": "OK",
+        "playable": "206 audio/mpeg",
+        "ms": 1417,
+        "msg": ""
       },
       {
         "date": "2026-12-21",
@@ -242,7 +242,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 audio/mpeg",
-        "ms": 508,
+        "ms": 575,
         "msg": ""
       },
       {
@@ -252,7 +252,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 audio/mpeg",
-        "ms": 501,
+        "ms": 1037,
         "msg": ""
       },
       {
@@ -262,7 +262,7 @@
         "ok": false,
         "code": "NOT_FOUND",
         "playable": "",
-        "ms": 2631,
+        "ms": 2287,
         "msg": "NOT_FOUND: 网易云该歌曲不可试听(可能需VIP)，跳过"
       },
       {
@@ -272,7 +272,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 audio/mpeg",
-        "ms": 1394,
+        "ms": 3703,
         "msg": ""
       },
       {
@@ -282,7 +282,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 audio/mpeg; charset=UTF-8",
-        "ms": 827,
+        "ms": 1729,
         "msg": ""
       },
       {
@@ -292,7 +292,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 application/octet-stream",
-        "ms": 1138,
+        "ms": 3005,
         "msg": ""
       }
     ]
@@ -342,20 +342,22 @@
     {
       "label": "suyinKuwo",
       "url": "https://oiapi.net/api/Kuwo",
-      "rate": 66.7,
-      "total": 27
+      "rate": 70,
+      "total": 30
     },
     {
       "label": "kuwoOfficial",
       "url": "http://antiserver.kuwo.cn/anti.s",
-      "rate": 66.7,
-      "total": 27
+      "rate": 70,
+      "total": 30
     }
   ],
   "limited": [],
   "fragment": [],
   "changes": [
+    "🟢 **suyinKuwo**：2026-12-20 失败 → 2026-12-21 **恢复**",
     "🔴 **changqingVip**：2026-12-20 可用 → 2026-12-21 **失败**（HTTP 404）",
-    "🔴 **changqingVip**：2026-12-20 可用 → 2026-12-21 **失败**（HTTP 404）"
+    "🔴 **changqingVip**：2026-12-20 可用 → 2026-12-21 **失败**（HTTP 404）",
+    "🔴 **txSearch QQ 搜索接口**：2026-12-20 可用 → 2026-12-21 **失败**（TIMEOUT）"
   ]
 }
