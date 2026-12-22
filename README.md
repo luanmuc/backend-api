@@ -41,7 +41,7 @@ https://ghproxy.net/raw.githubusercontent.com/luanmuc/backend-api/master/lx-sour
 | 平台 | 可用音质 | 主路子源 | 交叉验证 |
 |---|---|---|---|
 | 网易云 wy | 128k / 320k / flac / flac24bit | 念心MCP / 星海后端 / 长青海棠 / wyOuter | mcp.nianxinxz.com ❌ HTTP 520；yy.kxwa.top ✅；musicapi.haitangw.net ❌ HTTP 404；oiapi.net ✅；music.163.com ✅ |
-| 酷我 kw | 128k / 320k / flac / flac24bit | 溯音酷我（动态档位）+ 星海后端 + 长青海棠 | oiapi.net ✅；yy.kxwa.top ✅；musicapi.haitangw.net ✅；search.kuwo.cn ❌ ETIMEDOUT；antiserver.kuwo.cn ❌ ETIMEDOUT；nmobi.kuwo.cn ❌ ETIMEDOUT |
+| 酷我 kw | 128k / 320k / flac / flac24bit | 溯音酷我（动态档位）+ 星海后端 + 长青海棠 | oiapi.net ✅；yy.kxwa.top ✅；musicapi.haitangw.net ✅；search.kuwo.cn ✅；antiserver.kuwo.cn ✅；nmobi.kuwo.cn ❌ HTTP 404 |
 | QQ tx | 128k / 320k / flac | suyinKuwo / 晴亮(tx) 主备 / 落月(tx) / 念心MCP | music.lzmhhh.com ❌ 超时不稳定；api.xunhuisi.store ✅；api.vkeys.cn ✅；mcp.nianxinxz.com ❌ HTTP 520；oiapi.net ❌ HTTP 404 |
 | 酷狗 kg | 128k / 320k / flac / flac24bit | 念心MCP / 星海后端（hires 24bit） | mcp.nianxinxz.com ❌ HTTP 520；yy.kxwa.top ✅；oiapi.net ✅ |
 | 咪咕 mg | 128k / 320k / flac / flac24bit | 咪咕官方（PQ/HQ/SQ/ZQ24） | app.c.nf.migu.cn ✅；app.c.vip.migu.cn ✅；oiapi.net ✅ |
