@@ -87,6 +87,23 @@
 | `bileizhenWy` | wy | `standard` 5.2MB mp3 | `exhigh` 13MB mp3 | `lossless` 32.5MB FLAC 44.1k/16 | `hires` 真 24bit（《起风了》88.2k/24bit）或回退 flac16 由验真判档 | `api.bileizhen.top/api/netease` 直出 206 音频流；wy 链 12；VIP 歌 404 |
 | `nanorockyWy` | wy | `br=128` 5.2MB mp3 | `br=320` 13.0MB mp3 | `br=999000` 与 flac24bit 共用 | `br=999000` 实测 192kHz/24bit FLAC（181.8MB/213.6MB） | `metingapi.nanorocky.top/` 直出 206；wy 链 13；tx 503 不接 |
 
+### 2.3 v10.2 网易候选补源与限流修正（2026-12-22，见 `docs/SOURCE_REGISTRY.md` 摘要）
+
+| 源 | 平台 | 128k | 320k | flac | flac24bit | 交付域名/说明 |
+|---|---|---|---|---|---|---|
+| `baimusicWy` | wy | ✅ `m701.music.126.net` 直链，Range 206 | ✅ 同 host 直链，Range 206 | ✅ 同 host FLAC，Range 206 | 不接（实测 `quality=flac24bit` 三首歌均返回与 128k 相同的 mp3 直链；`quality=master` 返 FLAC 但未验样率/位深） | `http://106.55.0.102/baimusic/musicurl.php?source=wy&musicId={id}&quality={q}`；JSON `code=0` + `url`；前置校验仅接受 `music.126.net` 并拒绝 `d1.music.126.net/dmusic/`；明文 HTTP 裸 IP，仅作 wy14 链尾候选 |
+| `cxzjaWy` | wy | 同 v9.14 | 同 v9.14 | 同 v9.14 | 不映射 | 2026-12-22 上游返回 `code=514`「今日该接口请求次数已达上限」，handler 429/511/514 统一归一 `RATE_LIMIT` |
+
+**星海 KG `_types` hash 独立实测**：以《晴天》蓝心羽真实 `FileHash=f0315c…` / `HQFileHash=da236f…` / `SQFileHash=7c7bc1…` 分别请求 `yy.kxwa.top/lx/api/?source=kg&quality=128k|320k|flac|hires`，同一档四种输入均返回完全相同的 CDN 文件名（128k→`f0315c…`、320k→`da236f…`、flac→`7c7bc1…`、hires→`63b951…`）；上游按 `mainHash` 定位歌曲后自行解析档位文件，换 `_types` 专属 hash 无收益，保留主 `hash` 防片段/错档。
+
+### 2.4 v10.3 酷我候选补源（2026-12-23，见 `docs/SOURCE_REGISTRY.md` 摘要）
+
+| 源 | 平台 | 128k | 320k | flac | flac24bit | 交付域名/说明 |
+|---|---|---|---|---|---|---|
+| `yunmgeKw` | kw | ✅ `128kmp3` 4.8-5.2MB（晴天/七里香/海阔天空/稻香） | ✅ `320kmp3` 12-13MB | ✅ `2000kflac` 32.8-35.8MB 真 `fLaC`，Range 206；只取 `.flac` 结尾项 | 不接（`4000kflac/hires` 与 flac 同文件或返回 209MB 异常魔数） | `https://api.yunmge.com/api/song_kuwo?token=<公开脚本 token>&name={歌名 歌手}&n=1&num=10`；返回 `data.song_id` 必须等于请求 rid，并校验歌名/歌手/时长 ±5s；1 req/s 限流 code 511/429 → `RATE_LIMIT`；kw 链 11 链尾候选 |
+
+**旧判否更正**：2026-10-29 曾在文档中记录 `yunmge` 判否（旧域名/实体定位误判）；2026-12-23 对 `https://api.yunmge.com/api/song_kuwo` 实测 128k/320k/flac 均为真全曲，按新实证接入，历史原文保留在归档不篡改。
+
 **验证结论**：新增两平台四档均由真实 HTTP Range/结构头确认全曲（非 12s 试听）；`xinghaiBackend` 429 归一 `RATE_LIMIT`，wy/kg 经 `mainHash`/`songmid` 与真实歌曲身份对齐；`changqingVip` wy 响应 `duration` 与歌曲一致，主备主机均可直出。
 
 R80 实测（2026-11-23）：`audius` 两档（128k/320k）交付同一 `/stream` 链，跟随 302 → `creatornode.audius.co`，`Range: bytes=0-4095` → `206 audio/mpeg` 4096 字节 `ID3`；原文件多为 320k mp3，低档拿到原文件不低于声明。`is_streamable=false` 的曲（如 qRgvP）`/stream` 直接 404，handler 已按此拒收。中文歌能搜到但多为翻唱/不可流式。

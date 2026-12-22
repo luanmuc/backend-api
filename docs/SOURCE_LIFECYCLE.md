@@ -1,13 +1,13 @@
-# 源生命周期治理（v9.9.0）
+# 源生命周期治理（v10.3.0）
 
-> 目标：把“加源/砍源”从临时决定变成可复核流程。预算固定 **23 登记 = 21 上链 + 2 观察**（v9.9 由 15/13/2 扩至 19/17/2；v9.14 新增三条网易补源后扩至 22/20/2；v10.1 新增酷狗官方直连源后扩至 23/21/2）；一进一出，不允许预算无声膨胀。
+> 目标：把“加源/砍源”从临时决定变成可复核流程。预算固定 **25 登记 = 23 上链 + 2 观察**（v9.9 由 15/13/2 扩至 19/17/2；v9.14 新增三条网易补源后扩至 22/20/2；v10.1 新增酷狗官方直连源后扩至 23/21/2；v10.2 新增 baimusicWy 网易候选后扩至 24/22/2；v10.3 新增 yunmgeKw 云萌阁酷我候选后扩至 25/23/2）；一进一出，不允许预算无声膨胀。
 
 ## 1. 预算与名额
 
 | 项 | 数量 | 规则 |
 |---|---:|---|
-| 登记源 | 19 | `SOURCE_HANDLERS` / `SOURCE_TOGGLES` 必须等量 |
-| 上链源 | 17 | 必须有 `lifecycle=active` + `chain` 位次 |
+| 登记源 | 25 | `SOURCE_HANDLERS` / `SOURCE_TOGGLES` 必须等量 |
+| 上链源 | 23 | 必须有 `lifecycle=active` + `chain` 位次 |
 | 观察源 | 2 | 默认关闭、无链位次、必须 `reviewAt` |
 | 同上游族 | 1 | 同 `upstreamGroup` 只允许一条在册 |
 
@@ -52,7 +52,7 @@
 ## 4. 一进一出
 
 - 任何新增 active 必须绑定一次退役或降级；提交说明必须写“进：X / 出：Y”。
-- 只加观察源不触发一进一出，但登记总数仍不得超过 19。
+- 只加观察源不触发一进一出，但登记总数仍不得超过 25。
 - 紧急故障可先 `manualOff`/运行时关闭，不得直接改预算；正式退役仍走五条退出线。
 
 ## 5. 复核节奏
@@ -67,7 +67,7 @@
 ## 6. 机器闸门
 
 ```bash
-node scripts/source-inventory.js --check   # 19/17/2、同族唯一、probation 规则
+node scripts/source-inventory.js --check   # 25/23/2、同族唯一、probation 规则
 node test/audit/y-provider-contract.js     # 契约 16 条
 node test/audit/s-source-lifecycle.js      # 生命周期 14 条
 node test/lx-source-smoke-test.js          # 端到端冒烟

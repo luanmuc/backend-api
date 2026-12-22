@@ -9,6 +9,7 @@ api.music.lerd.dpdns.org
 api.vkeys.cn
 api.xcvts.cn
 api.xunhuisi.store
+api.yunmge.com
 app.c.nf.migu.cn
 app.c.vip.migu.cn
 beta-luna.douyin.com
@@ -29,4 +30,4 @@ trackercdn.kugou.com
 yy.kxwa.top
 zrcdy.dpdns.org
 
-# raw-ip endpoints (not representable in hosts allowlist): 175.27.166.236
+# raw-ip endpoints (not representable in hosts allowlist): 106.55.0.102, 175.27.166.236

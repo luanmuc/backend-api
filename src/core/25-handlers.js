@@ -79,6 +79,12 @@ const BILEIZHEN_WY_API = "https://api.bileizhen.top/api/netease";
 const BILEIZHEN_WY_LEVEL = { "128k": "standard", "320k": "exhigh", flac: "lossless", flac24bit: "hires" };
 const NANOROCKY_WY_API = "https://metingapi.nanorocky.top/";
 const NANOROCKY_WY_BR = { "128k": "128", "320k": "320", flac: "999000", flac24bit: "999000" };
+// 2026-12-22：墨澜 v2.4.1 新增 wy 主接口；只接实测有效的 128k/320k/flac（flac24bit 实测回退 128k mp3）
+const BAIMUSIC_WY_API = "http://106.55.0.102/baimusic/musicurl.php";
+const BAIMUSIC_WY_QUALITY = { "128k": "128k", "320k": "320k", flac: "flac" };
+const YUNMGE_KW_API = "https://api.yunmge.com/api/song_kuwo";
+const YUNMGE_KW_TOKEN = "api-0f4c98742ece00c6c68b0baf1c32014cbc5cd22a3502fe99";
+const YUNMGE_KW_LABEL = { "128k": "128kmp3", "320k": "320kmp3", flac: "2000kflac" };
 
 const HELLOWORLD_KW_BR = { "128k": "128kmp3", "320k": "320kmp3", flac: "2000kflac", flac24bit: "4000kflac" };
 const { wrapExecute } = require("./19-dispatch.js");
@@ -409,18 +415,119 @@ async function cxzjaWyGetUrl(platform, songId, quality, songInfo, cancelToken = 
   });
   const body = res && res.body;
   if (!body || typeof body !== "object") throw new Error(`${ERROR_CODES.SERVER_ERROR}: CXZJA网易返回无效`);
-  if (Number(body.code) === 429) {
-    const rateErr = new Error(`${ERROR_CODES.RATE_LIMIT}: CXZJA网易请求过频`);
+  const code = Number(body.code);
+  if (code === 429 || code === 511 || code === 514) {
+    const rateErr = new Error(`${ERROR_CODES.RATE_LIMIT}: CXZJA网易请求受限(${code}${body.msg ? " " + body.msg : ""})`);
     rateErr.code = ERROR_CODES.RATE_LIMIT;
     throw rateErr;
   }
   const msg = body.msg || body.message;
   const url = body.data && typeof body.data.url === "string" ? body.data.url : "";
-  if (Number(body.code) !== 200 || !HTTP_URL_REGEX.test(url)) {
+  if (code !== 200 || !HTTP_URL_REGEX.test(url)) {
     throw new Error(msg ? `${ERROR_CODES.NOT_FOUND}: ${msg}` : `${ERROR_CODES.NOT_FOUND}: CXZJA网易未返回可用链接`);
   }
   const u = upgradeToHttps(url);
   if (isPreviewFragmentUrl(u)) throw previewFragmentError("CXZJA网易只给试听片段", u, q);
+  return u;
+}
+
+// baimusic 网易云（墨澜 v2.4.1 新增）：JSON code=0 + url；只接 128k/320k/flac，且前置校验必须为网易 CDN 直链。
+function isWyCdnDirectUrl(url) {
+  const m = /^https?:\/\/([^/?#]+)(\/[^?#]*)?/i.exec(String(url || ""));
+  if (!m) return false;
+  const host = m[1].split(":")[0].toLowerCase();
+  if (!/(^|\.)music\.126\.net$/.test(host)) return false;
+  if (host === "d1.music.126.net" && /^\/dmusic\//i.test(m[2] || "")) return false;
+  return true;
+}
+
+async function baimusicWyGetUrl(platform, songId, quality, songInfo, cancelToken = null) {
+  assertProviderPlatform(platform, ["wy"], "baimusic网易仅支持wy平台");
+  const id = resolveWyExtraSongId(songId, songInfo, "baimusic网易");
+  const q = String(quality || "128k").toLowerCase();
+  const level = BAIMUSIC_WY_QUALITY[q];
+  if (!level) throw new Error(`${ERROR_CODES.PARAM_ERROR}: baimusic网易不支持音质 ${q}`);
+  const target = `${BAIMUSIC_WY_API}?source=wy&musicId=${encodeURIComponent(id)}&quality=${encodeURIComponent(level)}`;
+  const res = await httpRequestWithRetry(target, {
+    method: "GET",
+    headers: { "User-Agent": getMobileUserAgent(), "Accept": "application/json" },
+    timeout: TIMEOUT_CONFIG.parse,
+    follow_max: 5,
+    cancelToken
+  });
+  const body = res && res.body;
+  if (!body || typeof body !== "object") throw new Error(`${ERROR_CODES.SERVER_ERROR}: baimusic网易返回无效`);
+  if (Number(body.code) !== 0) {
+    throw new Error(body.msg || body.message ? `${ERROR_CODES.NOT_FOUND}: ${body.msg || body.message}` : `${ERROR_CODES.NOT_FOUND}: baimusic网易未返回可用链接`);
+  }
+  const raw = typeof body.url === "string" ? body.url : "";
+  if (!HTTP_URL_REGEX.test(raw)) throw new Error(`${ERROR_CODES.NOT_FOUND}: baimusic网易未返回可用链接`);
+  const u = upgradeToHttps(raw);
+  if (!isWyCdnDirectUrl(u)) throw new Error(`${ERROR_CODES.NOT_FOUND}: baimusic网易返回非 music.126.net 直链`);
+  if (isPreviewFragmentUrl(u)) throw previewFragmentError("baimusic网易只给试听片段", u, q);
+  return u;
+}
+
+function resolveKwSongRid(songId, songInfo, label) {
+  const info = songInfo || {};
+  const vals = [info.rid, info.songmid, info.id, info.songId, songId];
+  for (const v of vals) {
+    if (v !== undefined && v !== null && String(v).trim() !== "") return String(v).trim().replace(/^MUSIC_/i, "");
+  }
+  throw new Error(`${ERROR_CODES.PARAM_ERROR}: ${label}缺少kw rid`);
+}
+
+// yunmge 酷我（拾光音源内置公共 token）：GET /api/song_kuwo?token=&name={歌名 歌手}；只接 128k/320k/flac。
+// 上游按 name 搜索且 1 req/s 限流（code 511）→ 必须校验返回 song_id 与请求 rid 一致 + 歌名/歌手/时长。
+async function yunmgeKwGetUrl(platform, songId, quality, songInfo, cancelToken = null) {
+  assertProviderPlatform(platform, ["kw"], "云萌阁酷我仅支持kw平台");
+  const rid = resolveKwSongRid(songId, songInfo, "云萌阁酷我");
+  const q = String(quality || "128k").toLowerCase();
+  const label = YUNMGE_KW_LABEL[q];
+  if (!label) throw new Error(`${ERROR_CODES.PARAM_ERROR}: 云萌阁酷我不支持音质 ${q}`);
+  const info = songInfo || {};
+  const name = String(info.name || info.title || "").trim();
+  const singer = Array.isArray(info.singer) ? info.singer.join(" ") : String(info.singer || info.artist || "").trim();
+  if (!name || !singer) throw new Error(`${ERROR_CODES.PARAM_ERROR}: 云萌阁酷我需要歌名与歌手`);
+  const target = `${YUNMGE_KW_API}?token=${encodeURIComponent(YUNMGE_KW_TOKEN)}&name=${encodeURIComponent(`${name} ${singer}`)}&n=1&num=10`;
+  const res = await httpRequestWithRetry(target, {
+    method: "GET",
+    headers: { "User-Agent": getMobileUserAgent(), "Accept": "application/json" },
+    timeout: TIMEOUT_CONFIG.parse,
+    follow_max: 5,
+    cancelToken
+  });
+  const body = res && res.body;
+  if (!body || typeof body !== "object") throw new Error(`${ERROR_CODES.SERVER_ERROR}: 云萌阁酷我返回无效`);
+  const code = Number(body.code);
+  if (code === 511 || code === 429) {
+    const rateErr = new Error(`${ERROR_CODES.RATE_LIMIT}: 云萌阁酷我请求过频(${code}${body.msg ? " " + body.msg : ""})`);
+    rateErr.code = ERROR_CODES.RATE_LIMIT;
+    throw rateErr;
+  }
+  const msg = body.msg || body.message;
+  if (code !== 200) {
+    throw new Error(msg ? `${ERROR_CODES.NOT_FOUND}: ${msg}` : `${ERROR_CODES.NOT_FOUND}: 云萌阁酷我未返回可用链接`);
+  }
+  const data = body.data;
+  if (!data || typeof data !== "object") throw new Error(`${ERROR_CODES.NOT_FOUND}: 云萌阁酷我返回无数据`);
+  if (String(data.song_id === undefined || data.song_id === null ? "" : data.song_id) !== rid) {
+    throw new Error(`${ERROR_CODES.MISMATCH}: 云萌阁酷我返回歌曲ID不匹配(${data.song_id} != ${rid})`);
+  }
+  if (!titleMatch(name, data.name) || !artistMatch(singer, data.artist)) {
+    throw new Error(`${ERROR_CODES.MISMATCH}: 云萌阁酷我返回歌名或歌手不匹配`);
+  }
+  const wantSec = normalizeDurationSec(info.duration ?? info.interval);
+  const gotSec = normalizeDurationSec(data.duration);
+  if (wantSec && gotSec && Math.abs(wantSec - gotSec) > 5) {
+    throw new Error(`${ERROR_CODES.MISMATCH}: 云萌阁酷我返回时长不匹配(${gotSec}s != ${wantSec}s)`);
+  }
+  const list = Array.isArray(data.all_bitrates) ? data.all_bitrates : [];
+  let candidates = list.filter(it => it && String(it.label || "").toLowerCase() === label && typeof it.play_url === "string" && HTTP_URL_REGEX.test(it.play_url));
+  if (q === "flac") candidates = candidates.filter(it => /\.flac(?:$|[?#])/i.test(it.play_url));
+  if (!candidates.length) throw new Error(`${ERROR_CODES.NOT_FOUND}: 云萌阁酷我无 ${q} 链接`);
+  const u = upgradeToHttps(assertDeliverableUrl(candidates[0].play_url, "云萌阁酷我"));
+  if (isPreviewFragmentUrl(u)) throw previewFragmentError("云萌阁酷我只给试听片段", u, q);
   return u;
 }
 
@@ -1272,6 +1379,8 @@ const HANDLER_IMPLS = {
   cxzjaWyGetUrl,
   bileizhenWyGetUrl,
   nanorockyWyGetUrl,
+  baimusicWyGetUrl,
+  yunmgeKwGetUrl,
 };
 const SOURCE_HANDLERS = {};
 for (const id of GENERATED_PROVIDER_ORDER) {
@@ -1299,6 +1408,8 @@ module.exports = {
   cxzjaWyGetUrl,
   bileizhenWyGetUrl,
   nanorockyWyGetUrl,
+  baimusicWyGetUrl,
+  yunmgeKwGetUrl,
   huibqGetUrl,
   juheGetUrl,
   qingliangTxGetUrl,
@@ -1332,6 +1443,9 @@ module.exports = {
   CXZJA_WY_TOKEN,
   BILEIZHEN_WY_API,
   NANOROCKY_WY_API,
+  BAIMUSIC_WY_API,
+  YUNMGE_KW_API,
+  YUNMGE_KW_TOKEN,
   HUIBQ_API,
   HUIBQ_REQUEST_KEY,
   resolveColdStartTimeout,

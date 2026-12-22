@@ -53,6 +53,8 @@ const ENDPOINTS = [
   { url: 'https://api.cxzja.cn/api/wymusic', sources: ['cxzjaWy'], kind: 'param', note: 'v9.14 CXZJA 网易；需 token+mode=json+rid+br，裸 GET 4xx；wy 链 11' },
   { url: 'https://api.bileizhen.top/api/netease', sources: ['bileizhenWy'], kind: 'param', note: 'v9.14 LeiZ 网易；需 id+level，直出音频流 206；wy 链 12' },
   { url: 'https://metingapi.nanorocky.top/', sources: ['nanorockyWy'], kind: 'param', note: 'v9.14 NanoRocky 网易；需 server=netease&type=url&id&br；999000 实测 192kHz/24bit；wy 链 13' },
+  { url: 'http://106.55.0.102/baimusic/musicurl.php', sources: ['baimusicWy'], kind: 'param', note: 'v10.2 baimusic 网易（墨澜 2.4.1）；需 source=wy&musicId&quality=128k/320k/flac，返回 music.126.net 直链；明文 HTTP 裸 IP；wy 链 14' },
+  { url: 'https://api.yunmge.com/api/song_kuwo', sources: ['yunmgeKw'], kind: 'param', note: 'v10.3 云萌阁酷我（拾光音源内置 token）；GET token&name=歌名 歌手&n=1&num=10，只接 128k/320k/flac，code 511 限流归一 RATE_LIMIT；kw 链 11' },
   // ---- 工具类端点（非 SOURCE_HANDLERS 里的源，无 SOURCE_TOGGLES 开关）----
   { url: 'https://music.163.com/api/song/lyric', sources: [], label: 'wyLyric 网易歌词接口', kind: 'endpoint', toggleable: false, note: '官方公开接口' },
   { url: 'https://music.163.com/api/song/detail', sources: [], label: 'wyDetail 网易详情接口', kind: 'endpoint', toggleable: false, note: '官方公开接口' },

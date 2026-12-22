@@ -53,16 +53,16 @@ function main() {
       assert.ok(k in mod, `缺少导出 ${k}`);
     }
   });
-  rec('B3', '契约 23/21/2', () => {
+  rec('B3', '契约 25/23/2', () => {
     const ids = Object.keys(mod.SOURCE_HANDLERS);
-    assert.strictEqual(ids.length, 23);
-    assert.strictEqual(ids.filter(id => mod.SOURCE_HANDLERS[id].lifecycle === 'active').length, 21);
+    assert.strictEqual(ids.length, 25);
+    assert.strictEqual(ids.filter(id => mod.SOURCE_HANDLERS[id].lifecycle === 'active').length, 23);
     assert.strictEqual(ids.filter(id => mod.SOURCE_HANDLERS[id].lifecycle === 'probation').length, 2);
-    assert.strictEqual(mod.PROVIDER_CONTRACT.registered, 23);
+    assert.strictEqual(mod.PROVIDER_CONTRACT.registered, 25);
   });
   rec('B4', 'PROVIDER_SPECS 与运行时契约逐源一致', () => {
     const all = mod.PROVIDER_SPECS.all;
-    assert.strictEqual(all.length, 23);
+    assert.strictEqual(all.length, 25);
     for (const s of all) {
       const h = mod.SOURCE_HANDLERS[s.id];
       assert.ok(h, `规格源未登记: ${s.id}`);

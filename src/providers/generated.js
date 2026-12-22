@@ -23,6 +23,8 @@ module.exports = {
     "bileizhenWy",
     "nanorockyWy",
     "kugouOfficial",
+    "baimusicWy",
+    "yunmgeKw",
     "suyinQQ",
     "suyinMigu"
   ],
@@ -47,17 +49,19 @@ module.exports = {
     "cxzjaWy",
     "bileizhenWy",
     "nanorockyWy",
-    "kugouOfficial"
+    "kugouOfficial",
+    "baimusicWy",
+    "yunmgeKw"
   ],
   "probationIds": [
     "suyinQQ",
     "suyinMigu"
   ],
   "summary": {
-    "registered": 23,
-    "active": 21,
+    "registered": 25,
+    "active": 23,
     "probation": 2,
-    "defaultEnabled": 17
+    "defaultEnabled": 19
   },
   "handlerNames": {
     "suyinKuwo": "suyinKuwoGetUrl",
@@ -81,6 +85,8 @@ module.exports = {
     "bileizhenWy": "bileizhenWyGetUrl",
     "nanorockyWy": "nanorockyWyGetUrl",
     "kugouOfficial": "kugouOfficialGetUrl",
+    "baimusicWy": "baimusicWyGetUrl",
+    "yunmgeKw": "yunmgeKwGetUrl",
     "suyinQQ": "suyinPlatformProvider",
     "suyinMigu": "suyinPlatformProvider"
   },
@@ -106,6 +112,8 @@ module.exports = {
     "bileizhenWy": true,
     "nanorockyWy": true,
     "kugouOfficial": true,
+    "baimusicWy": true,
+    "yunmgeKw": true,
     "suyinQQ": false,
     "suyinMigu": false
   },
@@ -461,6 +469,33 @@ module.exports = {
         }
       ]
     },
+    "baimusicWy": {
+      "tier": "secondary",
+      "quality": "flac",
+      "useHandler": true,
+      "handlerPlatform": "wy",
+      "handlerSong": {
+        "songmid": "347230",
+        "id": "347230",
+        "name": "海阔天空",
+        "singer": "Beyond",
+        "duration": 326000
+      }
+    },
+    "yunmgeKw": {
+      "tier": "secondary",
+      "quality": "flac",
+      "useHandler": true,
+      "handlerPlatform": "kw",
+      "handlerSong": {
+        "rid": "228908",
+        "songmid": "228908",
+        "id": "228908",
+        "name": "晴天",
+        "singer": "周杰伦",
+        "duration": 269000
+      }
+    },
     "suyinQQ": {
       "tier": "secondary",
       "probes": [
@@ -520,6 +555,8 @@ module.exports = {
     "bileizhenWy": "bileizhen",
     "nanorockyWy": "nanorocky",
     "kugouOfficial": "kugou-official",
+    "baimusicWy": "baimusic",
+    "yunmgeKw": "yunmge",
     "suyinQQ": "oiapi",
     "suyinMigu": "xcvts"
   },
@@ -599,6 +636,12 @@ module.exports = {
       "https://songsearch.kugou.com/song_search_v2",
       "https://trackercdn.kugou.com/i/v2/"
     ],
+    "baimusicWy": [
+      "http://106.55.0.102/baimusic/musicurl.php"
+    ],
+    "yunmgeKw": [
+      "https://api.yunmge.com/api/song_kuwo"
+    ],
     "suyinQQ": [
       "https://oiapi.net/api/QQ_Music"
     ],
@@ -620,6 +663,7 @@ module.exports = {
     "api.vkeys.cn",
     "api.xcvts.cn",
     "api.xunhuisi.store",
+    "api.yunmge.com",
     "app.c.nf.migu.cn",
     "app.c.vip.migu.cn",
     "beta-luna.douyin.com",
@@ -641,6 +685,7 @@ module.exports = {
     "zrcdy.dpdns.org"
   ],
   "rawIpEndpoints": [
+    "106.55.0.102",
     "175.27.166.236"
   ]
 };

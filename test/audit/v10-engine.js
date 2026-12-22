@@ -31,9 +31,9 @@ async function recAsync(id, name, fn) {
   catch (e) { fails.push(id); console.log(`❌ [${id}] ${name}\n   ${e.stack || e.message}`); }
 }
 
-rec('V1', 'Manifest v2 完整：23 源均有 probe/endpoints/faultDomain/order，生成物无漂移', () => {
+rec('V1', 'Manifest v2 完整：25 源均有 probe/endpoints/faultDomain/order，生成物无漂移', () => {
   const specs = require(path.join(ROOT, 'src/providers/index.js'));
-  assert.strictEqual(specs.all.length, 23);
+  assert.strictEqual(specs.all.length, 25);
   for (const s of specs.all) {
     assert.ok(s.probe && s.probe.tier, `${s.id} 缺 probe`);
     assert.ok(Array.isArray(s.endpoints) && s.endpoints.length, `${s.id} 缺 endpoints`);
@@ -46,7 +46,7 @@ rec('V1', 'Manifest v2 完整：23 源均有 probe/endpoints/faultDomain/order�
     assert.strictEqual(h.handlerName, s.handler, `${s.id} 运行时 handlerName 漂移`);
     assert.ok(h && h.faultDomain === s.faultDomain && h.probe && h.endpoints.length === s.endpoints.length, `${s.id} handler 未挂 manifest v2 字段`);
   }
-  assert.deepStrictEqual(gen.summary, { registered: 23, active: 21, probation: 2, defaultEnabled: 17 });
+  assert.deepStrictEqual(gen.summary, { registered: 25, active: 23, probation: 2, defaultEnabled: 19 });
   assert.deepStrictEqual(Object.keys(gen.sourceToggles).sort(), Object.keys(mod.SOURCE_HANDLERS).sort());
   execFileSync(process.execPath, [path.join(ROOT, 'scripts/generate-manifest.js'), '--check'], { cwd: ROOT, stdio: 'pipe' });
 });
@@ -107,10 +107,10 @@ rec('V4', '跨平台交付统一出口：suyinKuwo 源内跨平台与共享链�
   assert.strictEqual(same.fallback, undefined);
 });
 
-rec('V5', '生成探针表覆盖 23 源且必需字段完整（suyinKuwo 3 档 / suyin163 动态 ID）', () => {
-  assert.strictEqual(Object.keys(gen.probeConfig).length, 23, '生成探针表应覆盖全部 23 源');
+rec('V5', '生成探针表覆盖 25 源且必需字段完整（suyinKuwo 3 档 / suyin163 动态 ID）', () => {
+  assert.strictEqual(Object.keys(gen.probeConfig).length, 25, '生成探针表应覆盖全部 25 源');
   const cfg = mod.buildProbeConfig();
-  assert.strictEqual(Object.keys(cfg).length, 19, '运行期探针表应排除 4 个默认关闭的非观察源');
+  assert.strictEqual(Object.keys(cfg).length, 21, '运行期探针表应排除 4 个默认关闭的非观察源');
   assert.strictEqual(cfg.suyinKuwo.probes.length, 3);
   assert.strictEqual(cfg.suyinKuwo.probes[0].useHandler, true);
   assert.strictEqual(cfg.suyin163, undefined, '默认关闭的 suyin163 不进运行期探针表');

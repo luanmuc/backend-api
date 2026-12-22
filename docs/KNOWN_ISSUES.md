@@ -32,6 +32,20 @@
 | K11 | FIXED | — | App 自定义源曾按内置 `_qualitys` 把 flac 错降 128k | App `src/core/music/utils.ts` 只按 `global.lx.qualityList[source]`；提交 `484b168e` | 已回归；后续改动不得重新引入 `_qualitys` |
 | K12 | FIXED | — | 片段缓存命中后 `fragment` 被固定写成 false | App `src/utils/data.ts` / `online.ts` / `utils.ts` 的 P1-CACHE；`check_quality_request_runtime` 12/0 | 已回归；缓存按实际档 + 片段真值写 |
 
+### v10.3.0 新增取舍 / 外部阻塞（2026-12-23）
+
+| ID | 状态 | 严重度 | 问题 | 证据 / 位置 | 下一步 |
+|---|---|---|---|---|---|
+| K-YUNMGE-1 | DEFERRED | 低 | `yunmgeKw` 使用拾光音源公开脚本内置 token（`api-0f4c…`），非自有凭据，未来可能被上游轮换/失效；且上游按 1 req/s 限流 | 2026-12-23 实测 `api.yunmge.com/api/song_kuwo` 128k/320k/flac 真全曲 Range 206；短时连续请求返回 `code:511`；token 来自公开脚本 | 仅作 kw11 链尾候选；511/429 已归一 `RATE_LIMIT` 交退避/熔断；token 失效将按健康探测自动摘源并复核（reviewEveryDays=30） |
+| K-YUNMGE-2 | DEFERRED | 低 | `yunmgeKw` 仅接 128k/320k/flac，`4000kflac/hires` 不可信（与 flac 同文件或 209MB 异常魔数），不映射 `flac24bit` | `七里香` 4000kflac 返回 209,499,272B 魔数 `/;3!`；`海阔天空` 4000kflac 与 flac 同为 32,879,211B | 明确 `PARAM_ERROR`；待上游提供可验真 24bit 文件再评估 |
+
+### v10.2.0 新增取舍 / 外部阻塞（2026-12-22）
+
+| ID | 状态 | 严重度 | 问题 | 证据 / 位置 | 下一步 |
+|---|---|---|---|---|---|
+| K-BAIMUSIC-1 | DEFERRED | 低 | `baimusicWy` 接口为明文 HTTP 裸 IP（`106.55.0.102`），HostKeeper 无法生成域名放行规则；`flac24bit`/`master` 未映射 | 2026-12-22 实测 128k/320k/flac 可用且 Range 206；`flac24bit` 三首均回退 128k mp3；`master` 未验样率/位深；`scripts/generate-manifest.js` 输出 `rawIpEndpoints` 2 条（含本源） | 只做 wy14 链尾候选、默认开启；若上游改 HTTPS 域名再补 HostKeeper；`master` 实测样率/位深后再评估是否扩 flac24bit |
+| K-CXZJA-1 | BLOCKED | 中 | `cxzjaWy` 上游每日限流（HTTP 200 + `code:514`「今日该接口请求次数已达上限」） | 2026-12-22 实测 `https://api.cxzja.cn/api/wymusic` 返回 514；已把 429/511/514 统一归一 `RATE_LIMIT` 交退避/熔断，不误判业务失败 | 待上游配额恢复；持续 514 则按五条退出线评审 |
+
 ## 二、交付真实性 / 验真
 
 | ID | 状态 | 严重度 | 问题 | 证据 / 位置 | 下一步 |
