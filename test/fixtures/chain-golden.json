@@ -1,6 +1,6 @@
 {
-  "version": "10.6.2",
-  "sourceHead": "e1badaf",
+  "version": "10.7.0",
+  "sourceHead": "0069bff",
   "platforms": {
     "kw": {
       "128k": [
@@ -9,6 +9,7 @@
         "helloworldKw",
         "kuwoOfficial",
         "changqingVip",
+        "nianxinMcp",
         "kuwoStream",
         "qishuiFallback",
         "yunmgeKw"
@@ -18,6 +19,7 @@
         "xinghaiBackend",
         "helloworldKw",
         "changqingVip",
+        "nianxinMcp",
         "kuwoStream",
         "qishuiFallback",
         "yunmgeKw"
@@ -27,6 +29,7 @@
         "xinghaiBackend",
         "helloworldKw",
         "changqingVip",
+        "nianxinMcp",
         "kuwoStream",
         "qishuiFallback",
         "yunmgeKw"

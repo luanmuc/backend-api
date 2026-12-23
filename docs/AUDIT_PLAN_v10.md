@@ -1,5 +1,10 @@
 # 音源仓库审计计划 v11.0（重构版 · 活文档 · 唯一入口）
 
+> **v10.7.0 增补基线（2026-12-23）**：
+> - 源仓 **v10.7.0**（产物 546385 bytes / 11075 行，`@version 10.7.0`，契约 19/19/0、默认开启 16）念心 kw 旧直链并回：`nianxinMcp` 扩 `kw`（kw7，changqingVip 后 / kuwoStream 前，`maxQualityByPlatform:{kw:"flac"}`，跨平台 `anchors` 保持 `hash/songmid/id`（kw 单独读 `rid`））并走 `music.nxinxz.com/kw.php?id={rid}&level=standard|exhigh|lossless&type=mp3`；kw `flac24bit` 抛 `PARAM_ERROR`；wy/tx/kg 原通道不变；`112.84.131.0/24` 共享组补 `music.nxinxz.com`；端点 31→32、HostKeeper 23→24；新增 `test/audit/v107-sources.js` V107-1~V107-4。
+> - 审计面：①provider 规格/链位/kw 上限与 `anchors`；②kw 三档 URL 映射、ID 回退（rid→songmid→id→songId）与 `flac24bit` 拒绝；③kw 链位与 flac24bit 链排除、wy/tx/kg 不回退；④偶发 12s 试听片段依赖既有 `verifyDelivery` 闸门；⑤smoke/v101-sources 的 404/网络全挂 mock 已按直接 URL 源适配。
+> - 实跑（2026-12-23）：`node test/audit/v107-sources.js` **4/0**、`v101-sources` **8/0**、smoke 67 组、`npm test` **61 脚本 rc=0**、`verify:bundle` **8/0**、`manifest:check`/`inventory`/`api-surface` OK、`test:stress` **S12/0 + T14/0 + V138/0**、`test:mutation --strict` **22 killed / 0 survived**、`docs-audit` 硬失败 0、`self-check` 通过；App 侧仅同步文档版本，无运行时改动。
+
 > **v10.6.2 增补基线（2026-12-23）**：
 > - 源仓 **v10.6.2**（产物 545202 bytes / 11053 行，`@version 10.6.2`，契约 19/19/0、默认开启 16）拾光吸收与降档优化：`25-handlers` 落月 `110001`/风控→`RATE_LIMIT` 与 `NOT_FOUND` 显式码、咪咕搜索「歌名+歌手」→纯歌名回退；`19-dispatch` 已知酷我线路无损请求有损扩展名早拒（`lossyUrlReject`）；`22-chain` 请求级非末档跳过临时失败源、128k 末档保底；`v101-sources` V101-5~V101-8；`source-pipeline` P1/P2 同步 qishui 默认关闭口径（resurrect 3 / maintain 16）。
 > - 实跑（2026-12-23）：`node --check lx-source.js` OK、`v101-sources` **8/0**、smoke 67 组、`npm test` **60 脚本 rc=0**、`verify:bundle` **8/0**、`manifest:check`/`inventory`/`api-surface` OK、`test:stress` **S12/0 + T14/0 + V138/0**、`test:mutation --strict` **22 killed / 0 survived**、`docs-audit` 硬失败 0、`self-check` 通过；App 侧仅同步文档版本，无运行时改动。

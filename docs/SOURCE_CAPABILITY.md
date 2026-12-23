@@ -1,6 +1,6 @@
 # 音源能力矩阵与适配要求
 
-> 实测日期：2026-11-21（R79 2026-11-23；R80 2026-11-23；R85 2026-12-10；R86 ikun 关源 2026-12-10；R87 2026-12-10；v9.9 四新源 2026-12-18；v9.13 洛雪音源包 2026-12-20；**v9.14 三条网易补源 2026-12-20**；**v9.15 可信调度修复 2026-12-21（无新增源/能力变更）**；**v10 源接入引擎 v2 2026-12-21**；**v10.4.0 凭据治理与生命周期收口 2026-12-23（退役 6 源，无新增能力）**；**v10.5.0 可用性收口 2026-12-23（无新增源/能力，凭据源 App 配置链路 + 域名到期三级预警）**）　基线：`lx-source.js` **v10.5.0**（**19 登记源 / 19 上链 / 0 观察，默认开启 17**；下表历史行保留关源前实测存档，v9.9/v9.13/v9.14/v10.1/v10.2/v10.3 新源见 §2.1~§2.5；v10.4.0 退役 6 源：`suyin163/huibq/juheTx/ikun/suyinQQ/suyinMigu`）
+> 实测日期：2026-11-21（R79 2026-11-23；R80 2026-11-23；R85 2026-12-10；R86 ikun 关源 2026-12-10；R87 2026-12-10；v9.9 四新源 2026-12-18；v9.13 洛雪音源包 2026-12-20；**v9.14 三条网易补源 2026-12-20**；**v9.15 可信调度修复 2026-12-21（无新增源/能力变更）**；**v10 源接入引擎 v2 2026-12-21**；**v10.4.0 凭据治理与生命周期收口 2026-12-23（退役 6 源，无新增能力）**；**v10.5.0 可用性收口 2026-12-23（无新增源/能力，凭据源 App 配置链路 + 域名到期三级预警）**；**v10.7.0 念心 kw 旧直链并回 2026-12-23（nianxinMcp 扩 kw，无新增源）**）　基线：`lx-source.js` **v10.7.0**（**19 登记源 / 19 上链 / 0 观察，默认开启 16**；下表历史行保留关源前实测存档，v9.9/v9.13/v9.14/v10.1/v10.2/v10.3/v10.7 新源/能力见 §2.1~§2.6；v10.4.0 退役 6 源：`suyin163/huibq/juheTx/ikun/suyinQQ/suyinMigu`）
 > 方法：mock `lx` 宿主后逐个源调用 `SOURCE_HANDLERS[id].fn`，对返回 URL 发 `Range: bytes=0-1023` 验真
 > 出口网络：本机直连（`yy.kxwa.top` 本机直连正常；旧 yy.zddyr.top 已被注册局 serverHold，不可解析）
 
@@ -27,15 +27,17 @@
 | `ikun` | ikun | kw/wy | 128k·320k·flac | active（默认关，2026-12-10 关源） | kw:7 / wy:5 |
 | `suyinQQ` | 溯音QQ | tx | 128k·320k·flac | probation | — |
 | `suyinMigu` | 溯音咪咕 | mg | 128k·320k·flac | probation | — |
-| `nianxinMcp` | 念心MCP | wy/tx/kg | 128k·320k·flac·flac24bit | active | wy:2 / tx:5 / kg:1 |
+| `nianxinMcp` | 念心MCP | wy/tx/kg/kw | 128k·320k·flac·flac24bit（kw 上限 flac） | active | wy:2 / tx:5 / kg:1 / kw:7 |
 | `miguOfficial` | 咪咕官方 | mg | 128k·320k·flac·flac24bit | active | mg:1 |
 | `qishuiFallback` | 汽水兜底 | kw/wy/tx/mg/kg | 128k·320k·flac（128k/320k AAC；flac 原始 WAV） | active | kw:10 / wy:9 / tx:6 / mg:3 / kg:4 |
 | `kuwoStream` | 酷我高音质 | kw | 128k·320k·flac·flac24bit（实交 24bit/多声道） | active | kw:9 |
 | `kugouOfficial` | 酷狗官方 | kg | 128k·320k·flac | active | kg:2 |
 
+> **v10.7.0 实测补充（2026-12-23）**：`nianxinMcp` 扩 `kw`（kw7），`music.nxinxz.com/kw.php?id={rid}&level={standard|exhigh|lossless}&type=mp3`；晴天 `id=228908` exhigh → 10,792,943B `audio/mpeg`、lossless → 55,397,039B `audio/x-flac`（8 次中 7 次全曲，1 次 76,766B `audio/x-aac` 12s 试听）；海阔天空 `5886682` lossless 5/6 全曲 32,879,211B、稻香 `440613` 5/6 全曲 26,012,257B；`jymaster` 异常 209,499,272B 不接；数字 level 不稳定统一用词档；kw `flac24bit` 抛 `PARAM_ERROR`。
+>
 > **v10.1.0 实测补充（2026-12-22）**：①`luoyueTx` `api.vkeys.cn/music/tencent/song/link` quality=14 实测《晴天》192kHz/24bit FLAC（~187MB；quality=10 为 44.1kHz/24bit 55.4MB），tx `flac24bit` 链 `luoyueTx → nianxinMcp`；②`kugouOfficial` `songsearch.kugou.com/song_search_v2` + `trackercdn.kugou.com/i/v2/`（key=`MD5(大写hash+"kgcloudv2")`）免费曲可出 128k/320k/flac，付费/版权曲（如周杰伦《晴天》Privilege=10/PayType=3）明确 `NOT_FOUND`，不跨曲凑数；③`qishuiFallback` `flac` 实测《成都》track_id `7058504108760401921` → vid `v10ad6g50000c7qdg63c77u9tbrbtupg` → `data.video_list[0].main_url` 原始 WAV 57,924,324B / 328.363s（Range 206 audio/wav RIFF/WAVE），不回落 320k AAC；首次搜索 3.8–4.6s + track/vehicle 各 2500ms 超时，接近 flac 档 6s 预算。
 
-## 2. 实测矩阵（46 组样本）
+## 2. 实测矩阵（47 组样本）
 
 | 源 | 平台 | 128k | 320k | flac | 交付域名 |
 |---|---|---|---|---|---|
@@ -70,6 +72,7 @@
 | `nianxinMcp` | wy | 5.2MB 128k | 13.0MB 320k | 32.5MB FLAC 44.1/16 | 112.3MB FLAC 96k/24bit（jymaster） | `mcp.nianxinxz.com` 302→CDN |
 | `nianxinMcp` | tx | standard（偶发超时需重试） | 10.8MB 320k | 55.4MB FLAC 44.1/24bit | 同 flac（lossless 即 24bit） | 同上；`standard` 用 `standard` |
 | `nianxinMcp` | kg | 5.2MB 128k | 13.0MB 320k | 32.9MB FLAC 44.1/16 | 另有 48k/24bit 曲目 53.3MB | 必须用基础 `songInfo.hash`，用档位 hash 仅 76KB 片段 |
+| `nianxinMcp` | kw | 未单独测 | 10,792,943B 320k（晴天） | 55,397,039B FLAC 44.1/16（晴天） | 不接 flac24bit | v10.7.0 `music.nxinxz.com/kw.php` 旧直链；8 次中 7 次全曲，偶发 76,766B/12s 试听由验真拦截 |
 | `miguOfficial` | mg | 5.2MB PQ | 13.0MB HQ | 33.0MB SQ FLAC 44.1/16 | 73.2MB ZQ24（《起风了》，《晴天 Live》四档全过） | `freetyst.nf.migu.cn`；VIP 曲无 url；PQ 响应后按档替换 URL 路径 |
 | `qishuiFallback` | kw/wy/tx/mg/kg | higher ~132kbps AAC | highest ~260kbps AAC | — | — | `yy.kxwa.top` 星海 `/lx/api/` qs 通道（`X-Token` 自签），302→`stream` 200 `audio/mp4`；`zrcdy.dpdns.org` 备域 |
 | `kuwoStream` | kw | 仅 128k/320k/flac 参数 400（外层 128k 请求最终可交 flac） | 同左 | atmos/atmos_plus 实为 FLAC（44.1/16 2ch 或 6ch） | master 192kHz/24bit FLAC（《晴天》186,980,254B / 5.55Mbps） | `175.27.166.236:8928`；逐档 Range 206 探测；atmos_plus 80.4MB / atmos 31.2MB |

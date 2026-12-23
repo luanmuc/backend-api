@@ -8,8 +8,10 @@
 
 > 最近一次巡检：**2026-11-06**（v8.4 修复后）；**2026-11-07 未巡检**——v8.10.3 只改了链路逻辑（状态机收口/缓存槽/预算/探针），不改变任何上游端点，且沙箱出口 IP 被三平台风控（L4 不可达），故本基线不回填。真实网络下请跑 `node scripts/source-audit.js` 后对照。
 
-## 〇、v10.6.2 当前口径（19 登记 / 19 上链 / 0 观察，默认开启 16；拾光吸收与降档优化）
+## 〇、v10.7.0 当前口径（19 登记 / 19 上链 / 0 观察，默认开启 16；念心 kw 旧直链并回）
 
+> **v10.7.0 增量（2026-12-23）**：`nianxinMcp` 扩 `kw`（kw7，`changqingVip` 后 / `kuwoStream` 前），走 `music.nxinxz.com/kw.php?id={rid}&level=standard|exhigh|lossless&type=mp3`（128k/320k/flac，偶发 76,766B/12s 试听片段由既有验真闸门拦截），`maxQualityByPlatform:{kw:"flac"}` 排除 `flac24bit`；wy/tx/kg 原 `mcp.nianxinxz.com` 通道不变；共享组 `112.84.131.0/24` 补 `music.nxinxz.com`；契约 19/19/0、默认开启 16 不变，端点 31→32、HostKeeper 23→24；新增 `v107-sources` 4/0。
+>
 > **v10.6.2 增量（2026-12-23）**：落月 `110001`/风控/限流归 `RATE_LIMIT`（不写 1h 失败缓存）；咪咕搜索优先「歌名+歌手」无命中回退纯歌名；`flac`/`flac24bit` 对 `helloworldKw`/`changqingVip`/`yunmgeKw` 的 `*.kuwo.cn` 明显有损直链（`.mp3/.m4a/.aac` 等）在 1KB 验真前早拒，其他源仍由验真按实交付档回填；同次取链非末档跳过本轮网络/超时/限流/服务端失败源，128k 末档保底全候选；契约 19/19/0、默认开启 16、端点 31、HostKeeper 23 不变。
 >
 > **v10.6.1 增量（2026-12-23）**：`getSourceStats().byQuality` 每档透出 `definitiveFail`/`linkExpired` 并缺省归零，App 健康质量矩阵确定性降级/链接过期列不再恒 0；契约 19/19/0、默认开启 16、端点 31、HostKeeper 23 不变。
@@ -32,7 +34,7 @@
 - 默认开启 16 个：`suyinKuwo` `wyOuter` `kuwoOfficial` `xinghaiBackend` `helloworldKw` `changqingVip` `qingliangTx` `luoyueTx` `audius` `nianxinMcp` `miguOfficial` `kuwoStream` `bileizhenWy` `nanorockyWy` `baimusicWy` `kugouOfficial`。
 - 默认关闭 3 个：`qishuiFallback`（v10.6.0 默认关闭：上游搜索 3–6s 超预算、连续 4 天 5 平台未命中；能力保留可在源管理手动开启）；凭据源 `cxzjaWy`（需 `__lxSourceConfig.cxzjaWyToken`）/ `yunmgeKw`（需 `__lxSourceConfig.yunmgeKwToken`），配置后手动开启进链。
 - 已退役（v10.4.0 移除，不在册/不探测/不进链）：`suyin163`、`huibq`、`juheTx`、`ikun`、`suyinQQ`、`suyinMigu`。
-- 平台结构（v10.3）：kw 11 源（kuwoStream kw9、qishuiFallback kw10、yunmgeKw kw11）；wy 14 源（nianxinMcp wy2、qishuiFallback wy9、baimusicWy wy14 仅到 flac）；tx 6 源（nianxinMcp tx5、qishuiFallback tx6，luoyueTx tx3 提供 flac24bit）；mg 3 源（miguOfficial mg1、qishuiFallback mg3）；kg 5 源（nianxinMcp kg1 → kugouOfficial kg2 → suyinKuwo kg3 → qishuiFallback kg4 → xinghaiBackend kg5）。
+- 平台结构（v10.7）：kw 12 源（nianxinMcp kw7、kuwoStream kw9、qishuiFallback kw10、yunmgeKw kw11）；wy 14 源（nianxinMcp wy2、qishuiFallback wy9、baimusicWy wy14 仅到 flac）；tx 6 源（nianxinMcp tx5、qishuiFallback tx6，luoyueTx tx3 提供 flac24bit）；mg 3 源（miguOfficial mg1、qishuiFallback mg3）；kg 5 源（nianxinMcp kg1 → kugouOfficial kg2 → suyinKuwo kg3 → qishuiFallback kg4 → xinghaiBackend kg5）。
 - 24bit 判档：v9.9 起 FLAC 由 `parseFlacStreamInfo`（STREAMINFO 位深）判 `flac` / `flac24bit`；`REPORT_QUALITIES` 的 wy/tx/kw/kg/mg 均含 `flac24bit`（au 仅 128k/320k）。v10.1 起 tx `flac24bit` 由 `luoyueTx` quality=14 提供，汽水 `flac` 为原始 WAV。
 - 本节以下“21/35 可用”等为 v8.4 及更早历史时点基线，不代表 v9.9 源表。
 

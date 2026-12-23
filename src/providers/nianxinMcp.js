@@ -8,12 +8,14 @@ module.exports = {
   "platforms": [
     "wy",
     "tx",
-    "kg"
+    "kg",
+    "kw"
   ],
   "chain": {
     "wy": 2,
     "tx": 5,
-    "kg": 1
+    "kg": 1,
+    "kw": 7
   },
   "upstreamGroup": "nianxin-mcp",
   "auth": "none",
@@ -33,11 +35,13 @@ module.exports = {
   "verified": false,
   "coldStart": false,
   "minQuality": null,
-  "maxQualityByPlatform": null,
+  "maxQualityByPlatform": {
+    "kw": "flac"
+  },
   "identityStrict": false,
-  "reviewAt": "2026-12-18",
+  "reviewAt": "2026-12-23",
   "reviewEveryDays": 30,
-  "note": "v9.9（2026-12-18 实测）：mcp.nianxinxz.com 免 key 直链（302）；wy 128k/320k/flac/flac24bit(jymaster 96k/24bit)，tx 128k/320k/flac(44.1k/24bit)，kg 用 songInfo.hash 可出 16/24bit 整曲；mg.php 空 body 不接入，kw lossless 仅片段不接入",
+  "note": "v10.7.0（2026-12-23 实测）：wy/tx/kg 沿用 mcp.nianxinxz.com/share/ceshi/{wy,tx,kg}.php（wy 四档、tx 三档、kg 用基础 songInfo.hash）；新增 kw 走 legacy music.nxinxz.com/kw.php（128k/320k/flac 全曲为主，偶发 76,766B 12s 试听片段由交付前验真拦截；kw 上限 flac，不接 flac24bit）；mg.php 空 body 不接入",
   "probe": {
     "tier": "core",
     "quality": "128k",
@@ -51,7 +55,8 @@ module.exports = {
     }
   },
   "endpoints": [
-    "https://mcp.nianxinxz.com/share/ceshi/"
+    "https://mcp.nianxinxz.com/share/ceshi/",
+    "https://music.nxinxz.com/kw.php?id={id}&level={level}&type=mp3"
   ],
   "faultDomain": "nianxin",
   "order": 14,

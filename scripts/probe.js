@@ -64,8 +64,8 @@ const PLATFORM_MAP = [
   {
     name: '酷我 kw',
     qualities: '128k / 320k / flac / flac24bit',
-    mainSources: '溯音酷我（动态档位）+ 星海后端 + 长青海棠',
-    endpointKeys: ['oiapi.net/api/Kuwo', 'kxwa.top/lx/api', 'musicapi.haitangw.net/music/kw.php', 'search.kuwo.cn', 'antiserver.kuwo.cn', 'nmobi.kuwo.cn'],
+    mainSources: '溯音酷我（动态档位）+ 星海后端 + 长青海棠 + 念心MCP',
+    endpointKeys: ['oiapi.net/api/Kuwo', 'kxwa.top/lx/api', 'musicapi.haitangw.net/music/kw.php', 'music.nxinxz.com/kw.php', 'search.kuwo.cn', 'antiserver.kuwo.cn', 'nmobi.kuwo.cn'],
   },
   {
     name: 'QQ tx',

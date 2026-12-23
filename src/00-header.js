@@ -1,6 +1,6 @@
 module.exports = String.raw`/*!
  * @name 豆包定制[聚合音源]
- * @description v10.6.2 拾光吸收与降档优化（2026-12-23）：落月 110001/风控/限流归 RATE_LIMIT；咪咕搜索先「歌名+歌手」无命中回退纯歌名；无损请求对已知酷我线路明显有损直链提前拒绝（保留 1KB 验真）；同次取链非末档跳过本轮网络/超时/限流失败源，末档保底保留全候选；契约 19 登记源 / 19 上链 / 0 观察，默认开启 16
- * @version 10.6.2 拾光吸收与降档优化
+ * @description v10.7.0 念心 kw 旧直链并回 nianxinMcp（2026-12-23）：music.nxinxz.com/kw.php 接入 kw 128k/320k/flac 备援（偶发 12s 试听片段由交付前验真拦截），kw 链位 7（changqingVip 与 kuwoStream 之间），kw 上限 flac；契约 19 登记源 / 19 上链 / 0 观察，默认开启 16
+ * @version 10.7.0 念心 kw 旧直链并回 nianxinMcp
  * @author 豆包定制
  */`;

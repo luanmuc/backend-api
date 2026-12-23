@@ -12,7 +12,7 @@
 
 | 事项 | 说明 |
 |---|---|
-| 当前版本 | **v10.6.2** 拾光吸收与降档优化（2026-12-23）：落月 `110001`/风控/限流归 `RATE_LIMIT`（不写 1h 失败缓存）；咪咕搜索先「歌名+歌手」无命中回退纯歌名；无损请求对已知酷我线路明显有损直链提前拒绝（保留 1KB 验真）；同次取链非末档跳过本轮网络/超时/限流失败源，128k 末档保底全候选；契约 **19 登记源 / 19 上链 / 0 观察，默认开启 16**，端点 **31 条 / HostKeeper 23 规则**，产物 **545202 bytes** / 11053 行，产物内 `@version 10.6.2` |
+| 当前版本 | **v10.7.0** 念心 kw 旧直链并回（2026-12-23）：`nianxinMcp` 扩展 `kw` 平台（链位 kw7，`changqingVip` 后 / `kuwoStream` 前），走旧直链 `music.nxinxz.com/kw.php`（128k/320k/flac；偶发 76,766B 12s 试听片段由交付前验真拦截；kw 上限 flac），wy/tx/kg 原通道不变；契约 **19 登记源 / 19 上链 / 0 观察，默认开启 16**，端点 **32 条 / HostKeeper 24 规则**，产物 **546385 bytes** / 11075 行，产物内 `@version 10.7.0` |
 | 支持平台 | 网易云(wy) / QQ(tx) / 酷我(kw) / 酷狗(kg) / 咪咕(mg) / Audius(au) |
 | 音质能力 | flac24bit / flac / 320k / 128k（按真实来源能力裁剪上报；FLAC 按 STREAMINFO 位深判 flac24bit） |
 | 集成方式 | App CI 用 GitHub Contents API 拉 `luanmuc/backend-api/contents/lx-source.js` |
@@ -58,6 +58,7 @@ https://ghproxy.net/raw.githubusercontent.com/luanmuc/backend-api/master/lx-sour
 
 | 版本 | 核心功能 |
 |---|---|
+| **v10.7.0**（2026-12-23，念心 kw 旧直链并回） | **nianxinMcp 扩展 kw 平台（kw7，128k/320k/flac 备援）** | `music.nxinxz.com/kw.php` 并回 `nianxinMcp`（`platforms` 增 kw，`maxQualityByPlatform:{kw:"flac"}`，kw 的 flac24bit 拒绝）；偶发 12s 试听片段交既有验真闸门；wy/tx/kg 原通道不变；共享基础设施组补 `music.nxinxz.com`；端点 31→32、HostKeeper 23→24；新增 `v107-sources` 4/0；契约 19/19/0、默认开启 16；产物 546385 bytes / 11075 行；`@version 10.7.0` |
 | **v10.6.2**（2026-12-23，拾光吸收与降档优化） | **落月限流归类 + 咪咕搜索回退 + 酷我有损直链早拒 + 跨档跳过临时失败源** | 落月 `110001`/风控/限流文案归 `RATE_LIMIT`（TTL 0，不写失败缓存；普通业务错误仍 `NOT_FOUND`）；咪咕搜索先发「歌名 歌手」无命中再回退纯歌名，保持严格歌名/歌手/时长过滤；`flac`/`flac24bit` 请求对 `helloworldKw`/`changqingVip`/`yunmgeKw` 的酷我 CDN `.mp3/.m4a/.aac` 直链在 1KB 验真前拒收；同次取链非末档跳过本轮 `NETWORK_ERROR/NETWORK_TIMEOUT/RATE_LIMIT/SERVER_ERROR` 源，末档保底保留全候选；`v101-sources` 新增 V101-5~V101-8、`source-pipeline` P1/P2 同步 qishuiFallback 默认关闭口径；契约 19/19/0、默认开启 16；产物 545202 bytes / 11053 行；`@version 10.6.2` |
 | **v10.6.0**（2026-12-23，真实可用性收口） | **qishuiFallback 默认关闭 + 默认启用源持续失败治理** | `qishuiFallback` 改 `defaultEnabled:false`（搜索 3–6s 接近/超过 6s 预算，固定样例连续 4 天未命中；handler 与手动开启保留）；`health-daily` 增默认启用源连续 ≥3 天全失败章节与 JSON `defaultFailStreaks`；`nianxinMcp` 直连 206 正常仅探针偶发超时（K17 观察）；契约 19/19/0、默认开启 16；产物 541656 bytes / 10992 行；`v10-engine` V8 新增回归 |
 | **v10.6.1**（2026-12-23，健康快照透出） | **byQuality 透出 definitiveFail/linkExpired** | 源快照每档新增确定性失败/链接过期计数，缺省归零；修复 App 健康页对应两列恒 0；`health-scoped-reset` S3 新增回归；契约 19/19/0、默认开启 16；产物 541677 bytes / 10996 行；`@version 10.6.1` |

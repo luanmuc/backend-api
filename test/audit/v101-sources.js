@@ -290,6 +290,9 @@ async function recAsync(id, name, fn) {
     // 让 4 个源网络失败、changqingVip 返回 404（业务失败，不跳过）→ 320k 只剩 changqingVip，
     // 首个档网络的源不得在 320k 重试；128k 末档不按临时失败过滤，全部候选都再次尝试。
     mockResponder = (u) => {
+      // v10.7.0：nianxinMcp kw 是直链源，探针网络错误会被「拿不准就放行」接住；
+      // 本用例要模拟全链失败，故让它返回明确 404（直链失效）。
+      if (u.includes('music.nxinxz.com/kw.php')) return { statusCode: 404, headers: { 'content-type': 'application/json' }, body: '{}' };
       if (u.includes('musicapi.haitangw.net')) return { statusCode: 404, headers: { 'content-type': 'application/json' }, body: '{}' };
       return { __error: 'mock network down' };
     };

@@ -38,6 +38,7 @@ const WY_OUTER_API = "https://music.163.com/song/media/outer/url?id={id}.mp3";
 
 // v9.9 新源端点（出处与实测见 docs/SOURCE_REGISTRY.md / work/2026-12-18-source-hunt）
 const NIANXIN_MCP_BASE = "https://mcp.nianxinxz.com/share/ceshi/";
+const NIANXIN_KW_BASE = "https://music.nxinxz.com/kw.php";
 const NIANXIN_MCP_LEVELS = { "128k": "standard", "320k": "exhigh", flac: "lossless", flac24bit: "jymaster" };
 const MIGU_SEARCH_API = "https://app.c.nf.migu.cn/MIGUM2.0/v1.0/content/search_all.do";
 const MIGU_LISTEN_API = "https://app.c.vip.migu.cn/MIGUM3.0/strategy/pc/listen/v1.0";
@@ -848,13 +849,24 @@ const HUIBQ_FAIL_MSG_REGEX = /无法获取|获取失败|失败|错误|不存在|
 // v9.9：念心 MCP（mcp.nianxinxz.com）—— wy/tx/kg 三平台直链（302 跳转），按档位 level 出链；
 // wy 全四档（standard/exhigh/lossless/jymaster），tx 只用 standard/exhigh/lossless（lossless 实测 24bit），
 // kg 必须用 songInfo.hash（App 的 128k 基础 FileHash），不能用 meta._types 里的特定档 hash（会出片段/错档）。
+// v10.7.0：并回 kw 旧直链 music.nxinxz.com/kw.php（128k/320k/flac 上限 flac；偶发 12s 片段由验真闸门拦截）。
 async function nianxinMcpGetUrl(platform, songId, quality, songInfo) {
-  assertProviderPlatform(platform, ["wy", "tx", "kg"], "念心MCP仅支持wy/tx/kg");
+  assertProviderPlatform(platform, ["wy", "tx", "kg", "kw"], "念心MCP仅支持wy/tx/kg/kw");
   const info = songInfo || {};
   const q = String(quality || "128k").toLowerCase();
   let level = NIANXIN_MCP_LEVELS[q] || "standard";
-  if (platform === "tx" && q === "flac24bit") level = "lossless";
   let id = "";
+  if (platform === "kw") {
+    if (q !== "128k" && q !== "320k" && q !== "flac") {
+      throw new Error(`${ERROR_CODES.PARAM_ERROR}: 念心MCP kw仅支持128k/320k/flac`);
+    }
+    id = info.rid || info.songmid || info.id || songId || "";
+    if (id === undefined || id === null || String(id).trim() === "") {
+      throw new Error(`${ERROR_CODES.PARAM_ERROR}: 念心MCP缺少歌曲ID`);
+    }
+    return `${NIANXIN_KW_BASE}?id=${encodeURIComponent(String(id).trim())}&level=${level}&type=mp3`;
+  }
+  if (platform === "tx" && q === "flac24bit") level = "lossless";
   if (platform === "wy") {
     id = info.songmid || info.id || info.songId || info.hash || songId || "";
   } else if (platform === "tx") {

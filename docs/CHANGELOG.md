@@ -1,5 +1,17 @@
 # 版本历史（CHANGELOG）
 
+## v10.7.0 — 念心 kw 旧直链并回 nianxinMcp（2026-12-23，本地提交）
+
+**范围**：按 2026-12-23 音源猎手社区盘点与念心旧直链实测，把 `music.nxinxz.com/kw.php` 并回 `nianxinMcp` 作为 `kw` 链 320k/flac 备援（`qijieya` 仅保留观察、不接入）。契约不变：**19 登记 / 19 上链 / 0 观察，默认开启 16**；产物 `lx-source.js` **546385 bytes / 11075 行**，`@version 10.7.0`；端点 **32 条**；HostKeeper **24 条**。
+
+- **`src/providers/nianxinMcp.js`**：`platforms` 增 `kw`，`chain` 增 `kw:7`（`changqingVip` 后、`kuwoStream` 前），跨平台 `anchors` 保持 `hash/songmid/id`（kw 单独读 `rid`）；保留 `maxQuality:"flac24bit"` 与四档 `qualitys` 以过 Y5，新增 `maxQualityByPlatform:{kw:"flac"}` 将 kw 限到 `flac`；`endpoints` 增 `https://music.nxinxz.com/kw.php?id={id}&level={level}&type=mp3`；`reviewAt` 更新 2026-12-23。
+- **`src/core/25-handlers.js`**：`NIANXIN_KW_BASE` 指向 `https://music.nxinxz.com/kw.php`；`nianxinMcpGetUrl` 扩 `kw`，ID 取 `info.rid || info.songmid || info.id || songId` 并 `encodeURIComponent`，level 用 `standard/exhigh/lossless`，kw 的 `flac24bit` 与未知档抛 `PARAM_ERROR`；wy/tx/kg 原分支不变。实测 `kw.php` 8 次中 7 次全曲 FLAC（晴天 55,397,039B），偶发 1 次 76,766B/12s `audio/x-aac` 试听（海阔天空 5/6、稻香 5/6 全曲），由既有 `verifyDelivery`/preview floor 闸门拦截；`jymaster` 异常 209MB 不接，数字 level 不稳定统一用词档。
+- **`src/providers/shared-infrastructure.data.js`**：`112.84.131.0/24` 组 hosts 增 `music.nxinxz.com`（与 `mcp.nianxinxz.com` 同 CNAME/解析组 112.84.131.71 / 116.153.78.57 / 119.36.225.67），域名到期备注改 wy/tx/kg/kw 重要源。
+- **`scripts/endpoint-registry.js` / `scripts/probe.js` / `test/audit/f-repo.js`**：端点登记 31→32 条（新增 kw 模板，W5 断言同步 32）；kw probe `endpointKeys` 增 `music.nxinxz.com/kw.php`；`manifest:gen` 重生 `generated.js` 与 `hostkeeper-allow.generated.txt`（HostKeeper 23→24 条）。
+- **回归**：新增 `test/audit/v107-sources.js` V107-1~V107-4（provider 规格 / kw 三档 URL 与 `flac24bit` 守卫 / ID 回退顺序 / kw 链位与 flac24bit 排除 + wy/tx/kg 不回退）；`lx-source-smoke-test.js` 为 `music.nxinxz.com/kw.php` 增加成功/404 路由并让探针跟随 `mockRoute`（防「拿不准就放行」把 404/网络全挂场景误判成功）；`v101-sources.js` V101-8 同因补 404；`chain-golden.json` 重生（10.7.0）。
+- **验证**：`npm test` **61 脚本 rc=0**；`v107-sources` **4/0**；`v101-sources` **8/0**；`verify:bundle` **8/0**；`manifest:check`/`inventory`/`api-surface` OK；`test:stress` **S12/0 + T14/0 + V138/0**；`test:mutation --strict` **22 killed / 0 survived**；`docs-audit` 硬失败 0；`self-check` 通过。
+- **文档同步**：README、CHANGELOG、ITERATION_ROADMAP、ARCHITECTURE、DEV_GUIDE、SOURCE_REGISTRY、SOURCE_CAPABILITY、SOURCE_AUDIT、KNOWN_ISSUES、AUDIT_PLAN_v10、STRESS_PLAN、TESTING、AUDIT_MATRIX、READTHROUGH、SCRIPTS；App `docs/MUSIC_SOURCE_GUIDE.md` / `docs/CUSTOM_CHANGELOG.md`。
+
 ## v10.6.2 — 拾光吸收与降档优化（2026-12-23，本地提交）
 
 **范围**：按《拾光音源 · 夏·立夏》吸收评估落地 4 项：落月 `110001`/风控/限流归 `RATE_LIMIT`、咪咕搜索先「歌名+歌手」后回退纯歌名、无损请求对已知酷我线路明显有损直链提前拒绝、同次取链跨音质降档跳过本轮网络/超时/限流失败源（末档保底保留全候选）。契约不变：**19 登记 / 19 上链 / 0 观察，默认开启 16**；产物 `lx-source.js` **545202 bytes / 11053 行**，`@version 10.6.2`；端点 31 条；HostKeeper 23 条。

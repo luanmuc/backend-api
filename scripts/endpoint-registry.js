@@ -18,7 +18,7 @@
  * sources：对应 lx-source.js 的 SOURCE_HANDLERS 键；多源共用端点时给数组（任一启用即参与判定）。
  */
 const ENDPOINTS = [
-  // ---- 源端点：v10.4.0 退役 suyinQQ/suyin163/suyinMigu/huibq/juheTx/ikun 后 31 条（含工具类） ----
+  // ---- 源端点：v10.4.0 退役 suyinQQ/suyin163/suyinMigu/huibq/juheTx/ikun 后 31 条；v10.7.0 补念心 kw 1 条为 32 条（含工具类） ----
   { url: 'https://oiapi.net/api/Kuwo', sources: ['suyinKuwo'], kind: 'payload', note: 'v8.5 实锤：端点 100% 可用但源曾返回 CDN 410 死链' },
   { url: 'https://music.lzmhhh.com/api/music/url', sources: ['qingliangTx'], kind: 'param', note: '晴亮 tx 主线路；POST id+type=qq 且必带 Referer，裸 GET 恒 405/404；2026-12-17 主线路 401 NEED_PASS 时切备用' },
   { url: 'https://api.xunhuisi.store/API/QQMusic/Song.php', sources: ['qingliangTx'], kind: 'param', note: '晴亮 tx 备用线路（2026-12-17 实测 code 200 + music_url、m4a 206）；主线路结构化失败才切' },
@@ -35,6 +35,7 @@ const ENDPOINTS = [
   { url: 'https://songsearch.kugou.com/song_search_v2', sources: ['kugouOfficial'], kind: 'param', note: 'v10.1 酷狗官方搜索；需 keyword+platform=WebFilter 等参数' },
   { url: 'https://trackercdn.kugou.com/i/v2/', sources: ['kugouOfficial'], kind: 'param', note: 'v10.1 酷狗官方 tracker；需 hash+key=md5(大写hash+kgcloudv2)，仅免费曲目可出链' },
   { url: 'https://mcp.nianxinxz.com/share/ceshi/kg.php?id={id}&level={level}&type=mp3', sources: ['nianxinMcp'], kind: 'param', note: 'v9.9 念心 MCP 模板（wy/tx/kg.php；需真实 id+level，302 到 CDN）' },
+  { url: 'https://music.nxinxz.com/kw.php?id={id}&level={level}&type=mp3', sources: ['nianxinMcp'], kind: 'param', note: 'v10.7.0 念心 kw 补位（旧直链；128k/320k/flac，偶发 76,766B 12s 试听片段由验真拦截；kw 链 7）' },
   { url: 'https://app.c.nf.migu.cn/MIGUM2.0/v1.0/content/search_all.do', sources: ['miguOfficial'], kind: 'param', note: 'v9.9 咪咕官方搜索（需 text/searchSwitch 参数）' },
   { url: 'https://app.c.vip.migu.cn/MIGUM3.0/strategy/pc/listen/v1.0', sources: ['miguOfficial'], kind: 'param', note: 'v9.9 咪咕官方 PC listen（需 contentId/copyrightId/toneFlag，Channel 014X031）' },
   { url: 'http://175.27.166.236:8928/kwstream', sources: ['kuwoStream'], kind: 'param', note: 'v9.9 酷我 kwstream（需 id+level+stream=1，仅 master/atmos_plus/atmos）' },

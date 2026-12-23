@@ -1,7 +1,7 @@
 /*!
  * @name 豆包定制[聚合音源]
- * @description v10.6.2 拾光吸收与降档优化（2026-12-23）：落月 110001/风控/限流归 RATE_LIMIT；咪咕搜索先「歌名+歌手」无命中回退纯歌名；无损请求对已知酷我线路明显有损直链提前拒绝（保留 1KB 验真）；同次取链非末档跳过本轮网络/超时/限流失败源，末档保底保留全候选；契约 19 登记源 / 19 上链 / 0 观察，默认开启 16
- * @version 10.6.2 拾光吸收与降档优化
+ * @description v10.7.0 念心 kw 旧直链并回 nianxinMcp（2026-12-23）：music.nxinxz.com/kw.php 接入 kw 128k/320k/flac 备援（偶发 12s 试听片段由交付前验真拦截），kw 链位 7（changqingVip 与 kuwoStream 之间），kw 上限 flac；契约 19 登记源 / 19 上链 / 0 观察，默认开启 16
+ * @version 10.7.0 念心 kw 旧直链并回 nianxinMcp
  * @author 豆包定制
  */
 var __lxSourceBundle = (() => {
@@ -521,7 +521,8 @@ var __lxSourceBundle = (() => {
             "https://api.audius.co/v1"
           ],
           "nianxinMcp": [
-            "https://mcp.nianxinxz.com/share/ceshi/"
+            "https://mcp.nianxinxz.com/share/ceshi/",
+            "https://music.nxinxz.com/kw.php?id={id}&level={level}&type=mp3"
           ],
           "miguOfficial": [
             "https://app.c.nf.migu.cn/MIGUM2.0/v1.0/content/search_all.do",
@@ -577,6 +578,7 @@ var __lxSourceBundle = (() => {
           "metingapi.nanorocky.top",
           "music.163.com",
           "music.lzmhhh.com",
+          "music.nxinxz.com",
           "musicapi.haitangw.net",
           "nmobi.kuwo.cn",
           "oiapi.net",
@@ -597,11 +599,15 @@ var __lxSourceBundle = (() => {
               "cidr": "112.84.131.0/24",
               "hosts": {
                 "mcp.nianxinxz.com": "112.84.131.71",
+                "music.nxinxz.com": "112.84.131.71",
                 "api.xunhuisi.store": "112.84.131.71",
                 "metingapi.nanorocky.top": "112.84.131.78"
               },
               "hostSources": {
                 "mcp.nianxinxz.com": [
+                  "nianxinMcp"
+                ],
+                "music.nxinxz.com": [
                   "nianxinMcp"
                 ],
                 "api.xunhuisi.store": [
@@ -621,7 +627,7 @@ var __lxSourceBundle = (() => {
                 "nianxin",
                 "qingliang"
               ],
-              "note": "\u540C /24 \u627F\u8F7D\u5FF5\u5FC3 MCP\u3001\u6674\u4EAE\u5907\u7528\u4E0E NanoRocky\uFF1B\u4EFB\u4E00\u4E3B\u673A/\u8DEF\u7531\u6545\u969C\u53EF\u80FD\u540C\u65F6\u5F71\u54CD\u591A\u6E90"
+              "note": "\u540C /24 \u627F\u8F7D\u5FF5\u5FC3 MCP\uFF08mcp/music \u540C\u89E3\u6790\u7EC4\uFF09\u3001\u6674\u4EAE\u5907\u7528\u4E0E NanoRocky\uFF1B\u4EFB\u4E00\u4E3B\u673A/\u8DEF\u7531\u6545\u969C\u53EF\u80FD\u540C\u65F6\u5F71\u54CD\u591A\u6E90"
             },
             {
               "cidr": "154.219.110.116/32",
@@ -660,7 +666,7 @@ var __lxSourceBundle = (() => {
             },
             "nianxinxz.com": {
               "expiresAt": "2027-03-17",
-              "note": "\u5FF5\u5FC3 MCP\uFF0Cwy/kg \u91CD\u8981\u6E90\uFF0C\u4E34\u671F\u9700\u7EED\u8D39\u76D1\u63A7"
+              "note": "\u5FF5\u5FC3 MCP\uFF08wy/tx/kg/kw\uFF09\u91CD\u8981\u6E90\uFF0C\u4E34\u671F\u9700\u7EED\u8D39\u76D1\u63A7"
             },
             "kxwa.top": {
               "expiresAt": "2027-07-11",
@@ -835,7 +841,7 @@ var __lxSourceBundle = (() => {
   // src/core/02-config.js
   var require_config = __commonJS({
     "src/core/02-config.js"(exports, module) {
-      var SOURCE_VERSION = true ? "10.6.2" : "10.6.2";
+      var SOURCE_VERSION = true ? "10.7.0" : "10.7.0";
       var DEFAULT_PROBE_SONG_POOL = ["\u6674\u5929", "\u6D77\u9614\u5929\u7A7A", "\u7A3B\u9999", "\u9752\u82B1\u74F7", "\u4E03\u91CC\u9999", "\u591C\u66F2", "\u540E\u6765", "\u5149\u5E74\u4E4B\u5916", "\u6F14\u5458", "\u5E73\u51E1\u4E4B\u8DEF", "\u6210\u90FD", "\u5C0F\u5E78\u8FD0"];
       function normalizeProbeSongPool(value) {
         if (!Array.isArray(value)) return null;
@@ -4451,12 +4457,14 @@ var __lxSourceBundle = (() => {
         "platforms": [
           "wy",
           "tx",
-          "kg"
+          "kg",
+          "kw"
         ],
         "chain": {
           "wy": 2,
           "tx": 5,
-          "kg": 1
+          "kg": 1,
+          "kw": 7
         },
         "upstreamGroup": "nianxin-mcp",
         "auth": "none",
@@ -4476,11 +4484,13 @@ var __lxSourceBundle = (() => {
         "verified": false,
         "coldStart": false,
         "minQuality": null,
-        "maxQualityByPlatform": null,
+        "maxQualityByPlatform": {
+          "kw": "flac"
+        },
         "identityStrict": false,
-        "reviewAt": "2026-12-18",
+        "reviewAt": "2026-12-23",
         "reviewEveryDays": 30,
-        "note": "v9.9\uFF082026-12-18 \u5B9E\u6D4B\uFF09\uFF1Amcp.nianxinxz.com \u514D key \u76F4\u94FE\uFF08302\uFF09\uFF1Bwy 128k/320k/flac/flac24bit(jymaster 96k/24bit)\uFF0Ctx 128k/320k/flac(44.1k/24bit)\uFF0Ckg \u7528 songInfo.hash \u53EF\u51FA 16/24bit \u6574\u66F2\uFF1Bmg.php \u7A7A body \u4E0D\u63A5\u5165\uFF0Ckw lossless \u4EC5\u7247\u6BB5\u4E0D\u63A5\u5165",
+        "note": "v10.7.0\uFF082026-12-23 \u5B9E\u6D4B\uFF09\uFF1Awy/tx/kg \u6CBF\u7528 mcp.nianxinxz.com/share/ceshi/{wy,tx,kg}.php\uFF08wy \u56DB\u6863\u3001tx \u4E09\u6863\u3001kg \u7528\u57FA\u7840 songInfo.hash\uFF09\uFF1B\u65B0\u589E kw \u8D70 legacy music.nxinxz.com/kw.php\uFF08128k/320k/flac \u5168\u66F2\u4E3A\u4E3B\uFF0C\u5076\u53D1 76,766B 12s \u8BD5\u542C\u7247\u6BB5\u7531\u4EA4\u4ED8\u524D\u9A8C\u771F\u62E6\u622A\uFF1Bkw \u4E0A\u9650 flac\uFF0C\u4E0D\u63A5 flac24bit\uFF09\uFF1Bmg.php \u7A7A body \u4E0D\u63A5\u5165",
         "probe": {
           "tier": "core",
           "quality": "128k",
@@ -4494,7 +4504,8 @@ var __lxSourceBundle = (() => {
           }
         },
         "endpoints": [
-          "https://mcp.nianxinxz.com/share/ceshi/"
+          "https://mcp.nianxinxz.com/share/ceshi/",
+          "https://music.nxinxz.com/kw.php?id={id}&level={level}&type=mp3"
         ],
         "faultDomain": "nianxin",
         "order": 14,
@@ -7868,6 +7879,7 @@ var __lxSourceBundle = (() => {
       var AUDIUS_TIMEOUT_MS = 8e3;
       var WY_OUTER_API = "https://music.163.com/song/media/outer/url?id={id}.mp3";
       var NIANXIN_MCP_BASE = "https://mcp.nianxinxz.com/share/ceshi/";
+      var NIANXIN_KW_BASE = "https://music.nxinxz.com/kw.php";
       var NIANXIN_MCP_LEVELS = { "128k": "standard", "320k": "exhigh", flac: "lossless", flac24bit: "jymaster" };
       var MIGU_SEARCH_API = "https://app.c.nf.migu.cn/MIGUM2.0/v1.0/content/search_all.do";
       var MIGU_LISTEN_API = "https://app.c.vip.migu.cn/MIGUM3.0/strategy/pc/listen/v1.0";
@@ -8548,12 +8560,22 @@ var __lxSourceBundle = (() => {
       }
       var HUIBQ_FAIL_MSG_REGEX = /无法获取|获取失败|失败|错误|不存在|无效|error/i;
       async function nianxinMcpGetUrl(platform, songId, quality, songInfo) {
-        assertProviderPlatform(platform, ["wy", "tx", "kg"], "\u5FF5\u5FC3MCP\u4EC5\u652F\u6301wy/tx/kg");
+        assertProviderPlatform(platform, ["wy", "tx", "kg", "kw"], "\u5FF5\u5FC3MCP\u4EC5\u652F\u6301wy/tx/kg/kw");
         const info = songInfo || {};
         const q = String(quality || "128k").toLowerCase();
         let level = NIANXIN_MCP_LEVELS[q] || "standard";
-        if (platform === "tx" && q === "flac24bit") level = "lossless";
         let id = "";
+        if (platform === "kw") {
+          if (q !== "128k" && q !== "320k" && q !== "flac") {
+            throw new Error(`${ERROR_CODES.PARAM_ERROR}: \u5FF5\u5FC3MCP kw\u4EC5\u652F\u6301128k/320k/flac`);
+          }
+          id = info.rid || info.songmid || info.id || songId || "";
+          if (id === void 0 || id === null || String(id).trim() === "") {
+            throw new Error(`${ERROR_CODES.PARAM_ERROR}: \u5FF5\u5FC3MCP\u7F3A\u5C11\u6B4C\u66F2ID`);
+          }
+          return `${NIANXIN_KW_BASE}?id=${encodeURIComponent(String(id).trim())}&level=${level}&type=mp3`;
+        }
+        if (platform === "tx" && q === "flac24bit") level = "lossless";
         if (platform === "wy") {
           id = info.songmid || info.id || info.songId || info.hash || songId || "";
         } else if (platform === "tx") {
@@ -10834,7 +10856,7 @@ var __lxSourceBundle = (() => {
         mediaEnvelope: 2,
         sources: SOURCE_CONFIG
       });
-      logInfo(`\u8C46\u5305\u5B9A\u5236\u805A\u5408\u97F3\u6E90 v10.6.2 \u5DF2\u52A0\u8F7D\uFF0819 \u767B\u8BB0 / 19 \u4E0A\u94FE / 0 \u89C2\u5BDF\uFF0C\u9ED8\u8BA4\u5F00\u542F 16\uFF1BcxzjaWy/yunmgeKw \u53EF\u5728 App \u914D\u7F6E token \u540E\u624B\u52A8\u5F00\u542F\uFF0CqishuiFallback \u9ED8\u8BA4\u5173\u95ED\u53EF\u5728\u6E90\u7BA1\u7406\u624B\u52A8\u5F00\u542F\uFF09\uFF1BProvider Contract + \u751F\u547D\u5468\u671F\u6CBB\u7406 + \u771F\u53D6\u6D88\uFF1B\u5355\u6587\u4EF6\u6784\u5EFA\uFF09\uFF0C\u4E0A\u62A5 ${Object.keys(SOURCE_CONFIG).length} \u4E2A\u97F3\u6E90\uFF08\u5386\u53F2\u7248\u672C\u89C1 docs/CHANGELOG.md\uFF09`);
+      logInfo(`\u8C46\u5305\u5B9A\u5236\u805A\u5408\u97F3\u6E90 v10.7.0 \u5DF2\u52A0\u8F7D\uFF0819 \u767B\u8BB0 / 19 \u4E0A\u94FE / 0 \u89C2\u5BDF\uFF0C\u9ED8\u8BA4\u5F00\u542F 16\uFF1BcxzjaWy/yunmgeKw \u53EF\u5728 App \u914D\u7F6E token \u540E\u624B\u52A8\u5F00\u542F\uFF0CqishuiFallback \u9ED8\u8BA4\u5173\u95ED\u53EF\u5728\u6E90\u7BA1\u7406\u624B\u52A8\u5F00\u542F\uFF09\uFF1BProvider Contract + \u751F\u547D\u5468\u671F\u6CBB\u7406 + \u771F\u53D6\u6D88\uFF1B\u5355\u6587\u4EF6\u6784\u5EFA\uFF09\uFF0C\u4E0A\u62A5 ${Object.keys(SOURCE_CONFIG).length} \u4E2A\u97F3\u6E90\uFF08\u5386\u53F2\u7248\u672C\u89C1 docs/CHANGELOG.md\uFF09`);
       startHealthCheck();
       if (typeof module !== "undefined" && module.exports) {
         module.exports = {

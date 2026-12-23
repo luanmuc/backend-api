@@ -1,4 +1,4 @@
-# 源登记表（v10.6.0）
+# 源登记表（v10.7.0）
 
 > 单一真相：运行时 `PROVIDER_CONTRACT` / `SOURCE_HANDLERS`。本表由 `scripts/source-inventory.js` 校验；任何增删源先改契约，再同步本表。
 
@@ -27,7 +27,7 @@
 | 7 | `qingliangTx` | 晴亮(tx) | active | tx | tx2 | qingliang-tx | none | 320k | 主线路 `music.lzmhhh.com` 401 NEED_PASS（实测不可匿名用）；v10.3.1 起命中 `LINK_EXPIRED` 后进程内冷却 10min 直走备用 `api.xunhuisi.store/API/QQMusic/Song.php`，冷却到期再探主域 |
 | 8 | `luoyueTx` | 落月(tx) | active | tx | tx3 | vkeys-luoyue | none | flac24bit | **v10.1（2026-12-22 实测）**：`api.vkeys.cn/music/tencent/song/link` 增 flac24bit→quality=14（192kHz/24bit FLAC，《晴天》~187MB），flac 仍用 quality=10（44.1kHz/24bit 55.4MB）；quality=13 实测 44.1/16 不接；只接 v3，v2 geturl 只给 960KB 片段；复核 2026-12-22 窗口 60 天 |
 | 9 | `audius` | Audius | active | au | au1 | audius | none | 320k | `api.audius.co/v1`，免 key；`is_streamable` 校验 + `/stream` 302→206 audio/mpeg；au 独立平台（仅 mp3） |
-| 10 | `nianxinMcp` | 念心MCP | active | wy/tx/kg | wy2, tx5, kg1 | nianxin-mcp | none | flac24bit | **v9.9（2026-12-18 实测）**：`mcp.nianxinxz.com/share/ceshi/{wy,tx,kg}.php` 免 key 直链（302）；wy standard/exhigh/lossless/jymaster(96k/24bit)，tx standard/exhigh/lossless(44.1k/24bit)，kg 用基础 `songInfo.hash` 出全曲 16/24bit；mg.php 空 body、kw lossless 仅 76KB 片段，均不接入 |
+| 10 | `nianxinMcp` | 念心MCP | active | wy/tx/kg/kw | wy2, tx5, kg1, kw7 | nianxin-mcp | none | flac24bit（kw 上限 flac） | **v10.7.0（2026-12-23 实测）**：wy/tx/kg 沿用 `mcp.nianxinxz.com/share/ceshi/{wy,tx,kg}.php`（wy 四档、tx 三档 lossless=24bit、kg 用基础 `songInfo.hash`）；新增 kw 走旧直链 `music.nxinxz.com/kw.php?id={rid}&level=standard|exhigh|lossless&type=mp3`（全曲为主，偶发 76,766B/12s 试听由验真闸门拦截；kw 上限 flac，不接 flac24bit）；mg.php 空 body 不接入 |
 | 11 | `miguOfficial` | 咪咕官方 | active | mg | mg1 | migu-official | none | flac24bit | **v9.9（2026-12-18 实测）**：`app.c.vip.migu.cn/MIGUM3.0/strategy/pc/listen/v1.0`（Channel 014X031）取 PQ 后按请求档位替换路径：320k→`标清高清/MP3_320_16_Stero`，flac→`歌曲下载/flac`，flac24bit→`歌曲下载/flac_24bit`；海阔天空/起风了/晴天Live 四档 206；VIP 受限无 url；搜索 `content/search_all.do` 补 copyrightId |
 | 12 | `qishuiFallback` | 汽水兜底 | active | kw/wy/tx/mg/kg | kw10, wy9, tx6, mg3, kg4 | xinghai-qs | none | flac | **v10.1（2026-12-22 实测）**：128k=higher / 320k=highest 仍走 `qs.php` 搜索 + `/lx/api/?source=qs` 星海 AAC 链；**flac 档走汽水原始 WAV 分支**：search 命中并按歌名+歌手+时长(±5s) 选曲 → `beta-luna.douyin.com/luna/h5/track_v2` 校验 `track.id` 取 vid → `api-vehicle.volcengine.com/v1/video/url` codec_type=6 取 `data.video_list[].main_url`（video_model quality=original/vtype=wav；《成都》44.1kHz/16bit 328.363s 57,924,324B，Range 206 RIFF/WAVE），外层判档回填 flac；不接 track_v2 60s 试听/base64 元数据/flac24bit；flac 失败不回落 320k AAC；faultDomain 独立为 `qishui`；v10.3.1 同名未命中置 `noRetryHost` 不再重复请求 zrcdy 备域 |
 | 13 | `kuwoStream` | 酷我高音质 | active | kw | kw9 | kwstream | none | flac24bit | **v9.9（2026-12-18 实测）**：`http://175.27.166.236:8928/kwstream?id=&level=&stream=1`，仅 master(192kHz/24bit FLAC)/atmos_plus(6ch 44.1/16)/atmos(2ch 44.1/16)；128k/320k/flac 参数 400；handler 逐档 `Range bytes=0-0` 找 206；127/320 请求由外层回填实际 flac/flac24bit |
@@ -38,23 +38,27 @@
 | 18 | `baimusicWy` | baimusic 网易 | active | wy | wy14 | baimusic-wy | none | flac | **v10.2（2026-12-22 实测）**：墨澜 v2.4.1 新增 wy 主接口 `http://106.55.0.102/baimusic/musicurl.php?source=wy&musicId={wyid}&quality={128k\|320k\|flac}` 返回 `code=0` + `music.126.net` 直链（Range 206 音频流）；`flac24bit` 实测回退 128k mp3 不映射、`master` 未验真不映射；前置校验仅接受 `music.126.net` 并拒绝 `d1.music.126.net/dmusic/`；接口为明文 HTTP 裸 IP，仅作 wy 链尾候选；复核 2026-12-22 |
 | 19 | `yunmgeKw` | 云萌阁酷我 | active | kw | kw11 | yunmge-kw | optional | flac | **v10.3.1 补充**：511/517/429/508/514→`RATE_LIMIT`，503/530→`SERVER_ERROR`；**v10.3（2026-12-23 实测）**：`https://api.yunmge.com/api/song_kuwo?token=…&name={歌名 歌手}&n=1&num=10`（必须按 name 查询，不能传 id 直查；1 req/s 限流 code 511）；晴天 228908 / 七里香 94237 / 稻香 440613 / 海阔天空 5886682 实测 128k 4.8-5.2MB、320k 12-13MB、flac 32.8-35.8MB 真 `fLaC` 全曲（Range 206）；只接 128k/320k/flac，`4000kflac/hires` 同 flac 或 209MB 异常魔数不映射；返回 `song_id` 必须等于请求 rid，并校验歌名/歌手/时长 ±5s；上游 HTTP 链升级 HTTPS；token 来自公开脚本可能失效；复核 2026-12-23 |
 
+> **v10.7.0 变更**：`nianxinMcp` 增 kw 平台与 kw7 链位（wy/tx/kg 通道不变），kw 上限 flac；端点登记 31→32、HostKeeper 23→24（新增 `music.nxinxz.com`）；契约仍 19/19/0、默认开启 16。
+>
 > **v10.6.0 变更**：登记/链位不变；`qishuiFallback` 默认关闭（defaultEnabled=false，能力保留可手动开启），默认开启 17→16、默认关闭 3（qishuiFallback/cxzjaWy/yunmgeKw）。
 >
 > **v10.5.0 变更**：登记/链位不变；`cxzjaWy`/`yunmgeKw` 在 App 健康页可填写并热更新 token（默认仍关闭，需手动开启）。
 >
 > **v10.4.0 退役（6 源）**：`suyin163`、`huibq`、`juheTx`、`ikun`（原 active，长期关闭）、`suyinQQ`、`suyinMigu`（原 probation，长期 404/502）已从登记表、链位、探测与生成物移除；`cxzjaWy`/`yunmgeKw` 改凭据源默认关闭（`__lxSourceConfig` 注入 token）。
 
-## 平台链（v10.4.0 golden，全 active 开着口径；v10.4.0 变更：wy 链移除 changqingVip；kw 链尾新增 yunmgeKw 保持）
+## 平台链（v10.7.0 golden，全 active 开着口径；默认关闭源运行期不进链）
 
-| 平台 | 128k 链 | flac 链 | flac24bit 链 |
-|---|---|---|---|
-| kw | suyinKuwo → xinghaiBackend → helloworldKw → kuwoOfficial → changqingVip → ikun（默认关） → huibq（默认关） → kuwoStream → qishuiFallback → yunmgeKw | suyinKuwo → xinghaiBackend → helloworldKw → changqingVip → ikun（默认关） → kuwoStream → qishuiFallback → yunmgeKw | kuwoStream |
-| wy | nianxinMcp → suyin163（默认关） → wyOuter → ikun（默认关） → suyinKuwo → xinghaiBackend → huibq（默认关） → qishuiFallback → cxzjaWy → bileizhenWy → nanorockyWy → baimusicWy | nianxinMcp → suyinKuwo → xinghaiBackend → qishuiFallback → cxzjaWy → bileizhenWy → nanorockyWy → baimusicWy | nianxinMcp → xinghaiBackend → bileizhenWy → nanorockyWy |
-| tx | suyinKuwo → qingliangTx → luoyueTx → juheTx（默认关） → nianxinMcp → qishuiFallback | suyinKuwo → luoyueTx → nianxinMcp → qishuiFallback | luoyueTx → nianxinMcp |
-| mg | miguOfficial → suyinKuwo → qishuiFallback | miguOfficial → suyinKuwo → qishuiFallback | miguOfficial |
-| kg | nianxinMcp → kugouOfficial → suyinKuwo → qishuiFallback → xinghaiBackend | nianxinMcp → kugouOfficial → suyinKuwo → qishuiFallback → xinghaiBackend | nianxinMcp → xinghaiBackend |
-| au | audius | —（仅 mp3） | —（仅 mp3） |
+| 平台 | 128k 链 | 320k 链 | flac 链 | flac24bit 链 |
+|---|---|---|---|---|
+| kw | suyinKuwo → xinghaiBackend → helloworldKw → kuwoOfficial → changqingVip → nianxinMcp → kuwoStream → qishuiFallback → yunmgeKw | suyinKuwo → xinghaiBackend → helloworldKw → changqingVip → nianxinMcp → kuwoStream → qishuiFallback → yunmgeKw | suyinKuwo → xinghaiBackend → helloworldKw → changqingVip → nianxinMcp → kuwoStream → qishuiFallback → yunmgeKw | kuwoStream |
+| wy | nianxinMcp → wyOuter → suyinKuwo → xinghaiBackend → qishuiFallback → cxzjaWy → bileizhenWy → nanorockyWy → baimusicWy | nianxinMcp → suyinKuwo → xinghaiBackend → qishuiFallback → cxzjaWy → bileizhenWy → nanorockyWy → baimusicWy | nianxinMcp → suyinKuwo → xinghaiBackend → qishuiFallback → cxzjaWy → bileizhenWy → nanorockyWy → baimusicWy | nianxinMcp → xinghaiBackend → bileizhenWy → nanorockyWy |
+| tx | suyinKuwo → qingliangTx → luoyueTx → nianxinMcp → qishuiFallback | suyinKuwo → qingliangTx → luoyueTx → nianxinMcp → qishuiFallback | suyinKuwo → luoyueTx → nianxinMcp → qishuiFallback | luoyueTx → nianxinMcp |
+| mg | miguOfficial → suyinKuwo → qishuiFallback | miguOfficial → suyinKuwo → qishuiFallback | miguOfficial → suyinKuwo → qishuiFallback | miguOfficial |
+| kg | nianxinMcp → kugouOfficial → suyinKuwo → qishuiFallback → xinghaiBackend | nianxinMcp → kugouOfficial → suyinKuwo → qishuiFallback → xinghaiBackend | nianxinMcp → kugouOfficial → suyinKuwo → qishuiFallback → xinghaiBackend | nianxinMcp → xinghaiBackend |
+| au | audius | audius | —（仅 mp3） | —（仅 mp3） |
 
+> **v10.7.0 变更**：`nianxinMcp` 增 `kw` 链位 7（`changqingVip` 后、`kuwoStream` 前），kw golden 各 128k/320k/flac 链含 `nianxinMcp`，`flac24bit` 链仍只有 `kuwoStream`（`maxQualityByPlatform.kw="flac"`）。
+>
 ### v10.4.0 上游治理与巡检修复摘要（2026-12-23）
 
 - **观测口径**：`source-audit` 的 `ok` 改为必须通过 `inspectPlayable`（3xx 最多 5 跳、前 1024B、200/206 且音频 content-type 或魔数）；`chain-sample` 文案改「出链且可播」；健康日报复核旧假绿并把链抽样失败纳入「今日变化/需处理」。端点登记 39→37（+zrcdy，−htw 死备用、−changqing wy 主备），HostKeeper 27 规则。
@@ -136,8 +140,8 @@ v9.9（2026-12-18）起 mg/kg 已接入原生源 + 汽水 qs 兜底，缺口解�
 
 | 状态 | 源 |
 |---|---|
-| 默认开启（19） | `suyinKuwo` `wyOuter` `kuwoOfficial` `xinghaiBackend` `helloworldKw` `changqingVip` `qingliangTx` `luoyueTx` `audius` `nianxinMcp` `miguOfficial` `qishuiFallback` `kuwoStream` `cxzjaWy` `bileizhenWy` `nanorockyWy` `baimusicWy` `kugouOfficial` `yunmgeKw` |
-| 默认关闭（6） | `suyinQQ` `suyinMigu`（观察，只探测不进链）；`suyin163`（2026-12-17 仅 30s/VIP + CDN 403 暂停）；`huibq`（2026-11-20 上游 503 暂停）；`ikun`（2026-12-10 上游归档/端点 404）；`juheTx`（2026-12-10 CF 1027 站点挂起） |
+| 默认开启（16） | `suyinKuwo` `wyOuter` `kuwoOfficial` `xinghaiBackend` `helloworldKw` `changqingVip` `qingliangTx` `luoyueTx` `audius` `nianxinMcp` `miguOfficial` `kuwoStream` `bileizhenWy` `nanorockyWy` `baimusicWy` `kugouOfficial` |
+| 默认关闭（3） | `qishuiFallback`（v10.6.0 默认关闭，能力保留可手动开启）；凭据源 `cxzjaWy` / `yunmgeKw`（缺 token 报 `CONFIG_ERROR`，配置后可手动开启） |
 
 ## 退役源（不在册、不探测）
 
@@ -149,20 +153,25 @@ v9.9（2026-12-18）起 mg/kg 已接入原生源 + 汽水 qs 兜底，缺口解�
 
 本仓所有源用到的域名，必须同步登记在 HostKeeper 的内置放行清单 `allow-default.list`（仓库 `luanmuc/hostkeeper`，`v1.1.1` 起随包分发）。HostKeeper 按后缀通配匹配，因此新增源时按“域名族”登记，而不是逐个域名登记。
 
-当前登记清单（v9.14 新增 `api.cxzja.cn` / `api.bileizhen.top` / `metingapi.nanorocky.top`；v10.3 新增 `api.yunmge.com`，生成清单 29 条域名规则；v10.2 的 `baimusicWy` 为裸 IP `106.55.0.102`，HostKeeper 只支持域名，生成清单不新增域名规则，裸 IP 记入 `rawIpEndpoints`），对应 `src/providers/*` 与 `src/core/25-handlers.js` 中的全部外部端点：
+当前登记清单（v9.14 新增 `api.cxzja.cn` / `api.bileizhen.top` / `metingapi.nanorocky.top`；v10.3 新增 `api.yunmge.com`；v10.7.0 新增 `music.nxinxz.com`，生成清单 24 条域名规则；v10.2 的 `baimusicWy` 为裸 IP `106.55.0.102`，HostKeeper 只支持域名，生成清单不新增域名规则，裸 IP 记入 `rawIpEndpoints`），对应 `src/providers/*` 与 `src/core/25-handlers.js` 中的全部外部端点：
 
 | 类别 | 规则 |
 |---|---|
 | 平台主站与 API | `*.163.com` `*.qq.com` `*.kuwo.cn` `*.kugou.com` `*.migu.cn` |
 | 播放 CDN | `*.126.net` |
-| 第三方聚合 / 中转 | `*.oiapi.net` `*.lzmhhh.com` `*.zddyr.top` `*.haitangw.cc` `*.haitangw.net` `*.gdstudio.xyz` `*.onrender.com` `*.xcvts.cn` `*.dpdns.org` `*.lingchuan.com` `*.wwwweb.top` `*.vkeys.cn` `*.audius.co` `*.audius.org` `mcp.nianxinxz.com` `*.kxwa.top` `api.cxzja.cn` `api.bileizhen.top` `metingapi.nanorocky.top` `api.yunmge.com` `*.migu.cn`（已有） |
+| 第三方聚合 / 中转 | `*.oiapi.net` `*.lzmhhh.com` `*.zddyr.top` `*.haitangw.cc` `*.haitangw.net` `*.gdstudio.xyz` `*.onrender.com` `*.xcvts.cn` `*.dpdns.org` `*.lingchuan.com` `*.wwwweb.top` `*.vkeys.cn` `*.audius.co` `*.audius.org` `mcp.nianxinxz.com` `music.nxinxz.com` `*.kxwa.top` `api.cxzja.cn` `api.bileizhen.top` `metingapi.nanorocky.top` `api.yunmge.com` `*.migu.cn`（已有） |
 
 维护要求：
 
-- **新增源**：先把域名补进 `allow-default.list`，再重跑 HostKeeper 的 `check.sh`（当前断言规则数 ≥ 29）。
+- **新增源**：先把域名补进 `allow-default.list`，再重跑 HostKeeper 的 `check.sh`（当前断言规则数 ≥ 24，v10.7.0 为 24 条）。
 - **退役源**：规则可保留（代价极低），避免上游复活时还要回滚两边。
 - **通配边界**：`*.kuwo.cn` 只覆盖子域，不会放行 `notkuwo.cn` —— 逐级剥离前缀匹配，同名子串不误伤。
 - **不要指望它修网络故障**：放行清单只防“被拦截列表误杀”，App 侧连接失败、DNS、代理等问题不在其覆盖范围。
+
+### v10.7.0 念心 kw 旧直链并回摘要（2026-12-23）
+
+- `nianxinMcp` 增 `kw`（kw7，`跨平台 `anchors` 保持公共键（kw 单独读 `rid`），`maxQualityByPlatform:{kw:"flac"}`）；kw 走 `https://music.nxinxz.com/kw.php?id={rid}&level=standard|exhigh|lossless&type=mp3`，128k/320k/flac 实测整曲为主（晴天 lossless 55,397,039B FLAC），偶发 76,766B/12s 试听由既有验真闸门拦截；`flac24bit` 显式 `PARAM_ERROR`。
+- `112.84.131.0/24` 共享基础设施组新增 `music.nxinxz.com`（与 `mcp.nianxinxz.com` 同解析组）；端点记录 31→32，HostKeeper 生成规则 23→24，`allow-default.list` 同步新增；新增 `test/audit/v107-sources.js` 4/0。
 
 ## v10.1（2026-12-22）三项扩展摘要
 

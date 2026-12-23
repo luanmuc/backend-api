@@ -72,9 +72,21 @@ function setMockLx() {
       const key = u.split('?')[0];
       counts[key] = (counts[key] || 0) + 1;
       const isProbe = !!(opts && opts.binary);
-      const route = isProbe
-        ? (probeRoute ? probeRoute(u, opts) : audioRoute(u))
-        : (mockRoute ? mockRoute(u, opts) : audioRoute(u));
+      // v10.7.0：念心 kw（music.nxinxz.com/kw.php）既是出链端点也是音频直链；
+      // 验真探针必须跟随当前 mockRoute（成功模式返回音频、404/网络失败模式按上游失败），
+      // 不能像普通 CDN 直链一样无条件 audioRoute 放行。
+      let route;
+      if (isProbe) {
+        if (probeRoute) route = probeRoute(u, opts);
+        else if (mockRoute && u.includes('music.nxinxz.com/kw.php')) {
+          const r = mockRoute(u, opts);
+          // 网络错误在 verifyDelivery 里属「未定论」会按设计放行；冒烟的网络全挂场景
+          // 要让这条直链源也明确失败，折算成 404 直链失效（仍是全链失败）。
+          route = r && r.error ? { statusCode: 404, headers: {}, body: '' } : r;
+        } else route = audioRoute(u);
+      } else {
+        route = mockRoute ? mockRoute(u, opts) : audioRoute(u);
+      }
       setTimeout(() => {
         if (route.error) return cb(new Error(route.error), null);
         cb(null, { statusCode: route.statusCode, headers: route.headers || {}, body: route.body ?? '', url: u });
@@ -113,11 +125,13 @@ function buildRoutes(mode) {
       'nmobi.kuwo.cn': json({ code: 200, data: { url: 'https://example.com/hw.flac', format: 'flac', bitrate: 2000 } }),              // v7.0 helloworld convert_url_with_sign
       'musicserver.haitangw.cc': json({ code: 0, url: 'https://example.com/hw2.flac' }),                                              // v7.0 helloworld htw v1 备用
       'music.163.com/song/media/outer': { statusCode: 200, headers: { 'content-type': 'audio/mpeg' }, body: '' },                   // 网易 outer
+      'music.nxinxz.com/kw.php': { statusCode: 206, headers: { 'content-type': 'audio/mpeg', 'content-range': 'bytes 0-1023/4315200' }, body: REAL_MP3_128K_BODY(269.7) }, // v10.7.0 念心 kw 旧直链
       'oiapi.net/api/Music_163': json({ code: 0, data: [{ url: 'https://example.com/163.mp3' }] }),                                  // 溯音163
     },
     notfound: { // 404：歌不存在
       'kxwa.top': json({ code: 404, msg: '歌曲不存在' }),
       'oiapi.net/api/Kuwo': json({ message: '未找到' }),
+      'music.nxinxz.com/kw.php': { statusCode: 404, headers: { 'content-type': 'application/json' }, body: '{"code":404,"msg":"歌曲不存在"}' }, // v10.7.0 念心 kw 试听/直链 404
     },
     expired: { // 410：签名死链
       'oiapi.net/api/Kuwo': json({ message: '音乐链接：https://example.com/expired.mp3' }), // 可解析出 URL
