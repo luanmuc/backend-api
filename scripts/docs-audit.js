@@ -183,15 +183,16 @@ function ruleHostApi() {
 
 // ── 规则 9：登记源数 ↔ 行段表与 README ─────────────────────────────────
 function ruleSourceCount() {
-  const n = (handlerBlock().match(/^\s+\w+: provider\(/gm) || []).length;
+  // v10.4.0：handler 已改由 Manifest 动态装配，不再有 `id: provider(` 字面量；真值取 generated.order。
+  const n = require(path.join(ROOT, 'src/providers/generated.js')).order.length;
   align('docs/DEV_GUIDE.md', /(\d+) 个子源/, () => `${n} 个子源`, '子源数');
 }
 
 // ── 规则 10：并联源开关默认值 ↔ README「已知失效/关闭源」表 ────────────
 function ruleToggleTruth() {
   const blk = srcBlock();
-  for (const id of ['ikun', 'huibq', 'suyin163']) {
-    const m = blk.match(new RegExp(id + ':\\s*(true|false)'));
+  for (const id of ['cxzjaWy', 'yunmgeKw']) {
+    const m = blk.match(new RegExp('["\']?' + id + '["\']?\\s*:\\s*(true|false)'));
     if (!m) { report.push(`⚠️ 规则10：SOURCE_TOGGLES 未找到 ${id}`); continue; }
     const on = m[1] === 'true';
     align('README.md', new RegExp('^\\| ' + id + ' \\| \\*\\*(开启|关闭)\\*\\*', 'mi'),

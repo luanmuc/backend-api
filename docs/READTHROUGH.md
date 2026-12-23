@@ -9,9 +9,9 @@
 历史快照 `e9a2259`（v8.16.1 时期）。**当前工作区的版本号 / 行数 / 字节数一律以机器口径为准**（`README.md`「当前版本」行、`docs/AUDIT_MATRIX.md` 的 `lx-source.js` 行、`docs/TESTING.md` 的入口清单，均由 `scripts/docs-audit.js` 自动对齐）；本行不再手写具体版本，避免每次发版后成为一条固定漂移（R78 修：此前手写 v9.1.2 / 7,101 行 / package 9.1.1 已落后 5 个版本）。产物 `@version` 与真实行数以 `lx-source.js` 文件头注释为准
 
 > 复核说明（2026-11-19）：`src/core/` 33 个模块的逐文件结论已由占位符补为实测结论（职责 + 导出面 + 已知缺陷编号）；文件数/总行数按当前 HEAD 实测刷新。
-文件数：**241**（口径：211 个 tracked 文件，其中 `docs/health-daily/` 27 个按「整目录 1 单位」登记，见 `scripts/docs-audit.js` 的 `AUTO_GEN_DIRS`）　总行数：**81728**（`git -c core.quotepath=false ls-files` + `wc -l` 实测）
+文件数：**239**（口径：211 个 tracked 文件，其中 `docs/health-daily/` 27 个按「整目录 1 单位」登记，见 `scripts/docs-audit.js` 的 `AUTO_GEN_DIRS`）　总行数：**81786**（`git -c core.quotepath=false ls-files` + `wc -l` 实测）
 
-> 台账 HEAD `dfb5623`（v10.3.0）：R83 提交前远端自动文档巡检的锚点；此后每次提交 HEAD 前进 1 条，lag≤20 由规则 18 判为同步（不再因审计改写台账反复产生待提交改动）。
+> 台账 HEAD `b82340e`（v10.4.0）：R83 提交前远端自动文档巡检的锚点；此后每次提交 HEAD 前进 1 条，lag≤20 由规则 18 判为同步（不再因审计改写台账反复产生待提交改动）。
 
 ## 一、先说三个硬阻塞（比数字过期严重）
 
@@ -55,37 +55,37 @@
 | `.github/workflows/ci.yml` | 492 | 全文 | 10 个执行 job + `changes` 前置（test-fast / audit-a / audit-b / stress-long / stress-short / mutation / probe / ecosystem / sign-release / purge-cdn；2026-11-21 把 L3/L4 五个审计 step 从 `test-fast` 拆进 `audit-a`/`audit-b` 并行，墙钟 2m51 → 约 1m30）；断言数注释过期（32/21/22）；**mutation 已带 `--strict`（X3 闭环）且 job 内 `npm ci` 安装 esbuild**；schedule `0 20 * * *`；probe 只放行 exit 2，其余显式失败 |
 | `.github/workflows/docs-audit.yml` | 56 | 全文 | 注释仍写「probe UTC 06:00」；红项硬失败正确；`--dry-run` 段吞错（`|| true`） |
 | `.gitignore` | 8 | 全文 | 只有 `node_modules/`；`.cov/` 不在仓内 |
-| `README.md` | 165 | 全文 | **L14 当前版本 v8.10.4 / @version 8.10.3 与 L73 v8.11.1 自相矛盾**；L73 写 32 断言（实 12） |
-| `README_HEALTH.md` | 56 | 生成 | 20 端点 / 可用 11；更新于 11-08 → 已 2 天未刷新 |
-| `lx-source.js` | 11375 | 全文 | 40 键 `USER_CONFIG` / 15 `ALLOWED_KEYS` / **18 错误码**；2026-11-17 逐行通读（v8.16.1）结论见 `docs/archive/READTHROUGH_v8.16.1.md`：证伪「版本漂移」1 条，确认缺陷 12 条（R-01~R-12，其中 P0 两条：档位熔断持久化丢失、真实音质未入账），无缺陷模块 9 类；**v8.16.2~v8.16.4 产物侧逐行结论见 `docs/archive/READTHROUGH_v8.16.2.md`（6045 行 7/7 段）** |
+| `README.md` | 163 | 全文 | **L14 当前版本 v8.10.4 / @version 8.10.3 与 L73 v8.11.1 自相矛盾**；L73 写 32 断言（实 12） |
+| `README_HEALTH.md` | 58 | 生成 | 20 端点 / 可用 11；更新于 11-08 → 已 2 天未刷新 |
+| `lx-source.js` | 10970 | 全文 | 40 键 `USER_CONFIG` / 15 `ALLOWED_KEYS` / **18 错误码**；2026-11-17 逐行通读（v8.16.1）结论见 `docs/archive/READTHROUGH_v8.16.1.md`：证伪「版本漂移」1 条，确认缺陷 12 条（R-01~R-12，其中 P0 两条：档位熔断持久化丢失、真实音质未入账），无缺陷模块 9 类；**v8.16.2~v8.16.4 产物侧逐行结论见 `docs/archive/READTHROUGH_v8.16.2.md`（6045 行 7/7 段）** |
 | `docs/P2_TRIAGE.md` | 104 | 当前态 | P2 57 条逐条定档（A 12 已修 / B 26 / C 19），2026-11-19 新建 |
 | `docs/AGENTS.md` | 207 | 全文 | 协作 7 规则 / L0~L4 验证链；「4 处 clearTimeout」实为 5 |
-| `docs/ARCHITECTURE.md` | 115 | 全文 | 「39 键」实 40；「3136 行」+ 八段行段表全部漂移（与 DEV_GUIDE 冲突）→ **2026-11-12 已修：4509 行** |
+| `docs/ARCHITECTURE.md` | 117 | 全文 | 「39 键」实 40；「3136 行」+ 八段行段表全部漂移（与 DEV_GUIDE 冲突）→ **2026-11-12 已修：4509 行** |
 | `docs/ARCHIVE_OLD_TAGS.md` | 138 | 归档 | 旧 tag 表（v11.11→v29.x）；「旧 tag 已全部删除」未核远端 |
 | `docs/archive/AUDIT_HISTORY.md` | 1441 | 归档合集 | v9~第五轮历史计划原文，只读 |
-| `docs/AUDIT_MATRIX.md` | 308 | 全文 | 67 行 vs 75 文件 → 漏 8 个；行数全过期（3185/1111/838/174…）；自称「未覆盖 0」已不成立 |
-| `docs/AUDIT_PLAN_v10.md` | 333 | 全文 | v11 重构版：26 域总表 + §2b 定制明细 + §3 音质政策 + §4 跨仓联动 + §6 缺口 G2~G9/QP-L1~3 + §7 已知取舍 + §9 v9 承接矩阵 |
+| `docs/AUDIT_MATRIX.md` | 310 | 全文 | 67 行 vs 75 文件 → 漏 8 个；行数全过期（3185/1111/838/174…）；自称「未覆盖 0」已不成立 |
+| `docs/AUDIT_PLAN_v10.md` | 343 | 全文 | v11 重构版：26 域总表 + §2b 定制明细 + §3 音质政策 + §4 跨仓联动 + §6 缺口 G2~G9/QP-L1~3 + §7 已知取舍 + §9 v9 承接矩阵 |
 | `docs/AUDIT_RESULTS.md` | 2019 | 全文 | D-01~D-39 总账 + §0~§26.13；历史段落数字按规则冻结（写的是当时事实）；U 组「.js 数」已校正为 31 |
-| `docs/CHANGELOG.md` | 879 | 全文 | 版本摘要，末条到 v8.11.1；无派生数字 |
-| `docs/DEV_GUIDE.md` | 650 | 全文 | §二行段已到 3357（与 ARCHITECTURE 冲突）；§11.1 面板表 14 行缺 `memoryMapMax`；L371 92/55 自相矛盾；L3 仍写 v8.10.12 |
+| `docs/CHANGELOG.md` | 913 | 全文 | 版本摘要，末条到 v8.11.1；无派生数字 |
+| `docs/DEV_GUIDE.md` | 652 | 全文 | §二行段已到 3357（与 ARCHITECTURE 冲突）；§11.1 面板表 14 行缺 `memoryMapMax`；L371 92/55 自相矛盾；L3 仍写 v8.10.12 |
 | `docs/DOC_SEMANTIC_CHECKLIST.md` | 36 | 全文 | 机审不了的语义项；「17 条规则」实 14 |
 | `docs/INTERFACE_CHANGE_PLAYBOOK.md` | 62 | 全文 | 跨仓改接口 7 步；与当前 action 面一致 |
 | `docs/ITERATION_ROADMAP.md` | 328 | 全文 | 三层目标；**32 断言/49 文件/897→430/白名单 14/趋势 60 条 全过期**；3 条 `[ ] 待开发`（服务器）/ 2 条触发式未闭环 |
 | `docs/archive/PROGRESS_round5.md` | 58 | 全文 | 第五轮进度记录；数字停在 82 通过（现 92） |
 | `docs/README.md` | 72 | 全文 | 文档地图；「5 个测试入口」实 14；「D-01~D-26」已到 D-39 |
-| `docs/SCRIPTS.md` | 103 | 全文 | 14 脚本 + 3 hook；「17 条规则」实 14；行数 235/110 实 236/111；prepare-commit-msg 的 exit 1 描述属 commit-msg |
-| `docs/SOURCE_AUDIT.md` | 115 | 全文 | 11-06 基线 21/35 + 11-09 顶注 10/10；「短路探路 6h」实默认 1h |
-| `docs/TESTING.md` | 223 | 全文 | 口径正确（253 审计 / 479 合计 / 22 变异）；72 文件、58/14145、203.45KB 三处过期（历史值已冻结） |
+| `docs/SCRIPTS.md` | 104 | 全文 | 14 脚本 + 3 hook；「17 条规则」实 14；行数 235/110 实 236/111；prepare-commit-msg 的 exit 1 描述属 commit-msg |
+| `docs/SOURCE_AUDIT.md` | 118 | 全文 | 11-06 基线 21/35 + 11-09 顶注 10/10；「短路探路 6h」实默认 1h |
+| `docs/TESTING.md` | 225 | 全文 | 口径正确（253 审计 / 479 合计 / 22 变异）；72 文件、58/14145、203.45KB 三处过期（历史值已冻结） |
 | `docs/archive/AUDIT_PROGRESS-2026-11-07.md` | 82 | 归档 | 96 维执行轨迹；F-08~F-14 待决策记录（部分已修） |
 | `docs/archive/AUDIT_REPORT-2026-11-05.md` | 146 | 归档 | 音源+App 五步审计 13 问题（2 中 11 低） |
 | `docs/archive/QUALITY_POLICY_OPTIMIZATION_PLAN.md` | 266 | 归档 | 音质策略方案；P0/P1 与 K08/K07 已落地，K07 的 App 入口仍 P2；2026-11-20 归档 |
 | `docs/archive/音源架构执行全过程-2026-11-12.md` | 143 | 归档 | v8.6~v8.13 架构阶段纪要；随 v8.13.0 收口，2026-11-20 归档 |
 | `docs/archive/AUDIT_REPORT-2026-11-07.md` | 295 | 归档 | 15 项修复 + §10.2 仍未做（L4 真网络 / F-12 第二方案 / 面板 raceBudgetMs 说明） |
-| `docs/STRESS_PLAN.md` | 178 | 当前态 | 压测唯一入口（v2 重构版，§6 负载设计 + §7 方法论承接） |
+| `docs/STRESS_PLAN.md` | 182 | 当前态 | 压测唯一入口（v2 重构版，§6 负载设计 + §7 方法论承接） |
 | `docs/candidate-status.md` | 8 | 生成 | hyw 已恢复 / huanyin 需人工；依赖 recheck 是否真跑 |
-| `docs/health-daily/` | 7507 | 生成 | 整目录（每日 CI 自动生成，90 天滚动清理；当前 23 份已逐字读完） |
-| `docs/probe-history.jsonl` | 2037 | 生成 | 664 条全可解析；10-28→11-08；25 distinct url（registry 20）；11-08 单日 215 条异常 |
-| `docs/chain-sample.jsonl` | 354 | 生成 | 出链抽样记录（2026-11-17 起），每行 src/plat/ok/code/playable/ms，供日报「出链抽样」段消费 |
+| `docs/health-daily/` | 8019 | 生成 | 整目录（每日 CI 自动生成，90 天滚动清理；当前 23 份已逐字读完） |
+| `docs/probe-history.jsonl` | 2097 | 生成 | 664 条全可解析；10-28→11-08；25 distinct url（registry 20）；11-08 单日 215 条异常 |
+| `docs/chain-sample.jsonl` | 371 | 生成 | 出链抽样记录（2026-11-17 起），每行 src/plat/ok/code/playable/ms，供日报「出链抽样」段消费 |
 | `docs/device-digests.jsonl` | 12 | 生成 | 真机摘要（lx-telemetry 拉取落地），每行一天，只含次数与错误码 |
 | `docs/reports/v8.11.1-第五轮审计结算.md` | 122 | 全文 | 五组账 + 5 次自我推翻；e-extra 82 / 3179 行 / 66 文件 过期 |
 | `docs/reports/v8.11.1-第六轮缺口审计.md` | 480 | 全文 | G1~G11 + §12.5 端到端 10/10 + D-27/28；尾部 6 条遗漏自查 |
@@ -95,51 +95,53 @@
 | `scripts/candidate-audit.js` | 342 | 全文 | mockLoadScript 同步化定时器 → 递归 setTimeout 脚本会栈溢出（仅候选用，风险低） |
 | `scripts/cn-date.js` | 17 | 全文 | 北京日期单一来源 |
 | `scripts/check-hostkeeper-allow.js` | 54 | 全文 | v10.1.0 HostKeeper 派生白名单对照脚本（28 域名；kugou 2 域已有，beta-luna/api-vehicle 待补） |
-| `scripts/generate-manifest.js` | 174 | 全文 | v10.0.0 Manifest v2 生成器（generated.js/index.generated.js/HostKeeper 清单 + --check） |
-| `docs/hostkeeper-allow.generated.txt` | 33 | 全文 | v10.1.0 生成清单：28 域名 + 1 裸 IP 注释跳过 |
+| `scripts/generate-manifest.js` | 200 | 全文 | v10.0.0 Manifest v2 生成器（generated.js/index.generated.js/HostKeeper 清单 + --check） |
+| `scripts/shared-infra-audit.js` | 86 | 全文 | v10.4.0 共享基础设施/域名到期预警 CLI（数据源 `src/providers/shared-infrastructure.data.js`，28 行） |
+| `src/providers/shared-infrastructure.data.js` | 28 | 全文 | v10.4.0 共享网段/主机关联源与域名到期观测数据（2026-12-23） |
+| `docs/hostkeeper-allow.generated.txt` | 27 | 全文 | v10.1.0 生成清单：28 域名 + 1 裸 IP 注释跳过 |
 | `src/core/38-fault-domain.js` | 125 | 逐行 | v10.0.0 故障域熔断（阈值 2 源/60s 窗口/5min 冷却/100 域上限；仅基础设施码；成功恢复） |
-| `src/providers/generated.js` | 691 | 逐行 | v10.1.0 生成物（23 源 / 端点 37 / HostKeeper 28 域）：order/handlerNames/summary/sourceToggles/probeConfig/faultDomains/endpoints/deliveryPlatform/hostkeeperRules/rawIpEndpoints |
-| `src/providers/index.generated.js` | 28 | 全文 | v10.1.0 生成注册表入口：21 active + 2 观察 |
-| `test/audit/v10-engine.js` | 182 | 断言 | v10.1.0 V1~V6 7/0（23 源 Manifest/故障域 qishui 独立域/K32/跨平台/探针 23 vs 默认 19/HostKeeper 28 域） |
+| `src/providers/generated.js` | 622 | 逐行 | v10.1.0 生成物（23 源 / 端点 37 / HostKeeper 28 域）：order/handlerNames/summary/sourceToggles/probeConfig/faultDomains/endpoints/deliveryPlatform/hostkeeperRules/rawIpEndpoints |
+| `src/providers/index.generated.js` | 24 | 全文 | v10.1.0 生成注册表入口：21 active + 2 观察 |
+| `test/audit/v10-engine.js` | 186 | 断言 | v10.1.0 V1~V6 7/0（23 源 Manifest/故障域 qishui 独立域/K32/跨平台/探针 23 vs 默认 19/HostKeeper 28 域） |
 | `test/audit/v101-sources.js` | 214 | 断言 | v10.1.0 三源扩展 4/0：V101-1 落月 q14/flac24bit · V101-2 酷狗官方纯 JS MD5 三档+付费 NOT_FOUND · V101-3 汽水原始 WAV id 校验/不回落 AAC · V101-4 kg/tx 链序与探针 |
-| `test/audit/v102-sources.js` | 104 | 断言 | v10.2.0 网易补源与限流 2/0：V102-1 baimusicWy 规格/三档直链/HTTP→HTTPS/非网易 CDN 与 d1 dmusic 拒绝/flac24bit 拒绝 · V102-2 cxzjaWy 429/511/514 归一 RATE_LIMIT 与 200 正常 |
-| `test/audit/v103-sources.js` | 152 | 断言 | v10.3.0 酷我补源 5/0：V103-1 yunmgeKw 规格/kw11 链尾 · V103-2 三档选链/HTTPS/flac 仅 .flac/查询参数 · V103-3 song_id/歌名/歌手/时长拒绝 · V103-4 511/429 归一 RATE_LIMIT · V103-5 档位/平台/必填/片段守卫 |
-| `scripts/docs-audit.js` | 574 | 全文 | **14 条规则**；不校 README 当前版本行 / CI 数字 / 矩阵数字（过时数字的根因） |
+| `test/audit/v102-sources.js` | 105 | 断言 | v10.2.0 网易补源与限流 2/0：V102-1 baimusicWy 规格/三档直链/HTTP→HTTPS/非网易 CDN 与 d1 dmusic 拒绝/flac24bit 拒绝 · V102-2 cxzjaWy 429/511/514 归一 RATE_LIMIT 与 200 正常 |
+| `test/audit/v103-sources.js` | 162 | 断言 | v10.3.0 酷我补源 5/0：V103-1 yunmgeKw 规格/kw11 链尾 · V103-2 三档选链/HTTPS/flac 仅 .flac/查询参数 · V103-3 song_id/歌名/歌手/时长拒绝 · V103-4 511/429 归一 RATE_LIMIT · V103-5 档位/平台/必填/片段守卫 |
+| `scripts/docs-audit.js` | 575 | 全文 | **14 条规则**；不校 README 当前版本行 / CI 数字 / 矩阵数字（过时数字的根因） |
 | `scripts/doc-sync-map.js` | 125 | 全文 | 规则指向 `docs/SYNC_POINTS.md`（两仓均无，悬空） |
 | `scripts/ecosystem-scan.js` | 178 | 全文 | 从 SOURCE_HANDLERS 动态提取，防漂移 |
 | `scripts/source-pipeline.js` | 237 | 逐行 | v9.11.0 源流水线：manifest 生命周期四队列 + ecosystem 候选归队（映射/判否/失效 rejected）；reviewAt+reviewEveryDays 计算 scheduled/due/unscheduled 与 due 优先稳定排序；require 无副作用、CLI 支持 --json/--ecosystem/--now |
-| `scripts/endpoint-registry.js` | 101 | 全文 | **37 条端点（v10.1：新增 track_v2 / vehicle / song_search_v2 / trackercdn，源端点 34 + 工具端点 3）**；v8.15.1 删重复「明确不登记」注释块并修正段头；导出 WINDOW_DAYS/CONSECUTIVE_FAIL_DAYS/EXCLUDE_DOMAINS |
+| `scripts/endpoint-registry.js` | 99 | 全文 | **37 条端点（v10.1：新增 track_v2 / vehicle / song_search_v2 / trackercdn，源端点 34 + 工具端点 3）**；v8.15.1 删重复「明确不登记」注释块并修正段头；导出 WINDOW_DAYS/CONSECUTIVE_FAIL_DAYS/EXCLUDE_DOMAINS |
 | `scripts/health-alert.js` | 73 | 全文 | 缺参/非数组 exit 1；`clean()` 转义；「已有 open Issue 跳过」分支未实测 |
-| `scripts/health-daily.js` | 465 | 全文 | 小样本不进 handle / dataThrough+gapDays / md+json 清理；「payload 已做 Range 校验」依赖 probe |
+| `scripts/health-daily.js` | 497 | 全文 | 小样本不进 handle / dataThrough+gapDays / md+json 清理；「payload 已做 Range 校验」依赖 probe |
 | `scripts/hooks/commit-msg` | 7 | 全文 | 调 `doc-sync-map.js --check`，真 exit 1 在这里 |
 | `scripts/hooks/pre-push` | 16 | 全文 | 推送前拦截 |
 | `scripts/hooks/prepare-commit-msg` | 13 | 全文 | 只打印摘要，不阻断（SCRIPTS.md 描述错） |
 | `scripts/install-hooks.sh` | 8 | 全文 | 安装三个 hook |
-| `scripts/probe.js` | 794 | 全文 | 写 README/README_HEALTH/history 三处；`parseDurationFromHead` 与 lx-source 双份实现 |
+| `scripts/probe.js` | 801 | 全文 | 写 README/README_HEALTH/history 三处；`parseDurationFromHead` 与 lx-source 双份实现 |
 | `scripts/probe-identity.js` | 266 | 全文 | 交付身份取证（K31）：星海取链 → 跟 302 → Range 32KB → 解 ID3v2/FLAC VORBIS；判据与 `15-verify.js` 同源但独立实现（产物里的 `parseAudioTags` 需 `globalThis.lx` 桩）；不进 `npm test`（联网会抖） |
 | `scripts/recheck-candidates.js` | 202 | 全文 | 候选复检写 candidate-status |
 | `scripts/self-check.js` | 131 | 全文 | README 只查 `includes('v8.11.1')` → 当前版本行过期不被拦 |
 | `scripts/pull-device-digests.js` | 103 | 全文 | 匿名 API 403 时降级 0 行不阻断；只读公开仓，不写 telemetry |
 | `scripts/chain-sample.js` | 77 | 全文 | 只抽样启用源 1 首；失败不阻断（`--strict` 才红）；30 天滚动按 date+src 覆盖 |
-| `scripts/source-audit.js` | 224 | 全文 | 35 组逐源取链；`rangeCheck` 不解析时长 → 片段判可播 |
+| `scripts/source-audit.js` | 268 | 全文 | 35 组逐源取链；`rangeCheck` 不解析时长 → 片段判可播 |
 | `scripts/source-toggles.js` | 139 | 全文 | 剥注释+配平+行内多键；20 键 |
 | `test/audit/a-static.js` | 262 | 断言 | 10 条（A2~A7/B1~B6）；实跑 11/0 |
 | `test/audit/tg-truth.js` | 139 | 断言 | 7 条（G1/G2/G3/G4/G9/G13/G14）；实跑 7/0 |
 | `test/audit/b-logic.js` | 253 | 断言 | 30 条（C4~C10 等，含循环生成）；实跑 30/0 |
 | `test/audit/d-func.js` | 251 | 断言 | 30 条（D1/I3~I5/E1~E4）；实跑 30/0 |
-| `test/audit/e-extra.js` | 972 | 断言 | 94 条（含 U500/U410/U404/U429/U403 状态码族、EDGE/FAULT 五轮补测）；实跑 94/0 |
-| `test/audit/f-repo.js` | 520 | 断言 | U~Z 54 条（Z6/Z7 抽取 ci.yml 告警 run 块真跑三分支；Z9 用假 git 对健康表写回做 push 失败注入）；实跑 54/0 |
+| `test/audit/e-extra.js` | 975 | 断言 | 94 条（含 U500/U410/U404/U429/U403 状态码族、EDGE/FAULT 五轮补测）；实跑 94/0 |
+| `test/audit/f-repo.js` | 521 | 断言 | U~Z 54 条（Z6/Z7 抽取 ci.yml 告警 run 块真跑三分支；Z9 用假 git 对健康表写回做 push 失败注入）；实跑 54/0 |
 | `test/audit/g-meta.js` | 470 | 断言 | 17 条（M1~M14 + M9b 行为级 require 守卫 + M9c 顶层环境侧依赖；审断言本身）；实跑 17/0 |
 | `test/audit/p-gaps.js` | 182 | 断言 | 4 条（T-4/T-5/T-6/T-7 零覆盖补测）；逐条反向改坏 4/4 红 → 还原 4/0 |
 | `test/audit/q-dfix.js` | 142 | 断言 | 5 条：Q1 D-04 half-open 遇 429 收口回 open（删收口段立刻红）；Q2 closed 态 429 只退避不熔断；Q3（v8.11.3）D-01 toggle 开启后失败缓存失效，先红后绿；Q4 D-08 单链悬挂源预算内超时；Q5（v8.11.4，F-01）星海后端缺 songmid 必须 PARAM_ERROR，先红后绿；实跑 5/0 |
-| `test/audit/q2-dseries.js` | 84 | 断言 | 3 条：R1 D-06 布尔键 `??` 语义、R2 D-05 真键可写/死键忽略、R3 D-26 mg 链不含星海备；三条注入回退均变红，还原后 sha 一致 |
+| `test/audit/q2-dseries.js` | 85 | 断言 | 3 条：R1 D-06 布尔键 `??` 语义、R2 D-05 真键可写/死键忽略、R3 D-26 mg 链不含星海备；三条注入回退均变红，还原后 sha 一致 |
 | `test/audit/anchors-contract.js` | 170 | 断言 | 4 条判据（必须显式声明 / `[]` 源不因缺 id 报错 / 声明非空须逐键验证 / 巡检样本带齐平台并集）；mock 宿主直投 `ECONNREFUSED`，负向注入 `huibq` 加回 `rid` 立即 13→12/1；实跑 13/0 + 5/5 |
 | `test/audit/force-probe-contract.js` | 127 | 断言 | FP1~FP10（已知源 ok/写入立即到期/不动 breaker；未知源 resolve `{ok:false,UNKNOWN_SOURCE}` 不 reject；缺 id reject `PARAM_ERROR`；默认 flac 与大写归一）；红绿双向：产物改回 reject → FP4/FP5 立即红；实跑 10/0 |
-| `test/audit/n-fixes.js` | 158 | 断言 | 4 条（F13-a/F13-b/F12/F10 推断变实测）；先红 0/4 → 修后 4/0 |
+| `test/audit/n-fixes.js` | 149 | 断言 | 4 条（F13-a/F13-b/F12/F10 推断变实测）；先红 0/4 → 修后 4/0 |
 | `test/audit/quality-truth.js` | 123 | 断言 | 9 条（QT-1~QT-9：m4a/ogg 按总字节+时长估码率、wav→flac、未知总字节保留请求档、1KB Range 探针不得当全文件、200 全量响应采用 content-length、estimated/unknown 置信度）；实跑 9/0 |
 | `test/audit/quality-policy-v2.js` | 215 | 断言 | 8 条（QP1~QP8：能力备档不续期、reason TTL、到期探路、超时不短路、确定性短路、429 退避、旧快照兼容）；实跑 8/0 |
 | `test/audit/budget-admission.js` | 48 | 断言 | 7 条（A2-1~A2-7：BUDGET_EXHAUSTED 策略、预算源码不冒充 NETWORK_TIMEOUT、总预算+floor 16s、冷启动钳制、单链 0 宽限）；实跑 7/0 |
-| `test/audit/h-toggles.js` | 225 | 断言 | 14 条（逐源开启）；实跑 14/0 |
+| `test/audit/h-toggles.js` | 226 | 断言 | 14 条（逐源开启）；实跑 14/0 |
 | `test/audit/v-eligibility.js` | 116 | 断言 | 7 条（USER_OFF/DEFAULT_OFF/PLAYBACK_FAILED/短路）；实跑 11/0 |
 | `test/audit/health-linkage-invariants.js` | 159 | 断言 | 4 条（链项 eligibility/链与 skipReason/建链后关源拦截）；实跑 4/0 |
 | `test/audit/health-state-machine-v2.js` | 147 | 断言 | 方案 6.2 M1~M10：链项 eligibility、USER_OFF 最高、AUTO_OFF 只认 FAIL、探测不清摘除、单档隔离、短路可见、休眠优先、快照 reason 同源、快照只读、未知源；实跑 11/0 |
@@ -158,8 +160,8 @@
 | `test/audit/health-transition-events.js` | 112 | 断言 | F33 U1~U7 迁移事件：字段/枚举/优先级保留/probe 压缩/auto_on 单发/无敏感字段/容量 500；实跑 11/0 |
 | `test/audit/health-snapshot-eta.js` | 172 | 断言 | F35 ETA/F45 限速/F46 冷启/F06 jitter/F32 eventId/F17 平台计数：字段存在、只读不改 eligible、调度 nextAt、eventId 唯一、计数守恒、默认 10% 边界；实跑 11/0 |
 | `test/audit/r-admission.js` | 588 | 断言 | 23 条 A1~A20（L4 裁决层 + v8.11.6 收尾）；先红 0/11 后绿 18/0，A16~A20 逐条注入回退变红，最新 23/0 |
-| `test/audit/u-cross-platform.js` | 362 | 断言 | 15 条（按脚本实际 `rec()` 编号）：U1 转 tx 并交付原版 / U2 严格匹配 302s 原版 / U3 kw 主平台成功且未搜 QQ / U4 `subSource=juheTx` / U5 二次缓存仍 tx / U6 全平台无匹配 `NOT_FOUND` / U7 `cross_platform` 事件 / U8 tx 只收 songmid / U9 慢主平台交付 kw / U10 关源后不交付缓存 / U11 wy 候选归一化 / U12 kw 候选归一化 / U13 三目标顺序 / U14 mg/kg 不再作为目标 / U15 mg 实际标签回填 kw；先红 1/8 → 绿 15/0 |
-| `test/audit/v-cross-platform-stress.js` | 447 | 断言 | 13 条 V1~V13（20 并发同歌 / QQ 搜索不放大 / 50 次顺序只搜 1 次 / 201 首缓存上限 / 总开关零跨平台 / 关源重开 / remix-only 全拒绝 / 主跨交替不串 / 全目标 5xx 保留原码 / 慢主平台并发 / 事件隐私 / 100 首主命中零跨平台 / 同名同歌手时长差 199s 拒绝）；实跑 13/0 |
+| `test/audit/u-cross-platform.js` | 350 | 断言 | 15 条（按脚本实际 `rec()` 编号）：U1 转 tx 并交付原版 / U2 严格匹配 302s 原版 / U3 kw 主平台成功且未搜 QQ / U4 `subSource=juheTx` / U5 二次缓存仍 tx / U6 全平台无匹配 `NOT_FOUND` / U7 `cross_platform` 事件 / U8 tx 只收 songmid / U9 慢主平台交付 kw / U10 关源后不交付缓存 / U11 wy 候选归一化 / U12 kw 候选归一化 / U13 三目标顺序 / U14 mg/kg 不再作为目标 / U15 mg 实际标签回填 kw；先红 1/8 → 绿 15/0 |
+| `test/audit/v-cross-platform-stress.js` | 435 | 断言 | 13 条 V1~V13（20 并发同歌 / QQ 搜索不放大 / 50 次顺序只搜 1 次 / 201 首缓存上限 / 总开关零跨平台 / 关源重开 / remix-only 全拒绝 / 主跨交替不串 / 全目标 5xx 保留原码 / 慢主平台并发 / 事件隐私 / 100 首主命中零跨平台 / 同名同歌手时长差 199s 拒绝）；实跑 13/0 |
 | `test/audit/w-fallback-owner.js` | 54 | 断言 | P1 W1~W2：W1 `inited` 已上报 / W2 5 个平台均 `fallbackOwner=source`；先红 1/2 → 绿 2/2 |
 | `test/audit/x-media-envelope.js` | 161 | 断言 | P2 X1~X12：64B/1B/1KB/1MiB/8MiB 信封还原 SHA；64B FLAC 信封 `kindOf=audio`；`byteLength` 不符 `BAD_ENVELOPE`；缺片 `TRUNCATED_MEDIA`；旧 `{type:"Buffer",data}` 兼容；`inited.mediaEnvelope=2`；0 字节零长；admit 错误码；1MiB JSON.parse 基准；先红 2/4 → 绿 12/0 |
 | `test/audit/security-url-guard.js` | 128 | 断言 | G6 非法 URL 防线 12 条：`validateUrl`（源返回取链）与 `probeAudioDelivery`（验真探针）对 `javascript:` / `file://` / `data:` / `//evil.com` / 空与 null 必须给 `PARAM_ERROR`（空给 `NOT_FOUND`），100KB 合法 URL 不得误杀；`upgradeToHttps` 只升 http 且不得把非法串升成合法；`HTTP_URL_REGEX` 单真相；红绿双向：放宽成正则 `/^[a-z]+:/i` → 5 条红；实跑 12/0 |
@@ -174,18 +176,18 @@
 | `test/audit/s-health-events.js` | 290 | 断言 | 22 条 S1~S6（healthEvents 只读环形缓冲/同 traceId 串联/返回副本/隐私边界/超容丢弃）；先红 6 通过 16 失败 → 绿 22/0 |
 | `test/audit/t-health-events-stress.js` | 146 | 断言 | 12 条 T1~T9（10000 条灌满/容量 500/dropped 9500/同 trace 链/limit 边界/隐私注入）；容量注入 500→100 翻红后还原 12/0 |
 | `test/candidate-audit-test.js` | 135 | 断言 | 6 条；曾无 ID 输出，已补 |
-| `test/lx-source-smoke-test.js` | 1739 | 断言 | 67 组；T50~T57 为回退必红用例 |
+| `test/lx-source-smoke-test.js` | 1694 | 断言 | 67 组；T50~T57 为回退必红用例 |
 | `test/mutation/run.js` | 323 | 断言 | **22 变异体**；缺 esbuild 直接 exit 2；`--strict` 下 KILLED 之外全部 exit 1；字段名是 `name` 不是 `desc` |
 | `test/stress-round3.js` | 371 | 断言 | 14 条 T1~T14（压「态」） |
-| `test/stress-round4.js` | 1417 | 断言 | 133 条 V1a~V39b（已进 AUDIT_MATRIX） |
+| `test/stress-round4.js` | 1411 | 断言 | 133 条 V1a~V39b（已进 AUDIT_MATRIX） |
 | `test/stress-test.js` | 232 | 断言 | 12 条 S1~S11 |
 | `tools/live/host.js` | 84 | 工具 | 真宿主桩：`request(url,opts,cb)` 契约 + 302 手动跟链记 `hops` + `Range` 标记 + binary 回 Buffer；每次调用记 `{url,status,ms,hops,range}` |
 | `tools/live/run.js` | 348 | 工具 | L1~L7 实跑三分支 `l1l4`/`l5`/`l6l7`；`fullCalls()` 排除 Range、`rangeCalls()` 二分，避免把验真外呼算成解析 |
-| `docs/READTHROUGH.md` | 364 | 全文 | 本文件：通读台账（活文档，规则18 自校验） |
+| `docs/READTHROUGH.md` | 366 | 全文 | 本文件：通读台账（活文档，规则18 自校验） |
 | `docs/archive/READTHROUGH_v8.16.1.md` | 337 | 全文 | 2026-11-17 `lx-source.js` 逐行通读结论文档：证伪 1 条 + 缺陷 R-01~R-12 + 无缺陷模块清单 + 复现骨架 + 修复顺序 |
 | `docs/archive/READTHROUGH_v8.16.2.md` | 170 | 全文 | 2026-11-17 8.16.2 产物（6045 行）7 段逐行通读：R-13（`skipReason` 只读副作用）+ 14 观察项 + 15 排除 + 6 项测试盲区 |
 | `docs/DOC_INDEX.md` | 83 | 全文 | 文档登记索引（新增文档必须先登记，规则19 硬门槛） |
-| `docs/KNOWN_ISSUES.md` | 139 | 全文 | 已知问题/技术债台账（K01~K20，活文档；判断是否重构先看这里） |
+| `docs/KNOWN_ISSUES.md` | 150 | 全文 | 已知问题/技术债台账（K01~K20，活文档；判断是否重构先看这里） |
 | `docs/QUALITY_POLICY_OPTIMIZATION_PLAN.md` | 266 | 全文 | 音质能力备档与档位短路优化方案、复现证据、P0/P1/P2 |
 
 ## 五、维护规则（这段是契约，不是说明）
@@ -220,30 +222,30 @@
 | 文件 | 行 | 读法 | 结论 |
 |---|---|---|---|
 | `scripts/dump-chain.js` | 75 | 全文 | 5×4 链序 golden 生成器，只导出 active；写完退出 |
-| `test/fixtures/chain-golden.json` | 177 | 全文 | v8.13.0 10 源 5×4 链序基线，Y9 逐项比对 |
-| `docs/SOURCE_CAPABILITY.md` | 279 | 全文 | 13 源能力实测矩阵与适配要求 |
-| `docs/SOURCE_LIFECYCLE.md` | 76 | 全文 | 当前态治理文档 |
-| `docs/SOURCE_REGISTRY.md` | 167 | 全文 | 当前态治理文档 |
-| `docs/SOURCE_RETIREMENT.md` | 108 | 全文 | 当前态治理文档 |
+| `test/fixtures/chain-golden.json` | 161 | 全文 | v8.13.0 10 源 5×4 链序基线，Y9 逐项比对 |
+| `docs/SOURCE_CAPABILITY.md` | 293 | 全文 | 13 源能力实测矩阵与适配要求 |
+| `docs/SOURCE_LIFECYCLE.md` | 77 | 全文 | 当前态治理文档 |
+| `docs/SOURCE_REGISTRY.md` | 169 | 全文 | 当前态治理文档 |
+| `docs/SOURCE_RETIREMENT.md` | 115 | 全文 | 当前态治理文档 |
 | `package-lock.json` | 502 | 全文 | esbuild 锁（2026-11-16 补读；修根 version 8.15.0→8.16.0 漂移，f-repo U14 守） |
-| `package.json` | 27 | 全文 | v8.13.0/构建脚本入口/esbuild 依赖 |
+| `package.json` | 28 | 全文 | v8.13.0/构建脚本入口/esbuild 依赖 |
 | `scripts/build-source.js` | 56 | 全文 | esbuild IIFE/ES2017 单文件构建 + CJS 导出桥 + 版本头校验 |
 | `scripts/check-data-retention.js` | 99 | 全文 | 只读：probe-history 覆盖天数 >30 与 health-daily >14 份时列可归档区间，不执行删除 |
-| `scripts/source-inventory.js` | 112 | 全文 | 12/10/2 机器闸门 --check |
+| `scripts/source-inventory.js` | 134 | 全文 | 12/10/2 机器闸门 --check |
 | `scripts/verify-bundle.js` | 105 | 全文 | B1~B8 构建产物校验 |
 | `scripts/verify-real-platforms.js` | 83 | 全文 | 真实 HTTP 宿主五平台 `musicUrl` 取链，输出实际 `sourcePlatform/subSource/host` |
 | `scripts/verify-real-platform-chains.js` | 106 | 全文 | G7 先搜平台 ID 再隔离取链；公网不可用时如实保留上游失败码 |
 | `src/00-header.js` | 5 | 全文 | 单文件 banner |
 | `src/80-entry.js` | 10 | 全文 | 导出面 + 非枚举 PROVIDER_SPECS |
 | `src/legacy.js` | 243 | 全文 | v8.13 实现源（契约/生命周期/取消）；8.16.2 产物侧逐行结论见 [`READTHROUGH_v8.16.2.md`](./archive/READTHROUGH_v8.16.2.md)（6045 行 7/7 段） |
-| `src/providers/55-probation.js` | 111 | 全文 | 两个观察源规格 |
+| `src/providers/55-probation.js` | 3 | 全文 | 两个观察源规格 |
 | `src/providers/baimusicWy.js` | 57 | 全文 | v10.2.0 新增：baimusic 网易链尾候选规格（wy14 / 128k/320k/flac / flac24bit 不支持 / music.126.net 前置校验 / baimusic-wy 族） |
 | `src/providers/yunmgeKw.js` | 56 | 全文 | v10.3.0 新增：yunmge 云萌阁酷我链尾候选规格（kw11 / 128k/320k/flac / song_id·歌名·歌手·时长校验 / 511·429 RATE_LIMIT / yunmge-kw 族） |
 | `src/providers/bileizhenWy.js` | 58 | 全文 | v9.14.0 新增：LeiZ 网易补源规格（wy12 直出流 / flac24bit 验真判档 / bileizhen-wy 族） |
 | `src/providers/cxzjaWy.js` | 57 | 全文 | v9.14.0 新增：CXZJA 网易补源规格（wy11 / rid 参数 JSON data.url / flac 上限 / cxzja-wy 族） |
 | `src/providers/nanorockyWy.js` | 58 | 全文 | v9.14.0 新增：NanoRocky 网易补源规格（wy13 / br=999000 实测 192kHz/24bit / nanorocky-wy 族） |
-| `src/providers/changqingVip.js` | 65 | 全文 | 12 源契约规格 |
-| `src/providers/helloworldKw.js` | 54 | 全文 | 12 源契约规格 |
+| `src/providers/changqingVip.js` | 58 | 全文 | 12 源契约规格 |
+| `src/providers/helloworldKw.js` | 53 | 全文 | 12 源契约规格 |
 | `src/providers/qingliangTx.js` | 53 | 全文 | v8.16.0 新增：晴亮 tx 第二源规格（tx chain 2 / 320k / qingliang-tx 族） |
 | `src/providers/luoyueTx.js` | 90 | 全文 | v9.2.0 新增 / v10.1.0 扩展：落月 tx 第三源规格（tx chain 3 / **128k·320k·flac·flac24bit** / vkeys-luoyue 族；v10.1 加 `flac24bit→quality=14`，探针四档） |
 | `src/providers/audius.js` | 52 | 全文 | v9.3.0 新增：Audius au 平台规格（chain au:1 / 320k / 128k·320k 同文件 / audius 族；is_streamable 判定，false 的曲 404） |
@@ -261,7 +263,7 @@
 | `src/providers/suyinKuwo.js` | 67 | 全文 | 12 源契约规格 |
 | `src/providers/wyOuter.js` | 52 | 全文 | 12 源契约规格 |
 | `src/providers/xinghaiBackend.js` | 62 | 全文 | 12 源契约规格 |
-| `test/audit/s-source-lifecycle.js` | 125 | 全文 | v8.13 审计入口 |
+| `test/audit/s-source-lifecycle.js` | 127 | 全文 | v8.13 审计入口 |
 | `test/audit/y-provider-contract.js` | 172 | 全文 | v8.13 审计入口 |
 | `test/audit/z-cancel.js` | 189 | 全文 | v8.13 审计入口 |
 | `docs/V9_MODULE_MAP.md` | 18 | 逐行 | 静态核对（U 组）：语法/编码/无调试残留/非空 |
@@ -301,7 +303,7 @@
 | `scripts/v9-gate.sh` | 79 | 逐行 | 静态核对（U 组）：语法/编码/无调试残留/非空 |
 | `src/core/00-host.js` | 11 | 逐行 | 宿主绑定唯一入口：`globalThis.lx` 全仓仅此一处读取，导出 `EVENT_NAMES/request/on/send/utils/env/version`；拆包后成为唯一注入点 |
 | `src/core/01-log.js` | 20 | 逐行 | console 宿主防御（官方移动版不保证有 console，缺失时降级空函数）+ 三档日志 `logInfo/logWarn/logDebug`；`logEnabled`/`logDebug` 走 `__lxSourceConfig`，默认 info 开、debug 关 |
-| `src/core/02-config.js` | 108 | 逐行 | `USER_CONFIG` 40 键 + `cfg()` 运行参数读取 + 探测歌单归一化（≤20 字、去重、上限 12）；`SOURCE_VERSION` 构建期 define 注入、非 bundle 回退 8.16.4；**`cfg` 仍用 `||` 读数值 → 配置 0 被默认值吞（B02-002，D-35 只修验真族）** |
+| `src/core/02-config.js` | 114 | 逐行 | `USER_CONFIG` 40 键 + `cfg()` 运行参数读取 + 探测歌单归一化（≤20 字、去重、上限 12）；`SOURCE_VERSION` 构建期 define 注入、非 bundle 回退 8.16.4；**`cfg` 仍用 `||` 读数值 → 配置 0 被默认值吞（B02-002，D-35 只修验真族）** |
 | `src/core/02-error-codes.js` | 35 | 逐行 | 19 个对外错误码（E0 直接校验）；`UNSUPPORTED_ACTION` 为 R71d 新增的**业务否定码**（源存在但不支持该 action，上层据此走 miss 而非 failed）；`PLAYBACK_FAILED` 为 v8.16.3 新升一等码（本地拦截，禁止记账/失败缓存/跨平台惩罚）；`BUDGET_EXHAUSTED` 独立成码不计源健康 |
 | `src/core/03-events.js` | 124 | 逐行 | 健康事件环形缓冲 + 字段白名单/隐私正则校验 + trace 挂载（`HEALTH_TRACE_KEY`）；`assertEventFieldPolicy()` 的加载即守留在 legacy 原地以保加载顺序；**淘汰用线性 `findIndex` → 容量上限内 O(n²)（B02-009）** |
 | `src/core/04-cancel.js` | 69 | 逐行 | 协作式取消令牌（QuickJS 无 AbortController）：`cancel()` 幂等、`onCancel` 对已取消即时回调、`raceWithCancel` 保证竞速输家立即 CANCELED 且不再占预算/写健康账 |
@@ -313,14 +315,14 @@
 | `src/core/09-match.js` | 237 | 逐行 | 身份匹配与音质排序：`songInfoMatch`/`titleMatch`/`artistMatch`/`durationMatch`、`identityNormalize`/`identityTokens`、`FRAGMENT_RE`/`isPreviewFragmentUrl` 片段判据、`QUALITY_RANK` 档位排序、`durationHintByKey` 时长提示 |
 | `src/core/10-vendors.js` | 147 | 逐行 | 外部接口常量与供应商取链碎片（20 个互不连通孤岛分量 / 22 定义）：`KUWO_SEARCH_API`/`QQ_SEARCH_API`/`WY_SEARCH_API`/`GD_API` 等 + `lingchuanGetUrl`/`xinghaiBackupGetUrl`；**三个退役源取链函数仍打入发布包（B01-002）**；**聆川/Huibq「未配置」守卫恒假、CONFIG_ERROR 分支不可达（B01-003/B02-003）** |
 | `src/core/11-provider-meta.js` | 8 | 逐行 | 纯常量层（无依赖）：`PROVIDER_LIFECYCLE`（active/probation）与 `PROVIDER_AUTH`（none/optional），冻结对象；供 22-chain / 25-handlers 顶层直接引用 |
-| `src/core/12-provider-contract.js` | 201 | 逐行 | Provider Contract 校验：`validateProviderContracts` 硬校验 14 登记 / 12 上链 / 2 观察、每源必须含 128k 与 maxQuality、probation 无链位次且默认关、每平台至少 1 上链源且位次不重复；`KNOWN_COVERAGE_GAPS` 登记 mg/kg 单源高危、tx 多源中危；**tx 行 reason 漏记 qingliangTx、reviewAt 与登记表不一致（B04-001）** |
+| `src/core/12-provider-contract.js` | 216 | 逐行 | Provider Contract 校验：`validateProviderContracts` 硬校验 14 登记 / 12 上链 / 2 观察、每源必须含 128k 与 maxQuality、probation 无链位次且默认关、每平台至少 1 上链源且位次不重复；`KNOWN_COVERAGE_GAPS` 登记 mg/kg 单源高危、tx 多源中危；**tx 行 reason 漏记 qingliangTx、reviewAt 与登记表不一致（B04-001）** |
 | `src/core/13-chain-helpers.js` | 232 | 逐行 | 链路辅助：`suyinKuwoGetUrl`/`suyinGetUrl`、`skipReason`/`structuralSkipReason`（R-13 只读语义）、`sortChainByHealth`、`getUrlWithCrossPlatformFallback`；**C10 只断言 10/10 成功，重复外呼/重复写缓存无上限断言（B06-003）** |
 | `src/core/14-lyric.js` | 92 | 逐行 | 歌词/封面/头探测：`getLyricForPlatform`（仅 wy，歌词不重试以免 5s→10s 拖慢切歌）、`getPicForPlatform`（wy 必须回退 `songs[0].album.picUrl/blurPicUrl`，顶层 picUrl 恒 null）、`kuwoPicSearch`（`hts_MVPIC` 优先、`MVPIC` 拼 `img2.kuwo.cn`） |
 | `src/core/15-verify.js` | 488 | 逐行 | 交付验真三阈值（`VERIFY_MIN_ORIGINAL_SEC`/`VERIFY_DUR_GAP_SEC`/`VERIFY_DUR_RATIO`）+ `verifyDelivery`、`probeAudioDelivery`/`probeByHeaders`/`headerEvidence`、`qualityFromDelivery`/`qualityConfidenceOf`（估算档不宣称精确档） |
 | `src/core/16-chain-misc.js` | 133 | 逐行 | 健康间隔与音质链：`HEALTH_CHECK_INTERVAL_MS`=10min + `nextHealthCheckDelay` 抖动（`healthCheckJitterRatio` 默认 0.1）、`buildQualityChain` 从请求档逐档下降到 128k **末档强制保底**（v8.11.2 N3：旧实现只拿 rest[0]+128k 跳过中间档）、`createTemplateVipSource`（kw 128k 固定 standard + 302 跟随 + http→https） |
 | `src/core/17-health-check.js` | 562 | 逐行 | 健康巡检调度/探活/结果应用/历史：`startHealthCheck`/`probeSchedule`/`runHealthCheck`/`tierShouldProbe`/`probeSingleSource`/`applyProbeResult`/`getHealthSnapshot`、`PROBE_PASS_REQUIRED` 门限、`healthHistory` 上限；**快照对 5 平台 × 4 音质逐档重建竞速链，高频轮询重复计算（B02-008）** |
 | `src/core/17-health-score.js` | 251 | 逐行 | 健康分/源统计/只读状态（从 17-health-check 拆出）：`probeSchedule`/`qualityLastProbeAt`/`getSourceStats`/`computeHealthScore`/`getHealthOffState`/`peekThrottle`、`PROBE_WAKE_EVERY_ROUND` |
-| `src/core/17-health-snapshot.js` | 193 | 逐行 | 健康快照只读装配（从 17-health-check 拆出）：`getHealthSnapshot` 逐源资格 + 平台聚合 + 覆盖缺口 + 内存表口径，三处 `setProbe:false` 防回退 |
+| `src/core/17-health-snapshot.js` | 195 | 逐行 | 健康快照只读装配（从 17-health-check 拆出）：`getHealthSnapshot` 逐源资格 + 平台聚合 + 覆盖缺口 + 内存表口径，三处 `setProbe:false` 防回退 |
 | `src/core/18-health-persist.js` | 288 | 逐行 | 健康状态持久化校验/序列化/版本：`restoreHealthState`、`HEALTH_STATE_ACCEPTED_VERSIONS` 区间、`HEALTH_STATE_MAX_BYTES`/`TTL`/`FUTURE_TOLERANCE` 上限、`HEALTH_FORBIDDEN_KEYS` 禁键、`isAcceptedSourceVersion`；**v8.16.4 起 `breaker` 与 `playDead.quality` 随快照往返（B02-001 已修）** |
 | `src/core/19-dispatch.js` | 644 | 逐行 | 裁决/竞速/闸门：`fallbackRace`/`raceFirst`（多源竞速）、`wrapExecute`（交付前验真 + 账本）、`revertHalfOpenOnSkip`、`throttleCheck`（限流窗口）、`recordSuccess`/`noteQualityDowngrade`/`applyAdmission`/`syncSourceBreaker`、`SOURCE_MAX_CONCURRENCY`；**a-static B6 吞异步 rejection（B06-002）**；**时序敏感断言可假红（B07-006）** |
 | `src/core/20-race-first.js` | 124 | 逐行 | 竞速首胜调度（从 19-dispatch 拆出）：`raceFirst` 分批启动 / verified 优先等待 / 预算硬截止 / 胜者取消落败 token，不读写熔断账本 |
@@ -328,7 +330,7 @@
 | `src/core/22-chain.js` | 862 | 逐行 | 取链主路径：`tryCrossPlatformFallback`/`CROSS_PLATFORM_ORDER`、`getUrlWithFallback`（含 cancelToken）、`resolveBudgetBounds`（总预算 + 末档保底 16s）、`buildSourceChain`/`computeEligibility`/`getDeliveryQuality`/`noteQualityCeiling`、`warmUpColdStartSources`；**冷启预热硬编码平台 kw 与固定歌曲，与 guard 请求平台不一致（B02-006）** |
 | `src/core/23-chain-state.js` | 176 | 逐行 | 熔断/摘除/短路状态机（从 22-chain 拆出）：`isResolveDead`/`isPlayDead`/`canExecute`/`isQualityHopeless`/`qualityLedger`/`countActiveQualitySources` 与相关常量/表 |
 | `src/core/24-kuwo-official.js` | 107 | 逐行 | 酷我官方线路：`kuwoOfficialGetUrl`/`kuwoOfficialSearch`/`kuwoOfficialConvert`（音质转换 API） |
-| `src/core/25-handlers.js` | 1459 | 逐行 | 平台处理器表：`SOURCE_HANDLERS`（13 登记）+ `provider` 工厂 + 各平台取链入口（wyOuter/xinghaiBackend/helloworldKw/changqing/huibq/juhe/qingliangTx/ikun）+ `providerQualitys`/`assertDeliverableUrl`/`isAudioPlayable`；**退役源 id 残留（B01-001）**；**Huibq 假成功正则过宽（B02-007）** |
+| `src/core/25-handlers.js` | 1453 | 逐行 | 平台处理器表：`SOURCE_HANDLERS`（13 登记）+ `provider` 工厂 + 各平台取链入口（wyOuter/xinghaiBackend/helloworldKw/changqing/huibq/juhe/qingliangTx/ikun）+ `providerQualitys`/`assertDeliverableUrl`/`isAudioPlayable`；**退役源 id 残留（B01-001）**；**Huibq 假成功正则过宽（B02-007）** |
 | `src/core/26-handler-registry.js` | 7 | 逐行 | v9.12.0 处理器共享注册表：`SOURCE_HANDLERS` 空对象由 25-handlers 末尾填充，打破 25↔34/17/19/22/27/28 依赖环 |
 | `src/core/36-runtime-state.js` | 95 | 逐行 | v9.12.0 运行态单一持有：probeState/半开试探/片段与交付旁路/限速窗口/冷启动暖机/boundedMapSet/MEMORY_MAP_MAX 及 clear* 清理函数 |
 | `src/core/37-health-constants.js` | 23 | 逐行 | v9.12.0 健康常量叶子模块：HEALTH_STATES/HEALTH_QUALITIES/HEALTH_STATE_VERSION/HEALTH_QUALITY_NUMBER_FIELDS |
@@ -338,12 +340,12 @@
 | `src/core/28-health-export.js` | 115 | 逐行 | 健康状态导出：`exportHealthState`（只导出/恢复 v2，`HEALTH_STATE_VERSION=2`）、`HEALTH_STATE_SOURCE_VERSION`（8.16.4）、`HEALTH_QUALITIES`/`HEALTH_STATES` 枚举、`collectHealthControls`；**v8.16.4 起 `byQuality[q].breaker` 与 `playDead.quality` 入快照（B02-001）** |
 | `src/core/29-search.js` | 134 | 逐行 | 聚合搜索入口：`suyinKuwoSearch`、`parseMessageSongInfo`（消息歌解析）、`setDurationHint`（身份键旁路 Map，不回写 App 桥对象）、`boundedMapSet`（`MEMORY_MAP_MAX` 容量上限） |
 | `src/core/30-suyin-extra.js` | 65 | 逐行 | 溯音补充线路：`suyinMiguGetUrl`（咪咕）、`buildSearchKeywords`（搜索词构造，多词组合） |
-| `src/core/31-suyin-qq.js` | 65 | 逐行 | 溯音 QQ 线路：`suyinQQGetUrl`/`getQQSongId`（songId 解析）、`qualityToSuyinQQ`（音质映射 `QUALITY_TO_X`）、`SUYIN_QQ_KEY`/`SUYIN_QQ_API` |
+| `src/core/31-suyin-qq.js` | 69 | 逐行 | 溯音 QQ 线路：`suyinQQGetUrl`/`getQQSongId`（songId 解析）、`qualityToSuyinQQ`（音质映射 `QUALITY_TO_X`）、`SUYIN_QQ_KEY`/`SUYIN_QQ_API` |
 | `src/core/32-suyin163.js` | 29 | 逐行 | 溯音163 取链适配（从 legacy.js 消化迁出）：`suyin163GetUrl` 兼容 `data[]`/`data.items[]`/`data{url}` 三形态，13-chain-helpers 直接 import |
 | `src/core/33-cross-cache.js` | 58 | 逐行 | 跨平台兜底缓存：`CROSS_FALLBACK_CACHE_MAX`/`TTL`、`crossCacheKey`、`get`/`set`/`deleteCrossFallbackCached`；**超容量整表 `clear()` 而非 LRU（B02-004）** |
 | `src/core/34-breaker-state.js` | 59 | 逐行 | 熔断计数/播放摘除/解析摘除/音质短路：`breakerMap`、`playDeadStreak` + `playDeadQuality`（v8.16.4 档位归因）、`playDeadDeadline`、`resolveDeadStreak`/`resolveDeadDeadline`、`qualitySkipProbeAt`/`qualityShortCircuitKey`/`forceQualityProbe`；状态对象必须保持同一引用 |
 | `src/core/35-source-switch.js` | 56 | 逐行 | 源开关三态：`SOURCE_TOGGLES` 默认表、`userEnabled`/`autoOff`（+`autoOffReason`/`autoOffAt`）/`manualOff`/`effectiveEnabled`/`runtimeToggles`；状态对象必须保持同一引用（写时其它模块立即可见）；**退役源仍写在册文档（B01-005）** |
-| `src/core/40-config-admin.js` | 121 | 逐行 | v9.11.0 配置热更新白名单/上下限/脱敏：ALLOWED_KEYS/BOOL/ZERO/PARAM_LIMITS、publicConfig、applyConfigUpdate（纯函数式写 USER_CONFIG，日志/事件/清缓存副作用留 legacy） |
+| `src/core/40-config-admin.js` | 125 | 逐行 | v9.11.0 配置热更新白名单/上下限/脱敏：ALLOWED_KEYS/BOOL/ZERO/PARAM_LIMITS、publicConfig、applyConfigUpdate（纯函数式写 USER_CONFIG，日志/事件/清缓存副作用留 legacy） |
 | `test/fixtures/api-surface.json` | 186 | 逐行 | 静态核对（U 组）：语法/编码/无调试残留/非空 |
 | `test/fixtures/equiv-baseline.json` | 12992 | 逐行 | 静态核对（U 组）：语法/编码/无调试残留/非空 |
 | `scripts/cross-repo-version.js` | 55 | 逐行 | 跨仓版本闸门：用 App 正则解析源仓产物，产物版本必须等于 legacy 版本 |

@@ -70,7 +70,7 @@ if (!dbg || !dbg.breakerMap || typeof dbg.recordRateLimit !== 'function') {
 
 // ── Q2：closed / open 态遇 429 不应被误改成 open（避免"限流当熔断"扩大打击）──
 {
-  const id = 'suyin163'
+  const id = 'suyinKuwo'
   dbg.recordRateLimit(id, '128k');
   const b = dbg.breakerMap.get(id);
   const saved = { state: b.state, lastFailureTime: b.lastFailureTime };
@@ -97,7 +97,7 @@ if (!dbg || !dbg.breakerMap || typeof dbg.recordRateLimit !== 'function') {
       rec('Q4', 'D-08：单链硬超时', false, 'request handler 未注册');
     } else {
       try {
-        await h({ action: 'toggle', source: 'kw', info: { id: 'huibq', enabled: true } });
+        await h({ action: 'toggle', source: 'kw', info: { id: 'yunmgeKw', enabled: true } });
         const after = dbg2.getFailCachedEntry(key);
         rec('Q3', 'D-01：开启源后 kw 失败缓存必须失效',
           before !== null && after === null,

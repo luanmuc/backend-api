@@ -77,7 +77,7 @@ const check = async (name, fn) => {
 }
 
 const ID = 'suyinKuwo'
-const ID2 = 'suyin163'
+const ID2 = 'cxzjaWy'
 const SONG = () => ({ name: '通读测试歌', singer: '测试', duration: 200000, hash: 'rt-hash-1' })
 const fakeHandler = (m, id) => Object.assign({}, m.SOURCE_HANDLERS[id], { fn: async () => 'https://example.com/a.m4a' })
 const killPlayDead = (m) => {
@@ -186,7 +186,7 @@ const killPlayDead = (m) => {
   await check('RF7 gateErr 带 code 与 sourceId（R-07）', async () => {
     const m = fresh()
     m.__debug.toggleSource(ID2, false)
-    const e = await m.__debug.wrapExecute(fakeHandler(m, ID2), 'kw', SONG(), '128k', null).then(() => null, err => err)
+    const e = await m.__debug.wrapExecute(fakeHandler(m, ID2), 'wy', SONG(), '128k', null).then(() => null, err => err)
     assert(e, '关源后必须失败')
     assert(!!e.code, 'gateErr 缺少 code')
     assert(e.sourceId === ID2, `gateErr.sourceId=${e.sourceId}`)
@@ -234,7 +234,7 @@ const killPlayDead = (m) => {
 
   await check('RF12 平台不支持码语义（R-12③）', () => {
     const m = fresh()
-    m.runtimeToggles.suyin163 = true
+    m.runtimeToggles.cxzjaWy = true
     const e = m.__debug.computeEligibility(ID2, 'kw', '128k', {})
     assert(e.eligible === false, '平台不支持却判可用')
     assert(e.code === 'PLATFORM_UNSUPPORTED', `code=${e.code}`)
@@ -300,11 +300,11 @@ const killPlayDead = (m) => {
     const distSrc = fs.readFileSync(SRC, 'utf8')
     const distVer = (/@version\s+(\S+)/.exec(distSrc) || [])[1]
     assert(distVer === pkg.version, `产物 @version=${distVer} ≠ package.json=${pkg.version}`)
-    assert(/25 登记源 \/ 23 上链 \/ 2 观察/.test(pkg.description), `package description 口径陈旧: ${pkg.description}`)
+    assert(/19 登记源 \/ 19 上链 \/ 0 观察/.test(pkg.description), `package description 口径陈旧: ${pkg.description}`)
     const header = fs.readFileSync(path.join(ROOT, 'src/00-header.js'), 'utf8')
     const verRe = pkg.version.replace(/[.]/g, '\\.')
     assert(new RegExp('@version ' + verRe).test(header), `头模板版本未升（应含 @version ${pkg.version}）`)
-    assert(/25 登记源 \/ 23 上链 \/ 2 观察/.test(header), '头模板口径陈旧')
+    assert(/19 登记源 \/ 19 上链 \/ 0 观察/.test(header), '头模板口径陈旧')
     assert(new RegExp('@version ' + pkg.version).test(CODE), '产物版本头未升')
     assert(!/12 登记源 \/ 10 上链/.test(CODE), '产物仍写旧口径 12/10')
   })

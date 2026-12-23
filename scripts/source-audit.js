@@ -86,34 +86,75 @@ const { songOf, idOf } = require('./lib/probe-songs.js');
 // 实测星海 `lx/api/kwplay.php` 带 Range 直接 206 + audio/mpeg，可播却常年被标 skipped。
 // 现在的口径是：出链一律验真，rangeCheck 回出状态码 + content-type，假绿天然暴露。
 
-function rangeCheck(url) {
+// v10.3.1：可播判定必须同时满足「Range/整包 2xx + 音频类型或音频魔数」。
+// 旧实现只回 `状态码 content-type` 字符串，调用方无脑写 ok:true（2026-12-23 审计实锤：
+// 5 个源 ok:true 实际是 400/403/TIMEOUT/520 或 206 但 content-type 非音频）。
+// 多跳 3xx 递归跟随，读前 1024 字节校验 fLaC/ID3/MP3/WAV/MP4/OGG 魔数。
+const AUDIO_MAGIC = (buf) => {
+  if (!buf || buf.length < 4) return '';
+  const a4 = buf.toString('ascii', 0, 4);
+  if (a4 === 'fLaC') return 'fLaC';
+  if (buf.toString('ascii', 0, 3) === 'ID3') return 'ID3';
+  if (a4 === 'RIFF' && buf.length >= 12 && buf.toString('ascii', 8, 12) === 'WAVE') return 'WAV';
+  if (a4 === 'OggS') return 'OGG';
+  if (buf.length >= 8 && buf.toString('ascii', 4, 8) === 'ftyp') return 'MP4';
+  if (buf[0] === 0xFF && (buf[1] & 0xE0) === 0xE0) return 'MP3';
+  return '';
+};
+
+function isAudioContentType(ct) {
+  return /^(audio\/|application\/(octet-stream|ogg|flac|mp4|mpeg))|audio|mpeg|flac/i.test(String(ct || ''));
+}
+
+function inspectPlayable(url, depth = 0) {
   return new Promise((resolve) => {
-    if (!url || !/^https?:\/\//.test(String(url))) return resolve('NO_URL');
-    const lib = String(url).startsWith('https') ? https : http;
+    if (!url || !/^https?:\/\//.test(String(url))) return resolve({ ok: false, detail: 'NO_URL' });
+    if (depth > FOLLOW_MAX) return resolve({ ok: false, detail: 'TOO_MANY_REDIRECTS' });
     let done = false;
     const fin = (v) => { if (!done) { done = true; resolve(v); } };
+    let parsed;
+    try { parsed = new URL(String(url)); } catch (e) { return fin({ ok: false, detail: 'BAD_URL' }); }
+    const lib = parsed.protocol === 'https:' ? https : http;
+    let req;
     try {
-      const req = lib.get(url, {
-        headers: { 'User-Agent': 'Mozilla/5.0 (Linux; Android 13) Mobile', Range: 'bytes=0-1023' },
+      req = lib.get(parsed.toString(), {
+        headers: { 'User-Agent': 'Mozilla/5.0 (Linux; Android 13) Mobile', Range: 'bytes=0-1023', 'Accept-Encoding': 'identity' },
         timeout: 6000,
       }, (res) => {
         if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
           res.resume();
-          const nxt = new URL(res.headers.location, url).toString();
-          const lib2 = nxt.startsWith('https') ? https : http;
-          const r2 = lib2.get(nxt, { headers: { Range: 'bytes=0-1023', 'User-Agent': 'Mozilla/5.0 (Linux; Android 13) Mobile' }, timeout: 6000 }, (rr) => {
-            fin(`${rr.statusCode} ${rr.headers['content-type'] || ''}`);
-            rr.resume();
-          });
-          r2.on('error', () => fin('ERR'));
-          return;
+          let nxt;
+          try { nxt = new URL(res.headers.location, parsed.toString()).toString(); } catch (e) { return fin({ ok: false, detail: `${res.statusCode} BAD_REDIRECT` }); }
+          return inspectPlayable(nxt, depth + 1).then(fin);
         }
-        fin(`${res.statusCode} ${res.headers['content-type'] || ''}`);
-        res.resume();
+        const status = res.statusCode;
+        const ct = String(res.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+        const chunks = [];
+        let got = 0;
+        const finish = () => {
+          const buf = Buffer.concat(chunks);
+          const magic = AUDIO_MAGIC(buf);
+          const looksAudio = isAudioContentType(ct) || !!magic;
+          const ok = (status === 206 || status === 200) && looksAudio;
+          const label = `${status} ${ct || '-'}${magic ? ` [${magic}]` : ''}`;
+          fin({ ok, detail: label, status, ct, magic });
+        };
+        res.on('data', (c) => {
+          if (done) return;
+          const remain = 1024 - got;
+          if (remain > 0) { chunks.push(c.slice(0, remain)); got += Math.min(c.length, remain); }
+          if (got >= 1024) {
+            const finishAndClose = finish;
+            finishAndClose();
+            try { res.destroy(); } catch (e) {}
+          }
+        });
+        res.on('end', () => { if (!done) finish(); });
+        res.on('error', () => { if (!done) fin({ ok: false, detail: 'STREAM_ERROR' }); });
       });
-      req.on('timeout', () => { req.destroy(); fin('TIMEOUT'); });
-      req.on('error', () => fin('ERR'));
-    } catch (e) { fin('ERR'); }
+      req.on('timeout', () => { req.destroy(); fin({ ok: false, detail: 'TIMEOUT' }); });
+      req.on('error', () => fin({ ok: false, detail: 'ERR' }));
+    } catch (e) { fin({ ok: false, detail: 'ERR' }); }
   });
 }
 
@@ -137,14 +178,12 @@ if (require.main === module) (async () => {
         try {
           const url = await h.fn(plat, idVal, '128k', song);
           const host = (String(url).match(/^(https?:\/\/[^/]+)/) || [, ''])[1];
-          let playable = '';
-          // B03-012：早期把 .php / kwplay 直链整体跳过 Range 校验，理由是"签名直链可能不稳"。
-          // v9.1.6 实测推翻了这个前提：星海 `lx/api/kwplay.php` 带 Range 直接 206 + audio/mpeg
-          // （bytes 0-1023/4317292，1 跳），本来可播却被标成 skipped → 「可播」列长期是空的，
-          // 等于这个源的可播性从未被验证。改为全部验真；rangeCheck 会回出状态码与 content-type，
-          // 若真是「200 + text/html」的假绿也照样能看出来。
-          if (/^https?:\/\//.test(String(url))) playable = await rangeCheck(String(url));
-          rows.push({ src: h.id, plat, ok: true, code: 'OK', host, playable, ms: Date.now() - t0 });
+          const chk = await inspectPlayable(String(url));
+          if (!chk.ok) {
+            rows.push({ src: h.id, plat, ok: false, code: 'NOT_PLAYABLE', host, playable: chk.detail, msg: `可播校验失败(${chk.detail})`, ms: Date.now() - t0 });
+            continue;
+          }
+          rows.push({ src: h.id, plat, ok: true, code: 'OK', host, playable: chk.detail, ms: Date.now() - t0 });
         } catch (e) {
           const msg = String((e && e.message) || e);
           const code = (msg.match(/^([A-Z_]+):/) || [, 'ERR'])[1];
@@ -173,12 +212,12 @@ if (require.main === module) (async () => {
       try {
         const url = await h.fn(plat, idVal, '128k', song);
         const host = (String(url).match(/^(https?:\/\/[^/]+)/) || [, ''])[1];
-        let playable = '';
-        // 二次可播校验（识破"接口 200 但 CDN 死链"）。同上：不再按 .php / kwplay 跳过。
-        if (/^https?:\/\//.test(String(url))) {
-          playable = await rangeCheck(String(url));
+        const chk = await inspectPlayable(String(url));
+        if (!chk.ok) {
+          rows.push({ src: h.id, plat, ok: false, code: 'NOT_PLAYABLE', host, playable: chk.detail, msg: `可播校验失败(${chk.detail})`, ms: Date.now() - t0 });
+          continue;
         }
-        rows.push({ src: h.id, plat, ok: true, code: 'OK', host, playable, ms: Date.now() - t0 });
+        rows.push({ src: h.id, plat, ok: true, code: 'OK', host, playable: chk.detail, ms: Date.now() - t0 });
       } catch (e) {
         const msg = String((e && e.message) || e);
         const code = (msg.match(/^([A-Z_]+):/) || [, 'ERR'])[1];
@@ -198,7 +237,12 @@ if (require.main === module) (async () => {
       const t0 = Date.now();
       try {
         const url = await h.fn(plat, idVal, '128k', song);
-        rows.push({ src: h.id, plat, probation: true, ok: true, code: 'OK', host: (String(url).match(/^(https?:\/\/[^/]+)/) || [, ''])[1], playable: '', ms: Date.now() - t0 });
+        const chk = await inspectPlayable(String(url));
+        if (!chk.ok) {
+          rows.push({ src: h.id, plat, probation: true, ok: false, code: 'NOT_PLAYABLE', host: (String(url).match(/^(https?:\/\/[^/]+)/) || [, ''])[1], playable: chk.detail, msg: `可播校验失败(${chk.detail})`, ms: Date.now() - t0 });
+          continue;
+        }
+        rows.push({ src: h.id, plat, probation: true, ok: true, code: 'OK', host: (String(url).match(/^(https?:\/\/[^/]+)/) || [, ''])[1], playable: chk.detail, ms: Date.now() - t0 });
       } catch (e) {
         const msg = String((e && e.message) || e);
         const code = (msg.match(/^([A-Z_]+):/) || [, 'ERR'])[1];

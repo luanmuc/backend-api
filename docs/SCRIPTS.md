@@ -1,6 +1,6 @@
 # 脚本索引（scripts/）
 
-> 33 个脚本（含 1 条 shell runner `v9-gate.sh`，其余为 .js）+ `scripts/lib/` 5 个子库文件（不计入以上顶层台账）+ 4 个 git hook 相关文件。**改任何脚本前先看「副作用」列**——有的会改文件、有的会起定时器、有的会打网络。
+> 34 个脚本（含 1 条 shell runner `v9-gate.sh`，其余为 .js）+ `scripts/lib/` 5 个子库文件（不计入以上顶层台账）+ 4 个 git hook 相关文件。**改任何脚本前先看「副作用」列**——有的会改文件、有的会起定时器、有的会打网络。
 > 单一真相原则：端点清单只认 `endpoint-registry.js`，开关只认 `source-toggles.js`，日期只认 `cn-date.js`。别在别的脚本里再抄一份。
 > v8.15.1 起本文件纳入 `docs-audit.js` 规则 22：脚本数、每个脚本行数、幽灵条目都会被门禁校验（登记不全直接报红）。
 
@@ -9,20 +9,20 @@
 | 脚本 | 职责 | 触发 | 副作用 |
 |---|---|---|---|
 | `build-source.js` (56) | 单文件产物构建：`src/*.js` → esbuild IIFE + CommonJS 桥，写 `lx-source.js`，并校验产物 IIFE 形态与 `@version` 一致性 | `npm run build` / 发布前 | **改** `lx-source.js`（唯一权威产物） |
-| `verify-bundle.js` (105) | 产物门禁 B1~B8：版本头、契约 14/12/2、逐源一致、五平台链可重建、取消 API、退役源不在产物、体积/行数上限；**dist/ 不存在时先就地重建再校验**（干净检出也能跑） | `npm run verify:bundle` / CI | 缺产物会写 dist/ |
-| `source-inventory.js` (112) | 源清单预算：13/11/2（登记/上链/观察）+ 退役 8 源不得回产物 + 观察源默认关闭、必须有 `reviewAt`、不得占链位 | `npm run inventory` / CI | 只读 + 报错退出 |
+| `verify-bundle.js` (105) | 产物门禁 B1~B8：版本头、契约 19/19/0、逐源一致、五平台链可重建、取消 API、退役源不在产物、体积/行数上限；**dist/ 不存在时先就地重建再校验**（干净检出也能跑） | `npm run verify:bundle` / CI | 缺产物会写 dist/ |
+| `source-inventory.js` (134) | 源清单预算：19/19/0（登记/上链/观察）+ `ACTIVE_ALLOWLIST` 一进一出 + 退役 14 源不得回产物 + 观察源至少 7 天观察期与合法 `admittedAt` | `npm run inventory` / CI | 只读 + 报错退出 |
 | `dump-chain.js` (75) | 链序 golden 生成：11 个 active 源 × 5 平台 × 4 音质，写 `test/fixtures/chain-golden.json`（`sourceHead` 读真实 HEAD，不写死） | 链序变更后手动 `--json` | **改** `test/fixtures/chain-golden.json` |
 
 ## 二、巡检与健康（会打网络）
 
 | 脚本 | 职责 | 触发 | 副作用 |
 |---|---|---|---|
-| `probe.js` (794) | 端点存活巡检：HTTP 探测 + 取链型端点做 Range 可播二次校验（`PAYLOAD_CHECKS`）+ mp3/flac 时长自检；输出 README 可用性表 | 手动 / CI dispatch | **改** `README.md`、`README_HEALTH.md`、追加 `docs/probe-history.jsonl` |
+| `probe.js` (801) | 端点存活巡检：HTTP 探测 + 取链型端点做 Range 可播二次校验（`PAYLOAD_CHECKS`）+ mp3/flac 时长自检；输出 README 可用性表 | 手动 / CI dispatch | **改** `README.md`、`README_HEALTH.md`、追加 `docs/probe-history.jsonl` |
 | `probe-identity.js` (266) | **交付身份取证（K31 证据链）**：给定 mid 或按歌名搜索，走星海取链 → 跟 302 → `Range: bytes=0-32767` → 解 ID3v2 `TIT2`/`TPE1`/`TALB` 与 FLAC VORBIS `TITLE`/`ARTIST`，打印整曲总字节、首帧 hex、content-type 与判定（`OK`/`MISMATCH`/`NO-TAG`/`FAIL`）。判据与 `15-verify.js` 的 `checkDeliveryIdentity` 同源，但独立实现以便脱机取证 | 手动（需网络） | 只读网络，不写文件；**不进 `npm test`**（联网会抖） |
-| `health-daily.js` (465) | 健康日报：变化检测 + 分级 + 动作出口，产出 `docs/health-daily/<日期>.md/.json`（90 天清理） | CI 每日 | 新增当日日报文件；不碰 README |
+| `health-daily.js` (497) | 健康日报：变化检测 + 分级 + 动作出口，产出 `docs/health-daily/<日期>.md/.json`（90 天清理） | CI 每日 | 新增当日日报文件；不碰 README |
 | `pull-device-digests.js` (103) | 拉取公开仓 `lx-telemetry` 的真机摘要，写 `docs/device-digests.jsonl`（60 天滚动），供日报做 CI vs 真机对照 | CI 每日（日报前）；手动 | **覆写** `docs/device-digests.jsonl`；只读网络 |
 | `chain-sample.js` (77) | 每日出链抽样：调用 `source-audit.js --quick`，对**启用中的源**各测 1 首固定样例（128k），补「端点活着 ≠ 能出链」 | CI 每日（probe 之后）；手动 | **追加** `docs/chain-sample.jsonl`（同日同源覆盖、30 天滚动） |
-| `source-audit.js` (224) | 全源全接口深度巡检（比 probe 更细，逐源逐档真实取链 + Range 校验），`--include-probation` / `--strict` | 手动 | 只打日志 |
+| `source-audit.js` (268) | 全源全接口深度巡检（比 probe 更细，逐源逐档真实取链 + Range 校验），`--include-probation` / `--strict` | 手动 | 只打日志 |
 | `candidate-audit.js` (342) | 新候选源实证半自动化：mock 加载 + 静态提取 + 报告草案 | 手动 | 产出报告草案（不写仓库文件） |
 | `recheck-candidates.js` (202) | 判否候选恢复探测，**改** `docs/candidate-status.md` | CI 每日 | 覆写 candidate-status |
 | `ecosystem-scan.js` (178) | 抓 pdone 生态健康表，交叉验证本仓源状态（源列表由产物导出面读取，v8.15.1 起不再依赖正则） | CI 每日（schedule）；手动 | 只打日志 |
@@ -35,15 +35,16 @@
 | 脚本 | 职责 | 触发 | 副作用 |
 |---|---|---|---|
 | `source-pipeline.js` (237) | **源发现/复活/转正/维护流水线（v9.11.0）**：以 `src/providers/*` manifest 为真源（lifecycle/defaultEnabled/reviewAt/reviewEveryDays）输出 discover/resurrect/promote/maintain/rejected 五类队列；`--ecosystem <file>` 合并 `ecosystem-scan --json` 的新候选并按映射/判否/已接入归入 rejected；`--now YYYY-MM-DD` 可注入日期，`--json` 输出机器可读结果，默认人读报告；`require` 不加载产物、不启动定时器、无网络 | 例行源治理 / 新候选评估 / 复核到期检查；手动 | 只读 + 打印报告（不改文件） |
-| `generate-manifest.js` (174) | **v10.0.0 Manifest v2 生成器**：读 `src/providers/*.js` 校验必填字段/唯一 upstreamGroup/合法 handler，生成 `generated.js`（order/handlerNames/summary/toggles/probe/故障域/端点/交付平台/HostKeeper 清单）、`index.generated.js`、`docs/hostkeeper-allow.generated.txt`；`--check` 只验漂移不写文件 | `npm run manifest:gen` / `manifest:check`（已进 npm test） | 默认**写** 3 个生成物；`--check` 只读 + 漂移 exit 1 |
+| `generate-manifest.js` (200) | **v10.0.0 Manifest v2 生成器**：读 `src/providers/*.js` 校验必填字段/唯一 upstreamGroup/合法 handler，生成 `generated.js`（order/handlerNames/summary/toggles/probe/故障域/端点/交付平台/HostKeeper 清单）、`index.generated.js`、`docs/hostkeeper-allow.generated.txt`；`--check` 只验漂移不写文件 | `npm run manifest:gen` / `manifest:check`（已进 npm test） | 默认**写** 3 个生成物；`--check` 只读 + 漂移 exit 1 |
 | `check-hostkeeper-allow.js` (54) | **v10.0.0 HostKeeper 白名单派生检查**：解析 `docs/hostkeeper-allow.generated.txt` 对照 `/home/user/HostKeeper/repo/allow-default.list`，报告缺失域名；`--write` 自动追加；`--target` 可指定清单 | 手动 / v10 验收 | 只读；`--write` 会改 HostKeeper 清单文件 |
 | `self-check.js` (131) | 发布自检门 L2：`@version` ↔ logInfo 串、各平台 actions 声明、README/ROADMAP 三向同步 | 手动 / CI | 只读 + 报错退出 |
-| `docs-audit.js` (574) | 文档一致性 L4：23 条规则（新增规则23：v9-gate 分组完整性），可自动修数字/版本/行数/脚本清单 | CI 每日 / `--dry-run` | **默认会改文档**；`--dry-run` 只报告 |
+| `docs-audit.js` (575) | 文档一致性 L4：23 条规则（新增规则23：v9-gate 分组完整性），可自动修数字/版本/行数/脚本清单 | CI 每日 / `--dry-run` | **默认会改文档**；`--dry-run` 只报告 |
 | `layer-check.js` (92) | 分层依赖检查：core 模块无环、不反向 require legacy、无同名顶层定义、不直读 globalThis.lx | `v9-gate --group fast/core` | 只读 |
 | `cross-repo-version.js` (55) | 跨仓版本闸门：用 App 的 `HEADER_VERSION_LINE_REGEX` 真实解析源仓产物，断言产物版本 = legacy 版本、形态合法、App 内置源不高于源仓 | `v9-gate --group core` | 只读 |
 | `schema-parity.js` (48) | probe/telemetry 同 schema 校验：源仓 probeRequests/probeSuccess/totalRequests/totalSuccess ↔ App DigestSourceCount{total,ok}，顶层 probe/play/chain/schema 齐备 | `v9-gate --group core` | 只读 |
 | `sign-release.js` (111) | ed25519 发布签名：`--gen-key` 生成密钥对；默认读 `LX_SIGNING_KEY` 签 `lx-source.js` → `.sig` + `.manifest.json`；`--verify --pub <b64>` 验签，无独立 `.sig` 时回退 manifest 内嵌 `sig`，两签并存必须一致 | 发布前 / CI | **会写 `.sig` 与 `.manifest.json`**；无密钥时跳过（不产坏签名） |
 | `check-data-retention.js` (99) | 数据保留巡检（**只读，不删数据**）：`docs/probe-history.jsonl` 覆盖天数 > 30 则列出可归档区间；`docs/health-daily/` 日报数 > 14 则列出最老可归档日期 | 手动 / 定期巡检 | 只读；`--strict` 超限 exit 1 |
+| `shared-infra-audit.js` (86) | **v10.4.0 共享基础设施监控**：读取 `src/providers/shared-infrastructure.data.js`，输出共享网段/主机关联源与域名到期预警；`--json` 机器可读、`--dns` 实时检查域名、`--strict` 有到期/缺失即 exit 1 | 手动 / 周度巡检 / CI | 只读；`--dns` 有网络访问 |
 
 
 **CI（ci.yml `sign-release` job）**：push master 且 test-fast 通过后重建产物 → 用 secret `LX_SIGNING_KEY` 签名 → 用内置公钥自校验 → 上传 artifact。**刻意不自动改 Release 资产**：Release 手工发版，CI 擅自覆盖会让「哪些包被签过」失去可审计性。缺 secret 时跳过签名（不产半成品）。| `doc-sync-map.js` (125) | 改动文件 → 必同步文档清单（hook 用），`--check` 硬触发拦截 | commit 时 hook | 无（被 hook 调用） |
@@ -52,7 +53,7 @@
 
 | 脚本 | 职责 | 关键出口 |
 |---|---|---|
-| `endpoint-registry.js` (101) | 33 条端点登记表（按 kind 分 10 payload + 19 param + 4 endpoint；v9.14 +3 条网易补源 param 端点），探测与巡检的唯一来源 | `ENDPOINTS`/`urls`/`sourcesOf`/`EXCLUDE_DOMAINS` |
+| `endpoint-registry.js` (99) | 33 条端点登记表（按 kind 分 10 payload + 19 param + 4 endpoint；v9.14 +3 条网易补源 param 端点），探测与巡检的唯一来源 | `ENDPOINTS`/`urls`/`sourcesOf`/`EXCLUDE_DOMAINS` |
 | `source-toggles.js` (139) | 单遍字符扫描解析 `SOURCE_TOGGLES` 真值（health-daily 与 probe 共用） | `parseToggles`/`stripLineComment`/`matchBrace` |
 | `cn-date.js` (17) | 北京日期（CI cron 是 UTC，直接 `new Date()` 会差一天） | `todayCN` |
 | `lib/history.js` (v9.1.4) | 巡检历史（`probe-history.jsonl`）的唯一读写口：归一化旧 schema、原子追加、30 天清理、探测级/天级聚合、Wilson 下限、全历史连续失败天数 | `load`/`append`/`windowStats`/`dailyAggregate`/`consecutiveFailDays`/`prevDataDate` |
@@ -81,7 +82,7 @@
 ```bash
 node scripts/build-source.js             # 重建 lx-source.js（改 src/ 后必跑）
 node scripts/verify-bundle.js            # 产物门禁 B1~B8
-node scripts/source-inventory.js         # 源预算 13/11/2 与退役源检查
+node scripts/source-inventory.js         # 源预算 19/19/0 与退役源检查
 node scripts/probe.js                    # 全端点探测（会改 README，pull 前先 git checkout -- 这三个文件）
 node scripts/probe.js --selftest-duration # 时长解析自检 4/4，不联网
 node scripts/health-daily.js             # 生成当日健康日报

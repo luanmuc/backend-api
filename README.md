@@ -12,7 +12,7 @@
 
 | 事项 | 说明 |
 |---|---|
-| 当前版本 | **v10.3.0** 酷我补源（2026-12-23）：新增 `yunmgeKw` 云萌阁酷我链尾候选（kw11，仅 128k/320k/flac；按歌名+歌手查询并校验返回 `song_id` 与请求 rid 一致、歌名/歌手/时长；上游 511/429 统一归一 `RATE_LIMIT`；token 来自公开脚本）；契约 **25 登记 / 23 上链 / 2 观察，默认开启 19**；产物 **551132 bytes** / 11375 行，lx-source.js 内 `@version 10.3.0`；承接 v10.2.0 网易补源与限流修复 |
+| 当前版本 | **v10.4.0** 凭据治理与生命周期收口（2026-12-23）：公开 bundle 移除 4 个硬编码 token/key（`huibqRequestKey`/`cxzjaWyToken`/`yunmgeKwToken`/`suyinQQKey`，改由 `__lxSourceConfig` 注入，config 读模式脱敏），`cxzjaWy`/`yunmgeKw` 默认关闭、缺凭据报 `CONFIG_ERROR`；退役 4 个长期关闭 active（`suyin163`/`huibq`/`juheTx`/`ikun`）与 2 个长期失效 probation（`suyinQQ`/`suyinMigu`），`55-probation.js` 清空；新增共享基础设施快照 `shared-infrastructure.data.js` 与 `scripts/shared-infra-audit.js`（共享网段/主机关联源、域名到期预警，健康快照与 provider 均可查）；`source-inventory` 增 `ACTIVE_ALLOWLIST` 一进一出断言与 probation≥7 天观察期；契约 **19 登记源 / 19 上链 / 0 观察，默认开启 17**，端点登记 **31 条 / HostKeeper 23 规则**，产物 **540154 bytes** / 10970 行，lx-source.js 内 `@version 10.4.0` |
 | 支持平台 | 网易云(wy) / QQ(tx) / 酷我(kw) / 酷狗(kg) / 咪咕(mg) / Audius(au) |
 | 音质能力 | flac24bit / flac / 320k / 128k（按真实来源能力裁剪上报；FLAC 按 STREAMINFO 位深判 flac24bit） |
 | 集成方式 | App CI 用 GitHub Contents API 拉 `luanmuc/backend-api/contents/lx-source.js` |
@@ -40,8 +40,8 @@ https://ghproxy.net/raw.githubusercontent.com/luanmuc/backend-api/master/lx-sour
 
 | 平台 | 可用音质 | 主路子源 | 交叉验证 |
 |---|---|---|---|
-| 网易云 wy | 128k / 320k / flac / flac24bit | 念心MCP / 星海后端 / 长青海棠 / wyOuter | mcp.nianxinxz.com ❌ 超时不稳定；yy.kxwa.top ✅；musicapi.haitangw.net ❌ HTTP 404；oiapi.net ✅；music.163.com ✅ |
-| 酷我 kw | 128k / 320k / flac / flac24bit | 溯音酷我（动态档位）+ 星海后端 + 长青海棠 | oiapi.net ✅；yy.kxwa.top ✅；musicapi.haitangw.net ✅；search.kuwo.cn ✅；antiserver.kuwo.cn ✅；nmobi.kuwo.cn ❌ HTTP 404 |
+| 网易云 wy | 128k / 320k / flac / flac24bit | 念心MCP / 星海后端 / wyOuter / suyinKuwo / qishuiFallback / cxzjaWy / bileizhenWy / nanorockyWy / baimusicWy | mcp.nianxinxz.com ⚠️ 超时不稳定；yy.kxwa.top ✅；musicapi.haitangw.net wy 线 404 已移出 wy；oiapi.net ✅；music.163.com ✅（wyOuter 输出已升 HTTPS） |
+| 酷我 kw | 128k / 320k / flac / flac24bit | 溯音酷我 / 星海后端 / helloworldKw / kuwoOfficial / 长青海棠 / kuwoStream / qishuiFallback / yunmgeKw | oiapi.net ✅；yy.kxwa.top ✅；musicapi.haitangw.net kw 线 ✅；search/antiserver/nmobi.kuwo.cn ✅（全 HTTPS）；175.27.166.236:8928 ⚠️ raw IP HTTP；api.yunmge.com ⚠️ 共享 token 1 req/s |
 | QQ tx | 128k / 320k / flac | suyinKuwo / 晴亮(tx) 主备 / 落月(tx) / 念心MCP | music.lzmhhh.com ❌ 超时不稳定；api.xunhuisi.store ✅；api.vkeys.cn ✅；mcp.nianxinxz.com ❌ 超时不稳定；oiapi.net ❌ HTTP 404 |
 | 酷狗 kg | 128k / 320k / flac / flac24bit | 念心MCP / 星海后端（hires 24bit） | mcp.nianxinxz.com ❌ 超时不稳定；yy.kxwa.top ✅；oiapi.net ✅ |
 | 咪咕 mg | 128k / 320k / flac / flac24bit | 咪咕官方（PQ/HQ/SQ/ZQ24） | app.c.nf.migu.cn ✅；app.c.vip.migu.cn ✅；oiapi.net ✅ |
@@ -58,7 +58,9 @@ https://ghproxy.net/raw.githubusercontent.com/luanmuc/backend-api/master/lx-sour
 
 | 版本 | 核心功能 |
 |---|---|
-| **v10.3.0**（当前，2026-12-23，酷我补源） | **yunmgeKw 云萌阁酷我链尾候选** | 新增第 25 个登记源 `yunmgeKw`（kw chain 11，`https://api.yunmge.com/api/song_kuwo?token=…&name={歌名 歌手}&n=1&num=10`，仅接实测有效 128k/320k/flac；按返回 `song_id === 请求 rid` + 歌名/歌手/时长(±5s) 三重校验防搜索错歌；flac 只取 `2000kflac` 且 `.flac` 结尾项，不接 `4000kflac/hires`；code 511/429 归一 `RATE_LIMIT`；token 来自拾光音源公开脚本）；契约 **25 登记 / 23 上链 / 2 观察，默认开启 19**；端点登记 39；产物 551132 bytes / 11375 行；纠正 2026-10-29 对 yunmge 的旧判否记录（旧判基于实体定位误判/旧域名不可达）
+| **v10.4.0**（2026-12-23，凭据治理与生命周期收口） | **凭据外置 + 退役 6 源 + 共享基础设施监控** | 4 个硬编码凭据外置并脱敏（`cxzjaWy`/`yunmgeKw` 缺 token 报 `CONFIG_ERROR` 且默认关闭，`huibq`/`suyinQQ` 辅助凭据改读配置）；退役 `suyin163`/`huibq`/`juheTx`/`ikun`（长期关闭 active）与 `suyinQQ`/`suyinMigu`（长期失效 probation），登记源 25→19、上链 23→19、观察 2→0、默认开启 19→17；`scripts/source-inventory.js` 增 `ACTIVE_ALLOWLIST` 一进一出冻结名单与 probation≥7 天断言，契约同步；新增 `src/providers/shared-infrastructure.data.js` + `scripts/shared-infra-audit.js`（共享网段 `112.84.131.0/24`、`154.219.110.116/32` 关联源与域名到期预警，进入健康快照/provider `sharedInfrastructure`）；端点 37→31、HostKeeper 27→23；测试与文档全量对齐，产物 540154 bytes / 10970 行 |
+| **v10.3.1**（2026-12-23，上游治理与巡检修复） | **假绿巡检修复 + 上游/安全/治理收口** | `source-audit` 改为 `inspectPlayable`（递归 ≤5 跳 3xx，读取前 1024B，仅 200/206 且音频 content-type 或 `fLaC/ID3/MP3/WAV/MP4/OGG` 魔数才通过；quick/全量/probation 统一写 `NOT_PLAYABLE` 与可播明细），`chain-sample` 文案改「出链且可播」，日报把旧假绿复核为失败并把链抽样失败纳入「今日变化/需处理」；`endpoint-registry` 补 `zrcdy`、删 htw 死备用与 changqing wy 两条（39→37），`probe` 修去 query/子路径误报；`yunmgeKw` 增 517/508/514→`RATE_LIMIT`、503/530→`SERVER_ERROR`；`search/antiserver/nmobi.kuwo.cn`、`kuwoOfficial`/`helloworldKw`、`wyOuter` 落点全部 HTTPS；`helloworldKw` 删除已停服 `musicserver.haitangw.cc resolve-url`，`faultDomain` 改 `helloworld`；`changqingVip` 收口 kw-only（wy 主备 404，删平台/链位/档位声明）；`qingliangTx` 主域 401 后进程内冷却 10min 直走 `api.xunhuisi.store`；`qishuiFallback` 同名未命中 `noRetryHost` 不重复请求备域；8 个 active 源回填 `reviewAt/reviewEveryDays`，`validateProviderContracts` 强制 active 不得缺复核日；契约 25/23/2、默认开启 19；端点登记 37；HostKeeper 27 规则；产物 547297 bytes / 11315 行；`SOURCE_LIFECYCLE.md` 统一滚动复核与预算冻结口径；测试对齐 `v103-sources`（517/508/514/503/530）、`h-toggles` H18 kw-only、`v10-engine` V2a oiapi 双源、smoke T27/T32 与 golden |
+| **v10.3.0**（2026-12-23，酷我补源） | **yunmgeKw 云萌阁酷我链尾候选** | 新增第 25 个登记源 `yunmgeKw`（kw chain 11，`https://api.yunmge.com/api/song_kuwo?token=…&name={歌名 歌手}&n=1&num=10`，仅接实测有效 128k/320k/flac；按返回 `song_id === 请求 rid` + 歌名/歌手/时长(±5s) 三重校验防搜索错歌；flac 只取 `2000kflac` 且 `.flac` 结尾项，不接 `4000kflac/hires`；code 511/429 归一 `RATE_LIMIT`；token 来自拾光音源公开脚本）；契约 **25 登记 / 23 上链 / 2 观察，默认开启 19**；端点登记 39；产物 551132 bytes / 11375 行；纠正 2026-10-29 对 yunmge 的旧判否记录（旧判基于实体定位误判/旧域名不可达）
 | **v10.2.0**（2026-12-22，网易补源与限流修复） | **baimusicWy 网易候选 + CXZJA 限流归一** | 新增第 24 个登记源 `baimusicWy`（wy14，`http://106.55.0.102/baimusic/musicurl.php?source=wy&musicId={id}&quality={128k\|320k\|flac}`，仅接实测有效的 128k/320k/flac，`flac24bit` 实测回退 128k mp3 不映射，前置校验只接受 `music.126.net` 直链并拒绝 `d1.music.126.net/dmusic/`；明文 HTTP 仅作链尾候选）；`cxzjaWy` 把 429/511/514 统一归一 `RATE_LIMIT`；契约 **24 登记 / 22 上链 / 2 观察，默认开启 18**；产物 543098 bytes / 11223 行；星海 KG `_types` 专属 hash 实测输入 `FileHash/HQFileHash/SQFileHash` 上游返回同档同链，不切换
 | **v10.1.0**（2026-12-22，三源扩展） | **落月 flac24bit + 酷狗官方直连 + 汽水原始 WAV** | `luoyueTx` 增 QQ `flac24bit`（`api.vkeys.cn` quality `14`，实测 192kHz/24bit）；新增第 23 个登记源 `kugouOfficial`（kg chain 2，`songsearch.kugou.com` + `trackercdn.kugou.com`，纯 JS MD5 key，免费曲 128k/320k/flac，付费曲明确 `NOT_FOUND`）；`qishuiFallback` 扩 `flac`（`track_v2` 校验 track_id → `vehicle data.video_list` 原始 WAV，失败不回落 320k AAC，`faultDomain:qishui`）；kg 新链 `nianxinMcp → kugouOfficial → suyinKuwo → qishuiFallback → xinghaiBackend`，tx flac24bit 链 `luoyueTx → nianxinMcp`；契约 **23 登记 / 21 上链 / 2 观察，默认开启 17**；端点登记 37；产物 537653 bytes / 11099 行 |
 | **v10.0.0**（2026-12-21，源接入引擎 v2） | **Manifest v2 + 故障域熔断 + 交付统一 + K32 闭环** | 22 个 `src/providers/*.js` 单一清单补 `order/handler/probe/endpoints/faultDomain/deliveryPlatform`；`scripts/generate-manifest.js` 生成 `generated.js`（order/handlerNames/summary/sourceToggles/probeConfig/faultDomains/endpoints/deliveryPlatform/hostkeeperRules/rawIpEndpoints）、`index.generated.js`、`docs/hostkeeper-allow.generated.txt`（24 域名 + 1 裸 IP 注释跳过），`--check` 漂移门禁纳入 `npm test`；`25-handlers` 按清单顺序/ handler 声明装配，`12-provider-contract` 校验 handlerName 与生成计数；新增 `38-fault-domain`（同域 ≥2 个不同源基础设施失败且 60s 窗口 → 5min 冷却、最多 100 域，业务码不计，`22-chain computeEligibility` 返回 `fault-domain-open/SOURCE_UNREACHABLE`）；`22-chain finalizeDelivery` 统一所有成功/缓存/过期/跨平台返回的 `crossPlatform` 与 `fallback.mode`；`reportPlayback` 失败清 `successCache` 与跨平台缓存 + 写最近健康样本（不改总账本）；新增 `test/audit/v10-engine.js` V1~V6 7/0；core **46** 模块；`__debug` **101**；产物 514514 bytes / 10529 行 |
@@ -149,17 +151,13 @@ https://ghproxy.net/raw.githubusercontent.com/luanmuc/backend-api/master/lx-sour
 2. 发布前必须跑完 [DEV_GUIDE.md 测试清单](./docs/DEV_GUIDE.md#八测试清单发布前必做)；
 3. 需要 App 换新音源时，用 `workflow_dispatch` 触发 `mobile-app` 的 release.yml 构建（push 空提交亦可）。
 
-## 已知失效/关闭源（保留函数便于恢复）
+## 已退役 / 默认关闭源（v10.4.0）
 
 | 源 | 状态 | 说明 |
 |---|---|---|
-| 溯音QQ | 关闭 | 实测 -403 维护中；上游 oiapi.net 可用，修复即解禁（跟踪中） |
-| 溯音咪咕 | 关闭 | 上游 api.xcvts.cn 域名 200 可用（每日巡检确认）；播放接口业务层 502（IP 封禁未解除，2026-10-29 实测）；mg 真源恢复已判否 |
-| 星海备 | 关闭 | 域名不可解析 |
-| Huibq | **关闭**（2026-11-20 上游暂停） | 2026-11-16 起 onrender 服务被 owner 主动暂停（`503 Service Suspended`，根路径同 503，0.8s 即返回）；11-04~11-15 曾连续 12 天全 200 正常。属服务暂停而非冷启动，关闭开关、保留函数便于复活 |
-| 聆川 | 关闭 | 未配置密钥（`USER_CONFIG.lingchuanApiKey`）；v13.1 巡检：域名 api.lingchuan.com 不可解析 |
-| Juhe 聚合 | **关闭**（2026-12-10 站点挂起） | `api.music.lerd.dpdns.org` 全域 `HTTP 429` + `error code: 1027`（Cloudflare「website has been suspended」）：`/tx`、`/kw`、`/init.conf`、根路径、`/v1/tx` 五个路径响应完全一致，限流不会这样；DNS 仍解析到 CF 节点、证书正常，属站点封禁。上游 juhe 目录最后更新 2025-11-12（v3）、只有这一个域名 → 无线路可切，`SOURCE_TOGGLES.juheTx=false`。复活改回 `true` 即可（handler 与 tx:3 位次都保留） |
-| ikun | **关闭**（2026-12-10 上游归档） | 上游 `pdone/lx-music-source` 2026-12-05 commit `a7bead4`「chore: 归档失效音源 ikun 与 sixyin」已删除本源；2026-12-10 实测 `POST https://c.wwwweb.top/music/url` → `HTTP 404` + `{"code":404,"message":"接口不存在"}`，`api.ikunshare.com` / `www.ikunshare.com` / `ikunshare.com` 均 `NXDOMAIN`。`SOURCE_TOGGLES.ikun = false`、保留函数与链位次，上游复活改回 `true` 即可 |
-| suyin163 | **关闭**（2026-12-17 默认暂停） | 2026-12-17 实测：`oiapi` 163 接口 200 但仅返回 30s/VIP 试听且 CDN 403 反盗链；`SOURCE_TOGGLES.suyin163 = false`，保留登记与链位次，上游恢复后改回 `true` 即可 |
+| cxzjaWy | **关闭**（默认关闭，凭据源） | 需宿主注入 `__lxSourceConfig.cxzjaWyToken`；未配置直调报 `CONFIG_ERROR`，手动开启后进入 wy 链；公开 bundle 不再内置 token |
+| yunmgeKw | **关闭**（默认关闭，凭据源） | 需宿主注入 `__lxSourceConfig.yunmgeKwToken`；未配置直调报 `CONFIG_ERROR`，手动开启后进入 kw 链；公开 bundle 不再内置 token |
+
+**已退役（v10.4.0 移除，不在册、不探测、不进链）：** `suyin163`（oiapi 163 接口 404/仅试听）、`huibq`（onrender 503/owner 暂停）、`juheTx`（lerd 429/1027）、`ikun`（wwwweb.top 404/上游归档）、`suyinQQ`（oiapi QQ 404/-13001）、`suyinMigu`（xcvts 502）。历史退役 8 源：`xinghaiBackup`、`lingchuan`、`gdWy`、`juheKw`、`juheWy`、`juheKg`、`juheMg`、`nianxinVip`。
 
 > 健康探测会自动启用/停用可用源，以上为静态默认值。

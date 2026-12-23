@@ -1,6 +1,6 @@
 # 架构与调用链（ARCHITECTURE）
 
-> 单文件聚合音源：`lx-source.js`（11375 行 / 551132 bytes，v10.3.0）在 App 的 QuickJS 沙箱里运行，不是 Node。
+> 单文件聚合音源：`lx-source.js`（10970 行 / 540154 bytes，v10.4.0）在 App 的 QuickJS 沙箱里运行，不是 Node。
 > 本文只讲**边界、调用顺序、状态机**；逐段职责见 [`DEV_GUIDE.md`](./DEV_GUIDE.md)，历史取舍见 [`AUDIT_RESULTS.md`](./AUDIT_RESULTS.md)。
 
 ## 一、运行环境边界（决定了很多"不能做"）
@@ -17,12 +17,12 @@
 
 | 段 | 职责 |
 |---|---|
-| ① 常量配置 | `USER_CONFIG`（40 个数字键 + 9 个布尔键 + `probeSongPool` 数组 + 卡密/设备 ID 字符串 + `raceBudgetPerQuality` 对象；App 面板契约 41 键 = 32 数字 + 9 布尔，source-only 8 个）、`SOURCE_TOGGLES`（25 键）、19 个错误码、`CODE_HINT`、预算常量 |
+| ① 常量配置 | `USER_CONFIG`（40 个数字键 + 9 个布尔键 + `probeSongPool` 数组 + 卡密/设备 ID 字符串 + `raceBudgetPerQuality` 对象；App 面板契约 41 键 = 32 数字 + 9 布尔，source-only 8 个）、`SOURCE_TOGGLES`（19 键）、19 个错误码、`CODE_HINT`、预算常量 |
 | ② 开关与探测 | 三层开关真值（`userEnabled` / `autoOff` / `probeState.sleeping`）、`manualOff`、探测歌池、核心/次要轮次、并发 1~8、抖动、播放/取链在飞暂停、冷启动预热 |
 | ③ 日志/缓存/断路器 | `logInfo/logWarn`、`createLRUCache`（成功 500 / 失败 300）、源级+音质档级双层 `getBreaker`、限流退避、健康事件环形缓冲 500 |
 | ④ HTTP/判据/L0/L4 | `httpRequest` 自动 JSON、cancelToken、5xx→`SERVER_ERROR`、429→`RATE_LIMIT`、410→`LINK_EXPIRED`、4xx→`NETWORK_ERROR`，仅超时/网络/5xx 重试 1 次；1KB Range 字节嗅探（FLAC/MP3/OGG/M4A/WAV/m3u8/HTML/JSON/空体）、真实时长解析、`probeAudioDelivery`、`verifyDelivery`、`ADMISSION_POLICY` / `admit` / `applyAdmission` / `clearSourceLedger` |
 | ⑤ 匹配工具 | `normalizeKeyword`、`getHashOrMid`、平台映射、跨平台候选严格匹配 |
-| ⑥ 源实现 | 25 个登记源 handler（23 上链 / 2 观察，默认开启 19）；元数据/探针/端点/故障域/handler 声明单一真源在 `src/providers/*`，经 `scripts/generate-manifest.js` 派生 `generated.js`，`25-handlers` 按清单装配实现，`validateProviderContracts()` 启动强校验 |
+| ⑥ 源实现 | 19 个登记源 handler（19 上链 / 0 观察，默认开启 17）；元数据/探针/端点/故障域/handler 声明单一真源在 `src/providers/*`，经 `scripts/generate-manifest.js` 派生 `generated.js`，`25-handlers` 按清单装配实现，`validateProviderContracts()` 启动强校验 |
 | ⑦ 注册表与调度 | `sourceConfig`、`buildSourceChain`、`sortChainByHealth`、`fallbackRace`、`raceFirst`、`wrapExecute`；`getUrlWithFallback` 负责缓存、跨档、预算、失败兜底与跨平台兜底；健康分与 `getHealthSnapshot` |
 | ⑧ 上报与事件 | `on(EVENT_NAMES.request)` 14 个 action 分发、`inited` 上报 `mediaEnvelope:2`、健康态导出/恢复 |
 
@@ -32,6 +32,8 @@
 >
 > **框架续作（v9.11.0）**：①配置热更新白名单/上下限校验/脱敏视图从 legacy 迁到 `40-config-admin.js`（`publicConfig`/`applyConfigUpdate`，日志/事件/熔断重置/缓存清理副作用仍由 legacy 配置 action 持有），core 40 模块、legacy 1214 行；②`17-health-score` 新增 `computeQualityHealthScore(sourceId, quality)`（有效样本 ≥2 才 applied），`13-chain-helpers` 的 `sortChainByHealth(chain, quality)` 在样本足够时把源级健康分与档位分按 0.5/0.5 混合、均时优先用档位均时并回退源级，无样本/未传 quality 与旧排序逐字段一致且同分保持输入序；`22-chain` 取链主路径显式传 `selectedQuality`；③`scripts/source-pipeline.js` 以 `src/providers/*` manifest（lifecycle/defaultEnabled/reviewAt/reviewEveryDays）为真源，合并 `ecosystem-scan --json` 候选产出 discover/resurrect/promote/maintain/rejected 队列，`scripts/lib/pdone-map.js` 收敛 pdone→local 单一映射。
 >
+> **凭据治理与生命周期收口（v10.4.0，2026-12-23）**：公开 bundle 移除 4 个硬编码凭据（改 `__lxSourceConfig` 注入，读模式脱敏），`cxzjaWy`/`yunmgeKw` 默认关闭且缺凭据报 `CONFIG_ERROR`；退役 `suyin163`/`huibq`/`juheTx`/`ikun`/`suyinQQ`/`suyinMigu`，`55-probation.js` 空清单，契约 19/19/0、默认开启 17；新增 `src/providers/shared-infrastructure.data.js` 与 `scripts/shared-infra-audit.js`，健康快照/provider 带 `sharedInfrastructure`（共享网段关联源 + 域名到期）；`source-inventory` 增 `ACTIVE_ALLOWLIST` 一进一出与 probation≥7 天断言；端点 31 条 / HostKeeper 23 规则；core 46 / 导出 27 / `__debug` 101 不变。
+> **上游治理与巡检修复（v10.3.1，2026-12-23）**：观测层 `source-audit` 改用 `inspectPlayable`（≤5 跳 3xx + 前 1024B + 200/206 + 音频 content-type/魔数），`chain-sample`/健康日报同步「出链且可播」口径并把链抽样失败纳入需处理；端点表 39→37（+zrcdy、−htw 死备用、−changqing wy 双端点），HostKeeper 27 规则；`yunmgeKw` 517/508/514→`RATE_LIMIT`、503/530→`SERVER_ERROR`；Kuwo 三接口、`kuwoOfficial`、`helloworldKw` 与 `wyOuter` 出口全升 HTTPS；`helloworldKw` 删停服 htw 备用、`faultDomain=helloworld`；`changqingVip` 收口 kw-only（wy 404）；`qingliangTx` 主域 401 冷却 10min 直走备用；`qishuiFallback` 同名未命中 `noRetryHost`；8 个 active 回填 `reviewAt/reviewEveryDays`，契约强制 active 不得缺复核日；契约 25/23/2、默认开启 19；核心模块/导出面不变。
 > **酷我补源（v10.3.0，2026-12-23）**：新增 `yunmgeKw`（kw11，`platforms:["kw"]`、`maxQuality:"flac"`、`qualitys:["128k","320k","flac"]`、`faultDomain:"yunmge"`、`upstreamGroup:"yunmge-kw"`、`order:25`、`reviewAt:"2026-12-23"`），`25-handlers` 新增 `YUNMGE_KW_API`/`YUNMGE_KW_TOKEN`/`YUNMGE_KW_LABEL`/`resolveKwSongRid`/`yunmgeKwGetUrl`：GET `https://api.yunmge.com/api/song_kuwo?token=…&name={歌名 歌手}&n=1&num=10`，返回 `song_id` 必须等于请求 rid，并校验歌名/歌手/时长 ±5s；flac 仅取 `2000kflac` 且 `.flac` 结尾项；511/429 归一 `RATE_LIMIT`；`endpoint-registry` 38→39，HostKeeper 域名规则 28→29；契约 **25 登记 / 23 上链 / 2 观察、默认开启 19**；产物 551132 bytes / 11375 行；core 46 模块、导出 27 / `__debug` 101 不变。
 
 > **网易补源与限流修复（v10.2.0，2026-12-22）**：新增 `baimusicWy`（wy14，`platforms:["wy"]`、`maxQuality:"flac"`、`qualitys:["128k","320k","flac"]`、`faultDomain/upstreamGroup:"baimusic-wy"`、`order:24`），`25-handlers` 新增 `BAIMUSIC_WY_API`/`BAIMUSIC_WY_QUALITY`/`isWyCdnDirectUrl`/`baimusicWyGetUrl`：GET `http://106.55.0.102/baimusic/musicurl.php?source=wy&musicId={id}&quality={128k|320k|flac}`，校验 `code===0`、仅接受 `music.126.net` 直链（拒绝 `d1.music.126.net/dmusic/`），`flac24bit` 严格不支持（实测回退 128k mp3），HTTP 上游结果升级 HTTPS；`cxzjaWyGetUrl` 把 429/511/514 统一归一 `RATE_LIMIT`；`endpoint-registry` 37→38，HostKeeper 域名规则仍 28（裸 IP 列入 `rawIpEndpoints` 2 条）；契约 **24 登记 / 22 上链 / 2 观察、默认开启 18**；产物 543098 bytes / 11223 行；core 46 模块、导出 27 / `__debug` 101 不变。

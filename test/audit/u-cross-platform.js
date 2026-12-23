@@ -6,7 +6,7 @@
  *   U1  kw 只有同名翻唱 → 拒绝翻唱，自动转 tx 并交付 Michita 原版
  *   U2  目标平台候选必须按 歌名+歌手+时长 严格匹配；remix/DJ/节奏版/翻唱全部拒绝
  *   U3  主平台成功时不发起任何跨平台搜索
- *   U4  跨平台成功结果带 sourcePlatform=tx / subSource=juheTx
+ *   U4  跨平台成功结果带 sourcePlatform=tx / subSource=luoyueTx
  *   U5  成功缓存二次请求保留实际平台，且不再重复搜索
  *   U6  全平台无匹配 → NOT_FOUND（不是 NETWORK_TIMEOUT）
  *   U7  healthEvents 留下 cross_platform 事件
@@ -134,23 +134,11 @@ function baseScene({ kwCover = true, kwExact = false, qqList = QQ_LIST, wyList =
     if (u.includes('music.163.com/api/search/get/web')) {
       return json({ result: { songs: wyList } });
     }
-    if (u.includes('api.music.lerd.dpdns.org/tx')) {
-      if (txFail) return json({ code: 404, msg: 'not found' });
-      try {
-        const body = JSON.parse(String(opts && opts.body || '{}'));
-        seenBodies.push(body);
-      } catch (e) { seenBodies.push({}); }
-      return json({
-        code: 303,
-        data: {
-          request: { url: 'https://api.vkeys.cn/v2/music/tencent/geturl?mid=004Drt082CV5gf&quality=6', options: { method: 'GET', headers: {} } },
-          response: { check: { key: ['body', 'code'], value: 200 }, url: ['body', 'data', 'url'] },
-        },
-        msg: 'success',
-      });
-    }
-    if (u.includes('api.vkeys.cn/v2/music/tencent/geturl')) {
-      return json({ code: 200, data: { url: 'http://ws.stream.qqmusic.qq.com/M50000145zmG37Aqx4.mp3?guid=api.vkeys.cn&vkey=test' } });
+    if (u.includes('api.vkeys.cn/music/tencent/song/link')) {
+      const mid = (u.match(/[?&]mid=([^&]+)/) || [])[1] || '';
+      seenBodies.push({ musicInfo: { songmid: decodeURIComponent(mid) } });
+      if (txFail) return json({ code: 404, message: 'not found' });
+      return json({ code: 0, message: '访问成功', data: { url: 'http://ws.stream.qqmusic.qq.com/M50000145zmG37Aqx4.mp3?guid=api.vkeys.cn&vkey=test' } });
     }
     if (u.includes('music.163.com/song/media/outer/url')) {
       return { statusCode: 200, headers: { 'content-type': 'audio/mpeg' }, body: mp3(302), url: u };
@@ -165,15 +153,15 @@ function baseScene({ kwCover = true, kwExact = false, qqList = QQ_LIST, wyList =
 (async () => {
   // U1/U2/U4/U7/U8 —— kw 只有翻唱，必须转 tx 原版
   console.log('\n[U1] kw 同名翻唱 → 拒绝 → tx 原版');
-  fresh(['kuwoOfficial', 'juheTx']);
+  fresh(['kuwoOfficial', 'luoyueTx']);
   scene = baseScene({ kwCover: true });
   try {
     const r = await call('musicUrl', {
       type: '128k', traceId: 'u_cross_1',
       musicInfo: { name: 'Cry For Me (feat. Ami)', singer: 'Michita (ミチタ)', duration: 302 },
     }, 'kw');
-    rec('U1', '返回 tx 原版', r && r.sourcePlatform === 'tx' && r.subSource === 'juheTx' && /qqmusic\.qq\.com/.test(r.url || ''), JSON.stringify(r));
-    rec('U4', 'subSource=juheTx', r && r.subSource === 'juheTx', r && r.subSource);
+    rec('U1', '返回 tx 原版', r && r.sourcePlatform === 'tx' && r.subSource === 'luoyueTx' && /qqmusic\.qq\.com/.test(r.url || ''), JSON.stringify(r));
+    rec('U4', 'subSource=luoyueTx', r && r.subSource === 'luoyueTx', r && r.subSource);
     const body = seenBodies[seenBodies.length - 1] || {};
     rec('U8', 'tx 源收到 songmid、无 kw rid', body.musicInfo && body.musicInfo.songmid === '004Drt082CV5gf' && body.musicInfo.rid === undefined, JSON.stringify(body.musicInfo || {}));
   } catch (e) {
@@ -189,7 +177,7 @@ function baseScene({ kwCover = true, kwExact = false, qqList = QQ_LIST, wyList =
 
   // U3 —— 主平台成功不触发跨平台搜索
   console.log('\n[U3] 主平台成功零跨平台请求');
-  fresh(['kuwoOfficial', 'juheTx']);
+  fresh(['kuwoOfficial', 'luoyueTx']);
   scene = baseScene({ kwExact: true });
   const qqBefore = calls.filter(u => u.includes('c.y.qq.com/soso')).length;
   try {
@@ -205,7 +193,7 @@ function baseScene({ kwCover = true, kwExact = false, qqList = QQ_LIST, wyList =
 
   // U5 —— 二次请求命中缓存，保留 tx 平台且不再重复搜索
   console.log('\n[U5] 缓存保留实际平台');
-  fresh(['kuwoOfficial', 'juheTx']);
+  fresh(['kuwoOfficial', 'luoyueTx']);
   scene = baseScene({ kwCover: true });
   try {
     const first = await call('musicUrl', {
@@ -218,14 +206,14 @@ function baseScene({ kwCover = true, kwExact = false, qqList = QQ_LIST, wyList =
       musicInfo: { name: 'Cry For Me (feat. Ami)', singer: 'Michita (ミチタ)', duration: 302 },
     }, 'kw');
     const qqAfter = calls.filter(u => u.includes('c.y.qq.com/soso')).length;
-    rec('U5', '二次命中缓存、平台仍 tx、无新搜索', first && second && second.sourcePlatform === 'tx' && second.subSource === 'juheTx' && qqAfter === qqBefore, JSON.stringify({ first, second, qqBefore, qqAfter }));
+    rec('U5', '二次命中缓存、平台仍 tx、无新搜索', first && second && second.sourcePlatform === 'tx' && second.subSource === 'luoyueTx' && qqAfter === qqBefore, JSON.stringify({ first, second, qqBefore, qqAfter }));
   } catch (e) {
     rec('U5', '二次命中缓存、平台仍 tx、无新搜索', false, `${e.code || '?'}: ${e.message}`);
   }
 
   // U10 —— 关闭目标源后，跨平台 10min 缓存必须失效，不能继续交付旧源
   console.log('\n[U10] 关闭目标源后跨平台缓存失效');
-  fresh(['kuwoOfficial', 'juheTx']);
+  fresh(['kuwoOfficial', 'luoyueTx']);
   scene = baseScene({ kwCover: true });
   try {
     const first = await call('musicUrl', {
@@ -233,7 +221,7 @@ function baseScene({ kwCover = true, kwExact = false, qqList = QQ_LIST, wyList =
       musicInfo: { name: 'Cry For Me (feat. Ami)', singer: 'Michita (ミチタ)', duration: 302 },
     }, 'kw');
     const qqBefore = calls.filter(u => u.includes('c.y.qq.com/soso')).length;
-    const toggled = current.__debug.toggleSource('juheTx', false);
+    const toggled = current.__debug.toggleSource('luoyueTx', false);
     let second = null;
     let err = null;
     try {
@@ -243,8 +231,8 @@ function baseScene({ kwCover = true, kwExact = false, qqList = QQ_LIST, wyList =
       }, 'kw');
     } catch (e) { err = e; }
     const qqAfter = calls.filter(u => u.includes('c.y.qq.com/soso')).length;
-    rec('U10', '关闭 juheTx 后不得再交付其缓存', !!first && first.subSource === 'juheTx'
-      && !(second && second.subSource === 'juheTx')
+    rec('U10', '关闭 juheTx 后不得再交付其缓存', !!first && first.subSource === 'luoyueTx'
+      && !(second && second.subSource === 'luoyueTx')
       && qqAfter > qqBefore,
       JSON.stringify({ first, second, err: err && `${err.code}: ${err.message}`, qqBefore, qqAfter, toggled }));
   } catch (e) {
@@ -253,7 +241,7 @@ function baseScene({ kwCover = true, kwExact = false, qqList = QQ_LIST, wyList =
 
   // U6 —— 全平台无匹配：NOT_FOUND，而不是 NETWORK_TIMEOUT
   console.log('\n[U6] 全平台无匹配语义');
-  fresh(['kuwoOfficial', 'juheTx']);
+  fresh(['kuwoOfficial', 'luoyueTx']);
   scene = baseScene({ kwCover: false, qqList: [QQ_LIST[5]], wyList: [] });
   try {
     await call('musicUrl', {
@@ -267,7 +255,7 @@ function baseScene({ kwCover = true, kwExact = false, qqList = QQ_LIST, wyList =
 
   // U9 —— 主平台慢但最终成功：跨平台抢跑失败后不得提前判死主平台
   console.log('\n[U9] 慢主平台最终成功不被跨平台抢跑误杀');
-  fresh(['kuwoOfficial', 'juheTx'], { crossPlatformGraceMs: 1, crossPlatformSearchTimeoutMs: 1 });
+  fresh(['kuwoOfficial', 'luoyueTx'], { crossPlatformGraceMs: 1, crossPlatformSearchTimeoutMs: 1 });
   {
     const base = baseScene({ kwExact: true, qqList: [], wyList: [] });
     scene = (u, opts) => {
@@ -288,7 +276,7 @@ function baseScene({ kwCover = true, kwExact = false, qqList = QQ_LIST, wyList =
 
   // U11 —— wy 候选归一化：kw 翻唱失败 → tx 无候选 → wy 严格匹配并交付
   console.log('\n[U11] wy 候选归一化');
-  fresh(['kuwoOfficial', 'juheTx', 'wyOuter']);
+  fresh(['kuwoOfficial', 'luoyueTx', 'wyOuter']);
   scene = baseScene({ kwCover: true, qqList: [], wyList: WY_CAND });
   try {
     const r = await call('musicUrl', {
@@ -304,7 +292,7 @@ function baseScene({ kwCover = true, kwExact = false, qqList = QQ_LIST, wyList =
   // U12 —— kw 候选归一化：tx 主平台 NOT_FOUND → wy 无候选 → kw 严格匹配并交付
   // v9.8：跨平台候选已加歌手硬拒，这里用与 kw 候选一致的歌手，专注验证 rid 归一化交付
   console.log('\n[U12] kw 候选归一化');
-  fresh(['juheTx', 'kuwoOfficial']);
+  fresh(['luoyueTx', 'kuwoOfficial']);
   scene = baseScene({ txFail: true, kwExact: true, qqList: [], wyList: [] });
   try {
     const r = await call('musicUrl', {
@@ -319,7 +307,7 @@ function baseScene({ kwCover = true, kwExact = false, qqList = QQ_LIST, wyList =
 
   // U13/U14 —— 跨平台目标收敛为 tx/wy/kw；mg/kg 直连但仍标实际 kw
   console.log('\n[U13/U14] P3 五平台矩阵');
-  fresh(['kuwoOfficial', 'juheTx']);
+  fresh(['kuwoOfficial', 'luoyueTx']);
   const order = current.__debug.crossPlatformOrder
   rec('U13', '跨平台目标顺序 tx>wy>kw', JSON.stringify(order) === JSON.stringify(['tx','wy','kw']), JSON.stringify(order))
   scene = baseScene({ kwCover: true })

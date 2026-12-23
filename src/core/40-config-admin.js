@@ -71,12 +71,16 @@ const PARAM_LIMITS = {
 const ALLOWED_ARRAY_KEYS = ["probeSongPool"];
 
 function publicConfig(userConfig) {
-  const { ikunApiKey, lingchuanApiKey, xinghaiDeviceId, ...safeConfig } = userConfig;
+  const { ikunApiKey, lingchuanApiKey, xinghaiDeviceId, cxzjaWyToken, yunmgeKwToken, huibqRequestKey, suyinQQKey, ...safeConfig } = userConfig;
   return {
     ...safeConfig,
     ikunApiKey: ikunApiKey ? "***已设置***" : "",
     lingchuanApiKey: lingchuanApiKey ? "***已设置***" : "",
-    xinghaiDeviceId: xinghaiDeviceId ? "***已设置***" : ""
+    xinghaiDeviceId: xinghaiDeviceId ? "***已设置***" : "",
+    cxzjaWyToken: cxzjaWyToken ? "***已设置***" : "",
+    yunmgeKwToken: yunmgeKwToken ? "***已设置***" : "",
+    huibqRequestKey: huibqRequestKey ? "***已设置***" : "",
+    suyinQQKey: suyinQQKey ? "***已设置***" : ""
   };
 }
 

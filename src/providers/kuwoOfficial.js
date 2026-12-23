@@ -24,8 +24,8 @@ module.exports = {
   "minQuality": null,
   "maxQualityByPlatform": null,
   "identityStrict": true,
-  "reviewAt": null,
-  "reviewEveryDays": null,
+  "reviewAt": "2026-12-22",
+  "reviewEveryDays": 90,
   "note": "v9.15.0 起搜索匹配源启用 identityStrict（无标签片段兜底拒绝）",
   "probe": {
     "tier": "secondary",
@@ -39,9 +39,9 @@ module.exports = {
     }
   },
   "endpoints": [
-    "http://search.kuwo.cn/r.s",
-    "http://antiserver.kuwo.cn/anti.s",
-    "http://nmobi.kuwo.cn/mobi.s"
+    "https://search.kuwo.cn/r.s",
+    "https://antiserver.kuwo.cn/anti.s",
+    "https://nmobi.kuwo.cn/mobi.s"
   ],
   "faultDomain": "kuwo-official",
   "order": 3,

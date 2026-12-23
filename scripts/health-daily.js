@@ -59,11 +59,12 @@ function clean(s) {
 // ---------- 渲染 ----------
 function render({ rows, changes, targetDate, prevDateLabel, lineNo, dataThrough, gapDays, chainSample, deviceDigest }) {
   const L = [];
+  const chainFails = chainSample ? chainSample.rows.filter(r => !r.ok) : [];
   L.push(`# 健康日报 ${targetDate}`);
   L.push('');
-  L.push('> **能回答什么**：端点还活不活着、成功率有没有突变、哪个源刚变坏（有连续日序列）。');
-  L.push('> **不能回答什么**：这源现在能不能出链接——那归 `node scripts/source-audit.js`（逐源真实取链，按需跑）。');
-  L.push('> **判定口径**：仅**启用中**的源参与判定；`param` 类端点（真实调用带参、裸探测恒 4xx）不参与；`payload` 类已做真实取链 + Range 校验。');
+  L.push('> **能回答什么**：端点还活不活着、成功率有没有突变、哪个源刚变坏（有连续日序列）、启用源真实出链是否可播（出链抽样）。');
+  L.push('> **不能回答什么**：全量档位/全量歌曲的逐一取链结论——那归 `node scripts/source-audit.js`（逐源真实取链，按需跑）。');
+  L.push('> **判定口径**：仅**启用中**的源参与判定；`param` 类端点（真实调用带参、裸探测恒 4xx）不参与；`payload` 类与出链抽样均做真实取链 + Range/音频校验，失败项进入「需处理」。');
   L.push(`> **样本警示**：样本 <${SMALL_SAMPLE} 时成功率只作趋势参考；样本不足且未连续 ${CONSECUTIVE_FAIL_DAYS} 天全失败的，**一律不进「需处理」**。`);
   L.push('> **巡检出口**：探测跑在 GitHub Actions（海外 IP）。`403`/`429` 多见于地区或风控拦截，**不等同于用户手机不可用**，故先归「观察」。');
   L.push(`> **今日未探测**：当天没有任何探测样本的端点不参与判定（\`--date\` 对应日无数据时不拿窗口旧数据顶替）。`);
@@ -83,10 +84,13 @@ function render({ rows, changes, targetDate, prevDateLabel, lineNo, dataThrough,
   // 今日变化
   L.push('## 今日变化');
   L.push('');
-  if (!changes.length) {
+  if (!changes.length && !chainFails.length) {
     L.push('无异常变化，全部端点状态与前一有数据日一致。');
   } else {
     for (const c of changes) L.push(`- ${c.text}`);
+    if (chainFails.length) {
+      L.push(`- **出链抽样失败**：${chainFails.length}/${chainSample.total} 个启用源真实取链/可播校验未通过（${chainFails.map(r => `${r.src}(${r.plat}:${r.code})`).join('、')}）`);
+    }
   }
   L.push('');
 
@@ -109,6 +113,18 @@ function render({ rows, changes, targetDate, prevDateLabel, lineNo, dataThrough,
     }
   }
   L.push('');
+  if (chainFails.length) {
+    L.push('### 出链抽样失败（真实取链/可播校验未通过）');
+    L.push('');
+    L.push('> 抽样覆盖每个启用源各 1 首固定样例（128k）；`NOT_PLAYABLE` 表示已出链但直链不可播（非 2xx/非音频类型/无音频魔数），`CI 出口` 可能造成地区性误报，需在用户出口复核。');
+    L.push('');
+    L.push('| 源 | 平台 | 码 | 可播校验 | 说明 | 动作 |');
+    L.push('|---|---|---|---|---|---|');
+    for (const r of chainFails) {
+      L.push(`| ${clean(r.src)} | ${clean(r.plat)} | ${clean(r.code)} | ${clean(r.playable || '-')} | ${clean(r.msg || '-')} | 先跑 \`node scripts/source-audit.js --only=${clean(r.plat)} --strict\` 复核 |`);
+    }
+    L.push('');
+  }
 
   // 观察（v9.1.4：与「正常」同规则，只列**源**端点，工具端点统一走表后脚注）
   const watchAll = rows.filter(r => r.bucket === 'watch');
@@ -175,12 +191,12 @@ function render({ rows, changes, targetDate, prevDateLabel, lineNo, dataThrough,
   if (!chainSample) {
     L.push('今日无抽样记录（`node scripts/chain-sample.js` 未运行或失败）。');
   } else {
-    L.push(`> ${chainSample.date}：${chainSample.ok}/${chainSample.total} 个启用源能出链。失败项先跑 \`node scripts/source-audit.js --only=<平台>\` 复核。`);
+    L.push(`> ${chainSample.date}：${chainSample.ok}/${chainSample.total} 个启用源能出链且可播。失败项已同时进入上方「需处理 / 今日变化」，先跑 \`node scripts/source-audit.js --only=<平台>\` 复核。`);
     L.push('');
-    L.push('| 源 | 平台 | 结果 | 码 | 可播校验 | 耗时 |');
-    L.push('|---|---|---|---|---|---|');
+    L.push('| 源 | 平台 | 结果 | 码 | 可播校验 | 说明 | 耗时 |');
+    L.push('|---|---|---|---|---|---|---|');
     for (const r of chainSample.rows) {
-      L.push(`| ${clean(r.src)} | ${clean(r.plat)} | ${r.ok ? '✅' : '❌'} | ${clean(r.code)} | ${clean(r.playable || '-')} | ${r.ms}ms |`);
+      L.push(`| ${clean(r.src)} | ${clean(r.plat)} | ${r.ok ? '✅' : '❌'} | ${clean(r.code)} | ${clean(r.playable || '-')} | ${clean(r.msg || '-')} | ${r.ms}ms |`);
     }
   }
   L.push('');
@@ -233,7 +249,7 @@ function render({ rows, changes, targetDate, prevDateLabel, lineNo, dataThrough,
   L.push('---');
   L.push('');
   const noToday = rows.filter(r => r.skipReason === 'no-today').length;
-  L.push(`参与判定 ${rows.filter(r => r.bucket !== 'skip').length} 个端点 / 登记 ${ENDPOINTS.length} 个；今日未探测 ${noToday} 个；需处理 ${handle.length} 条；今日变化 ${changes.length} 条。`);
+  L.push(`参与判定 ${rows.filter(r => r.bucket !== 'skip').length} 个端点 / 登记 ${ENDPOINTS.length} 个；今日未探测 ${noToday} 个；需处理 ${handle.length} 条端点 + 出链失败 ${chainFails.length} 条；今日变化 ${changes.length} 条。`);
   if (noToday) L.push('');
   if (noToday) L.push(`> ${noToday} 个端点当天没有探测样本（probe 未跑到或当天未运行），它们的真实状态**未知**，不是"正常"。`);
   L.push('');
@@ -242,13 +258,29 @@ function render({ rows, changes, targetDate, prevDateLabel, lineNo, dataThrough,
 
 // ---------- 主流程 ----------
 // v8.17：读取当日出链抽样（chain-sample.js 产物）
+function isPlayableLabel(playable) {
+  const s = String(playable || '');
+  const m = /^(200|206)\s+(\S+)/.exec(s);
+  if (!m) return false;
+  if (/\[[A-Za-z0-9]+\]/.test(s)) return true;
+  return /audio|octet-stream|mpeg|flac/i.test(m[2]);
+}
+
 function loadChainSample(date) {
   const p = path.join(__dirname, '..', 'docs', 'chain-sample.jsonl');
   if (!fs.existsSync(p)) return null;
   const rows = [];
   for (const line of fs.readFileSync(p, 'utf8').split('\n')) {
     if (!line.trim()) continue;
-    try { const r = JSON.parse(line); if (r.date === date) rows.push(r); } catch {}
+    try {
+      const r = JSON.parse(line);
+      if (r.date !== date) continue;
+      // v10.3.1：旧版 source-audit 无脑 ok:true，历史记录里可能保留“假绿”；
+      // 读侧按同一可播口径复核（不改写历史 jsonl），保证日报不继续展示过期假绿。
+      if (r.ok && !isPlayableLabel(r.playable)) {
+        rows.push({ ...r, ok: false, code: r.code === 'OK' ? 'NOT_PLAYABLE' : r.code, msg: r.msg || '旧口径未校验可播' });
+      } else rows.push(r);
+    } catch {}
   }
   if (!rows.length) return null;
   return { date, total: rows.length, ok: rows.filter(r => r.ok).length, rows };

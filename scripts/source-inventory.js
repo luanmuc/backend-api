@@ -2,7 +2,9 @@
 /**
  * v8.13 源库存与预算校验（生命周期治理的机器闸门）
  *
- * 口径：25 登记源 = 23 上链（active）+ 2 观察（probation）。
+ * v10.4.0 口径：19 登记源 = 19 上链（active）+ 0 观察（probation）。
+ * 生命周期治理：一进一出（active 冻结名单，新增须先退役并在 SOURCE_RETIREMENT.md 记账）；
+ * 新源 probation 至少观察 7 天、默认关闭、不进链。
  * 用法：
  *   node scripts/source-inventory.js          # 打印清单
  *   node scripts/source-inventory.js --check  # 只校验，违规退出 1
@@ -12,8 +14,20 @@ const fs = require('fs');
 const path = require('path');
 
 const SOURCE_FILE = path.join(__dirname, '..', 'lx-source.js');
-const RETIRED = ['xinghaiBackup', 'lingchuan', 'gdWy', 'juheKw', 'juheWy', 'juheKg', 'juheMg', 'nianxinVip'];
-const BUDGET = { total: 25, active: 23, probation: 2 };
+const RETIRED = [
+  'xinghaiBackup', 'lingchuan', 'gdWy', 'juheKw', 'juheWy', 'juheKg', 'juheMg', 'nianxinVip',
+  // 2026-12-23 治理退役：4 个长期关闭 active + 2 个长期无成功 probation
+  'suyin163', 'huibq', 'juheTx', 'ikun', 'suyinQQ', 'suyinMigu',
+];
+const BUDGET = { total: 19, active: 19, probation: 0 };
+// 一进一出：active 源名单冻结。新增 active 必须先在 SOURCE_RETIREMENT.md 记账并退役一个旧源，
+// 再同步更新本名单、预算与测试；禁止静默改名换源。
+const ACTIVE_ALLOWLIST = [
+  'suyinKuwo', 'wyOuter', 'kuwoOfficial', 'xinghaiBackend', 'helloworldKw', 'changqingVip',
+  'qingliangTx', 'luoyueTx', 'audius', 'nianxinMcp', 'miguOfficial', 'qishuiFallback',
+  'kuwoStream', 'cxzjaWy', 'bileizhenWy', 'nanorockyWy', 'kugouOfficial', 'baimusicWy', 'yunmgeKw',
+];
+const PROBATION_MIN_DAYS = 7;
 const AUTH = new Set(['none', 'optional', 'card', 'paid']);
 const LIFECYCLE = new Set(['active', 'probation']);
 
@@ -62,6 +76,10 @@ function check(mod) {
   if (inv.active.length !== BUDGET.active) errors.push(`上链源预算应为 ${BUDGET.active}，实际 ${inv.active.length}`);
   if (inv.probation.length !== BUDGET.probation) errors.push(`观察源预算应为 ${BUDGET.probation}，实际 ${inv.probation.length}`);
   for (const id of RETIRED) if (inv.ids.includes(id)) errors.push(`退役源仍在册：${id}`);
+  // 一进一出：active 名单冻结；新增必须先退役并在 SOURCE_RETIREMENT.md 留痕。
+  if (ACTIVE_ALLOWLIST.length !== BUDGET.active) errors.push(`ACTIVE_ALLOWLIST 长度 ${ACTIVE_ALLOWLIST.length} 与上链预算 ${BUDGET.active} 不一致`);
+  for (const id of inv.active) if (!ACTIVE_ALLOWLIST.includes(id)) errors.push(`active 源 ${id} 不在冻结名单（新增 active 必须先退役旧源，走一进一出）`);
+  for (const id of ACTIVE_ALLOWLIST) if (!inv.active.includes(id)) errors.push(`冻结名单 active 源 ${id} 缺失（退役须同步名单、预算与 SOURCE_RETIREMENT.md）`);
   for (const id of inv.ids) {
     const h = mod.SOURCE_HANDLERS[id];
     if (!LIFECYCLE.has(h.lifecycle)) errors.push(`${id}: lifecycle 非法 ${h.lifecycle}`);
@@ -70,6 +88,10 @@ function check(mod) {
       if (mod.SOURCE_TOGGLES[id] !== false) errors.push(`${id}: 观察源默认必须关闭`);
       if (!h.reviewAt) errors.push(`${id}: 观察源缺少 reviewAt`);
       if (h.chain && Object.keys(h.chain).length) errors.push(`${id}: 观察源不得有链位次`);
+      // 新源必须在 probation 至少观察 7 天才能转正：用 admittedAt 记录进入观察期日期。
+      const admitted = h.admittedAt ? Date.parse(String(h.admittedAt).replace(/-/g, '/')) : NaN;
+      if (!Number.isFinite(admitted)) errors.push(`${id}: 观察源必须声明 admittedAt（YYYY-MM-DD），且观察期不少于 ${PROBATION_MIN_DAYS} 天`);
+      else if (Date.now() - admitted < PROBATION_MIN_DAYS * 24 * 3600 * 1000) errors.push(`${id}: 观察期未满 ${PROBATION_MIN_DAYS} 天（admittedAt=${h.admittedAt}），不得转正/提前退出评估`);
     }
     if (h.lifecycle === 'active' && (!h.chain || !Object.keys(h.chain).length)) errors.push(`${id}: 上链源缺少链位次`);
   }
@@ -109,4 +131,4 @@ function main() {
 
 // 只有直接运行才扫描产物并决定退出码；被 require 时必须保持沉默。
 if (require.main === module) main();
-module.exports = { load, inventory, check, BUDGET, RETIRED };
+module.exports = { load, inventory, check, BUDGET, RETIRED, ACTIVE_ALLOWLIST };

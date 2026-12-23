@@ -31,18 +31,18 @@ const ids = Object.keys(H);
 const activeIds = ids.filter(id => H[id].lifecycle === 'active');
 const probationIds = ids.filter(id => H[id].lifecycle === 'probation');
 
-rec('Y1', '登记/上链/观察预算 = 25/23/2', () => {
-  assert.strictEqual(ids.length, 25);
-  assert.strictEqual(activeIds.length, 23);
-  assert.strictEqual(probationIds.length, 2);
+rec('Y1', '登记/上链/观察预算 = 19/19/0', () => {
+  assert.strictEqual(ids.length, 19);
+  assert.strictEqual(activeIds.length, 19);
+  assert.strictEqual(probationIds.length, 0);
 });
-rec('Y2', '23 个上链源名单固定', () => {
-  assert.deepStrictEqual(activeIds.sort(), ['suyinKuwo', 'wyOuter', 'kuwoOfficial', 'helloworldKw', 'ikun', 'xinghaiBackend', 'huibq', 'suyin163', 'juheTx', 'changqingVip', 'qingliangTx', 'luoyueTx', 'audius', 'nianxinMcp', 'miguOfficial', 'qishuiFallback', 'kuwoStream', 'cxzjaWy', 'bileizhenWy', 'nanorockyWy', 'kugouOfficial', 'baimusicWy', 'yunmgeKw'].sort());
+rec('Y2', '19 个上链源名单固定', () => {
+  assert.deepStrictEqual(activeIds.sort(), ['suyinKuwo', 'wyOuter', 'kuwoOfficial', 'xinghaiBackend', 'helloworldKw', 'changqingVip', 'qingliangTx', 'luoyueTx', 'audius', 'nianxinMcp', 'miguOfficial', 'qishuiFallback', 'kuwoStream', 'cxzjaWy', 'bileizhenWy', 'nanorockyWy', 'kugouOfficial', 'baimusicWy', 'yunmgeKw'].sort());
 });
-rec('Y3', '2 个观察源 = suyinQQ/suyinMigu 且默认关闭', () => {
-  assert.deepStrictEqual(probationIds.sort(), ['suyinQQ', 'suyinMigu'].sort());
-  assert.strictEqual(mod.SOURCE_TOGGLES.suyinQQ, false);
-  assert.strictEqual(mod.SOURCE_TOGGLES.suyinMigu, false);
+rec('Y3', '无观察源；凭据源 cxzjaWy/yunmgeKw 默认关闭', () => {
+  assert.deepStrictEqual(probationIds, []);
+  assert.strictEqual(mod.SOURCE_TOGGLES.cxzjaWy, false);
+  assert.strictEqual(mod.SOURCE_TOGGLES.yunmgeKw, false);
 });
 rec('Y4', '上游族唯一（同族不得多源）', () => {
   const groups = {};
@@ -63,7 +63,8 @@ rec('Y5', 'qualitys 必须由 maxQuality 截断且有序', () => {
 });
 rec('Y6', 'auth 只能是 none/optional/card/paid', () => {
   for (const id of ids) assert.ok(['none', 'optional', 'card', 'paid'].includes(H[id].auth), `${id}: auth=${H[id].auth}`);
-  assert.strictEqual(H.ikun.auth, 'optional', 'ikun 应为免卡密 optional');
+  assert.strictEqual(H.cxzjaWy.auth, 'optional', 'cxzjaWy 应为 optional（需注入凭据）');
+  assert.strictEqual(H.yunmgeKw.auth, 'optional', 'yunmgeKw 应为 optional（需注入凭据）');
 });
 rec('Y7', 'active 必须有链位次，且平台位次唯一', () => {
   for (const id of activeIds) {
@@ -77,16 +78,15 @@ rec('Y7', 'active 必须有链位次，且平台位次唯一', () => {
     assert.strictEqual(new Set(ranks).size, ranks.length, `${p} 链位次重复: ${ranks.join(',')}`);
   }
 });
-rec('Y8', 'probation 无链位次 / 默认关闭 / 有 reviewAt', () => {
-  for (const id of probationIds) {
-    assert.ok(!H[id].chain || Object.keys(H[id].chain).length === 0, `${id}: 观察源不得有链位次`);
-    assert.strictEqual(mod.SOURCE_TOGGLES[id], false, `${id}: 观察源默认必须关闭`);
+rec('Y8', '默认关闭凭据源默认不进链，启用后才进入链', () => {
+  for (const id of ['cxzjaWy', 'yunmgeKw']) {
+    assert.ok(H[id].chain && Object.keys(H[id].chain).length > 0, `${id}: active 需有链位次`);
+    assert.strictEqual(mod.SOURCE_TOGGLES[id], false, `${id}: 凭据源默认必须关闭`);
     assert.match(String(H[id].reviewAt), /^\d{4}-\d{2}-\d{2}$/, `${id}: reviewAt 缺失`);
+    assert.ok(!mod.buildSourceChain(Object.keys(H[id].chain)[0], '128k').some(h => h.id === id), `${id}: 默认关闭时不应进链`);
   }
-  assert.strictEqual(H.suyinQQ.reviewAt, '2026-11-23'); // R78 真实复核
-  assert.strictEqual(H.suyinMigu.reviewAt, '2026-12-17'); // 2026-12-17 实测复核（上游 code502）
 });
-rec('Y9', 'chain-golden.json 25 源 6×4 逐项一致，且不含观察源', () => {
+rec('Y9', 'chain-golden.json 19 源 6×4 逐项一致，且不含观察源', () => {
   // 2026-11-20：huibq 默认关闭后，链里会被 default-off 过滤掉。
   // golden 是「能力基线」（dump-chain 生成时强制开启全部 active 源），
   // 这里用同口径开启，比对的是链序而不是开关状态。
@@ -116,33 +116,33 @@ rec('Y10', '覆盖缺口显式登记（v9.9 起 mg/kg 缺口解除，仅 tx 风�
 });
 rec('Y11', 'validateProviderContracts 正常返回预算', () => {
   const c = mod.validateProviderContracts();
-  assert.strictEqual(c.registered, 25);
-  assert.strictEqual(c.active, 23);
-  assert.strictEqual(c.probation, 2);
+  assert.strictEqual(c.registered, 19);
+  assert.strictEqual(c.active, 19);
+  assert.strictEqual(c.probation, 0);
 });
-rec('Y12', '契约非法：观察源带链位次必须拒绝', () => {
-  const backup = H.suyinQQ.chain;
-  H.suyinQQ.chain = { tx: 9 };
+rec('Y12', '契约非法：probation 源带链位次必须拒绝', () => {
+  const backup = H.suyinKuwo.lifecycle;
+  H.suyinKuwo.lifecycle = 'probation';
   try { assert.throws(() => mod.validateProviderContracts(), /probation|链位次/); }
-  finally { H.suyinQQ.chain = backup; }
+  finally { H.suyinKuwo.lifecycle = backup; }
 });
 rec('Y13', '契约非法：上链源无链位次必须拒绝', () => {
-  const backup = H.huibq.chain;
-  H.huibq.chain = {};
+  const backup = H.changqingVip.chain;
+  H.changqingVip.chain = {};
   try { assert.throws(() => mod.validateProviderContracts(), /链位次|active/); }
-  finally { H.huibq.chain = backup; }
+  finally { H.changqingVip.chain = backup; }
 });
 rec('Y14', '契约非法：上游族重复必须拒绝', () => {
-  const backup = H.ikun.upstreamGroup;
-  H.ikun.upstreamGroup = H.suyinKuwo.upstreamGroup;
+  const backup = H.wyOuter.upstreamGroup;
+  H.wyOuter.upstreamGroup = H.suyinKuwo.upstreamGroup;
   try { assert.throws(() => mod.validateProviderContracts(), /upstreamGroup|重复/); }
-  finally { H.ikun.upstreamGroup = backup; }
+  finally { H.wyOuter.upstreamGroup = backup; }
 });
 rec('Y15', '契约非法：qualitys 与 maxQuality 不一致必须拒绝', () => {
-  const backup = H.huibq.qualitys;
-  H.huibq.qualitys = ['320k', 'flac'];
+  const backup = H.changqingVip.qualitys;
+  H.changqingVip.qualitys = ['320k', 'flac'];
   try { assert.throws(() => mod.validateProviderContracts(), /qualitys|128k/); }
-  finally { H.huibq.qualitys = backup; }
+  finally { H.changqingVip.qualitys = backup; }
 });
 
 // v8.16.3（R-13 配套）：源规格存在两份（legacy SOURCE_HANDLERS 与 src/providers/PROVIDER_SPECS），

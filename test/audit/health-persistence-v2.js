@@ -50,10 +50,10 @@ check('P1 v2 导出：controls 与健康元数据同包但字段独立', () => {
   const m = fresh()
   const st = m.exportHealthState()
   assert(st.v === 2, `v 应为 2，实际 ${st.v}`)
-  assert(st.controls && st.controls.suyinQQ, '缺少 controls')
+  assert(st.controls && st.controls.cxzjaWy, '缺少 controls')
   assert(st.sources && st.sources.suyinKuwo, '缺少 health sources')
-  assert(typeof st.controls.suyinQQ.enabled === 'boolean', 'control.enabled 非法')
-  assert(st.controls.suyinQQ.successUrl === undefined, 'controls 不得带 URL')
+  assert(typeof st.controls.cxzjaWy.enabled === 'boolean', 'control.enabled 非法')
+  assert(st.controls.cxzjaWy.successUrl === undefined, 'controls 不得带 URL')
   const PKG_VER = require(path.join(__dirname, '..', '..', 'package.json')).version
   assert(st.sourceVersion === PKG_VER, `sourceVersion 应与 package.json 一致(${PKG_VER})，实际 ${st.sourceVersion}`)
 })
@@ -69,14 +69,14 @@ check('P2 v1 完整态必须拒绝', () => {
 
 check('P3 controls-only：sourceVersion 不匹配仍恢复用户意图', () => {
   const m = fresh()
-  call('toggle', { id: 'suyinQQ', enabled: false })
+  call('toggle', { id: 'cxzjaWy', enabled: false })
   const controls = m.exportHealthState().controls
   const m2 = fresh()
   const controlState = { v: 2, sourceVersion: '0.0.0', savedAt: Date.now(), sources: {}, qualityShortCircuit: {}, controls }
   const res = m2.restoreHealthState(controlState)
   assert(res.ok === true, `controls-only 应成功：${JSON.stringify(res)}`)
   assert(res.controlsRestored > 0, '应返回 controlsRestored')
-  assert(m2.getHealthSnapshot().suyinQQ.offReason === 'USER_OFF', '手动关闭必须保留')
+  assert(m2.getHealthSnapshot().cxzjaWy.offReason === 'USER_OFF', '手动关闭必须保留')
 })
 
 check('P4 controls-only 不会误恢复健康元数据', () => {
@@ -93,9 +93,9 @@ check('P4 controls-only 不会误恢复健康元数据', () => {
 check('P5 autoOff 超过 6h 不复活，保留原因字段', () => {
   const m = fresh()
   const oldAt = Date.now() - 7 * 3600 * 1000
-  const res = m.restoreHealthState({ v: 2, sourceVersion: '8.14.1', savedAt: Date.now(), sources: {}, qualityShortCircuit: {}, controls: { suyinQQ: { enabled: true, autoOff: true, autoOffAt: oldAt, autoOffReason: 'AUTO_OFF_PROBE' } } })
+  const res = m.restoreHealthState({ v: 2, sourceVersion: '8.14.1', savedAt: Date.now(), sources: {}, qualityShortCircuit: {}, controls: { cxzjaWy: { enabled: true, autoOff: true, autoOffAt: oldAt, autoOffReason: 'AUTO_OFF_PROBE' } } })
   assert(res.ok === true, '旧 autoOff 应可校验通过')
-  const snap = m.getHealthSnapshot().suyinQQ
+  const snap = m.getHealthSnapshot().cxzjaWy
   assert(snap.autoOff !== true, '超过 6h 的 autoOff 不得恢复')
   assert(snap.offReason !== 'AUTO_OFF_PROBE', '过期 autoOff 不应留原因')
 })
@@ -104,7 +104,7 @@ check('P6 无 v1 回滚开关，始终导出 v2', () => {
   const m = fresh({ healthV2Enabled: false })
   const st = m.exportHealthState()
   assert(st.v === 2, `应始终导出 v2，实际 ${st.v}`)
-  assert(st.controls && st.controls.suyinQQ, 'v2 应带 controls')
+  assert(st.controls && st.controls.cxzjaWy, 'v2 应带 controls')
   // R32：`healthV2Enabled` 这个键在产物里根本不存在，传配置等于没传——同 R28 的 A10。
   // 「无回滚开关」要直接对源码取证：非注释出现次数必须为 0。
   const srcText = require('fs').readFileSync(SRC, 'utf8')
@@ -114,14 +114,14 @@ check('P6 无 v1 回滚开关，始终导出 v2', () => {
 
 check('P7 版本/未知源跳过/超容量/禁止字段', () => {
   const m = fresh()
-  const base = { v: 2, sourceVersion: '8.14.1', savedAt: Date.now(), sources: {}, qualityShortCircuit: {}, controls: { suyinQQ: { enabled: true } } }
+  const base = { v: 2, sourceVersion: '8.14.1', savedAt: Date.now(), sources: {}, qualityShortCircuit: {}, controls: { cxzjaWy: { enabled: true } } }
   assert(m.restoreHealthState(Object.assign({}, base, { v: 3 })).ok === false, 'v3 应拒绝')
-  const mixed = m.restoreHealthState(Object.assign({}, base, { controls: { suyinQQ: { enabled: false, manualOff: true }, notASource: { enabled: true } } }))
+  const mixed = m.restoreHealthState(Object.assign({}, base, { controls: { cxzjaWy: { enabled: false, manualOff: true }, notASource: { enabled: true } } }))
   assert(mixed.ok === true, `未知源应跳过而不是拒绝整包：${JSON.stringify(mixed)}`)
   assert(mixed.controlsRestored === 1, `未知源不应计入 controlsRestored：${JSON.stringify(mixed)}`)
-  assert(m.getHealthSnapshot().suyinQQ.offReason === 'USER_OFF', '已知源开关必须恢复')
-  assert(m.restoreHealthState(Object.assign({}, base, { controls: { suyinQQ: { enabled: true, successUrl: 'https://x' } } })).ok === false, '禁止字段应拒绝')
-  const big = Object.assign({}, base, { controls: { suyinQQ: { enabled: true, note: 'x'.repeat(300000) } } })
+  assert(m.getHealthSnapshot().cxzjaWy.offReason === 'USER_OFF', '已知源开关必须恢复')
+  assert(m.restoreHealthState(Object.assign({}, base, { controls: { cxzjaWy: { enabled: true, successUrl: 'https://x' } } })).ok === false, '禁止字段应拒绝')
+  const big = Object.assign({}, base, { controls: { cxzjaWy: { enabled: true, note: 'x'.repeat(300000) } } })
   assert(m.restoreHealthState(big).ok === false, '超容量应拒绝')
   const oldFull = m.exportHealthState()
   oldFull.sourceVersion = '8.14.1'
@@ -131,7 +131,7 @@ check('P7 版本/未知源跳过/超容量/禁止字段', () => {
 check('P9 controls-only 不受 7 天 TTL 限制，完整健康仍受 TTL 限制', () => {
   const oldAt = Date.now() - 8 * 24 * 3600 * 1000
   const m = fresh()
-  const controlsOnly = { v: 2, sourceVersion: '8.14.1', savedAt: oldAt, sources: {}, qualityShortCircuit: {}, controls: { suyinQQ: { enabled: false, manualOff: true } } }
+  const controlsOnly = { v: 2, sourceVersion: '8.14.1', savedAt: oldAt, sources: {}, qualityShortCircuit: {}, controls: { cxzjaWy: { enabled: false, manualOff: true } } }
   const res = m.restoreHealthState(controlsOnly)
   assert(res.ok === true, `controls-only 8 天应接受：${JSON.stringify(res)}`)
   assert(res.controlsRestored === 1, 'controls-only 应恢复开关')
@@ -152,11 +152,11 @@ check('P10 controls-only 不得改动质量短路/健康元数据', () => {
     savedAt: Date.now(),
     sources: {},
     qualityShortCircuit: {},
-    controls: { suyinQQ: { enabled: false, manualOff: true } },
+    controls: { cxzjaWy: { enabled: false, manualOff: true } },
   })
   assert(res.ok === true, `controls-only 应成功：${JSON.stringify(res)}`)
   assert(m.__debug.qualitySkipProbeAt.get(key) === until, 'controls-only 清掉了质量短路表')
-  assert(m.getHealthSnapshot().suyinQQ.offReason === 'USER_OFF', '控制态未恢复')
+  assert(m.getHealthSnapshot().cxzjaWy.offReason === 'USER_OFF', '控制态未恢复')
 })
 
 check('P8 导出不含 URL/歌名/缓存键', () => {

@@ -207,22 +207,10 @@ function sceneFor({ kw = 'auto', qq = 'match', searchStatus = 200, slowKw = fals
     if (u.includes('music.163.com/api/search/get/web')) {
       return json({ result: { songs: [] } });
     }
-    if (u.includes('api.music.lerd.dpdns.org/tx')) {
-      try {
-        const body = JSON.parse(String(opts && opts.body || '{}'));
-        seenBodies.push(body);
-      } catch (e) { seenBodies.push({}); }
-      return json({
-        code: 303,
-        data: {
-          request: { url: 'https://api.vkeys.cn/v2/music/tencent/geturl?mid=' + (seenBodies[seenBodies.length - 1]?.musicInfo?.songmid || 'x') + '&quality=6', options: { method: 'GET', headers: {} } },
-          response: { check: { key: ['body', 'code'], value: 200 }, url: ['body', 'data', 'url'] },
-        },
-        msg: 'success',
-      });
-    }
-    if (u.includes('api.vkeys.cn/v2/music/tencent/geturl')) {
-      return json({ code: 200, data: { url: 'http://ws.stream.qqmusic.qq.com/M50000145zmG37Aqx4.mp3?guid=api.vkeys.cn&vkey=test' } });
+    if (u.includes('api.vkeys.cn/music/tencent/song/link')) {
+      const mid = decodeURIComponent((u.match(/[?&]mid=([^&]+)/) || [])[1] || '');
+      seenBodies.push({ musicInfo: { songmid: mid } });
+      return json({ code: 0, message: '访问成功', data: { url: 'http://ws.stream.qqmusic.qq.com/M50000145zmG37Aqx4.mp3?guid=api.vkeys.cn&vkey=test' } });
     }
     if (u.includes('ws.stream.qqmusic.qq.com') || u.includes('kw-er.kuwo.cn')) {
       return audio(mp3(302));
@@ -238,7 +226,7 @@ const isKw = (r) => r && r.sourcePlatform === 'kw';
 (async () => {
   // V1/V2 —— 20 并发同歌
   console.log('\n[V1/V2] 20 并发同歌');
-  fresh(['kuwoOfficial', 'juheTx']);
+  fresh(['kuwoOfficial', 'luoyueTx']);
   scene = sceneFor();
   {
     const info = musicInfo('Cry For Me (feat. Ami)');
@@ -255,7 +243,7 @@ const isKw = (r) => r && r.sourcePlatform === 'kw';
 
   // V3 —— 50 次顺序同歌，缓存只搜一次
   console.log('\n[V3] 50 次顺序同歌');
-  fresh(['kuwoOfficial', 'juheTx']);
+  fresh(['kuwoOfficial', 'luoyueTx']);
   scene = sceneFor();
   {
     const info = musicInfo('Cry For Me (feat. Ami)');
@@ -271,7 +259,7 @@ const isKw = (r) => r && r.sourcePlatform === 'kw';
 
   // V4 —— 201 首不同歌，缓存上限清空后仍可交付
   console.log('\n[V4] 201 首不同歌');
-  fresh(['kuwoOfficial', 'juheTx']);
+  fresh(['kuwoOfficial', 'luoyueTx']);
   scene = sceneFor();
   {
     let ok = 0;
@@ -292,7 +280,7 @@ const isKw = (r) => r && r.sourcePlatform === 'kw';
 
   // V5 —— 总开关关闭，零跨平台搜索
   console.log('\n[V5] crossPlatformEnabled=false');
-  fresh(['kuwoOfficial', 'juheTx'], { crossPlatformEnabled: false });
+  fresh(['kuwoOfficial', 'luoyueTx'], { crossPlatformEnabled: false });
   scene = sceneFor();
   {
     let failed = 0;
@@ -306,31 +294,31 @@ const isKw = (r) => r && r.sourcePlatform === 'kw';
 
   // V6 —— 关源后不得交付缓存，重开新歌恢复
   console.log('\n[V6] 关源 / 重开');
-  fresh(['kuwoOfficial', 'juheTx']);
+  fresh(['kuwoOfficial', 'luoyueTx']);
   scene = sceneFor();
   {
     const info = musicInfo('Cry For Me (feat. Ami)');
     const first = await call('musicUrl', { type: '128k', traceId: 'v6_a', musicInfo: info }, 'kw');
-    const toggledOff = current.__debug.toggleSource('juheTx', false);
+    const toggledOff = current.__debug.toggleSource('luoyueTx', false);
     let second = null;
     let secondErr = null;
     try {
       second = await call('musicUrl', { type: '128k', traceId: 'v6_b', musicInfo: info }, 'kw');
     } catch (e) { secondErr = e; }
-    const toggledOn = current.__debug.toggleSource('juheTx', true);
+    const toggledOn = current.__debug.toggleSource('luoyueTx', true);
     let third = null;
     try {
       third = await call('musicUrl', { type: '128k', traceId: 'v6_c', musicInfo: musicInfo('Miss Reopen') }, 'kw');
     } catch (e) { third = e; }
     rec('V6', '关后不交付 tx、重开新歌恢复 tx',
-      isTx(first) && toggledOff && toggledOff.enabled === false && !(second && second.subSource === 'juheTx')
+      isTx(first) && toggledOff && toggledOff.enabled === false && !(second && second.subSource === 'luoyueTx')
         && toggledOn && toggledOn.enabled === true && isTx(third),
       JSON.stringify({ toggledOff, second: second && second.sourcePlatform, secondErr: secondErr && secondErr.code, toggledOn, third: third && (third.sourcePlatform || third.code) }));
   }
 
   // V7 —— 只有 remix 候选，全部拒绝
   console.log('\n[V7] remix-only 候选');
-  fresh(['kuwoOfficial', 'juheTx']);
+  fresh(['kuwoOfficial', 'luoyueTx']);
   scene = sceneFor({ qq: 'remix' });
   {
     let rejected = 0;
@@ -345,7 +333,7 @@ const isKw = (r) => r && r.sourcePlatform === 'kw';
 
   // V8 —— 主命中/跨命中交替
   console.log('\n[V8] 主/跨交替 40 次');
-  fresh(['kuwoOfficial', 'juheTx']);
+  fresh(['kuwoOfficial', 'luoyueTx']);
   scene = sceneFor();
   {
     let good = 0;
@@ -362,7 +350,7 @@ const isKw = (r) => r && r.sourcePlatform === 'kw';
 
   // V9 —— 目标 5xx + 主 NOT_FOUND
   console.log('\n[V9] 全目标 5xx');
-  fresh(['kuwoOfficial', 'juheTx']);
+  fresh(['kuwoOfficial', 'luoyueTx']);
   scene = sceneFor({ searchStatus: 500 });
   {
     let code = null;
@@ -376,7 +364,7 @@ const isKw = (r) => r && r.sourcePlatform === 'kw';
 
   // V10 —— 10 并发慢主平台
   console.log('\n[V10] 10 并发慢主平台');
-  fresh(['kuwoOfficial', 'juheTx'], { crossPlatformGraceMs: 1, crossPlatformSearchTimeoutMs: 1 });
+  fresh(['kuwoOfficial', 'luoyueTx'], { crossPlatformGraceMs: 1, crossPlatformSearchTimeoutMs: 1 });
   scene = sceneFor({ qq: 'empty', slowKw: true });
   {
     const rs = await Promise.all(Array.from({ length: 10 }, (_, i) => call('musicUrl', {
@@ -388,7 +376,7 @@ const isKw = (r) => r && r.sourcePlatform === 'kw';
 
   // V11 —— 跨平台健康事件隐私
   console.log('\n[V11] cross_platform 事件');
-  fresh(['kuwoOfficial', 'juheTx']);
+  fresh(['kuwoOfficial', 'luoyueTx']);
   scene = sceneFor();
   {
     for (let i = 0; i < 5; i++) {
@@ -402,7 +390,7 @@ const isKw = (r) => r && r.sourcePlatform === 'kw';
 
   // V12 —— 100 首主平台命中，零跨平台
   console.log('\n[V12] 100 首主平台全部命中');
-  fresh(['kuwoOfficial', 'juheTx']);
+  fresh(['kuwoOfficial', 'luoyueTx']);
   scene = sceneFor({ kw: 'exact-all' });
   {
     let ok = 0;
@@ -418,14 +406,14 @@ const isKw = (r) => r && r.sourcePlatform === 'kw';
   // V13 —— 同名同歌手、只有时长不对（302s vs 103s），必须拒绝
   // 这条专门锁 ±5s 判据：V7 的 remix 候选会先被歌名判掉，不能证明时长判据真的生效。
   console.log('\n[V13] 同名同歌手但时长差 199s');
-  fresh(['kuwoOfficial', 'juheTx']);
+  fresh(['kuwoOfficial', 'luoyueTx']);
   scene = sceneFor({ qq: 'short' });
   {
     let accepted = 0;
     let code = '';
     try {
       const r = await call('musicUrl', { type: '128k', traceId: 'v13', musicInfo: musicInfo('Cry For Me (feat. Ami)') }, 'kw');
-      if (r && r.subSource === 'juheTx') accepted++;
+      if (r && r.subSource === 'luoyueTx') accepted++;
     } catch (e) { code = e.code || e.message; }
     rec('V13', '同名同歌手时长差 199s 拒绝', accepted === 0 && code === 'NOT_FOUND', `accepted=${accepted} code=${code}`);
   }

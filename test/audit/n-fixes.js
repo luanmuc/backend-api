@@ -70,23 +70,14 @@ const call = (platform, type, info) => handler({ action: 'musicUrl', source: pla
   const orig = console.log.bind(console);
   const quiet = () => { console.log = () => {}; };
 
-  // ---------- N1 / N2：Juhe code 类型宽松 ----------
-  const juheCase = async (code, redirectBody) => {
-    load(['juheTx']);
+  // ---------- N1 / N2：晴亮tx code 类型宽松（juheTx 已于 v10.4.0 退役）----------
+  const CDN = 'https://cdn.example.com/x.mp3';
+  const qlCase = async (primaryBody, backupBody) => {
+    load(['qingliangTx']);
     scene = (u) => {
-      if (/audio\.test/.test(u)) return okAudio();
-      if (/redir\.test/.test(u)) return json(redirectBody);
-      if (/\/tx/.test(u)) {
-        return json(code === 'direct'
-          ? { code: '200', data: { url: BASE } }
-          : {
-            code: 303,
-            data: {
-              request: { url: REDIR, options: { method: 'GET' } },
-              response: { check: { key: ['body', 'code'], value: 200 }, url: ['body', 'data', 'url'] }
-            }
-          });
-      }
+      if (/cdn\.example\.com/.test(u)) return okAudio();
+      if (/music\.lzmhhh\.com/.test(u)) return json(primaryBody);
+      if (/api\.xunhuisi\.store/.test(u)) return json(backupBody);
       return { error: 'ECONNREFUSED' };
     };
     quiet();
@@ -94,17 +85,17 @@ const call = (platform, type, info) => handler({ action: 'musicUrl', source: pla
   };
 
   try {
-    const r1 = await juheCase('direct');
-    rec('N1', 'F13-a Juhe code="200"(字符串) 仍交付', !!r1 && r1.url === BASE, JSON.stringify(r1 || {}).slice(0, 120));
+    const r1 = await qlCase({ code: '1', data: CDN }, {});
+    rec('N1', 'F13-a 晴亮主线路 code="1"(字符串) 仍交付', !!r1 && r1.url === CDN, JSON.stringify(r1 || {}).slice(0, 120));
   } catch (e) {
-    rec('N1', 'F13-a Juhe code="200"(字符串) 仍交付', false, String(e.message).slice(0, 120));
+    rec('N1', 'F13-a 晴亮主线路 code="1"(字符串) 仍交付', false, String(e.message).slice(0, 120));
   }
 
   try {
-    const r2 = await juheCase(303, { code: '200', data: { url: BASE } });
-    rec('N2', 'F13-b Juhe 303 校验值类型不一致仍通过', !!r2 && r2.url === BASE, JSON.stringify(r2 || {}).slice(0, 120));
+    const r2 = await qlCase({ code: 0, data: null }, { code: '200', music_url: CDN });
+    rec('N2', 'F13-b 晴亮备线路 code="200"(字符串) 校验通过', !!r2 && r2.url === CDN, JSON.stringify(r2 || {}).slice(0, 120));
   } catch (e) {
-    rec('N2', 'F13-b Juhe 303 校验值类型不一致仍通过', false, String(e.message).slice(0, 120));
+    rec('N2', 'F13-b 晴亮备线路 code="200"(字符串) 校验通过', false, String(e.message).slice(0, 120));
   }
 
   // ---------- N3：降档链不得跳过 320k ----------

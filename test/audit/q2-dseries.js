@@ -61,16 +61,17 @@ const dbg = src.__debug;
     rec('R2', 'D-05：配置白名单', false, e.message);
   }
 
-  // ── R3：v8.13 观察源即使手动开启也不得进链 ──
+  // ── R3：v10.4.0 无 probation 源；默认关闭的凭据源未开启时不得进链，手动开启后才进链 ──
   try {
-    await Promise.resolve(handler({ action: 'toggle', source: 'tx', info: { id: 'suyinQQ', enabled: true } }));
-    const txChain = src.buildSourceChain('tx', '128k').map(h => h.id);
-    rec('R3', '观察源 suyinQQ 手动开启后仍不进 tx 链',
-      !txChain.includes('suyinQQ') && txChain.includes('luoyueTx'), // R87：juheTx 关源后 tx 现役第三源为落月
-      `tx=[${txChain.join(',')}]`);
-    await Promise.resolve(handler({ action: 'toggle', source: 'tx', info: { id: 'suyinQQ', enabled: false } }));
+    const wy0 = src.buildSourceChain('wy', '128k').map(h => h.id);
+    await Promise.resolve(handler({ action: 'toggle', source: 'wy', info: { id: 'cxzjaWy', enabled: true } }));
+    const wy1 = src.buildSourceChain('wy', '128k').map(h => h.id);
+    rec('R3', '默认关闭的凭据源 cxzjaWy 开启后才进 wy 链',
+      !wy0.includes('cxzjaWy') && wy1.includes('cxzjaWy'),
+      `wy=[${wy1.join(',')}]`);
+    await Promise.resolve(handler({ action: 'toggle', source: 'wy', info: { id: 'cxzjaWy', enabled: false } }));
   } catch (e) {
-    rec('R3', '观察源不进链', false, e.message);
+    rec('R3', '默认关闭凭据源不进链', false, e.message);
   }
 
   console.log('');

@@ -1,5 +1,39 @@
 # 版本历史（CHANGELOG）
 
+## v10.4.0 — 凭据治理与生命周期收口（2026-12-23，本地提交）
+
+**范围**：按 2026-12-23 上游治理报告的 3 项后续治理落地：①凭据外置/默认关闭；②生命周期退役 6 源并一进一出；③共享基础设施监控。契约 **19 登记 / 19 上链 / 0 观察，默认开启 17**；产物 `lx-source.js` **540154 bytes / 10970 行**，`@version 10.4.0`；端点登记 **31 条**；HostKeeper 派生 **23 条**域名规则（裸 IP 仍 2 个）。
+
+- **凭据外置**：`25-handlers` 移除 `HUIBQ_REQUEST_KEY`/`CXZJA_WY_TOKEN`/`YUNMGE_KW_TOKEN`/`SUYIN_QQ_KEY` 明文常量，改从 `USER_CONFIG.huibqRequestKey/cxzjaWyToken/yunmgeKwToken/suyinQQKey` 读取；缺失直调报 `CONFIG_ERROR`；`02-config` 增 4 个只读键并升 fallback 版本；`40-config-admin.publicConfig` 统一脱敏；`cxzjaWy`/`yunmgeKw` 改 `defaultEnabled:false, auth:"optional"`。
+- **退役 6 源**：删除 `suyin163`/`huibq`/`juheTx`/`ikun` provider 与 handler 实现，删除 `55-probation.js` 中 `suyinQQ`/`suyinMigu`（改为 `{}`）；链位、端点、探针、HostKeeper 清单、generated/index/lx-source 全部重建为 19/19/0。
+- **共享基础设施监控**：新增 `src/providers/shared-infrastructure.data.js`（`112.84.131.0/24` 关联 `qingliangTx/nianxinMcp/nanorockyWy`，`154.219.110.116/32` 关联 `xinghaiBackend/qishuiFallback`，含 4 个域名到期日）与 `scripts/shared-infra-audit.js`；`generate-manifest` 生成 `sharedInfrastructure` 并反查关联源；provider 附 `sharedInfrastructure`/`admittedAt`，健康快照与 CLI 输出告警。
+- **生命周期**：`source-inventory.js` 预算改 19/19/0，`RETIRED` 扩到 14 源，新增 `ACTIVE_ALLOWLIST` 与 `PROBATION_MIN_DAYS=7`，probation 强制合法 `admittedAt` 且观察期 ≥7 天；`source-inventory --check` 通过。
+- **测试/文档**：所有审计脚本与 `tools/live/run.js` 对齐新计数与凭据源；smoke 67 组；README/DEV_GUIDE/SOURCE_AUDIT/SOURCE_LIFECYCLE/SOURCE_REGISTRY/SOURCE_RETIREMENT/KNOWN_ISSUES/ARCHITECTURE/AUDIT_PLAN/STRESS_PLAN/TESTING/SCRIPTS/AUDIT_MATRIX/READTHROUGH 与 App `MUSIC_SOURCE_GUIDE.md` 同步；golden 10.4.0。
+
+
+## v10.3.1 — 上游治理与巡检修复（2026-12-23，本地提交）
+
+**范围**：按 2026-12-23《音源上游与治理深挖巡检报告》修复观测层假绿、已坏上游、明文 HTTP 与治理覆盖缺口。契约 **25 登记 / 23 上链 / 2 观察，默认开启 19**；产物 `lx-source.js` **547297 bytes / 11315 行**，`@version 10.3.1`；端点登记 **37 条**；HostKeeper 派生 **27 条**域名规则（裸 IP 仍 2 个）。
+
+- **观测层（B1）**：
+  - `scripts/source-audit.js` 用 `inspectPlayable` 替代旧 `rangeCheck`：递归跟随最多 5 跳 3xx、读取前 1024 字节，只有状态码 200/206 且音频 content-type 或音频魔数（`fLaC/ID3/MP3/WAV/MP4/OGG`）才记 `ok:true`；quick/全量/probation 三条路径均把不可播行写为 `ok:false, code:"NOT_PLAYABLE"` 并附 `playable` 明细，不再只要拿到 URL 就假绿。
+  - `scripts/chain-sample.js` 输出文案改为「出链且可播」；`scripts/health-daily.js` 读侧用 `isPlayableLabel` 复核旧记录，历史假绿在日报显示为失败但不改写 `docs/chain-sample.jsonl`；链抽样失败进入「今日变化」与「需处理（启用源）」的「出链抽样失败」子表，页脚统计「需处理 X 条端点 + 出链失败 Y 条」。
+  - `scripts/endpoint-registry.js` 补登记 `https://zrcdy.dpdns.org/lx/api/qs.php`（qishuiFallback 备域）、删除 `musicserver.haitangw.cc` 死备用与 `changqingVip` wy 主备两条（39→37）；Kuwo 三个端点改 https；yunmge 备注 511/517 限流。`scripts/probe.js` 的 `isRegisteredUrl` 支持去 query/子路径/同 origin 根路径匹配，消除 `c.wwwweb.top/music/url`、`api.yunmge.com/api/song_kuwo?token=` 误报，并移除 helloworld 对 `musicapi.haitangw.net` 的旧映射。
+- **上游/安全（B2）**：
+  - `yunmgeKw` 增加 `517/508/514 → RATE_LIMIT`、`503/530 → SERVER_ERROR`（并写 `err.code`），保留上游 msg；`test/audit/v103-sources.js` V103-4 补 517/508/514/503/530 断言。
+  - `KUWO_SEARCH_API`、`KUWO_CONVERT_API`、`HELLOWORLD_KW_CONVERT_API` 及 `kuwoOfficial` 三个端点由 `http://` 升 `https://`；`wyOuterGetUrl` 返回前 `upgradeToHttps`，修掉 outer 302 落点明文。
+  - `helloworldKw` 删除已停服（`APP_UPGRADE_REQUIRED`）的 haitangw `resolve-url` 备用分支及常量/导出，只保留 `https://nmobi.kuwo.cn/mobi.s`；`faultDomain` 由 `haitangw` 改 `helloworld`，Endpoint/HostKeeper 同步移除死域。
+  - `changqingVip` 收口 `platforms:["kw"]`（wy 主备实测 404）：删 `CHANGQING_WY_URL_TEMPLATES`/wy 档位，`chain:{kw:6}`、`maxQuality:"flac"`、`qualitys:["128k","320k","flac"]`、`maxQualityByPlatform:null`、endpoints 仅保留 kw 模板；wy 链位与 golden 同步移除，直调 wy 返回 `PARAM_ERROR`。
+  - `qingliangTxGetUrl` 主域命中 401 `LINK_EXPIRED` 后置 10min 进程内冷却，后续直接走已验证的 `api.xunhuisi.store` 备用线路；到期重新探主域；取消/`PREVIEW_FRAGMENT`/`PARAM_ERROR` 原样上抛。
+  - `qishuiFallbackGetUrl` 搜索成功但同名歌手未命中时抛带 `noRetryHost=true` 的错误并终止 host 循环，不再对第二搜索域重复请求；网络/上游错误仍可切备域。
+- **治理（B3 部分）**：
+  - 8 个 active 源（`suyinKuwo`、`wyOuter`、`kuwoOfficial`、`suyin163`、`xinghaiBackend`、`helloworldKw`、`huibq`、`ikun`）回填真实 `reviewAt`（2026-12-17~23）与 `reviewEveryDays`（60/90 天），消除 legacy 永久豁免。
+  - `src/core/12-provider-contract.js` 收紧 active 分支：缺 `reviewAt` 直接契约失败，不再 `if (h.reviewAt)` 跳过；`docs/SOURCE_LIFECYCLE.md` 将「转正后清空 reviewAt」改为保留并纳入 R83 滚动复核，预算口径改为冻结 25/23/2 与一进一出，移除“固定/一进一出”与历史扩容的自相矛盾。
+  - 未在本版执行：4 个长期关闭 active 降级/退役、共享网段故障域合并、硬编码 token 外置（作为后续治理项留档；本版未删源、未改链位排序，避免影响 App 链兼容）。
+- **版本/构建/测试**：`package.json`/`package-lock.json` 10.3.1；`src/core/02-config.js` 非构建兜底版本 9.13.0→10.3.1；`src/legacy.js` 启动日志版本同步；`lx-source.js` 重建；`test/fixtures/chain-golden.json` 重生成（version 10.3.1，wy 链移除 changqingVip）；`h-toggles` H18 改 kw-only/`PARAM_ERROR`；`v10-engine` V2a 改用 oiapi 两源；smoke T27 固定竞速配置消除时序抖动、T32 校验 htw 备用不再请求；`f-repo` W5 端点断言 39→37。
+- **验证**：`npm test` 全绿；`verify:bundle`、`inventory`、`manifest:check`、`docs-audit` 见收口记录；`README_HEALTH.md` 由推送后定时 probe 自动刷新。
+
+
 ## v10.3.0 — 酷我补源：yunmgeKw 云萌阁酷我链尾候选（2026-12-23，本地提交）
 
 **范围**：按 2026-12-23「洛雪音源」夸克包全量分析报告建议，把 `拾光音源 · 夏·立夏` 内置的 `yunmge` 酷我上游作为 KW 链尾候选接入；仅接实测有效的 128k/320k/flac。契约 **25 登记 / 23 上链 / 2 观察，默认开启 19**；产物 `lx-source.js` **551132 bytes / 11375 行**，`@version 10.3.0`；导出 27 / `__debug` 101 / 错误码 19 / 事件字段 12 / 快照键 6；core 46 模块；端点登记 **39**；HostKeeper 派生 **29** 条域名规则（裸 IP 仍 2 个列入 `rawIpEndpoints`）。

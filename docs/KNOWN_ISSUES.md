@@ -32,11 +32,22 @@
 | K11 | FIXED | — | App 自定义源曾按内置 `_qualitys` 把 flac 错降 128k | App `src/core/music/utils.ts` 只按 `global.lx.qualityList[source]`；提交 `484b168e` | 已回归；后续改动不得重新引入 `_qualitys` |
 | K12 | FIXED | — | 片段缓存命中后 `fragment` 被固定写成 false | App `src/utils/data.ts` / `online.ts` / `utils.ts` 的 P1-CACHE；`check_quality_request_runtime` 12/0 | 已回归；缓存按实际档 + 片段真值写 |
 
+### v10.3.1 上游治理 / 取舍与外债（2026-12-23）
+
+| ID | 状态 | 严重度 | 问题 | 证据 / 位置 | 下一步 |
+|---|---|---|---|---|---|
+| K-UPSTREAM-1 | **FIXED**（v10.3.1） | 高 | `source-audit` 只要 handler 返回 URL 就记 `ok:true`，Range 实际 400/403/TIMEOUT 也假绿，健康日报长期报「需处理：无」 | `scripts/source-audit.js` 改用 `inspectPlayable`（≤5 跳 3xx、前 1024B、200/206 且音频 content-type/魔数）；`chain-sample` 改「出链且可播」；`health-daily` 复核旧假绿并把链抽样失败纳入需处理 | 已修；推送后由 probe 重写 `README_HEALTH.md` 并生成新日报 |
+| K-UPSTREAM-2 | **FIXED**（v10.3.1） | 高 | `changqingVip` wy 主备 `wy_song_kw.php` 带参均 404，仍声明 wy 可用 | 实测 `musicapi.haitangw.net` / `music.haitangw.cc` 均 404；v10.3.1 删 wy 平台/链位/档位，`platforms:["kw"]`、`maxQuality:"flac"`；直调 wy `PARAM_ERROR`；golden wy 链移除 | 保留 kw 线；`haitangw.cc` 2027-02-21 到期需监控 |
+| K-UPSTREAM-3 | **FIXED**（v10.3.1） | 中 | `helloworldKw` htw `resolve-url` 已停服（`APP_UPGRADE_REQUIRED`）仍保留备用；主通道 HTTP | 删除备用分支/常量/端点；仅 `https://nmobi.kuwo.cn/mobi.s`；`faultDomain=helloworld`；T32 断言不再请求 htw | 已修；端点表 39→37，HostKeeper 27 |
+| K-UPSTREAM-4 | **FIXED**（v10.4.0） | 中 | 公开 bundle 内置共享 token/key（`HUIBQ_REQUEST_KEY`、`CXZJA_WY_TOKEN`、`YUNMGE_KW_TOKEN`、`SUYIN_QQ_KEY`），可能被共享打满或轮换失效；112.84.131.0/24、154.219.110.116 共享网段未关联监控 | 4 个凭据改为 `__lxSourceConfig` 注入（`huibqRequestKey`/`cxzjaWyToken`/`yunmgeKwToken`/`suyinQQKey`），公开 bundle 已无明文、config 读模式脱敏；`cxzjaWy`/`yunmgeKw` 默认关闭；新增 `shared-infrastructure.data.js` + `scripts/shared-infra-audit.js`，健康快照/provider 暴露共享设施与域名到期；裸 IP 仍按 rawIpEndpoints 记账 | 已修；kuwoStream/baimusicWy 的明文 HTTP 备源保留，后续可按需转代理 |
+| K-UPSTREAM-5 | **FIXED**（v10.4.0） | 中 | 4 个长期关闭 active（`suyin163`、`huibq`、`juheTx`、`ikun`）仍占上链名额；2 个 probation 名额被 404/502 源占据 | 按五条退出线一次性退役 6 源，`55-probation.js` 清零，预算收口 19/19/0、默认 17；`source-inventory` 增 `ACTIVE_ALLOWLIST` 一进一出与 probation≥7 天断言 | 已修；详见 `SOURCE_RETIREMENT.md` 2026-12-23 记录 |
+| K-UPSTREAM-6 | **FIXED**（v10.3.1） | 中 | 8 个 active 源 `reviewAt:null` 永久豁免复核；生命周期文档写「转正后清空 reviewAt」与 R83 冲突 | 8 源回填真实 `reviewAt`（2026-12-17~23）与 `reviewEveryDays`（60/90）；`12-provider-contract` active 缺 `reviewAt` 直接失败；`SOURCE_LIFECYCLE.md` 改为保留滚动复核 | 已修；r83/governance/source-pipeline 断言覆盖 |
+
 ### v10.3.0 新增取舍 / 外部阻塞（2026-12-23）
 
 | ID | 状态 | 严重度 | 问题 | 证据 / 位置 | 下一步 |
 |---|---|---|---|---|---|
-| K-YUNMGE-1 | DEFERRED | 低 | `yunmgeKw` 使用拾光音源公开脚本内置 token（`api-0f4c…`），非自有凭据，未来可能被上游轮换/失效；且上游按 1 req/s 限流 | 2026-12-23 实测 `api.yunmge.com/api/song_kuwo` 128k/320k/flac 真全曲 Range 206；短时连续请求返回 `code:511`；token 来自公开脚本 | 仅作 kw11 链尾候选；511/429 已归一 `RATE_LIMIT` 交退避/熔断；token 失效将按健康探测自动摘源并复核（reviewEveryDays=30） |
+| K-YUNMGE-1 | DEFERRED | 低 | `yunmgeKw` 使用拾光音源公开脚本内置 token（`api-0f4c…`），非自有凭据，未来可能被上游轮换/失效；且上游按 1 req/s 限流 | 2026-12-23 实测 `api.yunmge.com/api/song_kuwo` 128k/320k/flac 真全曲 Range 206；短时连续请求返回 `code:511`；token 来自公开脚本 | 仅作 kw11 链尾候选；511/517/508/514/429 已归一 `RATE_LIMIT`（503/530→`SERVER_ERROR`）交退避/熔断；token 失效将按健康探测自动摘源并复核（reviewEveryDays=30） |
 | K-YUNMGE-2 | DEFERRED | 低 | `yunmgeKw` 仅接 128k/320k/flac，`4000kflac/hires` 不可信（与 flac 同文件或 209MB 异常魔数），不映射 `flac24bit` | `七里香` 4000kflac 返回 209,499,272B 魔数 `/;3!`；`海阔天空` 4000kflac 与 flac 同为 32,879,211B | 明确 `PARAM_ERROR`；待上游提供可验真 24bit 文件再评估 |
 
 ### v10.2.0 新增取舍 / 外部阻塞（2026-12-22）
@@ -62,7 +73,7 @@
 | ID | 状态 | 严重度 | 问题 | 证据 / 位置 | 下一步 |
 |---|---|---|---|---|---|
 | K16 | **FIXED**（2026-11-21） | 中 | `check_source_ci_gate` 报 403，此前记为「需要有效凭据/额度」 | 定案：额度充足（认证配额 5000 / used 20），真因是全链路走**未认证** `api.github.com`，吃按出口 IP 的 60 次/小时 | ✅ 已修：该闸门脚本位于 App 仓（`mobile-app` 的 `check_source_ci_gate.js`），已让它在无 `GITHUB_TOKEN` 时自动从 `~/.config/gh/hosts.yml` 读 `oauth_token` 兜底；改后本机直跑即通过（`✅ 源仓 CI 闸门通过`） |
-| K17 | OPEN | 中 | `source-audit` 全量仍有外部源未通过 | **2026-12-22 v10.1 口径**：23 登记 / 21 上链 / 2 观察，默认开启 17；新增 `kugouOfficial` 仅免费曲可出链（付费/版权曲明确 NOT_FOUND，不算巡检失败）；已知关闭源 `suyin163`（30s/VIP+CDN 403）、`huibq`（503）、`ikun`（404）、`juheTx`（429 挂起）及观察源 `suyinQQ`/`suyinMigu` 不参与默认巡检分母；新接 `nianxinMcp`/`miguOfficial`/`qishuiFallback`/`kuwoStream` 已实测（见 SOURCE_REGISTRY） | 保留关闭源与观察源登记，按复核日滚动复测；正式巡检以 `SOURCE_TOGGLES` 默认开启 16 源为准 |
+| K17 | OPEN | 中 | `source-audit` 全量仍有外部源未通过 | **v10.3.1 口径**：25 登记 / 23 上链 / 2 观察，默认开启 19；`source-audit` 已改为真实可播（Range/音频类型/魔数）判据，失败不再假绿；`qishuiFallback` 版权未命中/慢、`nianxinMcp` 超时、`miguOfficial` 海外出口差异仍会出现在巡检；已知关闭源 `suyin163`/`huibq`/`ikun`/`juheTx` 及观察源不参与默认分母 | 保留关闭源与观察源登记，按复核日滚动复测；以真实健康日报「需处理」清单为准 |
 | K60 | DEFERRED（v10.1.0，2026-12-22） | 中 | 新源能力边界：酷狗官方仅免费曲可直链（付费/版权曲 tracker `status=2` → `NOT_FOUND`）；汽水 `flac` 首次搜索 3.8–4.6s + `track_v2`/`vehicle` 各 2500ms 超时，接近 flac 档 6s 预算 | `kugouOfficial` 过滤 `Privilege/PayType`；`qishuiOriginalWavGetUrl` 两段 2500ms；实测《成都》WAV 57,924,324B / 328.363s 可出链 | 保持显式失败不跨曲凑数；后续评估搜索缓存或 flac 档预算调整（当前 6s 预算未改） |
 | K18 | DEFERRED | 低 | Phase 5 host-owned 宽限窗未做；v1 App 四段竞速、v2 App 跨候选宽限窗已明确拒绝 | 用户决策；避免 App 与源仓双重重试 | 保持现状，不再引入 App 侧宽限窗 |
 | K25 | FIXED | 高 | **门禁假绿三件套**：`docs-audit.js` 恒 `exit 0`（B03-005）；`verify-real-*` 无条件 `exit 0`（B03-006）；`sign-release` 缺密钥 fail-open（B03-002） | 三条都由读源码 + 变异验证确认：删台账一行 → 旧版仍 exit 0 | 已改：`runAll()` 返回 🔴 数并 `process.exit(hard ? 1 : 0)`；`--require-all-ok` 开关；`--require-key` + CI `ALLOW_UNSIGNED` 双层 |

@@ -1,6 +1,6 @@
 {
-  "version": "10.3.0",
-  "sourceHead": "021c339",
+  "version": "10.4.0",
+  "sourceHead": "b82340e",
   "platforms": {
     "kw": {
       "128k": [
@@ -9,8 +9,6 @@
         "helloworldKw",
         "kuwoOfficial",
         "changqingVip",
-        "ikun",
-        "huibq",
         "kuwoStream",
         "qishuiFallback",
         "yunmgeKw"
@@ -20,8 +18,6 @@
         "xinghaiBackend",
         "helloworldKw",
         "changqingVip",
-        "ikun",
-        "huibq",
         "kuwoStream",
         "qishuiFallback",
         "yunmgeKw"
@@ -31,7 +27,6 @@
         "xinghaiBackend",
         "helloworldKw",
         "changqingVip",
-        "ikun",
         "kuwoStream",
         "qishuiFallback",
         "yunmgeKw"
@@ -43,14 +38,10 @@
     "wy": {
       "128k": [
         "nianxinMcp",
-        "suyin163",
         "wyOuter",
-        "ikun",
         "suyinKuwo",
         "xinghaiBackend",
-        "huibq",
         "qishuiFallback",
-        "changqingVip",
         "cxzjaWy",
         "bileizhenWy",
         "nanorockyWy",
@@ -58,12 +49,9 @@
       ],
       "320k": [
         "nianxinMcp",
-        "ikun",
         "suyinKuwo",
         "xinghaiBackend",
-        "huibq",
         "qishuiFallback",
-        "changqingVip",
         "cxzjaWy",
         "bileizhenWy",
         "nanorockyWy",
@@ -74,7 +62,6 @@
         "suyinKuwo",
         "xinghaiBackend",
         "qishuiFallback",
-        "changqingVip",
         "cxzjaWy",
         "bileizhenWy",
         "nanorockyWy",
@@ -83,7 +70,6 @@
       "flac24bit": [
         "nianxinMcp",
         "xinghaiBackend",
-        "changqingVip",
         "bileizhenWy",
         "nanorockyWy"
       ]
@@ -93,7 +79,6 @@
         "suyinKuwo",
         "qingliangTx",
         "luoyueTx",
-        "juheTx",
         "nianxinMcp",
         "qishuiFallback"
       ],
@@ -101,7 +86,6 @@
         "suyinKuwo",
         "qingliangTx",
         "luoyueTx",
-        "juheTx",
         "nianxinMcp",
         "qishuiFallback"
       ],

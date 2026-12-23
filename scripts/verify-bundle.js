@@ -53,16 +53,16 @@ function main() {
       assert.ok(k in mod, `缺少导出 ${k}`);
     }
   });
-  rec('B3', '契约 25/23/2', () => {
+  rec('B3', '契约 19/19/0', () => {
     const ids = Object.keys(mod.SOURCE_HANDLERS);
-    assert.strictEqual(ids.length, 25);
-    assert.strictEqual(ids.filter(id => mod.SOURCE_HANDLERS[id].lifecycle === 'active').length, 23);
-    assert.strictEqual(ids.filter(id => mod.SOURCE_HANDLERS[id].lifecycle === 'probation').length, 2);
-    assert.strictEqual(mod.PROVIDER_CONTRACT.registered, 25);
+    assert.strictEqual(ids.length, 19);
+    assert.strictEqual(ids.filter(id => mod.SOURCE_HANDLERS[id].lifecycle === 'active').length, 19);
+    assert.strictEqual(ids.filter(id => mod.SOURCE_HANDLERS[id].lifecycle === 'probation').length, 0);
+    assert.strictEqual(mod.PROVIDER_CONTRACT.registered, 19);
   });
   rec('B4', 'PROVIDER_SPECS 与运行时契约逐源一致', () => {
     const all = mod.PROVIDER_SPECS.all;
-    assert.strictEqual(all.length, 25);
+    assert.strictEqual(all.length, 19);
     for (const s of all) {
       const h = mod.SOURCE_HANDLERS[s.id];
       assert.ok(h, `规格源未登记: ${s.id}`);
@@ -86,8 +86,8 @@ function main() {
       assert.strictEqual(typeof mod.__debug[k], 'function', `__debug 缺少 ${k}`);
     }
   });
-  rec('B7', '退役 8 源不在产物契约中', () => {
-    const retired = ['xinghaiBackup', 'lingchuan', 'gdWy', 'juheKw', 'juheWy', 'juheKg', 'juheMg', 'nianxinVip'];
+  rec('B7', '退役 14 源不在产物契约中', () => {
+    const retired = ['xinghaiBackup', 'lingchuan', 'gdWy', 'juheKw', 'juheWy', 'juheKg', 'juheMg', 'nianxinVip', 'suyin163', 'huibq', 'juheTx', 'ikun', 'suyinQQ', 'suyinMigu'];
     for (const id of retired) assert.ok(!(id in mod.SOURCE_HANDLERS), `产物仍含退役源 ${id}`);
   });
   rec('B8', '产物体积与行数可审计', () => {

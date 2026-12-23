@@ -57,21 +57,21 @@ const check = (id, name, fn) => {
 const m = fresh()
 const d = m.__debug
 check('V1', '默认关闭源为 DEFAULT_OFF，不是 USER_OFF', () => {
-  const e = d.computeEligibility('suyinQQ', 'tx', '128k', { runtime: false })
+  const e = d.computeEligibility('cxzjaWy', 'wy', '128k', { runtime: false })
   assert(e.eligible === false, '应不可用')
   assert(e.code === 'DEFAULT_OFF', `code=${e.code}`)
 })
 
 check('V2', '手动开启后 ELIGIBLE', () => {
-  d.toggleSource('suyinQQ', true)
-  const e = d.computeEligibility('suyinQQ', 'tx', '128k', { runtime: false })
+  d.toggleSource('cxzjaWy', true)
+  const e = d.computeEligibility('cxzjaWy', 'wy', '128k', { runtime: false })
   assert(e.eligible === true, '应可用')
   assert(e.code === 'ELIGIBLE', `code=${e.code}`)
 })
 
 check('V3', '手动关闭优先于其他状态', () => {
-  d.toggleSource('suyinQQ', false)
-  const e = d.computeEligibility('suyinQQ', 'tx', '128k', { runtime: true })
+  d.toggleSource('cxzjaWy', false)
+  const e = d.computeEligibility('cxzjaWy', 'wy', '128k', { runtime: true })
   assert(e.eligible === false, '应不可用')
   assert(e.code === 'USER_OFF', `code=${e.code}`)
   assert(e.reason === 'user-off', `reason=${e.reason}`)

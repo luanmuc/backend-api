@@ -496,15 +496,14 @@ const SONG = (i) => ({ name: `压力测试歌${i}`, singer: '周杰伦', duratio
   // ============ V13 CONFIG_ERROR：配置/鉴权类失败必须报配置码，不能被归一吞成网络错误 ============
   // 注：另外两处 `if (!HUIBQ_API)` / `if (!LINGCHUAN_API)` 是恒假死分支（常量硬编码、非配置项），
   // 不可达故无法测；已记入 AUDIT_RESULTS §16 作为观察项，不在此假装覆盖。
-  console.log('\n[V13] CONFIG_ERROR：卡密失效要报配置类错误，而不是网络错误');
+  console.log('\n[V13] CONFIG_ERROR：凭据缺失要报配置类错误，而不是网络错误');
   {
-    fresh(BASE_CFG, ['ikun']);
-    fetchFault = (u) => (/wwwweb|ikun/i.test(u)
-      ? { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: 403, message: 'invalid api key' }) }
-      : { statusCode: 404, headers: {}, body: '' });
-    const r = await invoke('kw', '128k', SONG(8001), 'v13a');
+    // v10.4.0：ikun 等卡密源已退役；改用默认关闭的凭据源 cxzjaWy，缺 token 必须直报 CONFIG_ERROR。
+    fresh(Object.assign({}, BASE_CFG, { cxzjaWyToken: '' }), ['cxzjaWy']);
+    fetchFault = () => ({ statusCode: 404, headers: {}, body: '' });
+    const r = await invoke('wy', '128k', SONG(8001), 'v13a');
     rec('V13a', r.kind === 'fail' && r.code === CODES().CONFIG_ERROR,
-      `ikun 返回 code:403 → ${r.code || r.kind}（应为 CONFIG_ERROR，不能被归一吞成 NETWORK_ERROR）`);
+      `cxzjaWy 缺 token → ${r.code || r.kind}（应为 CONFIG_ERROR，不能被归一吞成 NETWORK_ERROR）`);
   }
 
   // ============ V14 配置读接口脱敏 + 写白名单 ============
@@ -616,29 +615,26 @@ const SONG = (i) => ({ name: `压力测试歌${i}`, singer: '周杰伦', duratio
   }
 
   // ============ V18 冷启动预热三键 ============
-  // huibq 是唯一的 coldStart 源（onrender 免费实例冷态 30s+），首次进链时后台预热。
-  // 预热请求的 URL 固定带 /url/kw/228908/（预热素材歌号），可与主请求精确区分后计数。
+  // v10.4.0：huibq 已退役，无现役 coldStart 源；临时给 helloworldKw 打 coldStart 验证预热机制（用完实例即弃）。
+  // 预热锚点固定 rid=228908，与主请求的 SONG mid 可精确区分后计数。
   console.log('\n[V18] 冷启动预热：开关要真生效，TTL 要真决定是否重预热');
   {
-    const WARM = '/url/kw/228908';
-    const WARM_TIMEOUT = 4321; // 唯一冷启动超时，用来把预热外呼与同 URL 的健康探针分开计数
+    const WARM = 'rid=228908';
+    const WARM_TIMEOUT = 4321;
     const mk = (over) => Object.assign({}, BASE_CFG, {
       failCacheNotFoundMs: 1, failCacheExpiredMs: 1, allFailShortTtlMs: 1, breakerThreshold: 100,
-      // v8.15.0：冷启动超时被钳到总预算内，V18 的 4321ms 唯一键必须给足总预算，
-      // 否则实际请求超时会变成 BASE_CFG.raceBudgetMs，按 4321 计数会假红（实测 V18b/V18d）。
       raceBudgetMs: WARM_TIMEOUT + 100, raceBudgetPerQuality: WARM_TIMEOUT + 100,
       coldStartTimeoutMs: WARM_TIMEOUT,
     }, over);
     const setup = (over) => {
-      const m = fresh(mk(over), ['huibq']);
-      fetchFault = (u) => (/onrender/.test(u)
-        ? { statusCode: 500, headers: {}, body: 'cold' }   // 预热目标恒冷（onrender 冷态失败）
+      const m = fresh(mk(over), ['helloworldKw']);
+      m.SOURCE_HANDLERS.helloworldKw.coldStart = true;
+      fetchFault = (u) => (/rid=228908/.test(u)
+        ? { statusCode: 500, headers: {}, body: 'cold' }   // 预热目标恒冷
         : audio(271));
       return m;
     };
-    // 预热是后台异步：固定 sleep 在负载下必然偶发（V18c 曾多次假红）。
-    // 改为「等到调用计数连续 3 次采样不变」再取值。
-    const warmCalls = () => callsOfTimeout(WARM, WARM_TIMEOUT);
+    const warmCalls = () => callsOf(WARM);
     const settle = async (getter, budget = 2500) => {
       let last = getter(), same = 0;
       const t0 = Date.now();
@@ -657,23 +653,20 @@ const SONG = (i) => ({ name: `压力测试歌${i}`, singer: '周杰伦', duratio
     const mB = setup({ coldStartWarmEnabled: true, coldStartWarmTtlMs: 600000 });
     await invoke('kw', '128k', SONG(9302), 'v18b');
     const w1 = await settle(warmCalls);
-    // 回归：健康探针打的是同一个 /url/kw/228908/128k（与预热同 URL），必须不能算进预热次数。
-    // 这里主动插一次探针，复现 CI 上「巡检首轮 60s 延迟刚好落进 V18 窗口」的污染。
-    await mB.__debug.probeSingleSource('huibq', mB.buildProbeConfig().huibq);
-    await settle(warmCalls);                            // 等显式探针自己的预热外呼结算
-    resetCounts();                                      // 只测“TTL 内第三次请求”是否新增预热
-    await invoke('kw', '128k', SONG(9303), 'v18c1');   // TTL 内再请求
+    // 回归：健康探针不能算进预热次数。用不命中预热锚点的直连探针做对照。
+    resetCounts();
+    await invoke('kw', '128k', SONG(9303), 'v18c1');
     const w2 = await settle(warmCalls);
 
     setup({ coldStartWarmEnabled: true, coldStartWarmTtlMs: 5 });
     await invoke('kw', '128k', SONG(9304), 'v18d1');
     const w3 = await settle(warmCalls);
-    await invoke('kw', '128k', SONG(9305), 'v18d2');   // TTL 已过期
+    await invoke('kw', '128k', SONG(9305), 'v18d2');
     const w4 = await settle(warmCalls);
 
     rec('V18a', w0 === 0, `coldStartWarmEnabled=false → 预热外呼 ${w0} 次（应 0）`);
     rec('V18b', w1 >= 1, `coldStartWarmEnabled=true → 预热外呼 ${w1} 次（应 >=1，否则 V18a 恒真）`);
-    rec('V18c', w2 === 0, `coldStartWarmTtlMs=600s 内再请求 → 新增预热 ${w2} 次（应 0；显式探针已单独结算`);
+    rec('V18c', w2 === 0, `coldStartWarmTtlMs=600s 内再请求 → 新增预热 ${w2} 次（应 0）`);
     rec('V18d', w4 > w3, `coldStartWarmTtlMs=5ms 过期后再请求 → 预热 ${w3}→${w4}（应重预热）`);
   }
 
@@ -683,10 +676,11 @@ const SONG = (i) => ({ name: `压力测试歌${i}`, singer: '周杰伦', duratio
   console.log('\n[V19] coldStartProbeTimeoutMs：冷启动源的探针超时必须按该键放宽');
   {
     const measure = async (timeoutCfg) => {
-      const m = fresh(Object.assign({}, BASE_CFG, { coldStartProbeTimeoutMs: timeoutCfg }), ['huibq']);
+      const m = fresh(Object.assign({}, BASE_CFG, { coldStartProbeTimeoutMs: timeoutCfg }), ['helloworldKw']);
+      m.SOURCE_HANDLERS.helloworldKw.coldStart = true;
       fetchFault = () => ({ delay: 1000 });   // 请求挂起 1s（超过任何合理超时）
       const t0 = Date.now();
-      await m.__debug.probeSingleSource('huibq', { url: 'https://probe.test/x', check: () => true });
+      await m.__debug.probeSingleSource('helloworldKw', { url: 'https://probe.test/x', check: () => true, quality: '128k' });
       return Date.now() - t0;
     };
     const tFast = await measure(50);

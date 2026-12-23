@@ -106,3 +106,10 @@
 **判定为不改（B 档）**：三个 helper 全仓零运行时引用，属不可达死代码，不影响运行；
 删除会改变产物导出面并触发 `verify-bundle` 的导出契约复核，收益（少量体积）与风险（契约变更）不成比例。
 若将来重做产物契约，可一并清理。
+
+## 2026-12-23 v10.4.0 退役记录（6 源）
+
+- **退役 active（4）**：`suyin163`（oiapi 163 404/30s 试听+CDN 403）、`huibq`（onrender 503 暂停）、`juheTx`（lerd 429/CF 1027）、`ikun`（wwwweb.top 404，上游归档）。删除 provider 文件、handler 实现与链位，生成物不再登记/探测。
+- **退役 probation（2）**：`suyinQQ`（oiapi QQ 404/-13001）、`suyinMigu`（xcvts 502，IP 受限）。`src/providers/55-probation.js` 清空为 `{}`，观察源 0。
+- **结果**：登记 19 / 上链 19 / 观察 0，默认开启 17；`source-inventory` 增 `ACTIVE_ALLOWLIST` 一进一出断言与 probation≥7 天观察期。
+- **默认关闭凭据源**：`cxzjaWy`、`yunmgeKw` 保留在册但改 `defaultEnabled:false, auth:"optional"`，需宿主 `__lxSourceConfig` 注入 token 后手动开启。

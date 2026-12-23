@@ -5,7 +5,7 @@
 // 来源：由 legacy.js 原样迁出（v9.0 第二刀）
 // ============================================================
 // v9.2 版本区间语义：唯一真相源 = package.json.version（构建期 define 注入；非 bundle 环境走 fallback）
-const SOURCE_VERSION = typeof __LX_SOURCE_VERSION__ === "string" ? __LX_SOURCE_VERSION__ : "9.13.0";
+const SOURCE_VERSION = typeof __LX_SOURCE_VERSION__ === "string" ? __LX_SOURCE_VERSION__ : "10.4.0";
 const DEFAULT_PROBE_SONG_POOL = ["晴天", "海阔天空", "稻香", "青花瓷", "七里香", "夜曲", "后来", "光年之外", "演员", "平凡之路", "成都", "小幸运"];
 function normalizeProbeSongPool(value) {
   if (!Array.isArray(value)) return null;
@@ -22,6 +22,12 @@ const USER_CONFIG = {
   ikunApiKey: (typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.ikunApiKey) || "", // 填入 ikun 卡密后开启
   lingchuanApiKey: (typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.lingchuanApiKey) || "",
   xinghaiDeviceId: (typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.xinghaiDeviceId) || "",
+  // v10.4.0 凭据治理：不再把可选上游 token/key 打进公开 bundle，改由宿主在 __lxSourceConfig 注入；
+  // 这些键只读（不在 40-config-admin 热更新白名单内），publicConfig 统一脱敏为 ***已设置***。
+  cxzjaWyToken: (typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.cxzjaWyToken) || "",
+  yunmgeKwToken: (typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.yunmgeKwToken) || "",
+  huibqRequestKey: (typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.huibqRequestKey) || "",
+  suyinQQKey: (typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.suyinQQKey) || "",
   // v5.0：运行参数全量可配置（从 __lxSourceConfig 读取，缺省用代码默认值，行为与历史一致）
   // v8.11.1（审计修复）：交付真实性闸门的开关/阈值必须可注入——旧版这几个键不在白名单，
   // cfg() 永远拿到默认值，导致"可关闭、可回滚"是空话（实测 __lxSourceConfig.verifyDelivery=false 完全无效，

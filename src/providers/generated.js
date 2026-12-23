@@ -5,43 +5,12 @@ module.exports = {
     "suyinKuwo",
     "wyOuter",
     "kuwoOfficial",
-    "suyin163",
     "xinghaiBackend",
     "helloworldKw",
     "changqingVip",
-    "huibq",
-    "juheTx",
     "qingliangTx",
     "luoyueTx",
     "audius",
-    "ikun",
-    "nianxinMcp",
-    "miguOfficial",
-    "qishuiFallback",
-    "kuwoStream",
-    "cxzjaWy",
-    "bileizhenWy",
-    "nanorockyWy",
-    "kugouOfficial",
-    "baimusicWy",
-    "yunmgeKw",
-    "suyinQQ",
-    "suyinMigu"
-  ],
-  "activeIds": [
-    "suyinKuwo",
-    "wyOuter",
-    "kuwoOfficial",
-    "suyin163",
-    "xinghaiBackend",
-    "helloworldKw",
-    "changqingVip",
-    "huibq",
-    "juheTx",
-    "qingliangTx",
-    "luoyueTx",
-    "audius",
-    "ikun",
     "nianxinMcp",
     "miguOfficial",
     "qishuiFallback",
@@ -53,30 +22,44 @@ module.exports = {
     "baimusicWy",
     "yunmgeKw"
   ],
-  "probationIds": [
-    "suyinQQ",
-    "suyinMigu"
+  "activeIds": [
+    "suyinKuwo",
+    "wyOuter",
+    "kuwoOfficial",
+    "xinghaiBackend",
+    "helloworldKw",
+    "changqingVip",
+    "qingliangTx",
+    "luoyueTx",
+    "audius",
+    "nianxinMcp",
+    "miguOfficial",
+    "qishuiFallback",
+    "kuwoStream",
+    "cxzjaWy",
+    "bileizhenWy",
+    "nanorockyWy",
+    "kugouOfficial",
+    "baimusicWy",
+    "yunmgeKw"
   ],
+  "probationIds": [],
   "summary": {
-    "registered": 25,
-    "active": 23,
-    "probation": 2,
-    "defaultEnabled": 19
+    "registered": 19,
+    "active": 19,
+    "probation": 0,
+    "defaultEnabled": 17
   },
   "handlerNames": {
     "suyinKuwo": "suyinKuwoGetUrl",
     "wyOuter": "wyOuterGetUrl",
     "kuwoOfficial": "kuwoOfficialGetUrl",
-    "suyin163": "suyinPlatformProvider",
     "xinghaiBackend": "xinghaiBackendGetUrl",
     "helloworldKw": "helloworldKwGetUrl",
     "changqingVip": "changqingGetUrl",
-    "huibq": "huibqGetUrl",
-    "juheTx": "juheGetUrl",
     "qingliangTx": "qingliangTxGetUrl",
     "luoyueTx": "luoyueTxGetUrl",
     "audius": "audiusGetUrl",
-    "ikun": "ikunGetUrl",
     "nianxinMcp": "nianxinMcpGetUrl",
     "miguOfficial": "miguOfficialGetUrl",
     "qishuiFallback": "qishuiFallbackGetUrl",
@@ -86,36 +69,28 @@ module.exports = {
     "nanorockyWy": "nanorockyWyGetUrl",
     "kugouOfficial": "kugouOfficialGetUrl",
     "baimusicWy": "baimusicWyGetUrl",
-    "yunmgeKw": "yunmgeKwGetUrl",
-    "suyinQQ": "suyinPlatformProvider",
-    "suyinMigu": "suyinPlatformProvider"
+    "yunmgeKw": "yunmgeKwGetUrl"
   },
   "sourceToggles": {
     "suyinKuwo": true,
     "wyOuter": true,
     "kuwoOfficial": true,
-    "suyin163": false,
     "xinghaiBackend": true,
     "helloworldKw": true,
     "changqingVip": true,
-    "huibq": false,
-    "juheTx": false,
     "qingliangTx": true,
     "luoyueTx": true,
     "audius": true,
-    "ikun": false,
     "nianxinMcp": true,
     "miguOfficial": true,
     "qishuiFallback": true,
     "kuwoStream": true,
-    "cxzjaWy": true,
+    "cxzjaWy": false,
     "bileizhenWy": true,
     "nanorockyWy": true,
     "kugouOfficial": true,
     "baimusicWy": true,
-    "yunmgeKw": true,
-    "suyinQQ": false,
-    "suyinMigu": false
+    "yunmgeKw": false
   },
   "probeConfig": {
     "suyinKuwo": {
@@ -162,19 +137,6 @@ module.exports = {
         "duration": 271000
       }
     },
-    "suyin163": {
-      "tier": "core",
-      "quality": "128k",
-      "useHandler": true,
-      "handlerPlatform": "wy",
-      "handlerSong": {
-        "id": "__PROBE_163__",
-        "songmid": "__PROBE_163__",
-        "name": "海阔天空",
-        "singer": "Beyond",
-        "duration": 326000
-      }
-    },
     "xinghaiBackend": {
       "tier": "core",
       "quality": "128k",
@@ -211,33 +173,6 @@ module.exports = {
         "name": "晴天",
         "singer": "周杰伦",
         "duration": 271000
-      }
-    },
-    "huibq": {
-      "tier": "secondary",
-      "quality": "128k",
-      "useHandler": true,
-      "handlerPlatform": "kw",
-      "handlerSong": {
-        "name": "晴天",
-        "singer": "周杰伦",
-        "songmid": "228908",
-        "id": "228908",
-        "duration": 271000
-      }
-    },
-    "juheTx": {
-      "tier": "secondary",
-      "quality": "128k",
-      "useHandler": true,
-      "handlerPlatform": "tx",
-      "handlerSong": {
-        "name": "晴天",
-        "singer": "周杰伦",
-        "duration": 271000,
-        "songmid": "228908",
-        "id": "228908",
-        "quality": "128k"
       }
     },
     "qingliangTx": {
@@ -311,19 +246,6 @@ module.exports = {
         "name": "HELLO",
         "singer": "YAN MI",
         "duration": 192000
-      }
-    },
-    "ikun": {
-      "tier": "secondary",
-      "quality": "128k",
-      "useHandler": true,
-      "handlerPlatform": "kw",
-      "handlerSong": {
-        "name": "晴天",
-        "singer": "周杰伦",
-        "songmid": "228908",
-        "id": "228908",
-        "duration": 271000
       }
     },
     "nianxinMcp": {
@@ -495,58 +417,18 @@ module.exports = {
         "singer": "周杰伦",
         "duration": 269000
       }
-    },
-    "suyinQQ": {
-      "tier": "secondary",
-      "probes": [
-        {
-          "quality": "128k",
-          "useHandler": true,
-          "handlerPlatform": "tx",
-          "handlerSong": {
-            "songmid": "0039MnYb0qxYpD",
-            "name": "晴天",
-            "duration": 0
-          }
-        },
-        {
-          "quality": "320k",
-          "useHandler": true,
-          "handlerPlatform": "tx",
-          "handlerSong": {
-            "songmid": "0039MnYb0qxYpD",
-            "name": "晴天",
-            "duration": 0
-          }
-        }
-      ]
-    },
-    "suyinMigu": {
-      "tier": "secondary",
-      "quality": "128k",
-      "useHandler": true,
-      "handlerPlatform": "mg",
-      "handlerSong": {
-        "name": "晴天",
-        "singer": "周杰伦",
-        "duration": 271000
-      }
     }
   },
   "faultDomains": {
     "suyinKuwo": "oiapi",
     "wyOuter": "163-outer",
     "kuwoOfficial": "kuwo-official",
-    "suyin163": "oiapi",
     "xinghaiBackend": "kxwa",
-    "helloworldKw": "haitangw",
+    "helloworldKw": "helloworld",
     "changqingVip": "haitangw",
-    "huibq": "onrender",
-    "juheTx": "juhe",
     "qingliangTx": "qingliang",
     "luoyueTx": "vkeys",
     "audius": "audius",
-    "ikun": "ikun",
     "nianxinMcp": "nianxin",
     "miguOfficial": "migu-official",
     "qishuiFallback": "qishui",
@@ -556,9 +438,7 @@ module.exports = {
     "nanorockyWy": "nanorocky",
     "kugouOfficial": "kugou-official",
     "baimusicWy": "baimusic",
-    "yunmgeKw": "yunmge",
-    "suyinQQ": "oiapi",
-    "suyinMigu": "xcvts"
+    "yunmgeKw": "yunmge"
   },
   "endpoints": {
     "suyinKuwo": [
@@ -568,30 +448,18 @@ module.exports = {
       "https://music.163.com/song/media/outer/url?id={id}.mp3"
     ],
     "kuwoOfficial": [
-      "http://search.kuwo.cn/r.s",
-      "http://antiserver.kuwo.cn/anti.s",
-      "http://nmobi.kuwo.cn/mobi.s"
-    ],
-    "suyin163": [
-      "https://oiapi.net/api/Music_163"
+      "https://search.kuwo.cn/r.s",
+      "https://antiserver.kuwo.cn/anti.s",
+      "https://nmobi.kuwo.cn/mobi.s"
     ],
     "xinghaiBackend": [
       "https://yy.kxwa.top/lx/api/"
     ],
     "helloworldKw": [
-      "https://musicserver.haitangw.cc/v1/music/resolve-url",
-      "http://nmobi.kuwo.cn/mobi.s"
+      "https://nmobi.kuwo.cn/mobi.s"
     ],
     "changqingVip": [
-      "https://musicapi.haitangw.net/music/kw.php?type=mp3&id={id}&level={level}",
-      "https://musicapi.haitangw.net/music/wy_song_kw.php?type=json&id={id}&level={level}",
-      "https://music.haitangw.cc/music/wy_song_kw.php?type=json&id={id}&level={level}"
-    ],
-    "huibq": [
-      "https://lxmusicapi.onrender.com/url/{platform}/{id}/{quality}"
-    ],
-    "juheTx": [
-      "https://api.music.lerd.dpdns.org"
+      "https://musicapi.haitangw.net/music/kw.php?type=mp3&id={id}&level={level}"
     ],
     "qingliangTx": [
       "https://music.lzmhhh.com/api/music/url",
@@ -602,9 +470,6 @@ module.exports = {
     ],
     "audius": [
       "https://api.audius.co/v1"
-    ],
-    "ikun": [
-      "https://c.wwwweb.top/music/url"
     ],
     "nianxinMcp": [
       "https://mcp.nianxinxz.com/share/ceshi/"
@@ -641,12 +506,6 @@ module.exports = {
     ],
     "yunmgeKw": [
       "https://api.yunmge.com/api/song_kuwo"
-    ],
-    "suyinQQ": [
-      "https://oiapi.net/api/QQ_Music"
-    ],
-    "suyinMigu": [
-      "https://api.xcvts.cn/api/music/migu"
     ]
   },
   "deliveryPlatform": {
@@ -659,23 +518,17 @@ module.exports = {
     "api.audius.co",
     "api.bileizhen.top",
     "api.cxzja.cn",
-    "api.music.lerd.dpdns.org",
     "api.vkeys.cn",
-    "api.xcvts.cn",
     "api.xunhuisi.store",
     "api.yunmge.com",
     "app.c.nf.migu.cn",
     "app.c.vip.migu.cn",
     "beta-luna.douyin.com",
-    "c.wwwweb.top",
-    "lxmusicapi.onrender.com",
     "mcp.nianxinxz.com",
     "metingapi.nanorocky.top",
     "music.163.com",
-    "music.haitangw.cc",
     "music.lzmhhh.com",
     "musicapi.haitangw.net",
-    "musicserver.haitangw.cc",
     "nmobi.kuwo.cn",
     "oiapi.net",
     "search.kuwo.cn",
@@ -687,5 +540,83 @@ module.exports = {
   "rawIpEndpoints": [
     "106.55.0.102",
     "175.27.166.236"
-  ]
+  ],
+  "sharedInfrastructure": {
+    "observedAt": "2026-12-23",
+    "groups": [
+      {
+        "cidr": "112.84.131.0/24",
+        "hosts": {
+          "mcp.nianxinxz.com": "112.84.131.71",
+          "api.xunhuisi.store": "112.84.131.71",
+          "metingapi.nanorocky.top": "112.84.131.78"
+        },
+        "hostSources": {
+          "mcp.nianxinxz.com": [
+            "nianxinMcp"
+          ],
+          "api.xunhuisi.store": [
+            "qingliangTx"
+          ],
+          "metingapi.nanorocky.top": [
+            "nanorockyWy"
+          ]
+        },
+        "sources": [
+          "qingliangTx",
+          "nianxinMcp",
+          "nanorockyWy"
+        ],
+        "faultDomains": [
+          "nanorocky",
+          "nianxin",
+          "qingliang"
+        ],
+        "note": "同 /24 承载念心 MCP、晴亮备用与 NanoRocky；任一主机/路由故障可能同时影响多源"
+      },
+      {
+        "cidr": "154.219.110.116/32",
+        "hosts": {
+          "yy.kxwa.top": "154.219.110.116",
+          "zrcdy.dpdns.org": "154.219.110.116"
+        },
+        "hostSources": {
+          "yy.kxwa.top": [
+            "xinghaiBackend",
+            "qishuiFallback"
+          ],
+          "zrcdy.dpdns.org": [
+            "qishuiFallback"
+          ]
+        },
+        "sources": [
+          "xinghaiBackend",
+          "qishuiFallback"
+        ],
+        "faultDomains": [
+          "kxwa",
+          "qishui"
+        ],
+        "note": "星海后端与汽水兜底共享同一主机 IP（kxwa 主机同时提供 qs.php 搜索）"
+      }
+    ],
+    "domainExpiry": {
+      "haitangw.cc": {
+        "expiresAt": "2027-02-21",
+        "note": "历史备用域名，已不在产物端点；避免回流"
+      },
+      "wwwweb.top": {
+        "expiresAt": "2027-01-24",
+        "note": "原 ikun 域名，ikun 已退役"
+      },
+      "nianxinxz.com": {
+        "expiresAt": "2027-03-17",
+        "note": "念心 MCP，wy/kg 重要源，临期需续费监控"
+      },
+      "kxwa.top": {
+        "expiresAt": "2027-07-11",
+        "note": "星海后端/汽水兜底，2026-07 新注册，年轻域名"
+      }
+    }
+  }
 };

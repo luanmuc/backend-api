@@ -4,6 +4,7 @@
  * - baimusicWy：wy 链尾候选，128k/320k/flac 直链 + 网易 CDN 前置校验（拒绝非 music.126.net / d1 dmusic 试听直链）
  * - cxzjaWy：429/511/514 限流码统一归一 RATE_LIMIT
  */
+globalThis.__lxSourceConfig = { cxzjaWyToken: 'test-token' };
 const assert = require('assert');
 const path = require('path');
 

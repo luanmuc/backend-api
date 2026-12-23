@@ -1,11 +1,11 @@
 {
   "name": "lx-music-source",
-  "version": "10.3.0",
+  "version": "10.4.0",
   "engines": {
     "node": ">= 18"
   },
   "private": true,
-  "description": "豆包定制聚合音源：25 登记源 / 23 上链 / 2 观察，v10.3.0（yunmgeKw 云萌阁酷我链尾候选），单文件构建",
+  "description": "豆包定制聚合音源：19 登记源 / 19 上链 / 0 观察，v10.4.0（凭据治理、共享基础设施监控与失效源退役），单文件构建",
   "scripts": {
     "build": "node scripts/build-source.js",
     "verify:bundle": "node scripts/verify-bundle.js",
@@ -19,7 +19,8 @@
     "test:stress": "node --expose-gc test/stress-test.js && node --expose-gc test/stress-round3.js && node --expose-gc test/stress-round4.js",
     "test:mutation": "node test/mutation/run.js --strict",
     "manifest:gen": "node scripts/generate-manifest.js",
-    "manifest:check": "node scripts/generate-manifest.js --check"
+    "manifest:check": "node scripts/generate-manifest.js --check",
+    "infra:audit": "node scripts/shared-infra-audit.js"
   },
   "devDependencies": {
     "esbuild": "^0.28.2"

@@ -73,7 +73,7 @@ check('A1 exportHealthState 结构合法且无敏感字段', () => {
   // 只是残留的探索代码（还会留一个悬空 Promise）。直接驱动模块导出函数即可。
   const state = m.exportHealthState()
   assert(state.v === 2, `v 应为 2，实际 ${state.v}`)
-  assert(state.controls && state.controls.suyinQQ, 'v2 必须带独立 controls')
+  assert(state.controls && state.controls.cxzjaWy, 'v2 必须带独立 controls')
   assert(state.sourceVersion === PKG_VER, `sourceVersion 应与 package.json 一致(${PKG_VER})，实际 ${state.sourceVersion}`)
   assert(state.savedAt > 0, 'savedAt 必须为正')
   assert(state.sources && state.sources.suyinKuwo, '缺少 suyinKuwo')
@@ -182,15 +182,15 @@ check('A6 qualityShortCircuit 恢复后仍短路/到期放行', () => {
 check('A7 controls 恢复：default-off 不冒充用户关闭，manual-off 保留', () => {
   const m = fresh()
   const init = m.exportHealthState()
-  assert(init.controls.suyinQQ && init.controls.suyinQQ.enabled === false, 'suyinQQ 默认关闭')
-  assert(init.controls.suyinQQ.manualOff === false, '默认关闭不得带 manualOff')
-  assert(m.getHealthSnapshot().suyinQQ.offReason === 'DEFAULT_OFF', '默认关闭 reason 应为 DEFAULT_OFF')
-  call('toggle', { id: 'suyinQQ', enabled: false })
+  assert(init.controls.cxzjaWy && init.controls.cxzjaWy.enabled === false, 'cxzjaWy 默认关闭')
+  assert(init.controls.cxzjaWy.manualOff === false, '默认关闭不得带 manualOff')
+  assert(m.getHealthSnapshot().cxzjaWy.offReason === 'DEFAULT_OFF', '默认关闭 reason 应为 DEFAULT_OFF')
+  call('toggle', { id: 'cxzjaWy', enabled: false })
   const state = m.exportHealthState()
-  assert(state.controls.suyinQQ.manualOff === true, '手动关闭应持久化 manualOff')
+  assert(state.controls.cxzjaWy.manualOff === true, '手动关闭应持久化 manualOff')
   const m2 = fresh()
   assert(m2.restoreHealthState(state).ok === true, 'restore 应成功')
-  assert(m2.getHealthSnapshot().suyinQQ.offReason === 'USER_OFF', '恢复后应为 USER_OFF')
+  assert(m2.getHealthSnapshot().cxzjaWy.offReason === 'USER_OFF', '恢复后应为 USER_OFF')
 })
 
 // A8 单一路径：v1 必须拒绝
@@ -205,7 +205,7 @@ check('A8 v1 状态必须拒绝', () => {
 // A9 controls-only：sourceVersion 不匹配只丢健康元数据，不丢用户意图
 check('A9 controls-only 不受 sourceVersion 影响', () => {
   const m = fresh()
-  call('toggle', { id: 'suyinQQ', enabled: false })
+  call('toggle', { id: 'cxzjaWy', enabled: false })
   const controls = m.exportHealthState().controls
   const m2 = fresh()
   const controlState = {
@@ -217,7 +217,7 @@ check('A9 controls-only 不受 sourceVersion 影响', () => {
   }
   const res = m2.restoreHealthState(controlState)
   assert(res.ok === true && res.controlsRestored > 0, `controls-only 应成功：${JSON.stringify(res)}`)
-  assert(m2.getHealthSnapshot().suyinQQ.offReason === 'USER_OFF', '用户关闭必须保留')
+  assert(m2.getHealthSnapshot().cxzjaWy.offReason === 'USER_OFF', '用户关闭必须保留')
 })
 
 // A10 无 v1 回滚开关，始终导出 v2
@@ -225,7 +225,7 @@ check('A10 无回滚开关，始终导出 v2', () => {
   const m = fresh({ healthV2Enabled: false })
   const state = m.exportHealthState()
   assert(state.v === 2, `应始终为 v2，实际 ${state.v}`)
-  assert(state.controls && state.controls.suyinQQ, 'v2 应带 controls')
+  assert(state.controls && state.controls.cxzjaWy, 'v2 应带 controls')
   // R28：`healthV2Enabled` 这个键在产物里根本不存在，传进配置等于没传——所以要直接对源码取证：
   // "无回滚开关" 的判据是源码里没有这个开关读取点，而不是在空配置上断言 v===2。
   const srcText = require('fs').readFileSync(SRC, 'utf8')

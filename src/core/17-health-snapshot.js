@@ -42,6 +42,8 @@ function getHealthSnapshot() {
       maxQuality: h.maxQuality,
       lifecycle: h.lifecycle,
       upstreamGroup: h.upstreamGroup,
+      // v10.4.0：共享网段/主机关联源（来自清单生成的 sharedInfrastructure 快照；无共享则为空数组）
+      sharedInfrastructure: Array.isArray(h.sharedInfrastructure) ? h.sharedInfrastructure : [],
       auth: h.auth,
       reviewAt: h.reviewAt,
       platforms: h.platforms,

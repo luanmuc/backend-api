@@ -46,7 +46,7 @@ const rec = (id, name, ok, detail) => { res.push({ id, ok: !!ok, name, detail: S
 const GOOD = { name: '晴天', singer: '周杰伦', duration: 271000, songmid: '228908' };
 
 (async () => {
-  globalThis.__lxSourceConfig = { rateWindowMax: 100000, maxConcurrency: 100000, rateWindowMs: 3600000 };
+  globalThis.__lxSourceConfig = { rateWindowMax: 100000, maxConcurrency: 100000, rateWindowMs: 3600000, cxzjaWyToken: 'test-cxzja-token', yunmgeKwToken: 'test-yunmge-token' };
   handler = null;
   // 先拿一份模块只为读 SOURCE_TOGGLES 键名
   const boot = fresh([]);

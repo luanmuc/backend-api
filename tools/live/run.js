@@ -45,7 +45,7 @@ async function musicUrl(song, quality, source = 'kw') {
     const meta = ids.filter(k => k.startsWith('_'));
     // v9.1.6：不要写死 3 —— 元信息键随后续审计增长过（`_fallbackPlatform`、`_memory` 加入后是 5）。
     // 断言的本意是「有元信息且源数量正确」，写死具体个数只会让加审计维度就红。
-    rec('L1-2', 'health 返回 25 源 + 元信息键', real.length === 25 && meta.length >= 3,
+    rec('L1-2', 'health 返回 19 源 + 元信息键', real.length === 19 && meta.length >= 3,
       `源=${real.length} 元=${meta.length}(${meta.join('/')}) 源字段=${Object.keys(snap[real[0]] || {}).slice(0,6).join(',')}`);
 
     const cfgOut = await call({ action: 'config', source: 'kw', info: {} });
@@ -241,13 +241,13 @@ async function musicUrl(song, quality, source = 'kw') {
       ['suyinKuwo', 'wy', '128k', { name: '光辉岁月', singer: 'Beyond', interval: '05:00' }],
       ['wyOuter', 'wy', '128k', Object.assign({ name: '稻香', singer: '周杰伦', interval: '03:43' }, sid || {})],
       ['kuwoOfficial', 'kw', '128k', Object.assign({ name: '夜曲', singer: '周杰伦', interval: '03:46' }, kr['夜曲'] || {})],
-      ['suyin163', 'wy', '128k', Object.assign({ name: '七里香', singer: '周杰伦', interval: '04:59' }, sid2 || {})],
+      ['kuwoStream', 'kw', '128k', Object.assign({ name: '七里香', singer: '周杰伦', interval: '04:59' }, kr['夜曲'] || {})],
       ['xinghaiBackend', 'kw', 'flac', Object.assign({ name: '平凡之路', singer: '朴树', interval: '05:00' }, kr['平凡之路'] || {})],
       ['helloworldKw', 'kw', 'flac', Object.assign({ name: '好久不见', singer: '陈奕迅', interval: '04:10' }, kr['好久不见'] || {})],
       ['changqingVip', 'kw', '128k', Object.assign({ name: '突然好想你', singer: '五月天', interval: '05:00' }, kr['突然好想你'] || {})],
       // v9.1.2（B01-001）：nianxinVip 已退役（不在 13 源注册表），该行断言不可能成立 → 移除
-      ['huibq', 'kw', '128k', Object.assign({ name: '爱情转移', singer: '陈奕迅', interval: '04:20' }, kr['爱情转移'] || {})],
-      ['ikun', 'kw', '128k', Object.assign({ name: '演员', singer: '薛之谦', interval: '04:21' }, kr['演员'] || {})],
+      ['qingliangTx', 'tx', '128k', { name: '七里香', singer: '周杰伦', interval: '04:59' }],
+      ['luoyueTx', 'tx', '128k', { name: '七里香', singer: '周杰伦', interval: '04:59' }],
       // v9.1.2（B01-001）：gdWy 已退役（仅 lx-src 残留 gdWyGetUrl 取链函数，未进注册表）→ 移除
     ];
     for (const [id, platform, q, song] of jobs) {
@@ -290,7 +290,7 @@ async function musicUrl(song, quality, source = 'kw') {
     await call({ action: 'config', source: 'kw', info: { breakerCooldownMs: 300, playDeadReviveMs: 1000 } });
     // v9.1.2（B01-001）：原写死 lingchuan（已退役，only() 遇未知 id 会连带把全部源关掉）。
     // 改为在册源 + 前提检查：只有三档全失败时才断言熔断，否则明确跳过（不制造假结论）。
-    const L6_SRC = 'huibq'
+    const L6_SRC = 'helloworldKw'
     const l6Ready = await only(L6_SRC)
     const chain0 = l6Ready ? mod.buildSourceChain('kw', '128k').map(h => h.id) : []
     // v9.1.2（B01-001 深层判据修正）：熔断是「源 × 档」计数 —— 19-dispatch 的 recordFailure 走

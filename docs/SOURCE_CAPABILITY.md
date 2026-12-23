@@ -1,6 +1,6 @@
 # 音源能力矩阵与适配要求
 
-> 实测日期：2026-11-21（R79 2026-11-23；R80 2026-11-23；R85 2026-12-10；R86 ikun 关源 2026-12-10；R87 2026-12-10；v9.9 四新源 2026-12-18；v9.13 洛雪音源包 2026-12-20；**v9.14 三条网易补源 2026-12-20**；**v9.15 可信调度修复 2026-12-21（无新增源/能力变更）**；**v10 源接入引擎 v2 2026-12-21（无新增源/端点，Manifest v2 + 故障域熔断 + 交付统一 + K32 闭环）**）　基线：`lx-source.js` v10.0.0（**22 登记源 / 20 上链 / 2 观察，默认开启 16**；下表历史行保留关源前实测存档，v9.9/v9.13/v9.14 新源见 §2.1/§2.2）；**v10.1 三源扩展 2026-12-22**（落月 flac24bit / 酷狗官方直连 / 汽水原始 WAV flac）
+> 实测日期：2026-11-21（R79 2026-11-23；R80 2026-11-23；R85 2026-12-10；R86 ikun 关源 2026-12-10；R87 2026-12-10；v9.9 四新源 2026-12-18；v9.13 洛雪音源包 2026-12-20；**v9.14 三条网易补源 2026-12-20**；**v9.15 可信调度修复 2026-12-21（无新增源/能力变更）**；**v10 源接入引擎 v2 2026-12-21**；**v10.4.0 凭据治理与生命周期收口 2026-12-23（退役 6 源，无新增能力）**）　基线：`lx-source.js` **v10.4.0**（**19 登记源 / 19 上链 / 0 观察，默认开启 17**；下表历史行保留关源前实测存档，v9.9/v9.13/v9.14/v10.1/v10.2/v10.3 新源见 §2.1~§2.5；v10.4.0 退役 6 源：`suyin163/huibq/juheTx/ikun/suyinQQ/suyinMigu`）
 > 方法：mock `lx` 宿主后逐个源调用 `SOURCE_HANDLERS[id].fn`，对返回 URL 发 `Range: bytes=0-1023` 验真
 > 出口网络：本机直连（`yy.kxwa.top` 本机直连正常；旧 yy.zddyr.top 已被注册局 serverHold，不可解析）
 
@@ -17,8 +17,8 @@
 | `kuwoOfficial` | 酷我官方直连 | kw | 128k | active | kw:5 |
 | `suyin163` | 溯音163 | wy | 128k | active（默认关） | wy:3 |
 | `xinghaiBackend` | 星海后端 | kw/wy/kg | 128k·320k·flac·flac24bit（kw 上限 flac） | active | kw:2 / wy:7 / kg:5 |
-| `helloworldKw` | helloworld(kw) | kw | 128k·320k·flac | active | kw:4 |
-| `changqingVip` | 长青海棠 | kw/wy | 128k·320k·flac·flac24bit（kw 上限 flac） | active | kw:6 / wy:10 |
+| `helloworldKw` | helloworld(kw) | kw | 128k·320k·flac | active | kw:4（仅 https nmobi 单通道） |
+| `changqingVip` | 长青海棠 | kw | 128k·320k·flac | active | kw:6 |
 | `huibq` | Huibq | kw/wy | 128k·320k | active（默认关） | kw:8 / wy:8 |
 | `juheTx` | Juhe聚合(tx) | tx | 128k·320k | active（默认关） | tx:4 |
 | `qingliangTx` | 晴亮(tx) | tx | 128k·320k | active | tx:2 |
@@ -100,11 +100,25 @@
 
 | 源 | 平台 | 128k | 320k | flac | flac24bit | 交付域名/说明 |
 |---|---|---|---|---|---|---|
-| `yunmgeKw` | kw | ✅ `128kmp3` 4.8-5.2MB（晴天/七里香/海阔天空/稻香） | ✅ `320kmp3` 12-13MB | ✅ `2000kflac` 32.8-35.8MB 真 `fLaC`，Range 206；只取 `.flac` 结尾项 | 不接（`4000kflac/hires` 与 flac 同文件或返回 209MB 异常魔数） | `https://api.yunmge.com/api/song_kuwo?token=<公开脚本 token>&name={歌名 歌手}&n=1&num=10`；返回 `data.song_id` 必须等于请求 rid，并校验歌名/歌手/时长 ±5s；1 req/s 限流 code 511/429 → `RATE_LIMIT`；kw 链 11 链尾候选 |
+| `yunmgeKw` | kw | ✅ `128kmp3` 4.8-5.2MB（晴天/七里香/海阔天空/稻香） | ✅ `320kmp3` 12-13MB | ✅ `2000kflac` 32.8-35.8MB 真 `fLaC`，Range 206；只取 `.flac` 结尾项 | 不接（`4000kflac/hires` 与 flac 同文件或返回 209MB 异常魔数） | `https://api.yunmge.com/api/song_kuwo?token=<公开脚本 token>&name={歌名 歌手}&n=1&num=10`；返回 `data.song_id` 必须等于请求 rid，并校验歌名/歌手/时长 ±5s；1 req/s 限流 code 511/517/429/508/514 → `RATE_LIMIT`，503/530 → `SERVER_ERROR`；kw 链 11 链尾候选 |
 
 **旧判否更正**：2026-10-29 曾在文档中记录 `yunmge` 判否（旧域名/实体定位误判）；2026-12-23 对 `https://api.yunmge.com/api/song_kuwo` 实测 128k/320k/flac 均为真全曲，按新实证接入，历史原文保留在归档不篡改。
 
-**验证结论**：新增两平台四档均由真实 HTTP Range/结构头确认全曲（非 12s 试听）；`xinghaiBackend` 429 归一 `RATE_LIMIT`，wy/kg 经 `mainHash`/`songmid` 与真实歌曲身份对齐；`changqingVip` wy 响应 `duration` 与歌曲一致，主备主机均可直出。
+**验证结论**：v10.3.1 起 `changqingVip` 的 wy 主备 `wy_song_kw.php` 实测均 404，已收口为 kw-only（上表 wy 行为历史存档，不再声明可用）；`xinghaiBackend` 429 归一 `RATE_LIMIT`，wy/kg 经 `mainHash`/`songmid` 与真实歌曲身份对齐。
+
+### 2.5 v10.3.1 上游治理与巡检口径（2026-12-23）
+
+| 项 | 实测/修复结论 |
+|---|---|
+| `changqingVip` | wy 主备 `musicapi.haitangw.net/music/wy_song_kw.php`、`music.haitangw.cc/...` 带参均 404 → 删 wy 平台/链位/档位，只留 kw（`maxQuality=flac`，`0.00` 无虚报） |
+| `helloworldKw` | `musicserver.haitangw.cc/v1/music/resolve-url` 返 `APP_UPGRADE_REQUIRED` 已停服 → 删除备用；主通道 `nmobi.kuwo.cn` 升 HTTPS；`faultDomain=helloworld` |
+| `kuwoOfficial` / 全局 Kuwo | `search.kuwo.cn/r.s`、`antiserver.kuwo.cn/anti.s`、`nmobi.kuwo.cn/mobi.s` 与 provider endpoints 全改 https；`wyOuterGetUrl` 返回前 `upgradeToHttps` |
+| `qingliangTx` | 主域 `music.lzmhhh.com` 401 `NEED_PASS` 后进程内冷却 10min，直接走 `api.xunhuisi.store` 备用；到期再探主域 |
+| `qishuiFallback` | 搜索结果无同名歌手时 `noRetryHost` 直接终止 host 循环，不再重复请求 `zrcdy` 备域；`zrcdy` 已补登记端点表 |
+| `yunmgeKw` | 上游 `511/517/429/508/514` → `RATE_LIMIT`，`503/530` → `SERVER_ERROR`；共享 token 1 req/s 仍为已知风险（见 KNOWN_ISSUES） |
+| 巡检口径 | `source-audit` 用 `inspectPlayable` 校验 3xx≤5 跳 + 200/206 + 音频 content-type/魔数，避免 `400/403/TIMEOUT` 假绿；`chain-sample`/健康日报同步失败口径 |
+
+
 
 R80 实测（2026-11-23）：`audius` 两档（128k/320k）交付同一 `/stream` 链，跟随 302 → `creatornode.audius.co`，`Range: bytes=0-4095` → `206 audio/mpeg` 4096 字节 `ID3`；原文件多为 320k mp3，低档拿到原文件不低于声明。`is_streamable=false` 的曲（如 qRgvP）`/stream` 直接 404，handler 已按此拒收。中文歌能搜到但多为翻唱/不可流式。
 

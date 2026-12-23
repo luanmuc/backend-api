@@ -92,7 +92,7 @@ check('A6 手动关闭随 controls 导出/恢复保留', () => {
 
 check('A7 默认关闭与休眠 offReason 可区分', () => {
   const m = fresh()
-  const def = snap(m, 'suyinQQ')
+  const def = snap(m, 'cxzjaWy')
   assert(def.offReason === 'DEFAULT_OFF', `默认关闭 offReason=${def.offReason}`)
   m.probeState.sleeping[ID] = true
   const sl = snap(m, ID)
@@ -109,7 +109,7 @@ check('A8 offAt 与 offReason 同源：手动/自动/默认', () => {
   const auto = snap(m2, ID)
   assert(auto.offAt > 0 && auto.offAt === auto.autoOffAt, `自动关闭 offAt=${auto.offAt}/${auto.autoOffAt}`)
   const m3 = fresh()
-  assert(snap(m3, 'suyinQQ').offAt === 0, '默认关闭不应伪造 offAt')
+  assert(snap(m3, 'cxzjaWy').offAt === 0, '默认关闭不应伪造 offAt')
 })
 
 check('A9 runtimeToggles 只是测试夹具，不构成生产第二套开关', () => {

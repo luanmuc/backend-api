@@ -30,9 +30,9 @@ module.exports = {
   "minQuality": null,
   "maxQualityByPlatform": null,
   "identityStrict": false,
-  "reviewAt": null,
-  "reviewEveryDays": null,
-  "note": "kw 128k/320k/flac；部分 VIP 歌可能只给片段，验真闸门兜底",
+  "reviewAt": "2026-12-23",
+  "reviewEveryDays": 60,
+  "note": "kw 128k/320k/flac；主通道 nmobi.kuwo.cn HTTPS；haitangw resolve-url 备用 2026-12-23 实测已停服（APP_UPGRADE_REQUIRED）已移除",
   "probe": {
     "tier": "secondary",
     "quality": "flac",
@@ -45,10 +45,9 @@ module.exports = {
     }
   },
   "endpoints": [
-    "https://musicserver.haitangw.cc/v1/music/resolve-url",
-    "http://nmobi.kuwo.cn/mobi.s"
+    "https://nmobi.kuwo.cn/mobi.s"
   ],
-  "faultDomain": "haitangw",
+  "faultDomain": "helloworld",
   "order": 6,
   "handler": "helloworldKwGetUrl"
 };

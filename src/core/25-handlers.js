@@ -4,19 +4,13 @@
 // ============================================================
 const { utils } = require("./00-host.js");
 const PROVIDER_SPECS = require("../providers/index.js");
-const { order: GENERATED_PROVIDER_ORDER } = require("../providers/generated.js");
+const { order: GENERATED_PROVIDER_ORDER, sharedInfrastructure: GENERATED_SHARED_INFRASTRUCTURE } = require("../providers/generated.js");
 
 const PROVIDER_QUALITY_ORDER = ["128k", "320k", "flac", "flac24bit"];
 
-const HELLOWORLD_HTW_API = "https://musicserver.haitangw.cc/v1/music/resolve-url";
 
 const CHANGQING_KW_URL_TEMPLATE = "https://musicapi.haitangw.net/music/kw.php?type=mp3&id={id}&level={level}";
 // 2026-12-20 实测：长青家族 wy 走独立 JSON 接口，主备主机同路径；sky=96kHz/24bit FLAC（其余档位 standard/exhigh/lossless）
-const CHANGQING_WY_URL_TEMPLATES = [
-  "https://musicapi.haitangw.net/music/wy_song_kw.php?type=json&id={id}&level={level}",
-  "https://music.haitangw.cc/music/wy_song_kw.php?type=json&id={id}&level={level}"
-];
-const CHANGQING_WY_LEVEL = { "128k": "standard", "320k": "exhigh", flac: "lossless", flac24bit: "sky" };
 // 星海后端多平台档位映射（2026-12-20 实测）：wy flac24bit→master(192kHz/24bit)；kg flac24bit→hires(44.1kHz/24bit)；kw 上限 flac
 const XINGHAI_BACKEND_QUALITY = {
   kw: { "128k": "128k", "320k": "320k", flac: "flac", flac24bit: "flac" },
@@ -24,7 +18,7 @@ const XINGHAI_BACKEND_QUALITY = {
   kg: { "128k": "128k", "320k": "320k", flac: "flac", flac24bit: "hires" }
 };
 
-const HUIBQ_REQUEST_KEY = "share-v3";
+// v10.4.0 凭据治理：可选 request key 不再硬编码，改由 USER_CONFIG.huibqRequestKey 注入。
 
 const QINGLIANG_TX_TIMEOUT_MS = 8000;
 
@@ -73,7 +67,7 @@ const KUWOSTREAM_LEVELS = {
 
 // v9.14：洛雪音源包反混淆补查出的三条独立网易云线路（2026-12-20 实测 206 真音频）
 const CXZJA_WY_API = "https://api.cxzja.cn/api/wymusic";
-const CXZJA_WY_TOKEN = "8d5fb2894cf249e0f09e00f8e57e130c";
+// v10.4.0 凭据治理：token 从 USER_CONFIG.cxzjaWyToken 注入，公开 bundle 不再内置字面量。
 const CXZJA_WY_LEVEL = { "128k": "standard", "320k": "exhigh", flac: "lossless" };
 const BILEIZHEN_WY_API = "https://api.bileizhen.top/api/netease";
 const BILEIZHEN_WY_LEVEL = { "128k": "standard", "320k": "exhigh", flac: "lossless", flac24bit: "hires" };
@@ -83,7 +77,7 @@ const NANOROCKY_WY_BR = { "128k": "128", "320k": "320", flac: "999000", flac24bi
 const BAIMUSIC_WY_API = "http://106.55.0.102/baimusic/musicurl.php";
 const BAIMUSIC_WY_QUALITY = { "128k": "128k", "320k": "320k", flac: "flac" };
 const YUNMGE_KW_API = "https://api.yunmge.com/api/song_kuwo";
-const YUNMGE_KW_TOKEN = "api-0f4c98742ece00c6c68b0baf1c32014cbc5cd22a3502fe99";
+// v10.4.0 凭据治理：token 从 USER_CONFIG.yunmgeKwToken 注入，公开 bundle 不再内置字面量。
 const YUNMGE_KW_LABEL = { "128k": "128kmp3", "320k": "320kmp3", flac: "2000kflac" };
 
 const HELLOWORLD_KW_BR = { "128k": "128kmp3", "320k": "320kmp3", flac: "2000kflac", flac24bit: "4000kflac" };
@@ -117,6 +111,20 @@ function provider(id, fn) {
   const lifecycle = spec.lifecycle || PROVIDER_LIFECYCLE.ACTIVE;
   const maxQuality = spec.maxQuality;
   const anchors = Array.isArray(spec.anchors) ? spec.anchors.slice() : ["songmid", "id"];
+  const endpoints = Array.isArray(spec.endpoints) ? spec.endpoints.slice() : [];
+  const hostSet = new Set();
+  for (const u of endpoints) { const m = /^https?:\/\/([^/:?#]+)/i.exec(u); if (m) hostSet.add(m[1].toLowerCase()); }
+  const sharedInfrastructure = [];
+  for (const g of ((GENERATED_SHARED_INFRASTRUCTURE && GENERATED_SHARED_INFRASTRUCTURE.groups) || [])) {
+    const hosts = Object.keys(g.hosts || {}).filter(host => hostSet.has(host));
+    if (!hosts.length) continue;
+    sharedInfrastructure.push({
+      cidr: g.cidr,
+      hosts,
+      peers: (g.sources || []).filter(peer => peer !== id),
+      faultDomains: (g.faultDomains || []).slice(),
+    });
+  }
   return {
     id,
     name: spec.name,
@@ -134,6 +142,7 @@ function provider(id, fn) {
     lifecycle,
     reviewAt: spec.reviewAt || null,
     reviewEveryDays: spec.reviewEveryDays || null,
+    admittedAt: spec.admittedAt || null,
     batch: spec.batch || 1,
     verified: !!spec.verified,
     coldStart: !!spec.coldStart,
@@ -142,10 +151,11 @@ function provider(id, fn) {
     identityStrict: spec.identityStrict === true,
     // v10.0.0 Manifest v2：探针/端点/故障域/交付平台随清单进入 handler，探针与契约不再手写第二份。
     probe: spec.probe ? JSON.parse(JSON.stringify(spec.probe)) : null,
-    endpoints: Array.isArray(spec.endpoints) ? spec.endpoints.slice() : [],
+    endpoints,
     faultDomain: spec.faultDomain || spec.upstreamGroup || id,
     deliveryPlatform: spec.deliveryPlatform || null,
     handlerName: spec.handler || null,
+    sharedInfrastructure,
     note: spec.note || "",
   };
 }
@@ -195,7 +205,9 @@ async function wyOuterGetUrl(platform, songId, quality, songInfo, cancelToken = 
   if (res.statusCode !== 200 || !/audio|octet|mpeg/i.test(ct)) {
     throw new Error(`${ERROR_CODES.NOT_FOUND}: 网易云该歌曲不可试听(可能需VIP)，跳过`);
   }
-  return res.url || url;
+  // v10.3.1：outer 302 落点实测为 http://m802.music.126.net/...，同路径 HTTPS 206 可播；
+  // 统一升级后再交付，避免明文落地 + Android cleartext 风险。
+  return upgradeToHttps(res.url || url);
 }
 
 async function xinghaiBackendGetUrl(platform, songId, quality, songInfo, cancelToken = null) {
@@ -314,79 +326,20 @@ async function helloworldKwGetUrl(platform, songId, quality, songInfo, cancelTok
     }
     lastError = new Error(`${ERROR_CODES.NOT_FOUND}: helloworld convert_url未返回有效链接`);
   } catch (e) { lastError = e; }
-  // 通道②：haitangw v1 resolve-url 备用（通道①网络失败/结构异常时兜底）
-  try {
-    const res2 = await httpRequestWithRetry(HELLOWORLD_HTW_API, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "User-Agent": getMobileUserAgent() },
-      body: JSON.stringify({
-        source: "kw",
-        songmid: String(id),
-        quality: q === "128k" ? "standard" : (q === "320k" ? "high" : "lossless")
-      }),
-      timeout: TIMEOUT_CONFIG.parse,
-      cancelToken
-    });
-    const d2 = res2?.body;
-    if (d2 && typeof d2 === "object" && (Number(d2.code) === 0 || Number(d2.code) === 200) && typeof d2.url === "string" && d2.url.length > 0 && HTTP_URL_REGEX.test(d2.url)) {
-      const httpsUrl2 = assertDeliverableUrl(upgradeToHttps(d2.url), "helloworld htw");
-      if (!await isAudioPlayable(httpsUrl2, 2500, cancelToken)) {
-        const helloworldHtwErr = new Error(`${ERROR_CODES.LINK_EXPIRED}: helloworld htw签名URL不可播(CDN 410)`);
-        helloworldHtwErr.code = ERROR_CODES.LINK_EXPIRED; // v8.10.4：同上，必须设 code
-        throw helloworldHtwErr;
-      }
-      // v8.11：通道②同款预筛（默认关闭，理由同通道①：主判据在 wrapExecute 的字节校验）
-      if (cfg("previewUrlPreFilter", false) && isPreviewFragmentUrl(httpsUrl2)) {
-        throw new Error(`${ERROR_CODES.NOT_FOUND}: helloworld htw返回试听片段(非完整版)，跳过`);
-      }
-      return httpsUrl2;
-    }
-    if (!lastError) lastError = new Error(`${ERROR_CODES.NOT_FOUND}: helloworld htw未返回有效链接`);
-  } catch (e) { if (!lastError) lastError = e; }
   throw lastError || new Error(`${ERROR_CODES.NOT_FOUND}: helloworld失败`);
 }
 
 const changqingKwGetUrl = createTemplateVipSource(CHANGQING_KW_URL_TEMPLATE, /kw\.php/, "长青");
 
-// 长青海棠（v9.13.0）：kw 走原 302 模板；wy 走 JSON 接口（主备主机），url 直出 163 CDN，按 level 映射档位。
+// 长青海棠（v10.3.1）：wy 主备 JSON 接口实测 404（2026-12-23 上游已下线），收口为 kw-only；
+// 保留 kw 模板与源身份，未来 wy 恢复时需重新实测后再接回并更新 provider 规格/链位。
 async function changqingGetUrl(platform, songId, quality, songInfo, cancelToken = null) {
-  if (platform === "kw") return changqingKwGetUrl(platform, songId, quality, songInfo, cancelToken);
-  if (platform !== "wy") throw new Error(`${ERROR_CODES.PARAM_ERROR}: 长青海棠仅支持kw/wy平台`);
-  const id = songInfo?.songmid || songInfo?.id || songInfo?.songId || songInfo?.rid || songInfo?.hash || songId || null;
-  if (!id) throw new Error(`${ERROR_CODES.PARAM_ERROR}: 长青海棠缺少wy songmid/id`);
-  const q = String(quality || "128k").toLowerCase();
-  const level = CHANGQING_WY_LEVEL[q] || "standard";
-  let res = null;
-  let lastError = null;
-  for (let i = 0; i < CHANGQING_WY_URL_TEMPLATES.length; i++) {
-    const target = CHANGQING_WY_URL_TEMPLATES[i]
-      .replace("{id}", encodeURIComponent(String(id)))
-      .replace("{level}", encodeURIComponent(level));
-    try {
-      res = await httpRequestWithRetry(target, {
-        method: "GET",
-        headers: { "User-Agent": getMobileUserAgent(), "Accept": "application/json" },
-        timeout: TIMEOUT_CONFIG.parse,
-        follow_max: 5,
-        cancelToken
-      }, i === CHANGQING_WY_URL_TEMPLATES.length - 1 ? RETRY_TIMES : 0);
-      break;
-    } catch (e) {
-      lastError = e;
-      if (e && (e.canceled || e.code === ERROR_CODES.CANCELED)) throw e;
-      const switchable = e && (e.code === ERROR_CODES.NETWORK_ERROR || e.code === ERROR_CODES.NETWORK_TIMEOUT || e.code === ERROR_CODES.SERVER_ERROR);
-      if (!switchable) throw e;
-    }
+  if (platform !== "kw") {
+    const e = new Error(`${ERROR_CODES.PARAM_ERROR}: 长青海棠仅支持kw平台`);
+    e.code = ERROR_CODES.PARAM_ERROR;
+    throw e;
   }
-  if (!res) throw lastError || new Error(`${ERROR_CODES.NETWORK_ERROR}: 长青海棠域名不可达`);
-  const body = res.body;
-  if (!body || typeof body !== "object") throw new Error(`${ERROR_CODES.SERVER_ERROR}: 长青海棠返回无效`);
-  const data = body.data;
-  if (Number(body.code) !== 200 || !data || typeof data.url !== "string" || !HTTP_URL_REGEX.test(data.url)) {
-    throw new Error(body.msg ? `${ERROR_CODES.NOT_FOUND}: ${body.msg}` : `${ERROR_CODES.NOT_FOUND}: 长青海棠未返回可用链接`);
-  }
-  if (/haitangw\.(?:net|cc)/i.test(data.url)) throw new Error(`${ERROR_CODES.NOT_FOUND}: 长青海棠未跟随到音频直链`);
-  return upgradeToHttps(data.url);
+  return changqingKwGetUrl(platform, songId, quality, songInfo, cancelToken);
 }
 
 function resolveWyExtraSongId(songId, songInfo, label) {
@@ -405,7 +358,13 @@ async function cxzjaWyGetUrl(platform, songId, quality, songInfo, cancelToken = 
   const q = String(quality || "128k").toLowerCase();
   const level = CXZJA_WY_LEVEL[q];
   if (!level) throw new Error(`${ERROR_CODES.PARAM_ERROR}: CXZJA网易不支持音质 ${q}`);
-  const target = `${CXZJA_WY_API}?token=${encodeURIComponent(CXZJA_WY_TOKEN)}&mode=json&rid=${encodeURIComponent(id)}&br=${encodeURIComponent(level)}`;
+  const token = String(USER_CONFIG.cxzjaWyToken || "").trim();
+  if (!token) {
+    const cfgErr = new Error(`${ERROR_CODES.CONFIG_ERROR}: CXZJA网易缺少凭据配置（cxzjaWyToken）`);
+    cfgErr.code = ERROR_CODES.CONFIG_ERROR;
+    throw cfgErr;
+  }
+  const target = `${CXZJA_WY_API}?token=${encodeURIComponent(token)}&mode=json&rid=${encodeURIComponent(id)}&br=${encodeURIComponent(level)}`;
   const res = await httpRequestWithRetry(target, {
     method: "GET",
     headers: { "User-Agent": getMobileUserAgent(), "Accept": "application/json" },
@@ -489,7 +448,13 @@ async function yunmgeKwGetUrl(platform, songId, quality, songInfo, cancelToken =
   const name = String(info.name || info.title || "").trim();
   const singer = Array.isArray(info.singer) ? info.singer.join(" ") : String(info.singer || info.artist || "").trim();
   if (!name || !singer) throw new Error(`${ERROR_CODES.PARAM_ERROR}: 云萌阁酷我需要歌名与歌手`);
-  const target = `${YUNMGE_KW_API}?token=${encodeURIComponent(YUNMGE_KW_TOKEN)}&name=${encodeURIComponent(`${name} ${singer}`)}&n=1&num=10`;
+  const token = String(USER_CONFIG.yunmgeKwToken || "").trim();
+  if (!token) {
+    const cfgErr = new Error(`${ERROR_CODES.CONFIG_ERROR}: 云萌阁酷我缺少凭据配置（yunmgeKwToken）`);
+    cfgErr.code = ERROR_CODES.CONFIG_ERROR;
+    throw cfgErr;
+  }
+  const target = `${YUNMGE_KW_API}?token=${encodeURIComponent(token)}&name=${encodeURIComponent(`${name} ${singer}`)}&n=1&num=10`;
   const res = await httpRequestWithRetry(target, {
     method: "GET",
     headers: { "User-Agent": getMobileUserAgent(), "Accept": "application/json" },
@@ -500,12 +465,20 @@ async function yunmgeKwGetUrl(platform, songId, quality, songInfo, cancelToken =
   const body = res && res.body;
   if (!body || typeof body !== "object") throw new Error(`${ERROR_CODES.SERVER_ERROR}: 云萌阁酷我返回无效`);
   const code = Number(body.code);
-  if (code === 511 || code === 429) {
-    const rateErr = new Error(`${ERROR_CODES.RATE_LIMIT}: 云萌阁酷我请求过频(${code}${body.msg ? " " + body.msg : ""})`);
+  // 上游错误码文档（api.yunmge.com/docx-song_bot.html）：
+  // 511 频率过高、517 请求过于频繁被临时限制、508 今日 token 次数达上限、514 今日接口次数上限 → 限流类；
+  // 503 维护、530 服务异常 → 服务端错误（不能落 NOT_FOUND 诱导换歌/误判歌曲不存在）。
+  if (code === 511 || code === 517 || code === 429 || code === 508 || code === 514) {
+    const rateErr = new Error(`${ERROR_CODES.RATE_LIMIT}: 云萌阁酷我请求受限(${code}${body.msg ? " " + body.msg : ""})`);
     rateErr.code = ERROR_CODES.RATE_LIMIT;
     throw rateErr;
   }
   const msg = body.msg || body.message;
+  if (code === 503 || code === 530) {
+    const svcErr = new Error(`${ERROR_CODES.SERVER_ERROR}: 云萌阁酷我服务异常(${code}${msg ? " " + msg : ""})`);
+    svcErr.code = ERROR_CODES.SERVER_ERROR;
+    throw svcErr;
+  }
   if (code !== 200) {
     throw new Error(msg ? `${ERROR_CODES.NOT_FOUND}: ${msg}` : `${ERROR_CODES.NOT_FOUND}: 云萌阁酷我未返回可用链接`);
   }
@@ -554,14 +527,19 @@ async function nanorockyWyGetUrl(platform, songId, quality, songInfo, cancelToke
 }
 
 async function huibqGetUrl(platform, songId, quality, songInfo, cancelToken = null) {
-  if (!HUIBQ_API || !HUIBQ_REQUEST_KEY) throw new Error(`${ERROR_CODES.CONFIG_ERROR}: Huibq未配置`);
+  const requestKey = String(USER_CONFIG.huibqRequestKey || "").trim();
+  if (!HUIBQ_API || !requestKey) {
+    const cfgErr = new Error(`${ERROR_CODES.CONFIG_ERROR}: Huibq未配置（需 huibqRequestKey）`);
+    cfgErr.code = ERROR_CODES.CONFIG_ERROR;
+    throw cfgErr;
+  }
   const songIdVal = songInfo?.hash ?? songInfo?.songmid ?? songId;
   if (!songIdVal) throw new Error(`${ERROR_CODES.PARAM_ERROR}: Huibq缺少ID`);
   const selectedQuality = String(quality || "128k").toLowerCase(); // v1.0 (D10)：链级已过滤，直接音质
   const url = `${HUIBQ_API}/url/${platform}/${encodeURIComponent(songIdVal)}/${encodeURIComponent(selectedQuality)}`;
   const res = await httpRequestWithRetry(url, {
     method: "GET",
-    headers: { "Content-Type": "application/json", "User-Agent": getMobileUserAgent(), "X-Request-Key": HUIBQ_REQUEST_KEY },
+    headers: { "Content-Type": "application/json", "User-Agent": getMobileUserAgent(), "X-Request-Key": requestKey },
     timeout: resolveColdStartTimeout(cfg('coldStartTimeoutMs', 5000), cfg('raceBudgetMs', 12000)), // v8.14.1：冷启动超时不得超过总预算
     cancelToken
   });
@@ -649,58 +627,70 @@ async function juheGetUrl(platform, songId, quality, songInfo, cancelToken = nul
   throw new Error(`${ERROR_CODES.NOT_FOUND}: Juhe响应异常(${d?.msg || "未知"})`);
 }
 
+let qingliangPrimaryCooldownUntil = 0;
+const QINGLIANG_TX_PRIMARY_COOLDOWN_MS = 10 * 60 * 1000;
+
 async function qingliangTxGetUrl(platform, songId, quality, songInfo, cancelToken = null) {
   assertProviderPlatform(platform, ["tx"], "晴亮只注册了 tx");
   const mid = resolveTxSongMid(songId, songInfo, "晴亮tx");
-  try {
-    const res = await httpRequestWithRetry(QINGLIANG_TX_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded",
-        "Referer": "https://music.lzmhhh.com/",
-        "User-Agent": getMobileUserAgent()
-      },
-      body: `id=${encodeURIComponent(mid.trim())}&type=qq`,
-      timeout: QINGLIANG_TX_TIMEOUT_MS,
-      cancelToken
-    }, 1);
-    const d = res && res.body;
-    const code = d && d.code !== undefined && d.code !== null ? String(d.code) : "";
-    const data = d && d.data;
-    const url = typeof data === "string" ? data : (data && typeof data.url === "string" ? data.url : "");
-    if (code === "1" && typeof url === "string" && /^https?:/.test(url)) {
-      const u = upgradeToHttps(url);
-      // v8.16（借 xinglan 的 freeTrialInfo/RS0 思路）：接口层已给结构化试听标记，或链是 QQ 试听前缀，
-      // 就直接判片段——省一次 Range，也不让 60s 片段被当全曲交付；fragmentUrl 带出去供 B 方案兜底。
-      if (trialMarkOf(d) || isPreviewFragmentUrl(u)) {
-        throw previewFragmentError("晴亮tx只给试听片段", u, "128k");
-      }
-      return u;
-    }
-    // v9.8：主线路 HTTP 200 但 code!=="1" 或未给直链时，旧实现 try 正常结束返回 undefined，
-    // 永远进不了 catch 切备用（晴亮主域 401 NEED_PASS 时整源直接失败）。显式抛错走备用线路。
-    throw new Error(`${ERROR_CODES.NOT_FOUND}: 晴亮主线路未返回有效直链(code=${code || "?"})`);
-  } catch (primaryErr) {
-    // R87：主线路（qq-lzm）已实测 401 NEED_PASS，不再让整条源直接失败——切上游 v2.1.0 的 qq-dedicated 线路。
-    // 只有「线路不可用」类失败才切备用。以下三类必须原样上抛，换成备用会改变语义：
-    //   ①取消/超时（AbortError / CANCELED）——用户主动放弃，不是线路故障；
-    //   ②PREVIEW_FRAGMENT——主线路**成功返回了链**但只有试听片段，交上层按片段策略处理（R87 前 A3d 在此回归过）；
-    //   ③PARAM_ERROR——请求参数本身不合法，换线路也一样失败，徒增一次外呼。
-    if (primaryErr && (primaryErr.name === 'AbortError'
-      || primaryErr.code === ERROR_CODES.CANCELED
-      || primaryErr.code === ERROR_CODES.PREVIEW_FRAGMENT
-      || primaryErr.code === ERROR_CODES.PARAM_ERROR)) throw primaryErr;
+  let primaryErr = null;
+  // v10.3.1：主线路已实测 401 NEED_PASS，命中鉴权拒绝后在进程内冷却 10 分钟，直接走已验证可用的
+  // 备用线路（xunhuisi），避免每次都先打一遍死主域拖慢整条 tx 链；冷却到期会自动再探主域（可复活）。
+  if (Date.now() >= qingliangPrimaryCooldownUntil) {
     try {
-      return await qingliangTxBackupGetUrl(mid.trim(), cancelToken);
-    } catch (backupErr) {
-      const err = new Error(`${ERROR_CODES.NOT_FOUND}: 晴亮tx主线路失败(${primaryErr && primaryErr.message ? primaryErr.message : primaryErr})，备线路亦失败(${backupErr && backupErr.message ? backupErr.message : backupErr})`);
-      err.code = ERROR_CODES.NOT_FOUND;
-      err.detail = [primaryErr, backupErr];
-      throw err;
+      const res = await httpRequestWithRetry(QINGLIANG_TX_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "Referer": "https://music.lzmhhh.com/",
+          "User-Agent": getMobileUserAgent()
+        },
+        body: `id=${encodeURIComponent(mid.trim())}&type=qq`,
+        timeout: QINGLIANG_TX_TIMEOUT_MS,
+        cancelToken
+      }, 1);
+      const d = res && res.body;
+      const code = d && d.code !== undefined && d.code !== null ? String(d.code) : "";
+      const data = d && d.data;
+      const url = typeof data === "string" ? data : (data && typeof data.url === "string" ? data.url : "");
+      if (code === "1" && typeof url === "string" && /^https?:/.test(url)) {
+        const u = upgradeToHttps(url);
+        // v8.16（借 xinglan 的 freeTrialInfo/RS0 思路）：接口层已给结构化试听标记，或链是 QQ 试听前缀，
+        // 就直接判片段——省一次 Range，也不让 60s 片段被当全曲交付；fragmentUrl 带出去供 B 方案兜底。
+        if (trialMarkOf(d) || isPreviewFragmentUrl(u)) {
+          throw previewFragmentError("晴亮tx只给试听片段", u, "128k");
+        }
+        return u;
+      }
+      // v9.8：主线路 HTTP 200 但 code!=="1" 或未给直链时，旧实现 try 正常结束返回 undefined，
+      // 永远进不了 catch 切备用（晴亮主域 401 NEED_PASS 时整源直接失败）。显式抛错走备用线路。
+      primaryErr = new Error(`${ERROR_CODES.NOT_FOUND}: 晴亮主线路未返回有效直链(code=${code || "?"})`);
+    } catch (primaryCatch) {
+      primaryErr = primaryCatch;
+      // 只有「线路不可用」类失败才切备用。以下三类必须原样上抛，换成备用会改变语义：
+      //   ①取消/超时（AbortError / CANCELED）——用户主动放弃，不是线路故障；
+      //   ②PREVIEW_FRAGMENT——主线路**成功返回了链**但只有试听片段，交上层按片段策略处理；
+      //   ③PARAM_ERROR——请求参数本身不合法，换线路也一样失败，徒增一次外呼。
+      if (primaryErr && (primaryErr.name === 'AbortError'
+        || primaryErr.code === ERROR_CODES.CANCELED
+        || primaryErr.code === ERROR_CODES.PREVIEW_FRAGMENT
+        || primaryErr.code === ERROR_CODES.PARAM_ERROR)) throw primaryErr;
+      if (primaryErr && primaryErr.code === ERROR_CODES.LINK_EXPIRED) {
+        qingliangPrimaryCooldownUntil = Date.now() + QINGLIANG_TX_PRIMARY_COOLDOWN_MS;
+      }
     }
+  } else {
+    primaryErr = new Error(`${ERROR_CODES.LINK_EXPIRED}: 晴亮主线路冷却中(最近一次鉴权失败)`);
+  }
+  try {
+    return await qingliangTxBackupGetUrl(mid.trim(), cancelToken);
+  } catch (backupErr) {
+    const err = new Error(`${ERROR_CODES.NOT_FOUND}: 晴亮tx主线路失败(${primaryErr && primaryErr.message ? primaryErr.message : primaryErr})，备线路亦失败(${backupErr && backupErr.message ? backupErr.message : backupErr})`);
+    err.code = ERROR_CODES.NOT_FOUND;
+    err.detail = [primaryErr, backupErr];
+    throw err;
   }
 }
-
 // R87：qq-dedicated 备用线路（上游 qingliang v2.1.0 原样移植）。
 // 成功形：{ code:200, msg:"解析成功", music_url:"https://isure6.stream.qqmusic.qq.com/…m4a", quality:"M4A高品质(320kbps AAC)" }。
 // 只认 code===200 且 music_url 为 http(s) 串，其余一律结构化失败（不猜、不兜底成 1 号歌）。
@@ -1120,7 +1110,13 @@ async function qishuiFallbackGetUrl(platform, songId, quality, songInfo, cancelT
         }
         return it.id !== undefined && it.id !== null && String(it.id).trim() !== "";
       });
-      if (!matched.length) throw new Error("汽水搜索未命中同名歌手匹配");
+      if (!matched.length) {
+        // 两个 host 共用同一套搜索目录；搜索已成功返回但未命中时重试第二个 host 只会放大耗时，
+        // 标记 noRetryHost 直接收口（网络/上游错误仍允许切备域）。
+        const missErr = new Error("汽水搜索未命中同名歌手匹配");
+        missErr.noRetryHost = true;
+        throw missErr;
+      }
       let hit;
       if (q === "flac") {
         const durOk = matched.filter((it) => {
@@ -1163,6 +1159,8 @@ async function qishuiFallbackGetUrl(platform, songId, quality, songInfo, cancelT
     } catch (e) {
       lastErr = e;
       if (e && (e.canceled || e.code === ERROR_CODES.CANCELED)) throw e;
+      // 同一搜索目录未命中时不再切第二个 host，避免把一次失败放大成两倍超时。
+      if (e && e.noRetryHost) break;
       // flac 已命中歌曲后官方原版失败没有再换搜索镜像重试的意义（原版接口不依赖 qs 镜像），直接收口。
       if (q === "flac" && flacMatched) break;
     }
@@ -1437,17 +1435,13 @@ module.exports = {
   KUGOU_SEARCH_API,
   KUGOU_TRACKER_API,
   KUWOSTREAM_API,
-  HELLOWORLD_HTW_API,
   CHANGQING_KW_URL_TEMPLATE,
   CXZJA_WY_API,
-  CXZJA_WY_TOKEN,
   BILEIZHEN_WY_API,
   NANOROCKY_WY_API,
   BAIMUSIC_WY_API,
   YUNMGE_KW_API,
-  YUNMGE_KW_TOKEN,
   HUIBQ_API,
-  HUIBQ_REQUEST_KEY,
   resolveColdStartTimeout,
   isHuibqFailMsg,
   QINGLIANG_TX_URL,

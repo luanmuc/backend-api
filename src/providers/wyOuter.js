@@ -27,8 +27,8 @@ module.exports = {
   "minQuality": null,
   "maxQualityByPlatform": null,
   "identityStrict": false,
-  "reviewAt": null,
-  "reviewEveryDays": null,
+  "reviewAt": "2026-12-21",
+  "reviewEveryDays": 90,
   "note": "官方 outer 直连，默认只做 128k",
   "probe": {
     "tier": "core",

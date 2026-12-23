@@ -2,9 +2,9 @@
 /**
  * v8.17 每日出链抽样
  *
- * 定位：probe.js 只回答“端点活着没”，source-audit.js 回答“能不能真出链”但要全量跑。
+ * 定位：probe.js 只回答“端点活着没”，source-audit.js 回答“能不能真出链且可播”但要全量跑。
  * 本脚本是两者的中间层——每天对**启用中的源**各抽 1 首固定样例（128k），
- * 把“端点活着 ≠ 能出链”这条缺口补上，成本约 10 个请求。
+ * 把“端点活着 ≠ 能出可播链接”这条缺口补上（源审计的 ok 已纳入 Range/音频校验）。
  *
  * 产物：docs/chain-sample.jsonl（按 date+src 去重、30 天滚动）
  * 用法：node scripts/chain-sample.js [--strict]
@@ -66,7 +66,7 @@ function main() {
   fs.writeFileSync(OUT, merged.map(r => JSON.stringify(r)).join('\n') + '\n')
 
   const okN = rows.filter(r => r.ok).length
-  console.log(`✅ [chain-sample] ${date} 启用源 ${rows.length}，出链成功 ${okN}/${rows.length}`)
+  console.log(`✅ [chain-sample] ${date} 启用源 ${rows.length}，出链且可播 ${okN}/${rows.length}`)
   const failed = rows.filter(r => !r.ok)
   for (const r of failed) console.log(`   ❌ ${r.src}（${r.plat}）${r.code}${r.playable ? ' ' + r.playable : ''}`)
   if (STRICT && failed.length) process.exit(1)

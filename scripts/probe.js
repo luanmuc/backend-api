@@ -58,8 +58,8 @@ const PLATFORM_MAP = [
   {
     name: '网易云 wy',
     qualities: '128k / 320k / flac / flac24bit',
-    mainSources: '念心MCP / 星海后端 / 长青海棠 / wyOuter',
-    endpointKeys: ['mcp.nianxinxz.com', 'kxwa.top/lx/api', 'musicapi.haitangw.net/music/wy_song_kw.php', 'oiapi.net/api/Music_163', 'music.163.com/song/media/outer/url'],
+    mainSources: '念心MCP / 星海后端 / wyOuter',
+    endpointKeys: ['mcp.nianxinxz.com', 'kxwa.top/lx/api', 'music.163.com/song/media/outer/url'],
   },
   {
     name: '酷我 kw',
@@ -71,7 +71,7 @@ const PLATFORM_MAP = [
     name: 'QQ tx',
     qualities: '128k / 320k / flac',
     mainSources: 'suyinKuwo / 晴亮(tx) 主备 / 落月(tx) / 念心MCP',
-    endpointKeys: ['music.lzmhhh.com', 'api.xunhuisi.store', 'api.vkeys.cn', 'mcp.nianxinxz.com', 'oiapi.net/api/QQ_Music'],
+    endpointKeys: ['music.lzmhhh.com', 'api.xunhuisi.store', 'api.vkeys.cn', 'mcp.nianxinxz.com'],
   },
   {
     name: '酷狗 kg',
@@ -333,15 +333,9 @@ async function rangeOk(audioUrl, expectSec, expectQuality) {
 const PAYLOAD_CHECKS = [
   { key: 'antiserver.kuwo.cn/anti.s', src: 'kuwoOfficial', plat: 'kw', expectSec: 269 }, // 实测交付 269.7s
   { key: 'oiapi.net/api/Kuwo', src: 'suyinKuwo', plat: 'kw' },
-  { key: 'oiapi.net/api/Music_163', src: 'suyin163', plat: 'wy' },
-  { key: 'c.wwwweb.top', src: 'ikun', plat: 'kw' },
   // R85：星海官方 v3.2.23 统一到 yy.kxwa.top（旧 yy1/yy 被注册局 serverHold）。
   // registry 里只有这一条 payload，必须有真实取链校验；key 不带协议，避免与 http 形态分叉。
   { key: 'yy.kxwa.top/lx/api', src: 'xinghaiBackend', plat: 'kw' },
-  { key: 'api.xcvts.cn/api/music/migu', src: 'suyinMigu', plat: 'mg' },
-  { key: 'lxmusicapi.onrender.com', src: 'huibq', plat: 'kw' },
-  { key: 'oiapi.net/api/QQ_Music', src: 'suyinQQ', plat: 'tx' },
-  { key: 'api.music.lerd.dpdns.org', src: 'juheTx', plat: 'tx' },
   // R80：Audius 元数据端点（payload）。key 带 `QJpGKw?`，避免把相邻的 `/stream`（kind=endpoint）也当成取链型。
   { key: 'api.audius.co/v1/tracks/QJpGKw?', src: 'audius', plat: 'au' },
 ];
@@ -473,8 +467,21 @@ if (require.main === module) (async () => {
   // audius 基址连续 10 天被误报）。真正的新域名/新路径仍会命中，漂移校验不丢。
   const isRegisteredUrl = (u) => {
     if (registryByUrl().has(u)) return true;
+    const bare = u.split('#')[0].split('?')[0];
+    if (registryByUrl().has(bare)) return true;
     const prefix = u.endsWith('/') ? u : `${u}/`;
-    return endpoints.some(r => r === u || r.startsWith(prefix) || r.startsWith(`${u}?`));
+    if (endpoints.some(r => r === u || r.startsWith(prefix) || r.startsWith(`${u}?`) || r.split('?')[0] === bare)) return true;
+    // v10.3.1：注册表里登记的 root 基址（如 c.wwwweb.top、onrender.com、nanorocky.top/）
+    // 覆盖同 origin 下的实现路径；否则源码里的 /music/url 等具体路径每天被误报“未登记”。
+    try {
+      const su = new URL(bare);
+      return endpoints.some(r => {
+        try {
+          const ru = new URL(r);
+          return ru.origin === su.origin && (ru.pathname === '/' || ru.pathname === '');
+        } catch (e) { return false; }
+      });
+    } catch (e) { return false; }
   };
   const unregistered = extractEndpoints(src).filter(u => !isRegisteredUrl(u));
   if (unregistered.length) {

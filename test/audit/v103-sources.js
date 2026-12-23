@@ -6,6 +6,7 @@
  * - flac 只取 2000kflac 且 .flac 结尾项（不取 m4a / 4000kflac）
  * - code 511/429 归一 RATE_LIMIT（err.code）
  */
+globalThis.__lxSourceConfig = { yunmgeKwToken: 'api-0123456789abcdef0123' };
 const assert = require('assert');
 const path = require('path');
 
@@ -69,7 +70,7 @@ async function recAsync(id, name, fn) {
     assert.ok(spec, '缺少 yunmgeKw 规格');
     assert.strictEqual(spec.name, '云萌阁酷我');
     assert.strictEqual(spec.lifecycle, 'active');
-    assert.strictEqual(spec.defaultEnabled, true);
+    assert.strictEqual(spec.defaultEnabled, false);
     assert.deepStrictEqual(spec.platforms, ['kw']);
     assert.deepStrictEqual(spec.qualitys, ['128k', '320k', 'flac']);
     assert.strictEqual(spec.chain.kw, 11);
@@ -78,6 +79,7 @@ async function recAsync(id, name, fn) {
     assert.strictEqual(spec.order, 25);
     assert.ok(H.yunmgeKw, '缺少 yunmgeKw handler');
     assert.strictEqual(mod.__debug && typeof H.yunmgeKw.fn, 'function');
+    mod.runtimeToggles.yunmgeKw = true;
     const kwChain = mod.buildSourceChain('kw', 'flac');
     assert.strictEqual(kwChain[kwChain.length - 1].id, 'yunmgeKw', 'yunmgeKw 应在 kw flac 链尾');
   });
@@ -118,13 +120,21 @@ async function recAsync(id, name, fn) {
     assert.strictEqual(await H.yunmgeKw.fn('kw', '228908', '128k', INFO), 'https://car-er.kuwo.cn/128.mp3');
   });
 
-  await recAsync('V103-4', 'yunmgeKw：511/429 归一 RATE_LIMIT（err.code），业务失败归一 NOT_FOUND', async () => {
-    for (const code of [511, 429]) {
+  await recAsync('V103-4', 'yunmgeKw：511/517/429/508/514 归一 RATE_LIMIT，503/530 归一 SERVER_ERROR，业务失败归一 NOT_FOUND', async () => {
+    for (const code of [511, 517, 429, 508, 514]) {
       mockResponder = () => json({ code, msg: '接口请求频率过高（每秒上限1次），请稍后再试' });
       await assert.rejects(
         () => H.yunmgeKw.fn('kw', '228908', '128k', INFO),
         (e) => /RATE_LIMIT/.test(String(e.message)) && e.code === mod.ERROR_CODES.RATE_LIMIT,
         `code ${code} 应归一 RATE_LIMIT`
+      );
+    }
+    for (const code of [503, 530]) {
+      mockResponder = () => json({ code, msg: '上游服务暂不可用' });
+      await assert.rejects(
+        () => H.yunmgeKw.fn('kw', '228908', '128k', INFO),
+        (e) => /SERVER_ERROR/.test(String(e.message)) && e.code === mod.ERROR_CODES.SERVER_ERROR,
+        `code ${code} 应归一 SERVER_ERROR`
       );
     }
     mockResponder = () => json({ code: 404, msg: '歌曲不存在' });

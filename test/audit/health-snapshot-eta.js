@@ -53,9 +53,12 @@ check('S2 localThrottle 是只读投影，不改变 eligible', () => {
 
 check('S3 coldStart 只做可见 reason，不阻断资格', () => {
   const m = fresh()
-  m.runtimeToggles.huibq = true // 2026-11-20：huibq 默认关闭（上游暂停），本组验证 coldStart 语义需先启用
-  const item = m.__debug.getHealthSnapshot().huibq
-  assert(item && item.coldStart, 'huibq 应带 coldStart 标记')
+  // 现役源均已无 coldStart 声明；临时给 suyinKuwo 打标验证投影语义，用完还原。
+  const handler = m.SOURCE_HANDLERS.suyinKuwo
+  handler.coldStart = true
+  const item = m.__debug.getHealthSnapshot().suyinKuwo
+  handler.coldStart = false
+  assert(item && item.coldStart, 'suyinKuwo 应带 coldStart 标记')
   assert(item.coldStart.reason === 'COLD_START', `reason=${item.coldStart.reason}`)
   assert(item.eligible === true, `冷启动不得阻断 eligible：${item.eligible}`)
 })
@@ -100,7 +103,7 @@ check('S8 排序函数自带 eligible 防线', () => {
   const out = m.sortChainByHealth([
     { id: 'suyinKuwo', eligible: true },
     { id: 'changqingVip', eligible: false },
-    { id: 'ikun', skipReason: 'QUALITY_SHORT_CIRCUIT' },
+    { id: 'cxzjaWy', skipReason: 'QUALITY_SHORT_CIRCUIT' },
   ])
   assert(out.length === 1 && out[0].id === 'suyinKuwo', `过滤结果 ${JSON.stringify(out.map(x => x.id))}`)
 })
@@ -126,13 +129,10 @@ check('S10 生产探测配置只保留 handler 目标，不携带旧 URL 字段'
 // 改成对真实设计取证：所有源带 twoSong 标记（执行期据此展开）+ 跨轮次必须换歌 + 多目标源目标间必须是不同歌。
 check('S11 twoSong 标记全覆盖、跨轮轮换歌曲、多目标源单轮不同歌', () => {
   const m = fresh()
-  m.runtimeToggles.huibq = true // 2026-11-20：关闭的源不进探测配置，本组按 13 源全开口径验证
-  m.runtimeToggles.ikun = true  // 2026-12-10（R86）：ikun 上游归档关源，同样按全开口径验证
-  m.runtimeToggles.juheTx = true // 2026-12-10（R87）：juheTx CF 1027 关源，同样按全开口径验证
-  m.runtimeToggles.suyin163 = true // 2026-12-17（v9.8）：suyin163 默认暂停，本组仍按全 19 源口径验证探测配置
+  for (const k of Object.keys(m.runtimeToggles)) m.runtimeToggles[k] = true // 全开 19 个登记源口径验证探测配置
   const cfg0 = m.buildProbeConfig()
   const ids = Object.keys(cfg0)
-  assert(ids.length === 25, `探测配置源数 ${ids.length}`)
+  assert(ids.length === 19, `探测配置源数 ${ids.length}`)
   for (const [id, pc] of Object.entries(cfg0)) {
     assert(pc.twoSong === true, `${id} 缺 twoSong 标记（probeSingleSource 不会展开第二首）`)
   }

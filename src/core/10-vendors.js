@@ -27,9 +27,9 @@ const LINGCHUAN_API = "https://api.lingchuan.com/v1";
 const XINGHAI_BACKEND_APIS = ["https://yy.kxwa.top/lx/api/"];
 const XINGHAI_BACKEND_API = XINGHAI_BACKEND_APIS[0];
 
-const KUWO_SEARCH_API = "http://search.kuwo.cn/r.s";
+const KUWO_SEARCH_API = "https://search.kuwo.cn/r.s";
 
-const KUWO_CONVERT_API = "http://antiserver.kuwo.cn/anti.s";
+const KUWO_CONVERT_API = "https://antiserver.kuwo.cn/anti.s";
 
 const QQ_SEARCH_API = "https://c.y.qq.com/soso/fcgi-bin/client_search_cp";
 
@@ -39,7 +39,7 @@ const CROSS_PLATFORM_NAMES = { tx: "QQ音乐", wy: "网易云音乐", kw: "酷�
 
 const IKUN_API = "https://c.wwwweb.top";
 
-const HELLOWORLD_KW_CONVERT_API = "http://nmobi.kuwo.cn/mobi.s";
+const HELLOWORLD_KW_CONVERT_API = "https://nmobi.kuwo.cn/mobi.s";
 
 const REPORT_QUALITIES = {
   wy: ["128k", "320k", "flac", "flac24bit"],   // v9.9：念心 MCP jymaster 96k/24bit；outer/suyin163=128k；suyinKuwo=flac兜底

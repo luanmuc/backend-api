@@ -333,12 +333,15 @@ const GOOD = { name: '晴天', singer: '周杰伦', duration: 271000, songmid: '
     // 2026-11-20：huibq 已默认关闭（上游 onrender 服务被 owner 暂停），
     // 本组测的是「coldStart 源连续探测失败不被 autoOff」这条策略，
     // 与默认开关无关——临时开启以恢复前提，用完不还原（实例即弃）。
-    m6.runtimeToggles.huibq = true;
+    // 当前现役源无 coldStart=true 的声明；临时给 helloworldKw 打上 coldStart 验证豁免语义，用完还原。
+    m6.runtimeToggles.helloworldKw = true;
+    m6.SOURCE_HANDLERS.helloworldKw.coldStart = true;
     const pick6 = id => { const s = m6.getHealthSnapshot(); return (s.sources && s.sources[id]) || s[id] };
-    m6.applyProbeResult('huibq', false);
-    m6.applyProbeResult('huibq', false);
-    const cold6 = pick6('huibq');
-    rec('O6a', '冷启动源（huibq）连续 2 次探测失败不自动关闭',
+    m6.applyProbeResult('helloworldKw', false);
+    m6.applyProbeResult('helloworldKw', false);
+    const cold6 = pick6('helloworldKw');
+    m6.SOURCE_HANDLERS.helloworldKw.coldStart = false;
+    rec('O6a', '冷启动源（临时标 coldStart）连续 2 次探测失败不自动关闭',
       cold6 && cold6.autoOff === false && cold6.offReason == null,
       `autoOff=${cold6 && cold6.autoOff} offReason=${cold6 && cold6.offReason}`);
     m6.applyProbeResult('suyinKuwo', false);

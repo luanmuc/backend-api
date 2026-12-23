@@ -1,4 +1,4 @@
-// changqingVip: 长青海棠（kw/wy）
+// changqingVip: 长青海棠（kw-only；wy 上游 404 已下线）
 
 module.exports = {
   "id": "changqingVip",
@@ -6,21 +6,18 @@ module.exports = {
   "lifecycle": "active",
   "defaultEnabled": true,
   "platforms": [
-    "kw",
-    "wy"
+    "kw"
   ],
   "chain": {
-    "kw": 6,
-    "wy": 10
+    "kw": 6
   },
   "upstreamGroup": "changqing-haitang",
   "auth": "none",
-  "maxQuality": "flac24bit",
+  "maxQuality": "flac",
   "qualitys": [
     "128k",
     "320k",
-    "flac",
-    "flac24bit"
+    "flac"
   ],
   "anchors": [
     "rid",
@@ -33,13 +30,11 @@ module.exports = {
   "verified": false,
   "coldStart": false,
   "minQuality": null,
-  "maxQualityByPlatform": {
-    "kw": "flac"
-  },
+  "maxQualityByPlatform": null,
   "identityStrict": false,
   "reviewAt": "2026-12-20",
   "reviewEveryDays": 30,
-  "note": "2026-12-20 实测：kw 走 /music/kw.php（standard/higher/lossless，302 落 M500/M800/F000，上限 flac）；wy 走 /music/wy_song_kw.php（standard/exhigh/lossless/sky；sky 返 96kHz/24bit FLAC，flac24bit 映射 sky），主备主机 haitangw.net / haitangw.cc",
+  "note": "v10.3.1：kw 走 /music/kw.php（standard/higher/lossless，302 落 M500/M800/F000，上限 flac）；wy 主备 JSON 接口 2026-12-23 实测 404 已删除平台声明与链位",
   "probe": {
     "tier": "secondary",
     "quality": "128k",
@@ -55,9 +50,7 @@ module.exports = {
     }
   },
   "endpoints": [
-    "https://musicapi.haitangw.net/music/kw.php?type=mp3&id={id}&level={level}",
-    "https://musicapi.haitangw.net/music/wy_song_kw.php?type=json&id={id}&level={level}",
-    "https://music.haitangw.cc/music/wy_song_kw.php?type=json&id={id}&level={level}"
+    "https://musicapi.haitangw.net/music/kw.php?type=mp3&id={id}&level={level}"
   ],
   "faultDomain": "haitangw",
   "order": 7,

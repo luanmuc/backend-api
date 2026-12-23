@@ -93,9 +93,6 @@ function loadSource(noConsole) {
   if (noConsole) globalThis.console = undefined; // 模拟 D11：无 console 宿主
   try {
     require(SRC);
-    // 2026-11-20：huibq 默认关闭（上游 onrender 被 owner 暂停）。本冒烟测的是「能力」而非「默认开关」，
-    // 统一临时开启；默认关闭与手动开启两条路径由 T38 单独验证。
-    require(SRC).runtimeToggles.huibq = true;
     if (noConsole) globalThis.console = saved;
     return null;
   } catch (e) {
@@ -514,37 +511,17 @@ async function test(name, fn) {
   for (const s of Object.values(snapV19b)) limitCountB += s.rateLimitCount || 0;
   assert.ok(limitCountB === limitCountA, `退避期内应跳过(计数不增长)：${limitCountA} → ${limitCountB}`);
 
-  console.log('[T20] v8.13 Juhe(tx)：303 重定向协议→直链，tx 第二源');
-  resetMock();
-  const unlockRes = await requestHandler({ action: 'toggle', source: 'tx', info: { id: 'juheTx', enabled: true } });
-  assert.ok(unlockRes && unlockRes.id === 'juheTx', 'toggle 解锁 juheTx 应成功');
-  const juheRoute = (u) => {
-    if (u.includes('api.music.lerd.dpdns.org/tx')) {
-      return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify({
-        code: 303,
-        data: {
-          request: { url: 'https://api.vkeys.cn/v2/music/tencent/geturl?mid=T1&quality=6', options: { method: 'GET', headers: { 'User-Agent': 'okhttp' } } },
-          response: { check: { key: ['body', 'code'], value: 200 }, url: ['body', 'data', 'url'] }
-        }
-      }) };
+  console.log('[T20] v10.4.0 退役源已从注册表/开关/链中移除（一进一出收口）');
+  {
+    for (const id of ['suyin163', 'huibq', 'juheTx', 'ikun', 'suyinQQ', 'suyinMigu']) {
+      assert.ok(!(id in mod.SOURCE_HANDLERS), `退役源 ${id} 不应在 SOURCE_HANDLERS`);
+      assert.ok(!(id in mod.SOURCE_TOGGLES), `退役源 ${id} 不应在 SOURCE_TOGGLES`);
+      for (const p of ['kw', 'wy', 'tx', 'mg', 'kg', 'au']) {
+        assert.ok(!mod.buildSourceChain(p, '128k').some(h => h.id === id), `${p} 链不应含退役源 ${id}`);
+      }
     }
-    if (u.includes('api.vkeys.cn')) {
-      return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: 200, data: { url: 'https://example.com/juhe-tx.flac' } }) };
-    }
-    return { error: 'ECONNREFUSED' };
-  };
-  mockRoute = juheRoute;
-  // v9.9：念心MCP（tx:5）直接拼 URL，其交付探针默认会成功抢答；本组只测 Juhe 303 路径，probeRoute 仅放行 Juhe 直链。
-  probeRoute = (u) => (String(u).includes('example.com/juhe-tx.flac') ? audioRoute(u) : { statusCode: 404, headers: {}, body: '' });
-  // 2026-11-21：juheTx 能力声明由 flac 下调为 320k（flac 档实测实返 audio/mpeg），
-  // 请求档位跟着改成 320k，否则它会被 maxQuality 过滤掉、链里根本没有它。
-  const juheUrl = await requestUrl('tx', '320k', { name: 'Juhe链路测试曲', singer: '测试', duration: 200000, songmid: '004Z8Ihr0JIu5s' });
-  probeRoute = null;
-  assert.ok(typeof juheUrl === 'object' && juheUrl.url.includes('example.com/juhe-tx.flac'), `Juhe tx 应经303校验返回直链，实际 ${JSON.stringify(juheUrl)}`);
-  assert.ok(juheUrl.subSource === 'juheTx', `Juhe 路径应透出子源(juheTx): ${JSON.stringify(juheUrl)}`);
-  const snapV20 = mod.getHealthSnapshot();
-  assert.ok(snapV20.juheTx, '快照应含 juheTx');
-  assert.ok(snapV20.juheTx.maxQuality === '320k', 'juheTx 能力声明应为 320k（flac 档实测实返 mp3）');
+    assert.strictEqual(Object.keys(mod.SOURCE_HANDLERS).length, 19, '登记源应为 19');
+  }
 
   console.log('[T21] v9.15.0 健康分排序：静态 verified 不再加权，冷启动按链位先验');
   const fakeChain = [
@@ -626,41 +603,21 @@ async function test(name, fn) {
   const lastQs = Object.values(snapV25).map(x => x.lastQuality).filter(Boolean);
   assert.ok(lastQs.length >= 1, `应有源记录实际交付音质 lastQuality，实际 ${JSON.stringify(lastQs)}`);
 
-  console.log('[T26] v4.0 Juhe源族扩充：tx 303→vkeys→直链全链路，wy/kg/mg 四源注册');
-  resetMock();
-  // v6.0(A1)：Juhe 默认关闭（上游实测不可用）——本用例手动开启 juheTx 验证协议链路
-  await requestHandler({ action: 'toggle', source: 'tx', info: { id: 'juheTx', enabled: true } });
-  const juheRoute26 = (u) => {
-    if (u.includes('api.music.lerd.dpdns.org/tx')) {
-      return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify({
-        code: 303,
-        data: {
-          request: { url: 'https://api.vkeys.cn/v2/music/tencent/geturl?mid=T1&quality=6', options: { method: 'GET' } },
-          response: { check: { key: ['body', 'code'], value: 200 }, url: ['body', 'data', 'url'] }
-        }
-      }) };
+  console.log('[T26] v10.4.0 Provider Contract：19 登记 / 19 上链 / 0 观察，全源快照与退役源清理');
+  {
+    for (const id of Object.keys(mod.SOURCE_HANDLERS)) {
+      assert.ok(mod.getHealthSnapshot()[id], `快照应含登记源 ${id}`);
     }
-    if (u.includes('api.vkeys.cn')) {
-      return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: 200, data: { url: 'https://example.com/juhe-tx.flac' } }) };
-    }
-    // 竞速隔离：仅 Juhe tx 链路可用
-    return { error: 'ECONNREFUSED' };
-  };
-  mockRoute = juheRoute26;
-  probeRoute = (u) => (String(u).includes('mcp.nianxinxz.com') ? { statusCode: 404, headers: {}, body: '' } : audioRoute(u));
-  const txUrl = await requestUrl('tx', 'flac', { name: 'Juhe tx 测试曲', singer: '测试', duration: 200000, songmid: '004Z8Ihr0JIu5s' });
-  probeRoute = null;
-  assert.ok(typeof txUrl === 'object' && txUrl.url.includes('example.com/juhe-tx.flac'), `Juhe tx 应经303校验返回直链，实际 ${JSON.stringify(txUrl)}`);
-  assert.ok(txUrl.subSource, `Juhe tx 路径应透出子源(juheTx): ${JSON.stringify(txUrl)}`);
-  const snapV26 = mod.getHealthSnapshot();
-  for (const id of Object.keys(mod.SOURCE_HANDLERS)) {
-    assert.ok(snapV26[id], `快照应含登记源 ${id}`);
-  }
-  for (const retired of ['gdWy', 'juheKw', 'juheWy', 'juheKg', 'juheMg', 'nianxinVip', 'xinghaiBackup', 'lingchuan']) {
-    assert.ok(!(retired in snapV26), `退役源 ${retired} 不应再出现在快照`);
+    const retiredAll = ['gdWy', 'juheKw', 'juheWy', 'juheKg', 'juheMg', 'nianxinVip', 'xinghaiBackup', 'lingchuan', 'suyin163', 'huibq', 'juheTx', 'ikun', 'suyinQQ', 'suyinMigu'];
+    const snapV26 = mod.getHealthSnapshot();
+    for (const retired of retiredAll) assert.ok(!(retired in snapV26), `退役源 ${retired} 不应再出现在快照`);
+    assert.strictEqual(Object.keys(mod.SOURCE_HANDLERS).length, 19, '登记源应为 19');
+    assert.ok(Object.values(mod.SOURCE_HANDLERS).every(h => h.lifecycle === 'active'), '当前全部为上链源');
   }
 
   console.log('[T27] v6.0 并发保护回归：单源并发超限被节流跳过，不误记限流/不污染成功率');
+  // v10.3.1：固定竞速批次/错峰与预算，保证 3 并发确实同时撞满单源上限；v8.8 默认分批错峰会让第3个请求在首个完成后才发出，节流断言时序不稳。
+  globalThis.__lxSourceConfig = { maxConcurrency: 2, raceBatchSize: 100, raceBatchStaggerMs: 0, raceBudgetMs: 12000, raceBudgetPerQuality: { flac: 8000 } };
   // v6.0：T27 重载模块清状态（前序 T24 熔断注入/探测累积会污染 inflight 与计数——测试独立性）
   if (require.cache[require.resolve(SRC)]) delete require.cache[require.resolve(SRC)];
   requestHandler = null;
@@ -676,8 +633,6 @@ async function test(name, fn) {
     return { error: 'ECONNREFUSED' };
   };
   mockRoute = slowRoute;
-  // v8.3：ikun 默认开启会进 kw 链尾兜底——本用例先关闭它，隔离"并发节流"断言（T36 单独验证默认开启）
-  await requestHandler({ action: 'toggle', info: { id: 'ikun', enabled: false } });
   const before27 = modV27.getHealthSnapshot();
   const results27 = await Promise.allSettled([
     requestUrl('kw', 'flac', { name: '并发测试曲A', singer: '测试', duration: 200000, songmid: 'CONC1' }),
@@ -742,13 +697,12 @@ async function test(name, fn) {
   globalThis.console = undefined;
   try { require(SRC); } finally { globalThis.console = savedConsole29; }
   const modV29 = require(SRC);
-  // 1) 默认关闭源(juhe 四源：kw/wy/kg/mg)不在探测清单；R87 起 juheTx 也默认关闭（CF 1027 全域挂起）
+  // 1) 退役源与默认关闭源不在探测清单
   let pcfg = modV29.buildProbeConfig();
-  for (const jid of ['gdWy', 'juheKw', 'juheWy', 'juheKg', 'juheMg', 'nianxinVip', 'xinghaiBackup', 'lingchuan']) {
+  for (const jid of ['gdWy', 'juheKw', 'juheWy', 'juheKg', 'juheMg', 'nianxinVip', 'xinghaiBackup', 'lingchuan', 'suyin163', 'huibq', 'juheTx', 'ikun', 'suyinQQ', 'suyinMigu']) {
     assert.ok(!(jid in pcfg), '退役源 ' + jid + ' 不应在探测清单');
   }
-  assert.ok(!('juheTx' in pcfg), 'R87 起 juheTx 默认关闭，不应在探测清单');
-  assert.ok('suyinQQ' in pcfg && 'suyinMigu' in pcfg, '两个观察源必须持续探测');
+  assert.ok(!('cxzjaWy' in pcfg) && !('yunmgeKw' in pcfg), '凭据源默认关闭，不应在探测清单');
   // 2) 手动关闭源不在探测清单
   await requestHandler({ action: 'toggle', source: 'kw', info: { id: 'suyinKuwo', enabled: false } });
   pcfg = modV29.buildProbeConfig();
@@ -826,7 +780,7 @@ async function test(name, fn) {
   assert.strictEqual(modV31.__debug.breakerMap.size, breakerBefore31, '未知源不得写 breaker');
   delete globalThis.__lxSourceConfig;
 
-  console.log('[T32] v7.0 helloworld 实证接入：kw 链注册 + convert_url 主通道端到端 + htw v1 备用通道');
+  console.log('[T32] v10.3.1 helloworld 实证接入：kw 链注册 + convert_url 主通道端到端 + 已停服 htw 备用不再请求');
   // 独立实例：仅 helloworld 路由可达，其他源全网络错误 → 验证 helloworldKw 独立可交付
   if (require.cache[require.resolve(SRC)]) delete require.cache[require.resolve(SRC)];
   requestHandler = null;
@@ -859,15 +813,16 @@ async function test(name, fn) {
   try { require(SRC); } finally { globalThis.console = savedConsole32b; }
   const modV32b = require(SRC);
   resetMock();
+  const seen32 = [];
   mockRoute = (u) => {
-    if (u.includes('nmobi.kuwo.cn')) return { error: 'ETIMEDOUT' }; // 主通道挂
-    if (u.includes('musicserver.haitangw.cc')) return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: 0, url: 'https://example.com/hw2.flac' }) };
+    seen32.push(String(u));
+    if (u.includes('nmobi.kuwo.cn')) return { error: 'ETIMEDOUT' }; // 唯一通道挂
     if (u.includes('example.com')) return { statusCode: 206, headers: { 'content-type': 'audio/x-flac' }, body: '' };
     return { error: 'ECONNREFUSED' };
   };
   const hwRes2 = await requestUrl('kw', 'flac', { name: '晴天', singer: '周杰伦', duration: 269000, songmid: '228908' }).catch(e => e);
-  assert.ok(hwRes2 && hwRes2.url && hwRes2.url.startsWith('https://example.com/'), `htw 备用通道应接管返回直链: ${hwRes2 && (hwRes2.url || hwRes2.message)}`);
-  assert.ok(hwRes2.subSource === 'helloworldKw', `备用通道也应透出 helloworldKw，实际 ${hwRes2 && hwRes2.subSource}`);
+  assert.ok(hwRes2 instanceof Error, `nmobi 唯一通道失败应返回错误，实际 ${hwRes2 && (hwRes2.url || hwRes2.subSource)}`);
+  assert.ok(!seen32.some(u => u.includes('haitangw.cc') || u.includes('resolve-url')), `已停服 htw 备用不得再请求，实际 ${JSON.stringify(seen32.filter(u => /haitangw\.cc|resolve-url/.test(u)))}`);
   // 5) 健康快照含新源
   const snap32 = modV32b.getHealthSnapshot();
   assert.ok(snap32.helloworldKw && typeof snap32.helloworldKw.successRate !== 'undefined', '健康快照应含 helloworldKw');
@@ -923,36 +878,30 @@ async function test(name, fn) {
   assert.ok(fRes.message && (fRes.message.includes('NOT_FOUND') || fRes.message.includes('FAIL')), `应返回结构化错误码，实际 ${fRes.message}`);
   assert.ok(Array.isArray(fRes.detail) && fRes.detail.length > 0, `失败明细应存在，实际 ${JSON.stringify(fRes.detail)}`);
 
-  console.log('[T36] R86 ikun 默认关闭（上游 2026-12-05 归档）：默认不进链 + 手动开启后仍能交付真链');
-  // 重载模块（默认状态：SOURCE_TOGGLES.ikun=false）
+  console.log('[T36] v10.4.0 凭据源默认关闭：yunmgeKw 不进链，缺 token 直调报 CONFIG_ERROR');
   if (require.cache[require.resolve(SRC)]) delete require.cache[require.resolve(SRC)];
   requestHandler = null;
+  globalThis.__lxSourceConfig = { rateWindowMax: 100000, maxConcurrency: 100000, rateWindowMs: 3600000 };
   const savedConsole36 = globalThis.console;
   globalThis.console = undefined;
   try { require(SRC); } finally { globalThis.console = savedConsole36; }
   const modV36 = require(SRC);
   resetMock();
-  const chainKw36 = (modV36.buildSourceChain ? modV36.buildSourceChain('kw', '128k').map(h => h.id) : []);
-  assert.ok(!chainKw36.includes('ikun'), `kw 128k 链默认不应含 ikun（R86 已关源），实际 ${chainKw36.join('>')}`);
-  assert.strictEqual(modV36.SOURCE_TOGGLES.ikun, false, 'ikun 默认开关必须为 false（上游归档）');
-  // 复活路径：手动开启后仍应回到链尾，且仅它可用时交付真链
-  modV36.runtimeToggles.ikun = true;
-  const chainKw36b = (modV36.buildSourceChain ? modV36.buildSourceChain('kw', '128k').map(h => h.id) : []);
-  assert.ok(chainKw36b.includes('ikun'), `手动开启后 kw 128k 链应含 ikun，实际 ${chainKw36b.join('>')}`);
-  // 只有 ikun 可用：其他源全失败，c.wwwweb.top 返回 code200 + 链（mock）
-  mockRoute = (u) => {
-    if (u.includes('c.wwwweb.top')) return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: 200, message: '成功', quality: '128k', url: 'https://example.com/ikun.flac' }) };
-    if (u.includes('example.com')) return { statusCode: 206, headers: { 'content-type': 'audio/mpeg', 'content-range': 'bytes 0-1023/4315200' }, body: REAL_MP3_128K_BODY(269.7) };
-    return { error: 'ECONNREFUSED' };
-  };
-  const ikunRes36 = await requestUrl('kw', '128k', { name: '晴天', singer: '周杰伦', duration: 271000, songmid: '228908', hash: '228908' });
-  assert.ok(ikunRes36 && ikunRes36.subSource === 'ikun', `手动开启后应由 ikun 交付，实际 ${JSON.stringify(ikunRes36)}`);
-  assert.ok(ikunRes36.url.includes('example.com/ikun.flac'), `URL 应为 ikun 返回链，实际 ${ikunRes36.url}`);
+  assert.strictEqual(modV36.SOURCE_TOGGLES.yunmgeKw, false, 'yunmgeKw 默认开关必须为 false（token 不得内置公开 bundle）');
+  assert.strictEqual(modV36.SOURCE_TOGGLES.cxzjaWy, false, 'cxzjaWy 默认开关必须为 false（token 不得内置公开 bundle）');
+  const chainKw36 = modV36.buildSourceChain('kw', '128k').map(h => h.id);
+  assert.ok(!chainKw36.includes('yunmgeKw'), `kw 链默认不应含 yunmgeKw，实际 ${chainKw36.join('>')}`);
+  const wy36 = modV36.buildSourceChain('wy', '128k').map(h => h.id);
+  assert.ok(!wy36.includes('cxzjaWy'), `wy 链默认不应含 cxzjaWy，实际 ${wy36.join('>')}`);
+  const yunmgeErr36 = await modV36.SOURCE_HANDLERS.yunmgeKw.fn('kw', '228908', '128k', { name: '晴天', singer: '周杰伦', duration: 271000, rid: '228908' }).catch(e => e);
+  assert.ok(yunmgeErr36 instanceof Error && yunmgeErr36.code === 'CONFIG_ERROR' && /CONFIG_ERROR/.test(yunmgeErr36.message),
+    `缺 yunmgeKwToken 应报 CONFIG_ERROR，实际 ${JSON.stringify(yunmgeErr36 && yunmgeErr36.message)}`);
+  const cxzjaErr36 = await modV36.SOURCE_HANDLERS.cxzjaWy.fn('wy', '347230', '128k', { name: '海阔天空', singer: 'Beyond', duration: 326000, songmid: '347230' }).catch(e => e);
+  assert.ok(cxzjaErr36 instanceof Error && cxzjaErr36.code === 'CONFIG_ERROR' && /CONFIG_ERROR/.test(cxzjaErr36.message),
+    `缺 cxzjaWyToken 应报 CONFIG_ERROR，实际 ${JSON.stringify(cxzjaErr36 && cxzjaErr36.message)}`);
 
-  console.log('[T37] v8.5 监控口径回归：suyinKuwo br=9 / xinghaiBackend 无 X-Token / huibq 探针');
+  console.log('[T37] v8.5 监控口径回归：suyinKuwo br=9 / xinghaiBackend 无 X-Token / 退役源不在探针表');
   {
-    const huibqDefault = modV36.SOURCE_TOGGLES.huibq; // v8.6：默认已开启，取默认值以便复原
-    modV36.runtimeToggles.huibq = true; // 临时确保开启以验证探针配置存在
     const probeCfg37 = modV36.buildProbeConfig();
     assert.ok(Array.isArray(probeCfg37.suyinKuwo?.probes)
       && probeCfg37.suyinKuwo.probes.length === 3
@@ -960,57 +909,55 @@ async function test(name, fn) {
       `suyinKuwo 三档探针应全走 handler 且不带 URL，实际 ${JSON.stringify(probeCfg37.suyinKuwo?.probes || null).slice(0, 160)}`);
     assert.ok(!(probeCfg37.xinghaiBackend?.headers && 'X-Token' in probeCfg37.xinghaiBackend.headers),
       `xinghaiBackend 探针不应再发自定义 X-Token（无效 token 会被上游 403），实际 ${JSON.stringify(probeCfg37.xinghaiBackend?.headers || {})}`);
-    assert.ok(probeCfg37.huibq && probeCfg37.huibq.useHandler === true && !probeCfg37.huibq.url,
-      `huibq 探针应存在且只走 handler，实际 ${JSON.stringify(probeCfg37.huibq || null).slice(0, 120)}`);
-    modV36.runtimeToggles.huibq = huibqDefault; // 复原为默认状态（避免污染后续 T38）
+    assert.ok(!('huibq' in probeCfg37) && !('ikun' in probeCfg37), '退役源不应在探针配置');
   }
 
-  console.log('[T38] 2026-11-20 huibq 默认关闭（上游 onrender 被 owner 暂停）：关闭即不进链，手动开启可恢复');
+  console.log('[T38] v10.4.0 注入凭据后 cxzjaWy 可手动开启并取链（token 不进公开 bundle）');
   {
-    assert.strictEqual(modV36.SOURCE_TOGGLES.huibq, false, `huibq 应默认关闭（11-16 起上游 503 Service Suspended），实际 ${modV36.SOURCE_TOGGLES.huibq}`);
-    modV36.runtimeToggles.huibq = false; // 显式关闭，验证「默认关闭时不进链」
-    for (const plat of ['kw', 'wy']) {
-      const chain38 = modV36.buildSourceChain(plat, '128k');
-      assert.ok(!chain38.some(h => h.id === 'huibq'), `${plat} 默认关闭时链不应含 huibq，实际 ${chain38.map(h => h.id).join('→')}`);
-    }
-    // 手动开启后恢复 kw/wy 链尾能力（保留函数便于上游复活）
-    modV36.runtimeToggles.huibq = true;
-    for (const plat of ['kw', 'wy']) {
-      const chain38 = modV36.buildSourceChain(plat, '128k');
-      assert.ok(chain38.some(h => h.id === 'huibq'), `${plat} 手动开启后链尾应含 huibq，实际 ${chain38.map(h => h.id).join('→')}`);
-    }
-    for (const plat of ['tx', 'mg', 'kg']) {
-      const chain38 = modV36.buildSourceChain(plat, '128k');
-      assert.ok(!chain38.some(h => h.id === 'huibq'), `${plat} 链不应含 huibq（v8.9 收窄），实际 ${chain38.map(h => h.id).join('→')}`);
-    }
-    const probeCfg38 = modV36.buildProbeConfig();
-    assert.ok(probeCfg38.huibq && probeCfg38.huibq.useHandler === true && !probeCfg38.huibq.url,
-      `huibq 手动开启后探针应在册，实际 ${JSON.stringify(probeCfg38.huibq || null).slice(0, 100)}`);
-  }
-
-  console.log('[T39] v8.7 huibq 假成功治理：msg「无法获取播放链接！」不得交付错链');
-  {
-    require(SRC).runtimeToggles.huibq = true; // 2026-11-20：huibq 默认关闭，本组需它在链里应答
+    const savedCfg38 = globalThis.__lxSourceConfig;
+    globalThis.__lxSourceConfig = { rateWindowMax: 100000, maxConcurrency: 100000, rateWindowMs: 3600000, cxzjaWyToken: 'test-injected-cxzja-token' };
+    if (require.cache[require.resolve(SRC)]) delete require.cache[require.resolve(SRC)];
+    requestHandler = null;
+    const savedConsole38 = globalThis.console;
+    globalThis.console = undefined;
+    try { require(SRC); } finally { globalThis.console = savedConsole38; }
+    const modV38 = require(SRC);
     resetMock();
+    assert.strictEqual(modV38.SOURCE_TOGGLES.cxzjaWy, false, 'cxzjaWy 默认仍应关闭');
+    modV38.runtimeToggles.cxzjaWy = true;
+    const chainWy38 = modV38.buildSourceChain('wy', '128k').map(h => h.id);
+    assert.ok(chainWy38.includes('cxzjaWy'), `注入凭据并手动开启后 wy 链应含 cxzjaWy，实际 ${chainWy38.join('>')}`);
     mockRoute = (u) => {
-      if (u.includes('lxmusicapi.onrender.com')) {
-        return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: 0, msg: '无法获取播放链接！', url: 'http://panspace.kuwo.cn/x.mp3' }) };
-      }
-      return { error: 'ECONNREFUSED' }; // 其余源全网络错误 → kw 链仅 huibq 可应答
+      if (u.includes('api.cxzja.cn')) return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: 200, data: { url: 'https://example.com/cxzja38.flac' } }) };
+      return { error: 'ECONNREFUSED' };
     };
-    const r39 = await requestUrl('kw', '128k', { name: '晴天', singer: '周杰伦', duration: 269000, songmid: '004Z8Ihr0JIu5s' }).catch(e => e);
-    assert.ok(!(r39 && r39.url && String(r39.url).includes('panspace')),
-      `huibq msg 失败时不得交付 panspace 兜底链（错歌），实际 ${JSON.stringify(r39).slice(0, 160)}`);
-    assert.ok(r39 instanceof Error || (r39 && !r39.url), `应整体失败而非交付错链，实际 ${JSON.stringify(r39).slice(0, 160)}`);
+    const url38 = await modV38.SOURCE_HANDLERS.cxzjaWy.fn('wy', '347230', '128k', { name: '海阔天空', singer: 'Beyond', duration: 326000, songmid: '347230' }).catch(e => e);
+    assert.ok(typeof url38 === 'string' && url38.includes('example.com/cxzja38.flac'), `注入 token 后应正常返回直链，实际 ${JSON.stringify(url38 && url38.message || url38)}`);
+    globalThis.__lxSourceConfig = savedCfg38;
+    if (require.cache[require.resolve(SRC)]) delete require.cache[require.resolve(SRC)];
+    requestHandler = null;
+    try { require(SRC); } catch (e) { /* 恢复默认实例 */ }
   }
-  // T39 改 kw 平台后全局状态（熔断/健康分）可能污染 T40，重新 require 模块复原
-  delete require.cache[require.resolve(SRC)];
-  require(SRC);
-  resetMock();
+
+  console.log('[T39] v10.4.0 公开产物不得包含硬编码上游 token/key');
+  {
+    const fs39 = require('fs');
+    const code39 = fs39.readFileSync(SRC, 'utf8');
+    for (const secret of ['share-v3', '8d5fb2894cf249e0f09e00f8e57e130c', 'api-0f4c98742ece00c6c68b0baf1c32014cbc5cd22a3502fe99', 'oiapi-ef6133b7-ac2f-dc7d-878c-d3e207a82575']) {
+      assert.ok(!code39.includes(secret), `公开产物仍含硬编码凭据 ${secret.slice(0, 8)}…`);
+    }
+  }
 
   console.log('[T40] v8.8 分批错峰并发接管：首批未 settle 时后批已并发启动，不再串行等满');
   {
-    require(SRC).runtimeToggles.huibq = true; // 2026-11-20：huibq 默认关闭，批3 需它交付
+    const savedCfg40 = globalThis.__lxSourceConfig;
+    globalThis.__lxSourceConfig = { rateWindowMax: 100000, maxConcurrency: 100000, rateWindowMs: 3600000, raceBatchSize: 1, raceBatchStaggerMs: 50, raceBudgetMs: 12000 };
+    if (require.cache[require.resolve(SRC)]) delete require.cache[require.resolve(SRC)];
+    requestHandler = null;
+    const savedConsole40 = globalThis.console;
+    globalThis.console = undefined;
+    try { require(SRC); } finally { globalThis.console = savedConsole40; }
+    const mod40 = require(SRC);
     resetMock();
     const urls40 = [];
     mockRoute = (u) => {
@@ -1018,18 +965,23 @@ async function test(name, fn) {
       if (u.includes('oiapi.net/api/Kuwo')) {
         return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ data: { url: 'https://example.com/kw-slow40.flac' } }), delay: 2000 };
       }
-      if (u.includes('lxmusicapi.onrender.com')) {
-        return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: 0, msg: 'success', url: 'https://example.com/huibq40.mp3' }), delay: 20 };
+      if (u.includes('nmobi.kuwo.cn')) {
+        return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: 200, data: { url: 'https://example.com/hw40.flac', format: 'flac', bitrate: 2000 } }), delay: 20 };
       }
-      return { error: 'ECONNREFUSED' }; // 其余源立即失败 → 批2/批3 依次拉起，huibq 命中
+      if (u.includes('example.com')) return audioRoute(u);
+      return { error: 'ECONNREFUSED' }; // 其余源立即失败 → 后批 helloworldKw 命中
     };
     const t0 = Date.now();
     const r40 = await requestUrl('kw', '128k', { name: '晴天', singer: '周杰伦', duration: 269000, songmid: '004Z8Ihr0JIu5s' }).catch(e => e);
     const elapsed40 = Date.now() - t0;
-    assert.ok(r40 && r40.url && !(r40 instanceof Error), `后批源应交付，实际 ${JSON.stringify(r40).slice(0, 120)}`);
-    assert.strictEqual(r40.subSource, 'huibq', `应由批3的 huibq 交付（证明后批并发启动），实际=${r40.subSource}`);
+    assert.ok(r40 && r40.url && !(r40 instanceof Error), `后批源应交付，实际 ${JSON.stringify(r40).slice(0, 700)}`);
+    assert.strictEqual(r40.subSource, 'helloworldKw', `应由后批的 helloworldKw 交付（证明后批并发启动），实际=${r40.subSource}`);
     assert.ok(elapsed40 < 1900, `不应等首批 suyinKuwo 的 2000ms 才返回（旧串行/旧竞速会等满），实际 ${elapsed40}ms`);
     console.log(`  T40 耗时 ${elapsed40}ms，交付源 ${r40.subSource}（首批慢源 2000ms 未阻塞）`);
+    globalThis.__lxSourceConfig = savedCfg40;
+    if (require.cache[require.resolve(SRC)]) delete require.cache[require.resolve(SRC)];
+    requestHandler = null;
+    try { require(SRC); } catch (e) { /* 恢复默认实例 */ }
   }
 
   console.log('[T41] v8.8 档位短路：某源某档历史 0 成功且样本达标 → 该档直接跳过，不白试必败档');
@@ -1058,17 +1010,21 @@ async function test(name, fn) {
     assert.ok(!urls41.some(u => /br=1(?!\d)/.test(u)), `flac(br=1) 死链档不应被实际请求（短路生效），实际请求 ${urls41.filter(u => u.includes('oiapi')).join(' | ')}`);
   }
 
-  console.log('[T42] v9.9 Provider Contract：25 登记 / 23 上链 / 2 观察 + 冷启动标签');
+  console.log('[T42] v10.4.0 Provider Contract：19 登记 / 19 上链 / 0 观察，来源清单')
   {
     const mod42 = require(SRC);
     const ids = Object.keys(mod42.SOURCE_HANDLERS);
-    assert.strictEqual(ids.length, 25, `登记源必须 25，实际 ${ids.length}`);
+    assert.strictEqual(ids.length, 19, `登记源必须 19，实际 ${ids.length}`);
     const active = ids.filter(id => mod42.SOURCE_HANDLERS[id].lifecycle === 'active');
     const probation = ids.filter(id => mod42.SOURCE_HANDLERS[id].lifecycle === 'probation');
-    assert.strictEqual(active.length, 23, `上链源必须 23，实际 ${active.length}`);
-    assert.strictEqual(probation.length, 2, `观察源必须 2，实际 ${probation.length}`);
-    assert.deepStrictEqual(probation.sort(), ['suyinMigu', 'suyinQQ'].sort(), '观察源应为 suyinQQ/suyinMigu');
-    assert.strictEqual(mod42.SOURCE_HANDLERS.huibq.coldStart, true, 'huibq 应带 coldStart:true');
+    assert.strictEqual(active.length, 19, `上链源必须 19，实际 ${active.length}`);
+    assert.strictEqual(probation.length, 0, `观察源必须 0，实际 ${probation.length}`);
+    for (const id of ['suyin163', 'huibq', 'juheTx', 'ikun', 'suyinQQ', 'suyinMigu']) {
+      assert.ok(!(id in mod42.SOURCE_HANDLERS), `退役源 ${id} 不得在册`);
+    }
+    assert.strictEqual(mod42.PROVIDER_CONTRACT.sharedInfrastructure.groups.length, 2, '共享基础设施快照应有 2 个 group');
+    const sharedKw = mod42.SOURCE_HANDLERS.xinghaiBackend.sharedInfrastructure;
+    assert.ok(sharedKw.some(g => g.cidr === '154.219.110.116/32' && g.peers.includes('qishuiFallback')), 'xinghaiBackend 应挂共享主机关联源 qishuiFallback');
     for (const p of ['kw', 'wy', 'tx', 'mg', 'kg', 'au']) {
       const chain = mod42.buildSourceChain(p, '128k');
       assert.ok(chain.length >= 1, `${p} 128k 链不能为空`);
@@ -1106,22 +1062,17 @@ async function test(name, fn) {
     resetMock();
   }
 
-  // T44：huibq 仅 kw/wy（v8.9：tx/mg/kg 必败兜底白耗 1~1.5s，实测 2026-11-06）
+  // T44：v10.4.0 退役源不得再进入任何平台链
   {
-    console.log('[T44] v8.9 huibq 平台能力收窄：仅 kw/wy 进链，tx/mg/kg 不含 huibq');
+    console.log('[T44] v10.4.0 退役源不进入任何平台链');
     const mod = require(SRC);
-    mod.runtimeToggles.huibq = true; // 2026-11-20：huibq 默认关闭，本组验证「手动开启后」的平台能力
-    const chainTx = mod.buildSourceChain('tx', '128k');
-    const chainMg = mod.buildSourceChain('mg', '128k');
-    const chainKg = mod.buildSourceChain('kg', '128k');
-    const chainKw = mod.buildSourceChain('kw', '128k');
-    const chainWy = mod.buildSourceChain('wy', '128k');
-    assert.ok(!chainTx.some(s => s.id === 'huibq'), `tx 链不应含 huibq，实际 ${chainTx.map(s=>s.id).join(',')}`);
-    assert.ok(!chainMg.some(s => s.id === 'huibq'), `mg 链不应含 huibq，实际 ${chainMg.map(s=>s.id).join(',')}`);
-    assert.ok(!chainKg.some(s => s.id === 'huibq'), `kg 链不应含 huibq，实际 ${chainKg.map(s=>s.id).join(',')}`);
-    assert.ok(chainKw.some(s => s.id === 'huibq'), `kw 链应含 huibq，实际 ${chainKw.map(s=>s.id).join(',')}`);
-    assert.ok(chainWy.some(s => s.id === 'huibq'), `wy 链应含 huibq，实际 ${chainWy.map(s=>s.id).join(',')}`);
-    console.log('  ✅ tx/mg/kg 链不含 huibq，kw/wy 链含 huibq');
+    for (const plat of ['kw', 'wy', 'tx', 'mg', 'kg', 'au']) {
+      const chain = mod.buildSourceChain(plat, '128k').map(s => s.id);
+      for (const retired of ['suyin163', 'huibq', 'juheTx', 'ikun', 'suyinQQ', 'suyinMigu']) {
+        assert.ok(!chain.includes(retired), `${plat} 链不应含退役源 ${retired}，实际 ${chain.join(',')}`);
+      }
+    }
+    console.log('  ✅ 六平台链均不含退役源');
   }
 
   console.log('[T45] v8.9 短路判据拆分：410 死链可短路，404 无版权不误伤');
@@ -1203,28 +1154,32 @@ async function test(name, fn) {
   console.log('[T47] v8.10 冷启动豁免：coldStart 源连探 2 轮失败不摘，普通源仍自动关闭');
   {
     const mod47 = require(SRC);
-    const savedHb = mod47.runtimeToggles.huibq;
-    mod47.runtimeToggles.huibq = true; // 2026-11-20：huibq 默认关闭，本组验证冷启动豁免需先启用
+    const target = mod47.SOURCE_HANDLERS.suyinKuwo;
+    const savedCold = target.coldStart;
     const savedKw = mod47.runtimeToggles.suyinKuwo;
+    const savedCq = mod47.runtimeToggles.changqingVip;
     try {
-      // coldStart 源（huibq）：连续 2 次探测失败 → 应保留启用
-      mod47.applyProbeResult('huibq', false);
-      mod47.applyProbeResult('huibq', false);
+      // 临时把 suyinKuwo 标成 coldStart 源，验证冷启动豁免机制仍生效
+      target.coldStart = true;
+      mod47.runtimeToggles.suyinKuwo = true;
+      mod47.applyProbeResult('suyinKuwo', false);
+      mod47.applyProbeResult('suyinKuwo', false);
       const snap47 = mod47.getHealthSnapshot();
-      assert.strictEqual(snap47.huibq.enabled, true, `冷启动源连探失败后应保留启用，实际 enabled=${snap47.huibq.enabled}`);
-      console.log('  ✅ huibq（coldStart）连探 2 次失败后仍保持启用');
+      assert.strictEqual(snap47.suyinKuwo.enabled, true, `冷启动源连探失败后应保留启用，实际 enabled=${snap47.suyinKuwo.enabled}`);
+      console.log('  ✅ coldStart 源连探 2 次失败后仍保持启用');
 
-      // 对照：非 coldStart 源（suyinKuwo）：连续 2 次失败 → 应自动关闭
-      mod47.applyProbeResult('suyinKuwo', false);
-      mod47.applyProbeResult('suyinKuwo', false);
+      // 对照：非 coldStart 源（changqingVip）：连续 2 次失败 → 应自动关闭
+      mod47.runtimeToggles.changqingVip = true;
+      mod47.applyProbeResult('changqingVip', false);
+      mod47.applyProbeResult('changqingVip', false);
       const snap47b = mod47.getHealthSnapshot();
-      assert.strictEqual(snap47b.suyinKuwo.enabled, false, `普通源连探失败应自动关闭，实际 enabled=${snap47b.suyinKuwo.enabled}`);
-      console.log('  ✅ suyinKuwo（非 coldStart）连探 2 次失败后自动关闭（豁免只对冷启动源生效）');
+      assert.strictEqual(snap47b.changqingVip.enabled, false, `普通源连探失败应自动关闭，实际 enabled=${snap47b.changqingVip.enabled}`);
+      console.log('  ✅ changqingVip（非 coldStart）连探 2 次失败后自动关闭（豁免只对冷启动源生效）');
     } finally {
-      // 复原，避免污染后续用例（尤其 kw 链）
-      mod47.runtimeToggles.huibq = savedHb;
+      target.coldStart = savedCold;
       mod47.runtimeToggles.suyinKuwo = savedKw;
-      for (const id of ['huibq', 'suyinKuwo']) {
+      mod47.runtimeToggles.changqingVip = savedCq;
+      for (const id of ['suyinKuwo', 'changqingVip']) {
         mod47.probeState.failCount[id] = 0;
         delete mod47.probeState.deadCount[id];
         delete mod47.probeState.sleeping[id];
@@ -1311,21 +1266,21 @@ async function test(name, fn) {
     assert.ok(Date.now() - b.lastFailureTime < 5000, 'lastFailureTime 必须刷新，否则冷却判定用旧时间戳会立刻再次放行');
   }
 
-  console.log('[T51] v8.10.3 huibq 探针不再被同名参数遮蔽（F-15）');
+  console.log('[T51] v8.10.3 探针不再被同名参数遮蔽（F-15，helloworldKw 代偿 huibq）');
   {
     const mod = freshMod({});
-    mod.runtimeToggles.huibq = true; // 探针只探启用中的源
-    globalThis.__probeRound = 2; // 下一轮 = 3，secondary 源（huibq）才会被探
+    mod.runtimeToggles.helloworldKw = true; // 探针只探启用中的源
+    globalThis.__probeRound = 2; // 下一轮 = 3，secondary 源（helloworldKw）才会被探
     mockRoute = (u) => {
-      if (u.includes('lxmusicapi.onrender.com')) return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: { code: 0, msg: 'ok', url: 'https://example.com/hb.mp3' }, delay: 2 };
+      if (u.includes('nmobi.kuwo.cn')) return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: 200, data: { url: 'https://example.com/hw51.flac', format: 'flac', bitrate: 2000 } }), delay: 2 };
       if (u.includes('example.com')) return { statusCode: 206, headers: { 'content-type': 'audio/mpeg' }, body: '', delay: 2 };
       return { error: 'ECONNREFUSED', delay: 2 };
     };
     await requestHandler({ action: 'probe', source: 'kw', info: {} });
     await wait(50);
-    const b = mod.getBreaker('huibq');
-    assert.ok(Object.entries(counts).some(([u, n]) => u.includes('lxmusicapi.onrender.com') && n >= 1),
-      'huibq 探针必须真的发出请求，实际 counts=' + JSON.stringify(counts).slice(0, 200));
+    const b = mod.getBreaker('helloworldKw');
+    assert.ok(Object.entries(counts).some(([u, n]) => u.includes('nmobi.kuwo.cn') && n >= 1),
+      'helloworldKw 探针必须真的发出请求，实际 counts=' + JSON.stringify(counts).slice(0, 200));
     assert.ok(b.probeSuccess >= 1, '上游正常返回时探针应记成功，实际成功=' + b.probeSuccess + ' 探测次数=' + b.probeRequests);
   }
 
@@ -1444,7 +1399,7 @@ async function test(name, fn) {
     const { sourceToggles: togglesObj } = require(pathx.join(__dirname, '..', 'src', 'providers', 'generated.js'));
     assert.ok(togglesObj && Object.keys(togglesObj).length > 0, 'SOURCE_TOGGLES 必须存在');
     const keys = new Set(Object.keys(togglesObj));
-    assert.strictEqual(keys.size, 25, 'SOURCE_TOGGLES 必须为 25 个登记源，实际 ' + keys.size);
+    assert.strictEqual(keys.size, 19, 'SOURCE_TOGGLES 必须为 19 个登记源，实际 ' + keys.size);
     for (const ep of ENDPOINTS) {
       if (ep.toggleable === false) continue;
       for (const sid of ep.sources) {

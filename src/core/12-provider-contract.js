@@ -4,7 +4,7 @@
 // ============================================================
 const { SOURCE_HANDLERS } = require("./26-handler-registry.js");
 const PROVIDER_SPECS = require("../providers/index.js");
-const { summary: PROVIDER_SUMMARY, handlerNames: GENERATED_HANDLER_NAMES } = require("../providers/generated.js");
+const { summary: PROVIDER_SUMMARY, handlerNames: GENERATED_HANDLER_NAMES, sharedInfrastructure: GENERATED_SHARED_INFRASTRUCTURE } = require("../providers/generated.js");
 const { PROVIDER_AUTH, PROVIDER_LIFECYCLE } = require("./11-provider-meta.js");
 const { PLATFORM_QUALITIES } = require("./09-match.js");
 const { ERROR_CODES } = require("./02-error-codes.js");
@@ -156,11 +156,26 @@ function validateProviderContracts(nowMs = Date.now()) {
       if (SOURCE_TOGGLES[id] !== false) errors.push(`${id}: probation 源默认必须关闭`);
       if (!h.reviewAt) errors.push(`${id}: probation 源必须有 reviewAt`);
       else checkFresh(`${id} 复核日`, h.reviewAt, h.reviewEveryDays);
+      // v10.4.0 治理：新源必须先观察至少 7 天；admittedAt 记录进入观察期日期。
+      const admitted = parseYmdToMs(h.admittedAt);
+      if (!Number.isFinite(admitted)) errors.push(`${id}: probation 源必须声明真实 admittedAt（YYYY-MM-DD）`);
+      else if (nowMs - admitted < 7 * 24 * 3600 * 1e3) errors.push(`${id}: probation 观察期未满 7 天（admittedAt=${h.admittedAt}）`);
     } else {
       if (!Object.keys(h.chain).length) errors.push(`${id}: active 源必须有链位次`);
-      // R83：上链源只要有真实复核日，同样按声明的窗口校验（旧实现只查观察源与覆盖缺口，
-      // 上链源的 reviewAt 等于无人看管）。
-      if (h.reviewAt) checkFresh(`${id} 复核日`, h.reviewAt, h.reviewEveryDays);
+      // v10.3.1：上链源也必须声明真实复核日——旧实现 `if (h.reviewAt)` 让 8 个 legacy active
+      // 永久豁免复核（2026-12-23 审计实锤）。现在一律必填并按滚动窗口校验。
+      if (!h.reviewAt) errors.push(`${id}: active 源必须有 reviewAt（滚动复核，不得豁免）`);
+      else checkFresh(`${id} 复核日`, h.reviewAt, h.reviewEveryDays);
+    }
+  }
+
+  // v10.4.0 共享基础设施：生成快照列出的每个关联源都必须挂上对应 group，防止清单挂载漏项。
+  for (const g of ((GENERATED_SHARED_INFRASTRUCTURE && GENERATED_SHARED_INFRASTRUCTURE.groups) || [])) {
+    if (!g.cidr || !Array.isArray(g.sources) || !g.sources.length) { errors.push("sharedInfrastructure 存在空 group"); continue; }
+    for (const sid of g.sources) {
+      const sh = SOURCE_HANDLERS[sid];
+      if (!sh) { errors.push(`sharedInfrastructure ${g.cidr}: 引用未登记源 ${sid}`); continue; }
+      if (!(sh.sharedInfrastructure || []).some(item => item.cidr === g.cidr)) errors.push(`${sid}: 未挂载共享基础设施 ${g.cidr}`);
     }
   }
 
@@ -182,7 +197,7 @@ function validateProviderContracts(nowMs = Date.now()) {
     err.contractErrors = errors;
     throw err;
   }
-  return { ok: true, registered, active: active.length, probation: probation.length, platforms: Object.keys(PLATFORM_QUALITIES) };
+  return { ok: true, registered, active: active.length, probation: probation.length, platforms: Object.keys(PLATFORM_QUALITIES), sharedInfrastructure: GENERATED_SHARED_INFRASTRUCTURE || { groups: [], domainExpiry: {} } };
 }
 
 const KNOWN_COVERAGE_GAPS = Object.freeze([
