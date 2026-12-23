@@ -196,15 +196,24 @@ async function recAsync(id, name, fn) {
     assert.ok(!calls.some(c => c.url.includes('beta-luna.douyin.com') || c.url.includes('api-vehicle.volcengine.com')));
   });
 
-  await recAsync('V101-4', '链序契约：kg 新链 nianxinMcp→kugouOfficial→suyinKuwo→qishuiFallback→xinghaiBackend；tx flac24bit 含 luoyueTx', async () => {
-    const kg128 = mod.buildSourceChain('kg', '128k').map(h => h.id);
-    assert.deepStrictEqual(kg128, ['nianxinMcp', 'kugouOfficial', 'suyinKuwo', 'qishuiFallback', 'xinghaiBackend']);
-    const kgFlac = mod.buildSourceChain('kg', 'flac').map(h => h.id);
-    assert.deepStrictEqual(kgFlac, ['nianxinMcp', 'kugouOfficial', 'suyinKuwo', 'qishuiFallback', 'xinghaiBackend']);
+  await recAsync('V101-4', '链序契约：qishuiFallback 默认关闭不入链（v10.6.0）；手动开启后 kg 新链 nianxinMcp→kugouOfficial→suyinKuwo→qishuiFallback→xinghaiBackend；tx flac24bit 含 luoyueTx', async () => {
+    // v10.6.0：qishuiFallback 默认关闭，默认 kg 链不包含它；开启后恢复原链序与探针
+    const kgDefault = mod.buildSourceChain('kg', '128k').map(h => h.id);
+    assert.deepStrictEqual(kgDefault, ['nianxinMcp', 'kugouOfficial', 'suyinKuwo', 'xinghaiBackend']);
+    const prevToggle = mod.runtimeToggles.qishuiFallback;
+    mod.runtimeToggles.qishuiFallback = true;
+    try {
+      const kg128 = mod.buildSourceChain('kg', '128k').map(h => h.id);
+      assert.deepStrictEqual(kg128, ['nianxinMcp', 'kugouOfficial', 'suyinKuwo', 'qishuiFallback', 'xinghaiBackend']);
+      const kgFlac = mod.buildSourceChain('kg', 'flac').map(h => h.id);
+      assert.deepStrictEqual(kgFlac, ['nianxinMcp', 'kugouOfficial', 'suyinKuwo', 'qishuiFallback', 'xinghaiBackend']);
+      const qf = mod.buildProbeConfig().qishuiFallback;
+      assert.deepStrictEqual(qf.probes.map(p => p.quality), ['flac', '128k']);
+    } finally {
+      mod.runtimeToggles.qishuiFallback = prevToggle;
+    }
     const txHi = mod.buildSourceChain('tx', 'flac24bit').map(h => h.id);
     assert.ok(txHi.includes('luoyueTx'), 'tx flac24bit 链应包含 luoyueTx');
-    const qf = mod.buildProbeConfig().qishuiFallback;
-    assert.deepStrictEqual(qf.probes.map(p => p.quality), ['flac', '128k']);
     const luo = mod.buildProbeConfig().luoyueTx;
     assert.deepStrictEqual(luo.probes.map(p => p.quality), ['flac24bit', 'flac', '320k', '128k']);
   });

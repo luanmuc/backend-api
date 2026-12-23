@@ -1,5 +1,35 @@
 # 版本历史（CHANGELOG）
 
+## v10.6.1 — 健康快照透出（2026-12-23，本地提交）
+
+**范围**：修复 App 健康页审计发现的源侧唯一断点——`getSourceStats().byQuality` 未输出 `definitiveFail` / `linkExpired`，导致 App 质量矩阵「确定性降级」「链接过期」恒为 0。契约不变：**19 登记 / 19 上链 / 0 观察，默认开启 16**；产物 `lx-source.js` **541677 bytes / 10996 行**，`@version 10.6.1`；端点 31 条；HostKeeper 23 条。
+
+- **`src/core/17-health-score.js`**：`getSourceStats().byQuality` 每档新增 `definitiveFail: Number(q.definitiveFail || 0)`、`linkExpired: Number(q.linkExpired || 0)`，旧账本缺字段归零；`state/rateLimited/rateLimitUntil` 等既有字段不变。
+- **回归**：`test/audit/health-scoped-reset.js` 新增 S3（快照透出 definitiveFail/linkExpired + 档位熔断/限流 + 缺省归零）；`v10-engine` 10/0；`npm test` 全绿。
+- **文档同步**：CHANGELOG、README、ITERATION_ROADMAP、ARCHITECTURE、DEV_GUIDE、SOURCE_AUDIT、KNOWN_ISSUES、AUDIT_PLAN_v10、STRESS_PLAN、TESTING、AUDIT_MATRIX、READTHROUGH；App `docs/MUSIC_SOURCE_GUIDE.md` / `CUSTOM_CHANGELOG.md` 同步。
+
+## v10.6.0 — 真实可用性收口（2026-12-23，本地提交）
+
+**范围**：按真实网络取证收敛默认启用源可用性：`qishuiFallback` 默认关闭（能力保留、可手动开启），`health-daily` 新增默认启用源连续失败治理。契约 **19 登记 / 19 上链 / 0 观察，默认开启 16**（原 17）；产物 `lx-source.js` **541656 bytes / 10992 行**，`@version 10.6.0`；端点 31 条；HostKeeper 23 条。
+
+- **qishuiFallback 默认关闭**：`src/providers/qishuiFallback.js` 改 `defaultEnabled:false`、`reviewAt:"2026-12-23"`，note 记录实测依据；保留 handler、汽水 flac WAV 两段取链与手动开启能力；`chain-golden` / 探针默认表随之移除该源，App 健康页通过既有 `DEFAULT_OFF` 分支显示「默认关闭」。
+- **真实取证**：上游搜索 `yy.kxwa.top/lx/api/qs.php` 单次 3–6s（《晴天》3.2–6s、《成都》5.7–7.3s、《七里香》4.9–6.9s），备域 504；固定样例《晴天》只返回翻唱 → 未命中同名歌手；`docs/health-daily/2026-12-20~23` 连续 4 天 5 平台全 ERR。搜索本身已接近/超过单源 6s 预算，`flac` 还需 `track_v2`+`vehicle` 两次 2500ms 调用，判定为不可稳定交付。
+- **默认启用源持续失败治理**：`scripts/health-daily.js` 新增 `loadChainHistory`/`computeDefaultFailStreaks`（按源统计连续 ≥3 天当日全部平台行 `ok:false`，成功/缺日中断，仅统计当前默认启用源），渲染章节「默认启用源持续失败（默认开关治理）」，JSON 汇总新增 `defaultFailStreaks`。
+- **nianxinMcp 复核**：直连 `mcp.nianxinxz.com/share/ceshi/` 实测 wy `id=347230`（约 1.07s）、tx `id=0039MnYb0qxYhV`（约 1.49s）、kg `hash=C41E80A18D1448FA47086372999C7F43` standard/exhigh 均 206；lossless/jymaster 404；`source-audit` TIMEOUT 属 6s 探针/偶发慢节点，未改 handler，K17 观察。
+- **回归/测试**：`test/audit/v10-engine.js` 新增 V8（qishui 默认关闭 + streak 治理渲染/JSON）并将 V1/V5 默认口径改 16；`test/audit/v101-sources.js` V101-4 改为验证默认链排除 qishui、手动开启后链序/探针恢复；全量 `npm test`、`test:stress`、`test:mutation --full --strict`、`verify:bundle`、文档门禁见 AUDIT_PLAN/STRESS_PLAN 增补。
+- **文档同步**：README、CHANGELOG、ITERATION_ROADMAP、ARCHITECTURE、DEV_GUIDE、SOURCE_AUDIT、SOURCE_REGISTRY、KNOWN_ISSUES、AUDIT_PLAN_v10、STRESS_PLAN、TESTING、AUDIT_MATRIX、READTHROUGH；App `docs/MUSIC_SOURCE_GUIDE.md` / `CUSTOM_CHANGELOG.md` / `AUDIT_PLAN.md` / `STRESS_PLAN.md`。
+
+## v10.5.0 — 可用性收口（2026-12-23，本地提交）
+
+**范围**：承接 v10.4.0 后续治理，补齐「凭据源在 App 里可用」与「共享域名到期可预警」，并记录真实网络复核。契约不变：**19 登记 / 19 上链 / 0 观察，默认开启 17**；产物 `lx-source.js` **541212 bytes / 10992 行**，`@version 10.5.0`；端点登记 **31 条**；HostKeeper **23 条**域名规则。
+
+- **凭据热更新（源侧）**：`40-config-admin.js` 新增 `ALLOWED_SECRET_KEYS = ["cxzjaWyToken","yunmgeKwToken"]`、`sanitizeSecretValue`（trim、≤512、拒绝空白/控制字符）、`SECRET_MASK="***已设置***"`；`applyConfigUpdate` 对这两个键只写 `USER_CONFIG`，`updated` 仅返回掩码（空串清空），`config` 响应/日志不出现明文；`publicConfig` 继续只读掩码。
+- **凭据配置链路（App 仓）**：`src/core/sourceConfig.ts` 增 `SECRET_CONFIG_KEYS`/`SECRET_VALUE_MAX_LEN`/`SECRET_MASK`，`filterConfigForInjection` 支持字符串 token（trim、≤512、拒绝空白/控制字符），`buildConfigUpdates` 增第 4 参数 `secrets`（只传改动键；空串=清空；非法整次不提交，新错误码 `not-string`/`token-too-long`/`token-invalid`）；`Health.tsx` 配置弹窗新增「凭据源 Token」区（密码框、已设置占位、错误提示），`showConfig` 从本机 `lx_source_config` 回填，`saveConfig` 仅发送改动键、合并写回本机并调用源 `config` 热更新；三语言新增凭据/错误文案。
+- **域名到期三级预警**：`scripts/shared-infra-audit.js` 输出版本化阈值 `{notice:30, warning:14, critical:7}`，每项域名带 `alertLevel`（`expired/critical/warning/notice/ok/unknown`）与 `daysLeft`，输出 `alerts`/`alertCounts`/`hardErrors`；`--strict` 在一致性错误或 30 天预警窗命中时退出码 1（此前只判 hard error，与注释不一致）。`scripts/health-daily.js` 接入 `evaluateExpiry`，日报新增「共享基础设施预警（域名到期）」章节（仅预警窗非空时渲染），JSON 汇总新增 `sharedInfra`。
+- **真实网络复核**：2026-12-23 巡检确认 `qishuiFallback` 在固定样例上为「搜索未命中同名歌手」快速失败（kw 2.1s / tx 2.5s / wy 4.5s，非超时），`nianxinMcp` wy/tx 可播、`miguOfficial` 受出口影响；`K17`/`K60` 按实测更新，不虚报修复、不调 flac 6s 预算；共享域名快照观测值保持 2026-12-23。
+- **回归/测试**：`test/audit/v10-engine.js` 新增 V3b（凭据热更新脱敏/清空/非法拒绝）与 V7（30/14/7 分级 + health-daily 渲染/JSON）；App 仓 `check_source_config_contract.js` 新增 SC 凭据注入/过滤/校验用例并扩三语言凭据键检查；`npm run build` / `manifest:gen` / `golden` 重建（golden 10.5.0）。
+- **文档同步**：README、CHANGELOG、ITERATION_ROADMAP、ARCHITECTURE、DEV_GUIDE、SCRIPTS、TESTING、KNOWN_ISSUES、AUDIT_MATRIX、READTHROUGH；App `docs/MUSIC_SOURCE_GUIDE.md`。
+
 ## v10.4.0 — 凭据治理与生命周期收口（2026-12-23，本地提交）
 
 **范围**：按 2026-12-23 上游治理报告的 3 项后续治理落地：①凭据外置/默认关闭；②生命周期退役 6 源并一进一出；③共享基础设施监控。契约 **19 登记 / 19 上链 / 0 观察，默认开启 17**；产物 `lx-source.js` **540154 bytes / 10970 行**，`@version 10.4.0`；端点登记 **31 条**；HostKeeper 派生 **23 条**域名规则（裸 IP 仍 2 个）。

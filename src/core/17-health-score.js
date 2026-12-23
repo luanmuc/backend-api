@@ -86,6 +86,9 @@ function getSourceStats(sourceId) {
         rate: valid === 0 ? null : q.success / valid,
         avgTime: q.success === 0 ? null : q.time / q.success,
         req: q.req, success: q.success, fail: q.fail, businessFail: q.businessFail,
+        // v10.6.1：App 健康矩阵已消费 definitiveFail / linkExpired，快照前必须原样透出，
+        // 否则页面上「确定性降级」「链接过期」恒为 0（内部账本有计数但过不了快照边界）。
+        definitiveFail: Number(q.definitiveFail || 0), linkExpired: Number(q.linkExpired || 0),
         // F39/F41：按档熔断/限流状态必须能被快照/诊断读到，不再只看源级 state。
         state: q.breaker ? q.breaker.state : 'closed',
         rateLimited: !!q.rateLimited,

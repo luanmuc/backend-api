@@ -19,6 +19,7 @@ const { ENDPOINTS, WINDOW_DAYS, CONSECUTIVE_FAIL_DAYS } = require('./endpoint-re
 const { parseToggles } = require('./source-toggles.js');
 const { todayCN } = require('./cn-date.js'); // v8.10.6：默认日期改北京（原 toISOString 是 UTC，本地 0~8 点会拿到昨天）
 const history = require('./lib/history.js'); // v9.1.4：历史读取/归一化/窗口统计的单一真相
+const { evaluateExpiry } = require('./shared-infra-audit.js'); // v10.5.0：共享域名 30/14/7 天到期预警
 
 const SRC = path.join(__dirname, '..', 'lx-source.js');
 const OUT_DIR = path.join(__dirname, '..', 'docs', 'health-daily');
@@ -35,6 +36,7 @@ const SMALL_SAMPLE = 20; // 样本 <20 时成功率仅作趋势参考
 // 「正常」必须由下限支撑：下限 <60% 只能算观察，不能算正常。
 const WILSON_OK_MIN = 60;
 const CHANGE_PP_THRESHOLD = 30; // 窗口成功率变化超过 30 个百分点算突变
+const DEFAULT_FAIL_STREAK_DAYS = 3; // v10.6.0：默认启用源连续全失败的治理阈值
 
 // ---------- 启用状态：统一由 scripts/source-toggles.js 解析（v8.10.5） ----------
 
@@ -57,7 +59,7 @@ function clean(s) {
 }
 
 // ---------- 渲染 ----------
-function render({ rows, changes, targetDate, prevDateLabel, lineNo, dataThrough, gapDays, chainSample, deviceDigest }) {
+function render({ rows, changes, targetDate, prevDateLabel, lineNo, dataThrough, gapDays, chainSample, defaultFailStreaks, deviceDigest, sharedInfra }) {
   const L = [];
   const chainFails = chainSample ? chainSample.rows.filter(r => !r.ok) : [];
   L.push(`# 健康日报 ${targetDate}`);
@@ -201,6 +203,23 @@ function render({ rows, changes, targetDate, prevDateLabel, lineNo, dataThrough,
   }
   L.push('');
 
+  // v10.6.0：默认启用源持续失败治理（连续 >= 3 天出链抽样全部失败）
+  L.push('## 默认启用源持续失败（默认开关治理）');
+  L.push('');
+  const streaks = Array.isArray(defaultFailStreaks) ? defaultFailStreaks : [];
+  if (!streaks.length) {
+    L.push(`无。默认启用源未出现连续 ${DEFAULT_FAIL_STREAK_DAYS} 天出链抽样全失败。`);
+  } else {
+    L.push(`> 连续 ${DEFAULT_FAIL_STREAK_DAYS} 天出链抽样全失败（真实取链/可播校验未通过）的默认启用源；先跑 \`node scripts/source-audit.js --only=<平台>\` 复核，再决定保留能力但默认关闭（\`src/providers/<源>.js\` 的 \`defaultEnabled: false\`）。`);
+    L.push('');
+    L.push('| 源 | 平台 | 连续失败天数 | 起始日 | 最近码 | 动作 |');
+    L.push('|---|---|---|---|---|---|');
+    for (const st of streaks) {
+      L.push(`| ${clean(st.src)} | ${clean((st.platforms || []).join('/'))} | ${st.days} | ${clean(st.startDate)} | ${clean(st.lastCode || '-')} | 复核后评估 \`defaultEnabled: true → false\`（保留能力，可手动开启） |`);
+    }
+  }
+  L.push('');
+
   // v8.17 阶段 4：真机上报 vs CI 探测对照（两端口径不同，只做差值提示，不做判定）
   L.push('## 真机对照（设备上报）');
   L.push('');
@@ -246,6 +265,20 @@ function render({ rows, changes, targetDate, prevDateLabel, lineNo, dataThrough,
     }
   }
   L.push('');
+  // v10.5.0：共享基础设施/域名到期（30/14/7 天三级）单独成节，避免被端点成功率淹没
+  if (sharedInfra && Array.isArray(sharedInfra.alerts) && sharedInfra.alerts.length) {
+    const badge = { expired: '⛔ 已过期', critical: '🔴 7 天内', warning: '🟠 14 天内', notice: '🟡 30 天内' };
+    L.push('## 共享基础设施预警（域名到期）');
+    L.push('');
+    L.push('> 共享域名过期会同时影响关联源；到期日来自 `src/providers/shared-infrastructure.data.js` 快照，需定期人工复核。');
+    L.push('');
+    L.push('| 域名 | 到期日 | 剩余天数 | 级别 | 关联说明 |');
+    L.push('|---|---|---|---|---|');
+    for (const a of sharedInfra.alerts) {
+      L.push(`| ${clean(a.domain)} | ${clean(a.expiresAt)} | ${a.daysLeft} | ${badge[a.alertLevel] || clean(a.alertLevel)} | ${clean(a.note || '-')} |`);
+    }
+    L.push('');
+  }
   L.push('---');
   L.push('');
   const noToday = rows.filter(r => r.skipReason === 'no-today').length;
@@ -266,15 +299,14 @@ function isPlayableLabel(playable) {
   return /audio|octet-stream|mpeg|flac/i.test(m[2]);
 }
 
-function loadChainSample(date) {
+function loadChainHistory() {
   const p = path.join(__dirname, '..', 'docs', 'chain-sample.jsonl');
-  if (!fs.existsSync(p)) return null;
+  if (!fs.existsSync(p)) return [];
   const rows = [];
   for (const line of fs.readFileSync(p, 'utf8').split('\n')) {
     if (!line.trim()) continue;
     try {
       const r = JSON.parse(line);
-      if (r.date !== date) continue;
       // v10.3.1：旧版 source-audit 无脑 ok:true，历史记录里可能保留“假绿”；
       // 读侧按同一可播口径复核（不改写历史 jsonl），保证日报不继续展示过期假绿。
       if (r.ok && !isPlayableLabel(r.playable)) {
@@ -282,6 +314,66 @@ function loadChainSample(date) {
       } else rows.push(r);
     } catch {}
   }
+  return rows;
+}
+
+function prevDay(date) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date || ''));
+  if (!m) return '';
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) - 1));
+  return d.toISOString().slice(0, 10);
+}
+
+// v10.6.0：默认启用源持续失败治理。统计截至 targetDate 连续 DEFAULT_FAIL_STREAK_DAYS 天
+// 「当日该源所有平台抽样行全部 ok:false」的源；enabledIds 给出时只统计仍默认启用的源。
+function computeDefaultFailStreaks(targetDate, chainSample, allRows, enabledIds) {
+  if (!chainSample || !Array.isArray(chainSample.rows) || !chainSample.rows.length) return [];
+  const byDate = new Map();
+  for (const r of (allRows || [])) {
+    if (!r || !r.date || !r.src) continue;
+    if (!byDate.has(r.date)) byDate.set(r.date, new Map());
+    const day = byDate.get(r.date);
+    if (!day.has(r.src)) day.set(r.src, []);
+    day.get(r.src).push(r);
+  }
+  const today = new Map();
+  for (const r of chainSample.rows) {
+    if (!r || !r.src) continue;
+    if (!today.has(r.src)) today.set(r.src, []);
+    today.get(r.src).push(r);
+  }
+  const out = [];
+  for (const [src, rows] of today) {
+    if (enabledIds && !enabledIds.has(src)) continue;
+    if (rows.some(r => r.ok)) continue;
+    let days = 1;
+    let startDate = targetDate;
+    let d = prevDay(targetDate);
+    while (d) {
+      const day = byDate.get(d);
+      const prevRows = day && day.get(src);
+      if (!prevRows || !prevRows.length || prevRows.some(r => r.ok)) break;
+      days += 1;
+      startDate = d;
+      d = prevDay(d);
+    }
+    if (days >= DEFAULT_FAIL_STREAK_DAYS) {
+      const last = rows[0];
+      out.push({
+        src,
+        platforms: [...new Set(rows.map(r => r.plat).filter(Boolean))],
+        days,
+        startDate,
+        lastCode: last.code || (last.ok ? 'OK' : 'ERR'),
+        lastMs: Math.max(...rows.map(r => Number(r.ms) || 0)),
+      });
+    }
+  }
+  return out;
+}
+
+function loadChainSample(date, historyRows) {
+  const rows = (historyRows || loadChainHistory()).filter(r => r.date === date);
   if (!rows.length) return null;
   return { date, total: rows.length, ok: rows.filter(r => r.ok).length, rows };
 }
@@ -437,9 +529,20 @@ function main() {
     rows.push({ url: ep.url, sources: ep.sources, kind: ep.kind, label, bucket, skipReason, consecutiveFailAll, ...cur });
   }
 
-  const chainSample = loadChainSample(targetDate);
+  const chainHistory = loadChainHistory();
+  const chainSample = loadChainSample(targetDate, chainHistory);
+  const gen = require('../src/providers/generated.js');
+  const defaultEnabledIds = new Set(Object.entries(gen.sourceToggles || {}).filter(([, v]) => v === true).map(([k]) => k));
+  const defaultFailStreaks = computeDefaultFailStreaks(targetDate, chainSample, chainHistory, defaultEnabledIds);
   const deviceDigest = loadDeviceDigests(targetDate);
-  const report = render({ rows, changes, targetDate, prevDateLabel, lineNo, dataThrough, gapDays, chainSample, deviceDigest });
+  const sharedInfraAll = evaluateExpiry(require('../src/providers/generated.js').sharedInfrastructure);
+  const sharedInfra = {
+    observedAt: sharedInfraAll.observedAt,
+    thresholds: sharedInfraAll.thresholds,
+    alertCount: sharedInfraAll.alerts.length,
+    alerts: sharedInfraAll.alerts,
+  };
+  const report = render({ rows, changes, targetDate, prevDateLabel, lineNo, dataThrough, gapDays, chainSample, defaultFailStreaks, deviceDigest, sharedInfra });
 
   if (!fs.existsSync(OUT_DIR)) fs.mkdirSync(OUT_DIR, { recursive: true });
   fs.writeFileSync(outPath, report);
@@ -448,7 +551,9 @@ function main() {
   const summaryPath = outPath.replace(/\.md$/i, '') + '.json';
   const summary = {
     date: targetDate,
+    sharedInfra, // v10.5.0：共享域名到期预警（30/14/7 天）
     chainSample, // v8.17：真实取链抽样（null = 今日未跑）
+    defaultFailStreaks, // v10.6.0：默认启用源连续 >=3 天全失败治理
     deviceDigest, // v8.17：真机摘要聚合（null = 今日无）
     // v8.10.6（T7）：基准日按端点各算；全局字段保留兼容（各端点一致时给该日期，否则 null）
     prevDate: prevSet.length === 1 ? prevSet[0] : null,
@@ -494,4 +599,4 @@ function main() {
 
 // 只有直接运行才生成日报；被 require 时不得写文件、不得 exit（否则会静默杀掉调用方）。
 if (require.main === module) main();
-module.exports = { main, windowStats, prevDataDate, render };
+module.exports = { main, windowStats, prevDataDate, render, loadChainHistory, loadChainSample, computeDefaultFailStreaks, DEFAULT_FAIL_STREAK_DAYS };

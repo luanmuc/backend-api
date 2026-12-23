@@ -223,3 +223,9 @@ node scripts/equiv-snapshot.js --write             # 行为改动被承认后重
 > 2026-12-23（v10.3.1）：上游治理与巡检修复——`v103-sources` V103-4 增 517/508/514→RATE_LIMIT、503/530→SERVER_ERROR；`h-toggles` H18 改 changqing kw-only/`PARAM_ERROR`；`v10-engine` V2a 改 oiapi 双源；smoke T27 固定竞速配置消时序抖动、T32 断言不再请求 htw 备用；`f-repo` W5 端点 39→37；新增 active `reviewAt` 契约强制断言；契约 25/23/2、默认开启 19；产物 547297 bytes / 11315 行；端点登记 37、HostKeeper 27 规则；`npm test` 全绿。
 > 2026-12-23（v10.3.0）：酷我补源——新增 `yunmgeKw`（kw11，128k/320k/flac，按歌名+歌手查询、`song_id===rid` + 歌名/歌手/时长 ±5s 校验、flac 仅 `.flac`、511/429 归一 `RATE_LIMIT`）；契约 25/23/2、默认开启 19；产物 551132 bytes / 11375 行；端点登记 39；新增 `test/audit/v103-sources.js` 5/0，`npm test` 60 脚本。
 > 2026-12-22（v10.2.0）：网易补源与限流修复——新增 `baimusicWy`（wy14，128k/320k/flac，`music.126.net` 直链前置校验、`flac24bit` 不映射、明文 HTTP 仅链尾候选）、`cxzjaWy` 429/511/514 归一 `RATE_LIMIT`；契约 24/22/2、默认开启 18；产物 543098 bytes / 11223 行；端点登记 38；新增 `test/audit/v102-sources.js` 2/0，`npm test` 59 脚本。
+
+> 2026-12-23（v10.5.0）：可用性收口——凭据源 `cxzjaWyToken`/`yunmgeKwToken` 支持 App 配置注入与源侧 `config` 热更新（只写不读、响应/日志仅掩码 `***已设置***`，≤512 且禁空白/控制字符）；共享基础设施域名到期 30/14/7 天三级预警进入 `shared-infra-audit.js` 与 `health-daily.js`（`alerts`/`alertCounts`/`sharedInfra`）；新增 `v10-engine` V3b/V7 回归；契约 19/19/0、默认开启 17；产物 541212 bytes / 10992 行；`npm test` **60 脚本 rc=0**、`verify:bundle` 8/0、`f-repo` 57/0、`test:stress` S 12/0 + T 14/0 + V 138/0、`test:mutation --full --strict` 22 killed / 0 survived、`docs-audit` 硬失败 0、`self-check` 通过。
+>
+> 2026-12-23（v10.6.1）：健康快照透出——`getSourceStats().byQuality` 每档补 `definitiveFail`/`linkExpired`（缺省归零），`health-scoped-reset` 新增 S3；`v10-engine` 10/0、`npm test` 60 脚本 rc=0；契约 19/19/0、默认开启 16；产物 541677 bytes / 10996 行。
+>
+> 2026-12-23（v10.6.0）：真实可用性收口——`qishuiFallback` 默认关闭（能力保留可手动开启），`health-daily.js` 增默认启用源连续 ≥3 天全失败治理章节与 JSON `defaultFailStreaks`；`v10-engine` 新增 V8、V1/V5 改默认开启 16；`v101-sources` V101-4 改默认链排除 qishui、手动开启后链序/探针恢复；契约 19/19/0、默认开启 16；产物 541656 bytes / 10992 行。

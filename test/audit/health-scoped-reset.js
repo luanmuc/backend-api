@@ -69,6 +69,23 @@ check('S2', 'all 清账仍归零成功/失败/请求数，供面板重置（F38�
   assert(q.breaker.state === 'closed' && q.rateLimitUntil === 0, 'all 未复位 breaker/限流')
 })
 
+
+check('S3', 'v10.6.1 getSourceStats().byQuality 透出 definitiveFail/linkExpired 及档位限流字段', () => {
+  makeDirty()
+  const q = m.getBreaker(ID).byQuality[Q]
+  q.definitiveFail = 4; q.linkExpired = 2
+  const snap = m.getHealthSnapshot()
+  const row = snap && snap[ID] && snap[ID].byQuality && snap[ID].byQuality[Q]
+  assert(row, '快照缺 byQuality 行：' + JSON.stringify(snap && snap[ID] && snap[ID].byQuality))
+  assert(row.definitiveFail === 4, 'definitiveFail 未透出：' + JSON.stringify(row))
+  assert(row.linkExpired === 2, 'linkExpired 未透出：' + JSON.stringify(row))
+  assert(row.rateLimited === true && row.rateLimitUntil > 0 && row.state === 'open', '档位限流/熔断字段丢失：' + JSON.stringify(row))
+  // 旧账本缺字段时必须是 0 而不是 undefined/NaN
+  m.getBreaker('kuwoOfficial').byQuality[Q] = { req: 1, success: 1, fail: 0, businessFail: 0, time: 10 }
+  const row2 = m.getHealthSnapshot().kuwoOfficial.byQuality[Q]
+  assert(row2.definitiveFail === 0 && row2.linkExpired === 0, '缺省计数未归零：' + JSON.stringify(row2))
+})
+
 console.log(`\n===== S 组汇总：${passed} 通过 / ${failures.length} 失败 =====`)
 if (failures.length) { for (const f of failures) console.error(f); process.exitCode = 1 }
 if (require.main === module) process.exit(process.exitCode || 0)

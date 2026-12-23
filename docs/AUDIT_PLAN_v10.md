@@ -1,5 +1,19 @@
 # 音源仓库审计计划 v11.0（重构版 · 活文档 · 唯一入口）
 
+> **v10.6.0 增补基线（2026-12-23）**：
+> **v10.6.1 增补基线（2026-12-23）**：
+> - 源仓 **v10.6.1**（产物 541677 bytes / 10996 行，`@version 10.6.1`，契约 19/19/0、默认开启 16）健康快照字段透出；变更仅 `17-health-score.js` byQuality 两字段 + 测试 S3。
+> - 实跑：`health-scoped-reset` 3/0（S3 新增）、`v10-engine` 10/0、`npm test` 60 脚本 rc=0、`verify:bundle` 8/0、`docs-audit` 硬失败 0、`self-check` 通过；App 侧见 App 仓 AUDIT_PLAN。
+
+> - 源仓 `luanmuc/backend-api` **v10.6.0**（产物 **541656 bytes / 10992 行**，`@version 10.6.0`，契约 **19 登记 / 19 上链 / 0 观察，默认开启 16**，core 46 模块）真实可用性收口。
+> - 本轮审计面：①`qishuiFallback` 默认关闭（`defaultEnabled:false`、`reviewAt:2026-12-23`，上游搜索 3–6s 超 6s 预算且固定样例连续 4 天 5 平台未命中；能力保留可手动开启）；②`health-daily.js` 默认启用源连续 ≥3 天全失败治理（`loadChainHistory`/`computeDefaultFailStreaks`、渲染章节、JSON `defaultFailStreaks`）；③`nianxinMcp` 直连复核 wy/tx/kg 206 正常（K17 观察）；④App 复用既有 `DEFAULT_OFF` 展示，无源码改动。
+> - **v10.6.0 实跑（2026-12-23）**：`v10-engine` **10/0**（V1/V5 改 16、V8 新增治理回归）；`v101-sources` **4/0**；`npm test` **60 脚本 rc=0**；`verify:bundle` **8/0**；`manifest:gen --check` OK；`source-inventory --check` OK；`test:stress` **S12/0 + T14/0 + V138/0**；`test:mutation --full --strict` **22 killed / 0 survived**；`docs-audit` 硬失败 0；`self-check` 通过；App `check_docs_consistency` 18 篇通过、`check_truth_gates` 全一致。
+
+> **v10.5.0 增补基线（2026-12-23）**：
+> - 源仓 `luanmuc/backend-api` **v10.5.0**（产物 **541212 bytes / 10992 行**，`@version 10.5.0`，契约 **19 登记 / 19 上链 / 0 观察，默认开启 17**，core **46** 模块，导出 27 / `__debug` 101 / 错误码 19 / 事件字段 12 / 快照键 6；端点登记 **31**；HostKeeper 派生 **23** 域名规则，裸 IP 2 个计入 `rawIpEndpoints`）。
+> - 本轮审计面（可用性收口）：①凭据热更新——`40-config-admin.js` 增 `ALLOWED_SECRET_KEYS`（`cxzjaWyToken`/`yunmgeKwToken`）、`sanitizeSecretValue`（trim、≤512、拒空白/控制字符）、`SECRET_MASK="***已设置***"`，`applyConfigUpdate` 只写 `USER_CONFIG`，`updated`/`config` 响应/日志仅掩码（空串清空），`publicConfig` 只读掩码；②共享基础设施域名到期 30/14/7 天三级预警——`shared-infra-audit.js` 增 `EXPIRY_THRESHOLDS`/`levelForDays`/`evaluateExpiry`，JSON 增 `thresholds`/`alerts`/`alertCounts`/`hardErrors`，`--strict` 在预警或一致性错误时 exit 1；`health-daily.js` 日报新增「共享基础设施预警（域名到期）」章节与 `sharedInfra` JSON；③真实网络复核写入 `KNOWN_ISSUES.md` K17/K60（qishui 固定样例搜索未命中快速失败、nianxinMcp wy/tx 可播、cxzja/yunmge 缺 token `CONFIG_ERROR`），未改 qishui 预算/代码；④App 联动：`Health.tsx` 凭据区录入/本机保存/启动注入/热更新（三语 1075 键，配置契约 40 数字 + 9 布尔 + 2 凭据字符串，SC26/SC27）。
+> - **v10.5.0 实跑（2026-12-23）**：`v10-engine` **9/0**（含 V3b 凭据热更新脱敏/清空/非法拒绝、V7 四档分级与 health-daily 渲染/JSON）；`f-repo` **57/0**；`verify:bundle` **8/0**；`manifest:gen --check` OK；`source-inventory --check` OK（19/19/0）；`test:stress` **S 12/0 + T 14/0 + V 138/0（164/0）**；`test:mutation --full --strict` **22 killed / 0 survived**；`docs-audit` 硬失败 0；`self-check` 通过；`shared-infra-audit --dns` 域名 31/59/83/199 天 ok、2 条共享 active warning；App `check_source_config_contract` **32/0**、`check_truth_gates` 全一致、`check_docs_consistency` 18 篇通过、eslint 改动 3 文件 0 错；`README_HEALTH.md` 待推送后定时 probe 自动刷新。
+
 > **v10.4.0 增补基线（2026-12-23）**：
 > - 源仓 `luanmuc/backend-api` **v10.4.0**（产物 **540154 bytes / 10970 行**，`@version 10.4.0`，契约 **19 登记 / 19 上链 / 0 观察，默认开启 17**，core **46** 模块，导出 27 / `__debug` 101 / 错误码 19；端点登记 **31**；HostKeeper 派生 **23** 域名规则，裸 IP 2 个计入 `rawIpEndpoints`）。
 > - 本轮审计面（治理三后续）：①凭据外置与脱敏——`HUIBQ_REQUEST_KEY/CXZJA_WY_TOKEN/YUNMGE_KW_TOKEN/SUYIN_QQ_KEY` 从 bundle 移除，改读 `USER_CONFIG` 注入键，缺 token 报 `CONFIG_ERROR`，`publicConfig` 脱敏，`cxzjaWy`/`yunmgeKw` 默认关闭；②生命周期退役 6 源（`suyin163/huibq/juheTx/ikun/suyinQQ/suyinMigu`），`55-probation.js` 空清单，`source-inventory` 加 `ACTIVE_ALLOWLIST` 一进一出与 probation≥7 天断言；③共享基础设施监控——`shared-infrastructure.data.js` + `shared-infra-audit.js`，生成 manifest/健康快照/provider 暴露 `sharedInfrastructure`（`112.84.131.0/24`、`154.219.110.116/32` 与域名到期）；④全量测试与文档对齐（含 App `MUSIC_SOURCE_GUIDE.md` 同步）。

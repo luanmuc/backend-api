@@ -1,7 +1,7 @@
 /*!
  * @name 豆包定制[聚合音源]
- * @description v10.4.0 凭据治理与生命周期收口（2026-12-23）：公开 bundle 移除 4 个硬编码 token/key（改由 __lxSourceConfig 注入并脱敏），cxzjaWy/yunmgeKw 默认关闭、缺凭据报 CONFIG_ERROR；退役 4 个长期关闭 active（suyin163/huibq/juheTx/ikun）与 2 个长期无成功 probation（suyinQQ/suyinMigu）；共享网段/主机关联源进入健康快照与巡检，active 冻结名单与 probation≥7 天写入自动化断言；契约 19 登记源 / 19 上链 / 0 观察，默认开启 17
- * @version 10.4.0 凭据治理与生命周期收口
+ * @description v10.6.1 健康快照透出（2026-12-23）：getSourceStats().byQuality 每档补 definitiveFail/linkExpired，App 健康质量矩阵不再恒 0；契约 19 登记源 / 19 上链 / 0 观察，默认开启 16
+ * @version 10.6.1 健康快照透出
  * @author 豆包定制
  */
 var __lxSourceBundle = (() => {
@@ -97,7 +97,7 @@ var __lxSourceBundle = (() => {
           "registered": 19,
           "active": 19,
           "probation": 0,
-          "defaultEnabled": 17
+          "defaultEnabled": 16
         },
         "handlerNames": {
           "suyinKuwo": "suyinKuwoGetUrl",
@@ -132,7 +132,7 @@ var __lxSourceBundle = (() => {
           "audius": true,
           "nianxinMcp": true,
           "miguOfficial": true,
-          "qishuiFallback": true,
+          "qishuiFallback": false,
           "kuwoStream": true,
           "cxzjaWy": false,
           "bileizhenWy": true,
@@ -835,7 +835,7 @@ var __lxSourceBundle = (() => {
   // src/core/02-config.js
   var require_config = __commonJS({
     "src/core/02-config.js"(exports, module) {
-      var SOURCE_VERSION = true ? "10.4.0" : "10.4.0";
+      var SOURCE_VERSION = true ? "10.6.1" : "10.6.1";
       var DEFAULT_PROBE_SONG_POOL = ["\u6674\u5929", "\u6D77\u9614\u5929\u7A7A", "\u7A3B\u9999", "\u9752\u82B1\u74F7", "\u4E03\u91CC\u9999", "\u591C\u66F2", "\u540E\u6765", "\u5149\u5E74\u4E4B\u5916", "\u6F14\u5458", "\u5E73\u51E1\u4E4B\u8DEF", "\u6210\u90FD", "\u5C0F\u5E78\u8FD0"];
       function normalizeProbeSongPool(value) {
         if (!Array.isArray(value)) return null;
@@ -1957,6 +1957,17 @@ var __lxSourceBundle = (() => {
         // v8.16.2（R-09）：grace 窗口上限 30s
       };
       var ALLOWED_ARRAY_KEYS = ["probeSongPool"];
+      var ALLOWED_SECRET_KEYS = ["cxzjaWyToken", "yunmgeKwToken"];
+      var SECRET_VALUE_MAX_LEN = 512;
+      var SECRET_MASK = "***\u5DF2\u8BBE\u7F6E***";
+      function sanitizeSecretValue(value) {
+        if (typeof value !== "string") return null;
+        const text = value.trim();
+        if (!text) return "";
+        if (text.length > SECRET_VALUE_MAX_LEN) return null;
+        if (/[\s\u0000-\u001f\u007f]/.test(text)) return null;
+        return text;
+      }
       function publicConfig(userConfig) {
         const _a = userConfig, { ikunApiKey, lingchuanApiKey, xinghaiDeviceId, cxzjaWyToken, yunmgeKwToken, huibqRequestKey, suyinQQKey } = _a, safeConfig = __objRest(_a, ["ikunApiKey", "lingchuanApiKey", "xinghaiDeviceId", "cxzjaWyToken", "yunmgeKwToken", "huibqRequestKey", "suyinQQKey"]);
         return __spreadProps(__spreadValues({}, safeConfig), {
@@ -1972,6 +1983,13 @@ var __lxSourceBundle = (() => {
       function applyConfigUpdate(info, userConfig) {
         const updated = {};
         for (const [key, value] of Object.entries(info)) {
+          if (ALLOWED_SECRET_KEYS.includes(key)) {
+            const secret = sanitizeSecretValue(value);
+            if (secret === null) continue;
+            userConfig[key] = secret;
+            updated[key] = secret ? SECRET_MASK : "";
+            continue;
+          }
           if (ALLOWED_ARRAY_KEYS.includes(key)) {
             const pool = normalizeProbeSongPool(value);
             if (!pool) continue;
@@ -2004,6 +2022,10 @@ var __lxSourceBundle = (() => {
         ZERO_ALLOWED_KEYS,
         PARAM_LIMITS,
         ALLOWED_ARRAY_KEYS,
+        ALLOWED_SECRET_KEYS,
+        SECRET_VALUE_MAX_LEN,
+        SECRET_MASK,
+        sanitizeSecretValue,
         publicConfig,
         applyConfigUpdate
       };
@@ -4550,7 +4572,7 @@ var __lxSourceBundle = (() => {
         "id": "qishuiFallback",
         "name": "\u6C7D\u6C34\u515C\u5E95",
         "lifecycle": "active",
-        "defaultEnabled": true,
+        "defaultEnabled": false,
         "platforms": [
           "kw",
           "wy",
@@ -4580,9 +4602,9 @@ var __lxSourceBundle = (() => {
         "minQuality": null,
         "maxQualityByPlatform": null,
         "identityStrict": true,
-        "reviewAt": "2026-12-22",
+        "reviewAt": "2026-12-23",
         "reviewEveryDays": 30,
-        "note": "v9.9\uFF082026-12-18 \u5B9E\u6D4B\uFF09\uFF1A\u661F\u6D77\u540E\u7AEF qs.php \u641C\u7D22 + /lx/api/?source=qs \u53D6\u94FE\uFF08X-Token/X-Client\uFF09\uFF0C\u6309\u6B4C\u540D+\u6B4C\u624B\u5339\u914D\uFF0C128k/320k \u4E3A AAC\uFF08higher/highest\uFF09\uFF1Bv10.1\uFF082026-12-22 \u5B9E\u6D4B\uFF09\uFF1Aflac \u6863\u8D70\u6C7D\u6C34\u539F\u59CB WAV \u5206\u652F\u2014\u2014track_v2 \u53D6 vid \u2192 api-vehicle.volcengine.com codec_type=6 \u53D6 quality=original/vtype=wav \u7684 data.video_list main_url\uFF08\u300A\u6210\u90FD\u300B44.1kHz/16bit / 328.363s / 57,924,324B\uFF0CRange 206 RIFF/WAVE\uFF09\uFF0C\u4E0D\u63A5 track_v2 \u7684 60s \u8BD5\u542C\u3001\u4E0D\u63A5 flac24bit\uFF1B\u4E94\u5E73\u53F0\u94FE\u5C3E\u515C\u5E95\uFF0C\u4E0D\u6539 App \u5E73\u53F0\u679A\u4E3E\uFF1Bflac \u5931\u8D25\u4E0D\u62FF 320k AAC \u5192\u5145",
+        "note": "v9.9\uFF082026-12-18 \u5B9E\u6D4B\uFF09\uFF1A\u661F\u6D77\u540E\u7AEF qs.php \u641C\u7D22 + /lx/api/?source=qs \u53D6\u94FE\uFF08X-Token/X-Client\uFF09\uFF0C\u6309\u6B4C\u540D+\u6B4C\u624B\u5339\u914D\uFF0C128k/320k \u4E3A AAC\uFF08higher/highest\uFF09\uFF1Bv10.1\uFF082026-12-22 \u5B9E\u6D4B\uFF09\uFF1Aflac \u6863\u8D70\u6C7D\u6C34\u539F\u59CB WAV \u5206\u652F\u2014\u2014track_v2 \u53D6 vid \u2192 api-vehicle.volcengine.com codec_type=6 \u53D6 quality=original/vtype=wav \u7684 data.video_list main_url\uFF08\u300A\u6210\u90FD\u300B44.1kHz/16bit / 328.363s / 57,924,324B\uFF0CRange 206 RIFF/WAVE\uFF09\uFF0C\u4E0D\u63A5 track_v2 \u7684 60s \u8BD5\u542C\u3001\u4E0D\u63A5 flac24bit\uFF1B\u4E94\u5E73\u53F0\u94FE\u5C3E\u515C\u5E95\uFF0C\u4E0D\u6539 App \u5E73\u53F0\u679A\u4E3E\uFF1Bflac \u5931\u8D25\u4E0D\u62FF 320k AAC \u5192\u5145\u3002v10.6.0\uFF082026-12-23 \u5B9E\u6D4B\uFF09\uFF1A\u4E0A\u6E38\u641C\u7D22 5-7s/\u6B21\uFF08\u63A5\u8FD1\u6216\u8D85\u8FC7\u5355\u6E90 6s \u9884\u7B97\uFF09\uFF0C\u56FA\u5B9A\u6837\u4F8B\u300A\u6674\u5929\u300B\u4EC5\u8FD4\u56DE\u7FFB\u5531\u65E0\u539F\u66F2\uFF0C\u8FDE\u7EED 4 \u5929 5 \u5E73\u53F0\u672A\u547D\u4E2D\uFF1B\u6539\u4E3A defaultEnabled=false\uFF08\u80FD\u529B\u4FDD\u7559\uFF0C\u624B\u52A8\u5F00\u542F\u4ECD\u53EF\u5728\u641C\u7D22\u547D\u4E2D\u4E14\u4E0A\u6E38\u8DB3\u591F\u5FEB\u65F6\u4F7F\u7528\uFF09\u3002",
         "probe": {
           "tier": "secondary",
           "probes": [
@@ -5613,6 +5635,10 @@ var __lxSourceBundle = (() => {
               success: q.success,
               fail: q.fail,
               businessFail: q.businessFail,
+              // v10.6.1：App 健康矩阵已消费 definitiveFail / linkExpired，快照前必须原样透出，
+              // 否则页面上「确定性降级」「链接过期」恒为 0（内部账本有计数但过不了快照边界）。
+              definitiveFail: Number(q.definitiveFail || 0),
+              linkExpired: Number(q.linkExpired || 0),
               // F39/F41：按档熔断/限流状态必须能被快照/诊断读到，不再只看源级 state。
               state: q.breaker ? q.breaker.state : "closed",
               rateLimited: !!q.rateLimited,
@@ -10751,7 +10777,7 @@ var __lxSourceBundle = (() => {
         mediaEnvelope: 2,
         sources: SOURCE_CONFIG
       });
-      logInfo(`\u8C46\u5305\u5B9A\u5236\u805A\u5408\u97F3\u6E90 v10.4.0 \u5DF2\u52A0\u8F7D\uFF0819 \u767B\u8BB0 / 19 \u4E0A\u94FE / 0 \u89C2\u5BDF\uFF0C\u9ED8\u8BA4\u5F00\u542F 17\uFF1BcxzjaWy/yunmgeKw \u9700\u914D\u7F6E\u6CE8\u5165 token \u540E\u624B\u52A8\u5F00\u542F\uFF09\uFF1BProvider Contract + \u751F\u547D\u5468\u671F\u6CBB\u7406 + \u771F\u53D6\u6D88\uFF1B\u5355\u6587\u4EF6\u6784\u5EFA\uFF09\uFF0C\u4E0A\u62A5 ${Object.keys(SOURCE_CONFIG).length} \u4E2A\u97F3\u6E90\uFF08\u5386\u53F2\u7248\u672C\u89C1 docs/CHANGELOG.md\uFF09`);
+      logInfo(`\u8C46\u5305\u5B9A\u5236\u805A\u5408\u97F3\u6E90 v10.6.1 \u5DF2\u52A0\u8F7D\uFF0819 \u767B\u8BB0 / 19 \u4E0A\u94FE / 0 \u89C2\u5BDF\uFF0C\u9ED8\u8BA4\u5F00\u542F 16\uFF1BcxzjaWy/yunmgeKw \u53EF\u5728 App \u914D\u7F6E token \u540E\u624B\u52A8\u5F00\u542F\uFF0CqishuiFallback \u9ED8\u8BA4\u5173\u95ED\u53EF\u5728\u6E90\u7BA1\u7406\u624B\u52A8\u5F00\u542F\uFF09\uFF1BProvider Contract + \u751F\u547D\u5468\u671F\u6CBB\u7406 + \u771F\u53D6\u6D88\uFF1B\u5355\u6587\u4EF6\u6784\u5EFA\uFF09\uFF0C\u4E0A\u62A5 ${Object.keys(SOURCE_CONFIG).length} \u4E2A\u97F3\u6E90\uFF08\u5386\u53F2\u7248\u672C\u89C1 docs/CHANGELOG.md\uFF09`);
       startHealthCheck();
       if (typeof module !== "undefined" && module.exports) {
         module.exports = {

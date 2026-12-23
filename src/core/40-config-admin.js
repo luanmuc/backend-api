@@ -69,6 +69,20 @@ const PARAM_LIMITS = {
   crossPlatformGraceMs: { max: 30 * 1000 },         // v8.16.2（R-09）：grace 窗口上限 30s
 };
 const ALLOWED_ARRAY_KEYS = ["probeSongPool"];
+// v10.5.0：凭据热更新（只写不读，日志/返回统一脱敏）。仅限当前 active 的两个凭据源；
+// 退役源 key（huibqRequestKey/suyinQQKey）仍可经 __lxSourceConfig 注入，但不开放 config 写。
+const ALLOWED_SECRET_KEYS = ["cxzjaWyToken", "yunmgeKwToken"];
+const SECRET_VALUE_MAX_LEN = 512;
+const SECRET_MASK = "***已设置***";
+
+function sanitizeSecretValue(value) {
+  if (typeof value !== "string") return null;
+  const text = value.trim();
+  if (!text) return "";
+  if (text.length > SECRET_VALUE_MAX_LEN) return null;
+  if (/[\s\u0000-\u001f\u007f]/.test(text)) return null;
+  return text;
+}
 
 function publicConfig(userConfig) {
   const { ikunApiKey, lingchuanApiKey, xinghaiDeviceId, cxzjaWyToken, yunmgeKwToken, huibqRequestKey, suyinQQKey, ...safeConfig } = userConfig;
@@ -87,6 +101,14 @@ function publicConfig(userConfig) {
 function applyConfigUpdate(info, userConfig) {
 const updated = {};
 for (const [key, value] of Object.entries(info)) {
+  if (ALLOWED_SECRET_KEYS.includes(key)) {
+    const secret = sanitizeSecretValue(value);
+    if (secret === null) continue;
+    userConfig[key] = secret;
+    // 只回掩码：日志/响应/健康事件永不出现明文，清空时回空串
+    updated[key] = secret ? SECRET_MASK : "";
+    continue;
+  }
   if (ALLOWED_ARRAY_KEYS.includes(key)) {
     const pool = normalizeProbeSongPool(value);
     if (!pool) continue;
@@ -120,6 +142,10 @@ module.exports = {
   ZERO_ALLOWED_KEYS,
   PARAM_LIMITS,
   ALLOWED_ARRAY_KEYS,
+  ALLOWED_SECRET_KEYS,
+  SECRET_VALUE_MAX_LEN,
+  SECRET_MASK,
+  sanitizeSecretValue,
   publicConfig,
   applyConfigUpdate,
 };

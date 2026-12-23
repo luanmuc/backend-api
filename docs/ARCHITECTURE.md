@@ -1,6 +1,6 @@
 # 架构与调用链（ARCHITECTURE）
 
-> 单文件聚合音源：`lx-source.js`（10970 行 / 540154 bytes，v10.4.0）在 App 的 QuickJS 沙箱里运行，不是 Node。
+> 单文件聚合音源：`lx-source.js`（10996 行 / 541677 bytes，v10.6.1）在 App 的 QuickJS 沙箱里运行，不是 Node。
 > 本文只讲**边界、调用顺序、状态机**；逐段职责见 [`DEV_GUIDE.md`](./DEV_GUIDE.md)，历史取舍见 [`AUDIT_RESULTS.md`](./AUDIT_RESULTS.md)。
 
 ## 一、运行环境边界（决定了很多"不能做"）
@@ -17,12 +17,12 @@
 
 | 段 | 职责 |
 |---|---|
-| ① 常量配置 | `USER_CONFIG`（40 个数字键 + 9 个布尔键 + `probeSongPool` 数组 + 卡密/设备 ID 字符串 + `raceBudgetPerQuality` 对象；App 面板契约 41 键 = 32 数字 + 9 布尔，source-only 8 个）、`SOURCE_TOGGLES`（19 键）、19 个错误码、`CODE_HINT`、预算常量 |
+| ① 常量配置 | `USER_CONFIG`（40 个数字键 + 9 个布尔键 + `probeSongPool` 数组 + 凭据/设备字符串（v10.5 起 `cxzjaWyToken`/`yunmgeKwToken` 支持 config 热更新，只写不读）+ `raceBudgetPerQuality` 对象；App 面板契约 41 键 = 32 数字 + 9 布尔 + 2 凭据字符串键，source-only 8 个数字键）、`SOURCE_TOGGLES`（19 键）、19 个错误码、`CODE_HINT`、预算常量 |
 | ② 开关与探测 | 三层开关真值（`userEnabled` / `autoOff` / `probeState.sleeping`）、`manualOff`、探测歌池、核心/次要轮次、并发 1~8、抖动、播放/取链在飞暂停、冷启动预热 |
 | ③ 日志/缓存/断路器 | `logInfo/logWarn`、`createLRUCache`（成功 500 / 失败 300）、源级+音质档级双层 `getBreaker`、限流退避、健康事件环形缓冲 500 |
 | ④ HTTP/判据/L0/L4 | `httpRequest` 自动 JSON、cancelToken、5xx→`SERVER_ERROR`、429→`RATE_LIMIT`、410→`LINK_EXPIRED`、4xx→`NETWORK_ERROR`，仅超时/网络/5xx 重试 1 次；1KB Range 字节嗅探（FLAC/MP3/OGG/M4A/WAV/m3u8/HTML/JSON/空体）、真实时长解析、`probeAudioDelivery`、`verifyDelivery`、`ADMISSION_POLICY` / `admit` / `applyAdmission` / `clearSourceLedger` |
 | ⑤ 匹配工具 | `normalizeKeyword`、`getHashOrMid`、平台映射、跨平台候选严格匹配 |
-| ⑥ 源实现 | 19 个登记源 handler（19 上链 / 0 观察，默认开启 17）；元数据/探针/端点/故障域/handler 声明单一真源在 `src/providers/*`，经 `scripts/generate-manifest.js` 派生 `generated.js`，`25-handlers` 按清单装配实现，`validateProviderContracts()` 启动强校验 |
+| ⑥ 源实现 | 19 个登记源 handler（19 上链 / 0 观察，默认开启 16）；元数据/探针/端点/故障域/handler 声明单一真源在 `src/providers/*`，经 `scripts/generate-manifest.js` 派生 `generated.js`，`25-handlers` 按清单装配实现，`validateProviderContracts()` 启动强校验 |
 | ⑦ 注册表与调度 | `sourceConfig`、`buildSourceChain`、`sortChainByHealth`、`fallbackRace`、`raceFirst`、`wrapExecute`；`getUrlWithFallback` 负责缓存、跨档、预算、失败兜底与跨平台兜底；健康分与 `getHealthSnapshot` |
 | ⑧ 上报与事件 | `on(EVENT_NAMES.request)` 14 个 action 分发、`inited` 上报 `mediaEnvelope:2`、健康态导出/恢复 |
 
@@ -31,6 +31,12 @@
 > **架构收口（v9.10.0）**：供应商元数据以 `src/providers/*` 为唯一真源（id/name/lifecycle/平台/链/质量档/anchors/开关默认值/复核日等），`25-handlers` 的 `provider(id, fn)` 只补实现函数并派生运行时字段，契约层交叉校验清单与 `SOURCE_TOGGLES` 一致。按职责拆出 `08-media-parse`（纯字节解析器）、`17-health-score`（健康分/只读指标）、`17-health-snapshot`（只读快照装配）、`20-race-first`（并发竞速）、`23-chain-state`（熔断/摘除/短路状态机）、`32-suyin163`（从 legacy 迁出的取链适配）；父模块只做再导出，导出面零变化。K30 的资格层锚点剔源由 `test/audit/anchors-contract.js` 持续回归。
 >
 > **框架续作（v9.11.0）**：①配置热更新白名单/上下限校验/脱敏视图从 legacy 迁到 `40-config-admin.js`（`publicConfig`/`applyConfigUpdate`，日志/事件/熔断重置/缓存清理副作用仍由 legacy 配置 action 持有），core 40 模块、legacy 1214 行；②`17-health-score` 新增 `computeQualityHealthScore(sourceId, quality)`（有效样本 ≥2 才 applied），`13-chain-helpers` 的 `sortChainByHealth(chain, quality)` 在样本足够时把源级健康分与档位分按 0.5/0.5 混合、均时优先用档位均时并回退源级，无样本/未传 quality 与旧排序逐字段一致且同分保持输入序；`22-chain` 取链主路径显式传 `selectedQuality`；③`scripts/source-pipeline.js` 以 `src/providers/*` manifest（lifecycle/defaultEnabled/reviewAt/reviewEveryDays）为真源，合并 `ecosystem-scan --json` 候选产出 discover/resurrect/promote/maintain/rejected 队列，`scripts/lib/pdone-map.js` 收敛 pdone→local 单一映射。
+>
+> **健康快照透出（v10.6.1，2026-12-23）**：`17-health-score.getSourceStats().byQuality` 每档新增 `definitiveFail` / `linkExpired`（缺省归零），快照边界 `17-health-snapshot` 原样透传；修复 App 质量矩阵两列恒 0；契约 19/19/0、默认开启 16、端点 31、HostKeeper 23 不变；产物 541677 bytes / 10996 行。
+>
+> **真实可用性收口（v10.6.0，2026-12-23）**：`qishuiFallback` `defaultEnabled:false`（搜索 3–6s 超 6s 预算、连续 4 天 5 平台未命中；handler 与手动开启保留）；`health-daily` 增默认启用源连续 ≥3 天全失败治理章节与 JSON `defaultFailStreaks`；契约 19/19/0、默认开启 16、端点 31、HostKeeper 23；产物 541656 bytes / 10992 行。
+>
+> **可用性收口（v10.5.0，2026-12-23）**：`40-config-admin` 增 `ALLOWED_SECRET_KEYS`（两凭据键热更新只写不读、脱敏）；`shared-infra-audit` 域名到期 30/14/7 天三级预警并接入 `health-daily`；契约 19/19/0、默认 17、端点 31、HostKeeper 23 不变；产物 541212 bytes / 10992 行。
 >
 > **凭据治理与生命周期收口（v10.4.0，2026-12-23）**：公开 bundle 移除 4 个硬编码凭据（改 `__lxSourceConfig` 注入，读模式脱敏），`cxzjaWy`/`yunmgeKw` 默认关闭且缺凭据报 `CONFIG_ERROR`；退役 `suyin163`/`huibq`/`juheTx`/`ikun`/`suyinQQ`/`suyinMigu`，`55-probation.js` 空清单，契约 19/19/0、默认开启 17；新增 `src/providers/shared-infrastructure.data.js` 与 `scripts/shared-infra-audit.js`，健康快照/provider 带 `sharedInfrastructure`（共享网段关联源 + 域名到期）；`source-inventory` 增 `ACTIVE_ALLOWLIST` 一进一出与 probation≥7 天断言；端点 31 条 / HostKeeper 23 规则；core 46 / 导出 27 / `__debug` 101 不变。
 > **上游治理与巡检修复（v10.3.1，2026-12-23）**：观测层 `source-audit` 改用 `inspectPlayable`（≤5 跳 3xx + 前 1024B + 200/206 + 音频 content-type/魔数），`chain-sample`/健康日报同步「出链且可播」口径并把链抽样失败纳入需处理；端点表 39→37（+zrcdy、−htw 死备用、−changqing wy 双端点），HostKeeper 27 规则；`yunmgeKw` 517/508/514→`RATE_LIMIT`、503/530→`SERVER_ERROR`；Kuwo 三接口、`kuwoOfficial`、`helloworldKw` 与 `wyOuter` 出口全升 HTTPS；`helloworldKw` 删停服 htw 备用、`faultDomain=helloworld`；`changqingVip` 收口 kw-only（wy 404）；`qingliangTx` 主域 401 冷却 10min 直走备用；`qishuiFallback` 同名未命中 `noRetryHost`；8 个 active 回填 `reviewAt/reviewEveryDays`，契约强制 active 不得缺复核日；契约 25/23/2、默认开启 19；核心模块/导出面不变。
@@ -113,5 +119,5 @@ App → lx.on(EVENT_NAMES.request)
 2. `sourceConfig` 每个平台必须声明 `actions`：`musicUrl`、`health`、`toggle`、`probe`、`probeSource`、`reportPlayback`、`config`、`trend`、`healthEvents`、`exportHealthState`、`restoreHealthState`、`forceQualityProbe`；wy 额外 `lyric`/`pic`，kw 额外 `pic`；`fallbackOwner:"source"`；`send(inited)` 声明 `mediaEnvelope:2`。
 3. `musicUrl` 返回 `{url, quality?}`：`quality` 必须是**实交付**音质，不能是请求档位。
 4. 错误对象必须有 `err.code`（19 个 `ERROR_CODES` 键名），App 按码分类；只有 message 会显示"未知错误"。
-5. `config` 写只接受 40 个数字键 + 9 个布尔键 + `probeSongPool`；与 App 41 键对表（App 侧 32 数字 + 9 布尔），8 个 source-only 数字键为 `probeConcurrency`、`probeTierCoreInterval`、`probeTierSecondaryInterval`、`qualityShortCircuitUniqueProbeMs`、`crossPlatformGraceMs`、`verifyMinPlausibleSec`、`verifyRetryTimeoutMs`、`fragmentFallbackMinSec`。
+5. `config` 写只接受 40 个数字键 + 9 个布尔键 + `probeSongPool` + 2 个凭据键（`cxzjaWyToken`/`yunmgeKwToken`，只写不读、响应与日志仅掩码）；与 App 41 键对表（App 侧 32 数字 + 9 布尔），8 个 source-only 数字键为 `probeConcurrency`、`probeTierCoreInterval`、`probeTierSecondaryInterval`、`qualityShortCircuitUniqueProbeMs`、`crossPlatformGraceMs`、`verifyMinPlausibleSec`、`verifyRetryTimeoutMs`、`fragmentFallbackMinSec`。
 6. 健康态持久化 schema v2：完整态 7 天 TTL、controls-only 永久；导出源版本 9.1.2，恢复兼容不高于当前版本；禁止 URL/歌名/账号/设备。

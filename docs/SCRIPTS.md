@@ -19,7 +19,7 @@
 |---|---|---|---|
 | `probe.js` (801) | 端点存活巡检：HTTP 探测 + 取链型端点做 Range 可播二次校验（`PAYLOAD_CHECKS`）+ mp3/flac 时长自检；输出 README 可用性表 | 手动 / CI dispatch | **改** `README.md`、`README_HEALTH.md`、追加 `docs/probe-history.jsonl` |
 | `probe-identity.js` (266) | **交付身份取证（K31 证据链）**：给定 mid 或按歌名搜索，走星海取链 → 跟 302 → `Range: bytes=0-32767` → 解 ID3v2 `TIT2`/`TPE1`/`TALB` 与 FLAC VORBIS `TITLE`/`ARTIST`，打印整曲总字节、首帧 hex、content-type 与判定（`OK`/`MISMATCH`/`NO-TAG`/`FAIL`）。判据与 `15-verify.js` 的 `checkDeliveryIdentity` 同源，但独立实现以便脱机取证 | 手动（需网络） | 只读网络，不写文件；**不进 `npm test`**（联网会抖） |
-| `health-daily.js` (497) | 健康日报：变化检测 + 分级 + 动作出口，产出 `docs/health-daily/<日期>.md/.json`（90 天清理） | CI 每日 | 新增当日日报文件；不碰 README |
+| `health-daily.js` (602) | 健康日报：变化检测 + 分级 + 动作出口，产出 `docs/health-daily/<日期>.md/.json`（90 天清理） | CI 每日 | 新增当日日报文件；不碰 README |
 | `pull-device-digests.js` (103) | 拉取公开仓 `lx-telemetry` 的真机摘要，写 `docs/device-digests.jsonl`（60 天滚动），供日报做 CI vs 真机对照 | CI 每日（日报前）；手动 | **覆写** `docs/device-digests.jsonl`；只读网络 |
 | `chain-sample.js` (77) | 每日出链抽样：调用 `source-audit.js --quick`，对**启用中的源**各测 1 首固定样例（128k），补「端点活着 ≠ 能出链」 | CI 每日（probe 之后）；手动 | **追加** `docs/chain-sample.jsonl`（同日同源覆盖、30 天滚动） |
 | `source-audit.js` (268) | 全源全接口深度巡检（比 probe 更细，逐源逐档真实取链 + Range 校验），`--include-probation` / `--strict` | 手动 | 只打日志 |
@@ -44,7 +44,7 @@
 | `schema-parity.js` (48) | probe/telemetry 同 schema 校验：源仓 probeRequests/probeSuccess/totalRequests/totalSuccess ↔ App DigestSourceCount{total,ok}，顶层 probe/play/chain/schema 齐备 | `v9-gate --group core` | 只读 |
 | `sign-release.js` (111) | ed25519 发布签名：`--gen-key` 生成密钥对；默认读 `LX_SIGNING_KEY` 签 `lx-source.js` → `.sig` + `.manifest.json`；`--verify --pub <b64>` 验签，无独立 `.sig` 时回退 manifest 内嵌 `sig`，两签并存必须一致 | 发布前 / CI | **会写 `.sig` 与 `.manifest.json`**；无密钥时跳过（不产坏签名） |
 | `check-data-retention.js` (99) | 数据保留巡检（**只读，不删数据**）：`docs/probe-history.jsonl` 覆盖天数 > 30 则列出可归档区间；`docs/health-daily/` 日报数 > 14 则列出最老可归档日期 | 手动 / 定期巡检 | 只读；`--strict` 超限 exit 1 |
-| `shared-infra-audit.js` (86) | **v10.4.0 共享基础设施监控**：读取 `src/providers/shared-infrastructure.data.js`，输出共享网段/主机关联源与域名到期预警；`--json` 机器可读、`--dns` 实时检查域名、`--strict` 有到期/缺失即 exit 1 | 手动 / 周度巡检 / CI | 只读；`--dns` 有网络访问 |
+| `shared-infra-audit.js` (117) | **v10.5.0 共享基础设施监控**：读取 `src/providers/shared-infrastructure.data.js`，输出共享网段/主机关联源与域名到期 30/14/7 天三级预警（`evaluateExpiry` 同时供 health-daily 复用）；`--json` 机器可读、`--dns` 实时检查域名、`--strict` 一致性错误或 30 天预警窗命中即 exit 1 | 手动 / 周度巡检 / CI | 只读；`--dns` 有网络访问 |
 
 
 **CI（ci.yml `sign-release` job）**：push master 且 test-fast 通过后重建产物 → 用 secret `LX_SIGNING_KEY` 签名 → 用内置公钥自校验 → 上传 artifact。**刻意不自动改 Release 资产**：Release 手工发版，CI 擅自覆盖会让「哪些包被签过」失去可审计性。缺 secret 时跳过签名（不产半成品）。| `doc-sync-map.js` (125) | 改动文件 → 必同步文档清单（hook 用），`--check` 硬触发拦截 | commit 时 hook | 无（被 hook 调用） |

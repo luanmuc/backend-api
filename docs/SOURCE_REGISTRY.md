@@ -1,4 +1,4 @@
-# 源登记表（v10.4.0）
+# 源登记表（v10.6.0）
 
 > 单一真相：运行时 `PROVIDER_CONTRACT` / `SOURCE_HANDLERS`。本表由 `scripts/source-inventory.js` 校验；任何增删源先改契约，再同步本表。
 
@@ -38,6 +38,10 @@
 | 18 | `baimusicWy` | baimusic 网易 | active | wy | wy14 | baimusic-wy | none | flac | **v10.2（2026-12-22 实测）**：墨澜 v2.4.1 新增 wy 主接口 `http://106.55.0.102/baimusic/musicurl.php?source=wy&musicId={wyid}&quality={128k\|320k\|flac}` 返回 `code=0` + `music.126.net` 直链（Range 206 音频流）；`flac24bit` 实测回退 128k mp3 不映射、`master` 未验真不映射；前置校验仅接受 `music.126.net` 并拒绝 `d1.music.126.net/dmusic/`；接口为明文 HTTP 裸 IP，仅作 wy 链尾候选；复核 2026-12-22 |
 | 19 | `yunmgeKw` | 云萌阁酷我 | active | kw | kw11 | yunmge-kw | optional | flac | **v10.3.1 补充**：511/517/429/508/514→`RATE_LIMIT`，503/530→`SERVER_ERROR`；**v10.3（2026-12-23 实测）**：`https://api.yunmge.com/api/song_kuwo?token=…&name={歌名 歌手}&n=1&num=10`（必须按 name 查询，不能传 id 直查；1 req/s 限流 code 511）；晴天 228908 / 七里香 94237 / 稻香 440613 / 海阔天空 5886682 实测 128k 4.8-5.2MB、320k 12-13MB、flac 32.8-35.8MB 真 `fLaC` 全曲（Range 206）；只接 128k/320k/flac，`4000kflac/hires` 同 flac 或 209MB 异常魔数不映射；返回 `song_id` 必须等于请求 rid，并校验歌名/歌手/时长 ±5s；上游 HTTP 链升级 HTTPS；token 来自公开脚本可能失效；复核 2026-12-23 |
 
+> **v10.6.0 变更**：登记/链位不变；`qishuiFallback` 默认关闭（defaultEnabled=false，能力保留可手动开启），默认开启 17→16、默认关闭 3（qishuiFallback/cxzjaWy/yunmgeKw）。
+>
+> **v10.5.0 变更**：登记/链位不变；`cxzjaWy`/`yunmgeKw` 在 App 健康页可填写并热更新 token（默认仍关闭，需手动开启）。
+>
 > **v10.4.0 退役（6 源）**：`suyin163`、`huibq`、`juheTx`、`ikun`（原 active，长期关闭）、`suyinQQ`、`suyinMigu`（原 probation，长期 404/502）已从登记表、链位、探测与生成物移除；`cxzjaWy`/`yunmgeKw` 改凭据源默认关闭（`__lxSourceConfig` 注入 token）。
 
 ## 平台链（v10.4.0 golden，全 active 开着口径；v10.4.0 变更：wy 链移除 changqingVip；kw 链尾新增 yunmgeKw 保持）

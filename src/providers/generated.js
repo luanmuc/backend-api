@@ -48,7 +48,7 @@ module.exports = {
     "registered": 19,
     "active": 19,
     "probation": 0,
-    "defaultEnabled": 17
+    "defaultEnabled": 16
   },
   "handlerNames": {
     "suyinKuwo": "suyinKuwoGetUrl",
@@ -83,7 +83,7 @@ module.exports = {
     "audius": true,
     "nianxinMcp": true,
     "miguOfficial": true,
-    "qishuiFallback": true,
+    "qishuiFallback": false,
     "kuwoStream": true,
     "cxzjaWy": false,
     "bileizhenWy": true,

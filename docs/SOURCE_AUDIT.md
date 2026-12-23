@@ -8,8 +8,14 @@
 
 > 最近一次巡检：**2026-11-06**（v8.4 修复后）；**2026-11-07 未巡检**——v8.10.3 只改了链路逻辑（状态机收口/缓存槽/预算/探针），不改变任何上游端点，且沙箱出口 IP 被三平台风控（L4 不可达），故本基线不回填。真实网络下请跑 `node scripts/source-audit.js` 后对照。
 
-## 〇、v10.4.0 当前口径（19 登记 / 19 上链 / 0 观察，默认开启 17；凭据治理与生命周期收口）
+## 〇、v10.6.1 当前口径（19 登记 / 19 上链 / 0 观察，默认开启 16；健康快照透出）
 
+> **v10.6.1 增量（2026-12-23）**：`getSourceStats().byQuality` 每档透出 `definitiveFail`/`linkExpired` 并缺省归零，App 健康质量矩阵确定性降级/链接过期列不再恒 0；契约 19/19/0、默认开启 16、端点 31、HostKeeper 23 不变。
+>
+> **v10.6.0 增量（2026-12-23）**：`qishuiFallback` 默认关闭（defaultEnabled=false，连续 4 天 5 平台未命中、搜索 3–6s 超预算，能力保留可手动开启）；`health-daily` 增默认启用源连续 ≥3 天全失败治理章节与 `defaultFailStreaks`；`nianxinMcp` 直连 wy/tx/kg 206 正常，超时归因巡检 6s 探针/偶发慢节点（K17 观察）；契约 19/19/0、默认开启 16、端点 31、HostKeeper 23 不变。
+>
+> **v10.5.0 增量（2026-12-23）**：契约/源数不变（19/19/0、默认开启 17、端点 31、HostKeeper 23）；`cxzjaWy`/`yunmgeKw` 支持 App 健康页录入 token、本机保存/启动注入与 `config` 热更新（只写不读、响应/日志掩码）；`shared-infra-audit` 域名到期升级为 30/14/7 天三级并进入 `health-daily` 日报/JSON；2026-12-23 真网络巡检确认 `qishuiFallback` 固定样例为同名歌手未命中（非超时）、`nianxinMcp` wy/tx 可播、`miguOfficial` 出口差异仍在（K17 留档）。
+>
 > **v10.4.0 增量（2026-12-23）**：公开 bundle 4 个硬编码凭据外置并脱敏，`cxzjaWy`/`yunmgeKw` 默认关闭（缺 token 报 `CONFIG_ERROR`）；退役 `suyin163`/`huibq`/`juheTx`/`ikun` 与 `suyinQQ`/`suyinMigu` 6 源，登记源 19 / 上链 19 / 观察 0、默认开启 17；端点 37→31、HostKeeper 27→23；新增共享基础设施快照与 `scripts/shared-infra-audit.js`（`112.84.131.0/24`、`154.219.110.116/32` 关联源与域名到期预警）；`source-inventory` 加 `ACTIVE_ALLOWLIST` 一进一出与 probation≥7 天断言。
 > **v10.3.1 增量（2026-12-23）**：`source-audit` 的 `ok` 改为 `inspectPlayable` 判据（3xx 最多 5 跳 + 读取前 1024B + 200/206 且音频 content-type 或魔数），quick/全量/probation 不可播记 `NOT_PLAYABLE` 并附可播明细；`chain-sample` 文案改「出链且可播」；健康日报复核历史假绿并把链抽样失败纳入「今日变化/需处理」；端点登记补 `zrcdy.dpdns.org/lx/api/qs.php`、删 `musicserver.haitangw.cc` 与 changqing wy 两条（39→37），HostKeeper 27 规则；`yunmgeKw` 增 517/508/514→`RATE_LIMIT`、503/530→`SERVER_ERROR`；Kuwo 三接口/`kuwoOfficial`/`helloworldKw`/`wyOuter` 落点全 HTTPS；`helloworldKw` 移除停服 htw 备用（faultDomain 改 helloworld）；`changqingVip` 收口 kw-only（wy 主备 404）；`qingliangTx` 主域 401 冷却 10min 直走备用；`qishuiFallback` 同名未命中不重复请求 zrcdy；8 个 active 源回填 `reviewAt/reviewEveryDays`，契约强制 active 不得缺复核日；`yunmgeKw` 复核日 2026-12-23/30 天；契约 25/23/2、default 19。
 > **v10.3.0 增量**：新增第 25 位登记源 `yunmgeKw`（kw11，云萌阁酷我链尾候选，`https://api.yunmge.com/api/song_kuwo?token=…&name={歌名 歌手}&n=1&num=10`，仅接 128k/320k/flac；按 name 查询且必须校验返回 `song_id===请求 rid` + 歌名/歌手/时长 ±5s；flac 只取 `2000kflac` 且 `.flac` 结尾项；`code 511/429` 归一 `RATE_LIMIT`；token 来自拾光音源公开脚本）；端点登记 39；HostKeeper 派生 29 域名（新增 `api.yunmge.com`，裸 IP 仍 2 个）；2026-12-23 实测晴天 228908 / 七里香 94237 / 稻香 440613 / 海阔天空 5886682 三档均真全曲 Range 206；2026-10-29 旧 yunmge 判否记录已加注更正。
@@ -21,8 +27,8 @@
 > **v10.0.0 增量（历史）**：22 源清单补 `handler/order/probe/endpoints/faultDomain/deliveryPlatform` 并由 `scripts/generate-manifest.js` 生成 `generated.js`/`index.generated.js`/HostKeeper 清单（`manifest:check` 漂移门禁进 npm test）；新增 `38-fault-domain` 故障域熔断；`22-chain.finalizeDelivery` 统一 `crossPlatform/fallback` 元数据；`reportPlayback` 失败清 successCache/跨平台缓存 + 写最近窗口样本；core 46 模块。
 
 - 登记源：**0 个登记源**（上链 19 + 观察 0）；观察源：**0**（`55-probation.js` 空清单，`suyinQQ`/`suyinMigu` 已退役）。
-- 默认开启 17 个：`suyinKuwo` `wyOuter` `kuwoOfficial` `xinghaiBackend` `helloworldKw` `changqingVip` `qingliangTx` `luoyueTx` `audius` `nianxinMcp` `miguOfficial` `qishuiFallback` `kuwoStream` `bileizhenWy` `nanorockyWy` `baimusicWy` `kugouOfficial`。
-- 默认关闭 2 个：凭据源 `cxzjaWy`（需 `__lxSourceConfig.cxzjaWyToken`）/ `yunmgeKw`（需 `__lxSourceConfig.yunmgeKwToken`），配置后手动开启进链。
+- 默认开启 16 个：`suyinKuwo` `wyOuter` `kuwoOfficial` `xinghaiBackend` `helloworldKw` `changqingVip` `qingliangTx` `luoyueTx` `audius` `nianxinMcp` `miguOfficial` `kuwoStream` `bileizhenWy` `nanorockyWy` `baimusicWy` `kugouOfficial`。
+- 默认关闭 3 个：`qishuiFallback`（v10.6.0 默认关闭：上游搜索 3–6s 超预算、连续 4 天 5 平台未命中；能力保留可在源管理手动开启）；凭据源 `cxzjaWy`（需 `__lxSourceConfig.cxzjaWyToken`）/ `yunmgeKw`（需 `__lxSourceConfig.yunmgeKwToken`），配置后手动开启进链。
 - 已退役（v10.4.0 移除，不在册/不探测/不进链）：`suyin163`、`huibq`、`juheTx`、`ikun`、`suyinQQ`、`suyinMigu`。
 - 平台结构（v10.3）：kw 11 源（kuwoStream kw9、qishuiFallback kw10、yunmgeKw kw11）；wy 14 源（nianxinMcp wy2、qishuiFallback wy9、baimusicWy wy14 仅到 flac）；tx 6 源（nianxinMcp tx5、qishuiFallback tx6，luoyueTx tx3 提供 flac24bit）；mg 3 源（miguOfficial mg1、qishuiFallback mg3）；kg 5 源（nianxinMcp kg1 → kugouOfficial kg2 → suyinKuwo kg3 → qishuiFallback kg4 → xinghaiBackend kg5）。
 - 24bit 判档：v9.9 起 FLAC 由 `parseFlacStreamInfo`（STREAMINFO 位深）判 `flac` / `flac24bit`；`REPORT_QUALITIES` 的 wy/tx/kw/kg/mg 均含 `flac24bit`（au 仅 128k/320k）。v10.1 起 tx `flac24bit` 由 `luoyueTx` quality=14 提供，汽水 `flac` 为原始 WAV。
