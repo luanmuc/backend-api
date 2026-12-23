@@ -1,7 +1,7 @@
 /*!
  * @name 豆包定制[聚合音源]
- * @description v10.6.1 健康快照透出（2026-12-23）：getSourceStats().byQuality 每档补 definitiveFail/linkExpired，App 健康质量矩阵不再恒 0；契约 19 登记源 / 19 上链 / 0 观察，默认开启 16
- * @version 10.6.1 健康快照透出
+ * @description v10.6.2 拾光吸收与降档优化（2026-12-23）：落月 110001/风控/限流归 RATE_LIMIT；咪咕搜索先「歌名+歌手」无命中回退纯歌名；无损请求对已知酷我线路明显有损直链提前拒绝（保留 1KB 验真）；同次取链非末档跳过本轮网络/超时/限流失败源，末档保底保留全候选；契约 19 登记源 / 19 上链 / 0 观察，默认开启 16
+ * @version 10.6.2 拾光吸收与降档优化
  * @author 豆包定制
  */
 var __lxSourceBundle = (() => {
@@ -835,7 +835,7 @@ var __lxSourceBundle = (() => {
   // src/core/02-config.js
   var require_config = __commonJS({
     "src/core/02-config.js"(exports, module) {
-      var SOURCE_VERSION = true ? "10.6.1" : "10.6.1";
+      var SOURCE_VERSION = true ? "10.6.2" : "10.6.2";
       var DEFAULT_PROBE_SONG_POOL = ["\u6674\u5929", "\u6D77\u9614\u5929\u7A7A", "\u7A3B\u9999", "\u9752\u82B1\u74F7", "\u4E03\u91CC\u9999", "\u591C\u66F2", "\u540E\u6765", "\u5149\u5E74\u4E4B\u5916", "\u6F14\u5458", "\u5E73\u51E1\u4E4B\u8DEF", "\u6210\u90FD", "\u5C0F\u5E78\u8FD0"];
       function normalizeProbeSongPool(value) {
         if (!Array.isArray(value)) return null;
@@ -5887,6 +5887,24 @@ var __lxSourceBundle = (() => {
       var { raceFirst } = require_race_first();
       var { recordRecentHealthSample } = require_health_score();
       var { recordFaultDomainFailure, recordFaultDomainSuccess } = require_fault_domain();
+      var LOSSY_URL_EXT_RE = /\.(?:mp3|m4a|aac|ogg|opus|wma)$/i;
+      var LOSSY_URL_GUARD_SOURCES = /* @__PURE__ */ new Set(["helloworldKw", "changqingVip", "yunmgeKw"]);
+      function assertLosslessUrlNotObviousLossy(url, quality, sourceId) {
+        const reqQ = String(quality || "").toLowerCase();
+        if (reqQ !== "flac" && reqQ !== "flac24bit") return;
+        if (!LOSSY_URL_GUARD_SOURCES.has(String(sourceId || ""))) return;
+        const hostMatch = /^https?:\/\/([^/:?#]+)/i.exec(String(url || ""));
+        const host = hostMatch ? hostMatch[1].toLowerCase() : "";
+        if (!/(^|\.)kuwo\.cn$/.test(host)) return;
+        const pathOnly = String(url || "").split("#")[0].split("?")[0];
+        const m = LOSSY_URL_EXT_RE.exec(pathOnly);
+        if (!m) return;
+        const ext = m[0].slice(1).toLowerCase();
+        const err = new Error(`${ERROR_CODES.NOT_FOUND}: \u8BF7\u6C42\u65E0\u635F(${reqQ})\u4F46\u4E0A\u6E38\u53EA\u8FD4\u56DE\u6709\u635F\u76F4\u94FE(${ext})`);
+        err.code = ERROR_CODES.NOT_FOUND;
+        err.lossyUrlReject = true;
+        throw err;
+      }
       async function fallbackRace(chain, platform, songInfo, quality, deadline) {
         if (deadline && Date.now() >= deadline) {
           const budgetErr = new Error(`${ERROR_CODES.BUDGET_EXHAUSTED}: \u7ADE\u901F\u9884\u7B97\u8017\u5C3D\uFF08\u672C\u6863\u5DF2\u5230\u671F\uFF09\uFF0C\u8DF3\u8FC7\u672C\u6863`);
@@ -6037,6 +6055,7 @@ var __lxSourceBundle = (() => {
           const url = cancelToken ? await raceWithCancel(Promise.resolve().then(() => handler.fn(platform, mid, quality, songInfo, cancelToken)), cancelToken) : await handler.fn(platform, mid, quality, songInfo, cancelToken);
           throwIfCanceled(cancelToken);
           const finalUrl = validateUrl(url, handler.name);
+          assertLosslessUrlNotObviousLossy(finalUrl, quality, handler.id);
           const verdict = await verifyDelivery(finalUrl, { platform, handlerId: handler.id, quality, songInfo, identityStrict: handler.identityStrict === true }, cancelToken);
           if (verdict && verdict.ok === false) {
             const vErr = new Error(`${verdict.code}: ${CODE_HINT[verdict.code] || "\u4EA4\u4ED8\u6821\u9A8C\u672A\u901A\u8FC7"}\uFF08${verdict.reason}\uFF09`);
@@ -6712,6 +6731,12 @@ var __lxSourceBundle = (() => {
       var { fragmentUrlMap, fragmentSourceMap, FRAGMENT_SOURCE_TTL_MS, coldStartWarmAt, boundedMapSet, probeState } = require_runtime_state();
       var { getBreaker, playDeadDeadline, resolveDeadDeadline, qualityShortCircuitKey, qualitySkipProbeAt } = require_breaker_state();
       var { isResolveDead, isPlayDead, BREAKER_COOLDOWN_MS, canExecute, isQualityHopeless, previewCooldownMap, deliveryQualityMap, PLAY_DEAD_STREAK, RESOLVE_DEAD_TRIAL_TTL_MS, PLAY_DEAD_TRIAL_TTL_MS, qualityLedger, countActiveQualitySources } = require_chain_state();
+      var TRANSIENT_QUALITY_SKIP_CODES = /* @__PURE__ */ new Set([
+        ERROR_CODES.NETWORK_ERROR,
+        ERROR_CODES.NETWORK_TIMEOUT,
+        ERROR_CODES.RATE_LIMIT,
+        ERROR_CODES.SERVER_ERROR
+      ]);
       async function tryCrossPlatformFallback(primaryPlatform, songInfo, quality, primaryErr, traceId, cancelToken = null) {
         throwIfCanceled(cancelToken);
         const targets = CROSS_PLATFORM_ORDER.filter((p) => p !== primaryPlatform && PLATFORM_QUALITIES[p]);
@@ -6862,6 +6887,11 @@ var __lxSourceBundle = (() => {
         let lastFailCode = ERROR_CODES.NETWORK_ERROR;
         let localProtect = false;
         const attempts = [];
+        const transientFailedSources = /* @__PURE__ */ new Set();
+        const noteTransientSource = (d) => {
+          if (!d || !d.source || !TRANSIENT_QUALITY_SKIP_CODES.has(d.code)) return;
+          if (SOURCE_HANDLERS[d.source]) transientFailedSources.add(d.source);
+        };
         const noteAttempt = (code, evidence) => {
           if (code) attempts.push({ code, evidence: evidence || "strong" });
         };
@@ -6877,6 +6907,13 @@ var __lxSourceBundle = (() => {
           const selectedQuality = q;
           const chainAll = sortChainByHealth(buildSourceChain(platform, selectedQuality, songInfo), selectedQuality);
           let chain = chainAll;
+          if (!isLast && transientFailedSources.size) {
+            const filtered = chain.filter((h) => !transientFailedSources.has(h.id));
+            if (filtered.length && filtered.length !== chain.length) {
+              logDebug(`[${platform}][${q}] \u8DF3\u8FC7\u672C\u8F6E\u4E34\u65F6\u5931\u8D25\u6E90: ${chain.filter((h) => transientFailedSources.has(h.id)).map((h) => h.id).join(",")}`);
+              chain = filtered;
+            }
+          }
           if (shouldFilterKnownFragmentSources(selectedQuality, chain.length, { enabled: !!cfg("qualityFloor", true) })) {
             const frag = getFragmentSources(platform, songInfo);
             if (frag.size) {
@@ -6956,11 +6993,13 @@ var __lxSourceBundle = (() => {
             errors.push(`[${q}] ${e.message}`);
             if (e && Array.isArray(e.detail) && e.detail.length) {
               for (const d of e.detail) {
+                noteTransientSource(d);
                 details.push(__spreadValues({}, d));
                 noteAttempt(d.code, d.evidence);
               }
             } else {
               const c = extractErrorCode(e);
+              noteTransientSource({ source: e && e.sourceId, code: c });
               details.push({ source: "chain", quality: q, code: c, reason: String(e && e.message || "") });
               noteAttempt(c, e && e.evidence || "strong");
             }
@@ -8418,7 +8457,17 @@ var __lxSourceBundle = (() => {
           cancelToken
         }, 1);
         const d = res && res.body;
-        if (!d || Number(d.code) !== 0) throw new Error(`${ERROR_CODES.NOT_FOUND}: \u843D\u6708tx ${d && (d.message || d.msg) || "\u54CD\u5E94\u5F02\u5E38"}`);
+        if (!d || Number(d.code) !== 0) {
+          const upstreamMsg = d && (d.message || d.msg) || "\u54CD\u5E94\u5F02\u5E38";
+          if (String(d && d.code) === "110001" || /风控|限流|频繁|rate\s*limit|too\s*many\s*requests|cookie\s*异常/i.test(String(upstreamMsg))) {
+            const rateErr = new Error(`${ERROR_CODES.RATE_LIMIT}: \u843D\u6708tx ${upstreamMsg}`);
+            rateErr.code = ERROR_CODES.RATE_LIMIT;
+            throw rateErr;
+          }
+          const notFoundErr = new Error(`${ERROR_CODES.NOT_FOUND}: \u843D\u6708tx ${upstreamMsg}`);
+          notFoundErr.code = ERROR_CODES.NOT_FOUND;
+          throw notFoundErr;
+        }
         const url = d.data && typeof d.data.url === "string" ? d.data.url : "";
         if (!url || !HTTP_URL_REGEX.test(url)) throw new Error(`${ERROR_CODES.SERVER_ERROR}: \u843D\u6708tx \u672A\u8FD4\u56DE\u53EF\u7528\u76F4\u94FE`);
         const u = upgradeToHttps(url);
@@ -8523,10 +8572,9 @@ var __lxSourceBundle = (() => {
         }
         return `${NIANXIN_MCP_BASE}${platform}.php?id=${encodeURIComponent(String(id).trim())}&level=${level}&type=mp3`;
       }
-      async function miguSearchSong(name, singer, wantSec, cancelToken = null) {
-        if (!name) return null;
+      async function miguSearchOnce(keyword, name, singer, wantSec, cancelToken = null) {
         const searchSwitch = encodeURIComponent(JSON.stringify({ song: 1 }));
-        const url = `${MIGU_SEARCH_API}?text=${encodeURIComponent(String(name))}&pageNo=1&pageSize=12&searchSwitch=${searchSwitch}`;
+        const url = `${MIGU_SEARCH_API}?text=${encodeURIComponent(String(keyword))}&pageNo=1&pageSize=12&searchSwitch=${searchSwitch}`;
         const res = await httpRequestWithRetry(url, {
           method: "GET",
           headers: { "User-Agent": getMobileUserAgent(), "Accept": "application/json" },
@@ -8554,6 +8602,15 @@ var __lxSourceBundle = (() => {
           contentId: String(hit.contentId || hit.id || "").trim(),
           copyrightId: String(hit.copyrightId || "").trim()
         };
+      }
+      async function miguSearchSong(name, singer, wantSec, cancelToken = null) {
+        if (!name) return null;
+        const songName = String(name).trim();
+        const singerText = Array.isArray(singer) ? singer.filter(Boolean).join(" ") : String(singer || "").trim();
+        const combined = singerText ? `${songName} ${singerText}`.trim() : songName;
+        const first = await miguSearchOnce(combined, songName, singerText, wantSec, cancelToken);
+        if (first || !singerText) return first;
+        return miguSearchOnce(songName, songName, singerText, wantSec, cancelToken);
       }
       function miguRewriteQualityUrl(rawUrl, quality) {
         let u = "";
@@ -10777,7 +10834,7 @@ var __lxSourceBundle = (() => {
         mediaEnvelope: 2,
         sources: SOURCE_CONFIG
       });
-      logInfo(`\u8C46\u5305\u5B9A\u5236\u805A\u5408\u97F3\u6E90 v10.6.1 \u5DF2\u52A0\u8F7D\uFF0819 \u767B\u8BB0 / 19 \u4E0A\u94FE / 0 \u89C2\u5BDF\uFF0C\u9ED8\u8BA4\u5F00\u542F 16\uFF1BcxzjaWy/yunmgeKw \u53EF\u5728 App \u914D\u7F6E token \u540E\u624B\u52A8\u5F00\u542F\uFF0CqishuiFallback \u9ED8\u8BA4\u5173\u95ED\u53EF\u5728\u6E90\u7BA1\u7406\u624B\u52A8\u5F00\u542F\uFF09\uFF1BProvider Contract + \u751F\u547D\u5468\u671F\u6CBB\u7406 + \u771F\u53D6\u6D88\uFF1B\u5355\u6587\u4EF6\u6784\u5EFA\uFF09\uFF0C\u4E0A\u62A5 ${Object.keys(SOURCE_CONFIG).length} \u4E2A\u97F3\u6E90\uFF08\u5386\u53F2\u7248\u672C\u89C1 docs/CHANGELOG.md\uFF09`);
+      logInfo(`\u8C46\u5305\u5B9A\u5236\u805A\u5408\u97F3\u6E90 v10.6.2 \u5DF2\u52A0\u8F7D\uFF0819 \u767B\u8BB0 / 19 \u4E0A\u94FE / 0 \u89C2\u5BDF\uFF0C\u9ED8\u8BA4\u5F00\u542F 16\uFF1BcxzjaWy/yunmgeKw \u53EF\u5728 App \u914D\u7F6E token \u540E\u624B\u52A8\u5F00\u542F\uFF0CqishuiFallback \u9ED8\u8BA4\u5173\u95ED\u53EF\u5728\u6E90\u7BA1\u7406\u624B\u52A8\u5F00\u542F\uFF09\uFF1BProvider Contract + \u751F\u547D\u5468\u671F\u6CBB\u7406 + \u771F\u53D6\u6D88\uFF1B\u5355\u6587\u4EF6\u6784\u5EFA\uFF09\uFF0C\u4E0A\u62A5 ${Object.keys(SOURCE_CONFIG).length} \u4E2A\u97F3\u6E90\uFF08\u5386\u53F2\u7248\u672C\u89C1 docs/CHANGELOG.md\uFF09`);
       startHealthCheck();
       if (typeof module !== "undefined" && module.exports) {
         module.exports = {

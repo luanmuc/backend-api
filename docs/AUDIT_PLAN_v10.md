@@ -1,5 +1,9 @@
 # 音源仓库审计计划 v11.0（重构版 · 活文档 · 唯一入口）
 
+> **v10.6.2 增补基线（2026-12-23）**：
+> - 源仓 **v10.6.2**（产物 545202 bytes / 11053 行，`@version 10.6.2`，契约 19/19/0、默认开启 16）拾光吸收与降档优化：`25-handlers` 落月 `110001`/风控→`RATE_LIMIT` 与 `NOT_FOUND` 显式码、咪咕搜索「歌名+歌手」→纯歌名回退；`19-dispatch` 已知酷我线路无损请求有损扩展名早拒（`lossyUrlReject`）；`22-chain` 请求级非末档跳过临时失败源、128k 末档保底；`v101-sources` V101-5~V101-8；`source-pipeline` P1/P2 同步 qishui 默认关闭口径（resurrect 3 / maintain 16）。
+> - 实跑（2026-12-23）：`node --check lx-source.js` OK、`v101-sources` **8/0**、smoke 67 组、`npm test` **60 脚本 rc=0**、`verify:bundle` **8/0**、`manifest:check`/`inventory`/`api-surface` OK、`test:stress` **S12/0 + T14/0 + V138/0**、`test:mutation --strict` **22 killed / 0 survived**、`docs-audit` 硬失败 0、`self-check` 通过；App 侧仅同步文档版本，无运行时改动。
+
 > **v10.6.0 增补基线（2026-12-23）**：
 > **v10.6.1 增补基线（2026-12-23）**：
 > - 源仓 **v10.6.1**（产物 541677 bytes / 10996 行，`@version 10.6.1`，契约 19/19/0、默认开启 16）健康快照字段透出；变更仅 `17-health-score.js` byQuality 两字段 + 测试 S3。

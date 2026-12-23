@@ -26,6 +26,15 @@ const { fragmentUrlMap, fragmentSourceMap, FRAGMENT_SOURCE_TTL_MS, coldStartWarm
 const { getBreaker, playDeadDeadline, resolveDeadDeadline, qualityShortCircuitKey, qualitySkipProbeAt } = require("./34-breaker-state.js");
 const { isResolveDead, isPlayDead, BREAKER_COOLDOWN_MS, canExecute, isQualityHopeless, previewCooldownMap, deliveryQualityMap, PLAY_DEAD_STREAK, RESOLVE_DEAD_TRIAL_TTL_MS, PLAY_DEAD_TRIAL_TTL_MS, qualityLedger, countActiveQualitySources } = require("./23-chain-state.js");
 
+// 2026-12-23（拾光吸收）：同一次取链降档时跳过本轮因网络/超时/限流/服务端异常临时失败的源，
+// 只影响本次请求的后续非末档；内容类失败（NOT_FOUND/MISMATCH/片段）不跳过，末档保底保留全部候选。
+const TRANSIENT_QUALITY_SKIP_CODES = new Set([
+  ERROR_CODES.NETWORK_ERROR,
+  ERROR_CODES.NETWORK_TIMEOUT,
+  ERROR_CODES.RATE_LIMIT,
+  ERROR_CODES.SERVER_ERROR,
+]);
+
 async function tryCrossPlatformFallback(primaryPlatform, songInfo, quality, primaryErr, traceId, cancelToken = null) {
   throwIfCanceled(cancelToken);
   const targets = CROSS_PLATFORM_ORDER.filter(p => p !== primaryPlatform && PLATFORM_QUALITIES[p]);
@@ -207,6 +216,11 @@ async function getUrlWithFallback(platform, songInfo, quality, cancelToken = nul
   let lastFailCode = ERROR_CODES.NETWORK_ERROR;
   let localProtect = false;
   const attempts = [];
+  const transientFailedSources = new Set();
+  const noteTransientSource = (d) => {
+    if (!d || !d.source || !TRANSIENT_QUALITY_SKIP_CODES.has(d.code)) return;
+    if (SOURCE_HANDLERS[d.source]) transientFailedSources.add(d.source);
+  };
   const noteAttempt = (code, evidence) => {
     if (code) attempts.push({ code, evidence: evidence || "strong" });
   };
@@ -235,6 +249,15 @@ async function getUrlWithFallback(platform, songInfo, quality, cancelToken = nul
     // 这里不再二次过滤，避免短路配置被两处各判一次。
     const chainAll = sortChainByHealth(buildSourceChain(platform, selectedQuality, songInfo), selectedQuality);
     let chain = chainAll;
+    // 2026-12-23（拾光吸收）：本轮已因网络/超时/限流失败的源，非末档不再重试，把预算留给新候选；
+    // 末档（128k 保底）保持全候选，避免把临时网络失败误当成本轮无解。
+    if (!isLast && transientFailedSources.size) {
+      const filtered = chain.filter(h => !transientFailedSources.has(h.id));
+      if (filtered.length && filtered.length !== chain.length) {
+        logDebug(`[${platform}][${q}] 跳过本轮临时失败源: ${chain.filter(h => transientFailedSources.has(h.id)).map(h => h.id).join(",")}`);
+        chain = filtered;
+      }
+    }
     // v8.11：降档时跳过「已判定只给试听片段」的源，别在同一首歌上重复白等；
     // 128k 档例外——它是最后保底机会，永远保留（实测有歌只有 128k 能给完整版）
     if (shouldFilterKnownFragmentSources(selectedQuality, chain.length, { enabled: !!cfg('qualityFloor', true) })) {
@@ -348,9 +371,10 @@ async function getUrlWithFallback(platform, songInfo, quality, cancelToken = nul
       errors.push(`[${q}] ${e.message}`);
       // v3.0：透出结构化失败明细（fallbackRace 已结构化；旧路径兜底单条）
       if (e && Array.isArray(e.detail) && e.detail.length) {
-        for (const d of e.detail) { details.push({ ...d }); noteAttempt(d.code, d.evidence); }
+        for (const d of e.detail) { noteTransientSource(d); details.push({ ...d }); noteAttempt(d.code, d.evidence); }
       } else {
         const c = extractErrorCode(e);
+        noteTransientSource({ source: e && e.sourceId, code: c });
         details.push({ source: "chain", quality: q, code: c, reason: String((e && e.message) || "") });
         noteAttempt(c, (e && e.evidence) || "strong");
       }

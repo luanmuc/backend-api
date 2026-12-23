@@ -1,6 +1,6 @@
 # 架构与调用链（ARCHITECTURE）
 
-> 单文件聚合音源：`lx-source.js`（10996 行 / 541677 bytes，v10.6.1）在 App 的 QuickJS 沙箱里运行，不是 Node。
+> 单文件聚合音源：`lx-source.js`（11053 行 / 545202 bytes，v10.6.2）在 App 的 QuickJS 沙箱里运行，不是 Node。
 > 本文只讲**边界、调用顺序、状态机**；逐段职责见 [`DEV_GUIDE.md`](./DEV_GUIDE.md)，历史取舍见 [`AUDIT_RESULTS.md`](./AUDIT_RESULTS.md)。
 
 ## 一、运行环境边界（决定了很多"不能做"）
@@ -31,6 +31,8 @@
 > **架构收口（v9.10.0）**：供应商元数据以 `src/providers/*` 为唯一真源（id/name/lifecycle/平台/链/质量档/anchors/开关默认值/复核日等），`25-handlers` 的 `provider(id, fn)` 只补实现函数并派生运行时字段，契约层交叉校验清单与 `SOURCE_TOGGLES` 一致。按职责拆出 `08-media-parse`（纯字节解析器）、`17-health-score`（健康分/只读指标）、`17-health-snapshot`（只读快照装配）、`20-race-first`（并发竞速）、`23-chain-state`（熔断/摘除/短路状态机）、`32-suyin163`（从 legacy 迁出的取链适配）；父模块只做再导出，导出面零变化。K30 的资格层锚点剔源由 `test/audit/anchors-contract.js` 持续回归。
 >
 > **框架续作（v9.11.0）**：①配置热更新白名单/上下限校验/脱敏视图从 legacy 迁到 `40-config-admin.js`（`publicConfig`/`applyConfigUpdate`，日志/事件/熔断重置/缓存清理副作用仍由 legacy 配置 action 持有），core 40 模块、legacy 1214 行；②`17-health-score` 新增 `computeQualityHealthScore(sourceId, quality)`（有效样本 ≥2 才 applied），`13-chain-helpers` 的 `sortChainByHealth(chain, quality)` 在样本足够时把源级健康分与档位分按 0.5/0.5 混合、均时优先用档位均时并回退源级，无样本/未传 quality 与旧排序逐字段一致且同分保持输入序；`22-chain` 取链主路径显式传 `selectedQuality`；③`scripts/source-pipeline.js` 以 `src/providers/*` manifest（lifecycle/defaultEnabled/reviewAt/reviewEveryDays）为真源，合并 `ecosystem-scan --json` 候选产出 discover/resurrect/promote/maintain/rejected 队列，`scripts/lib/pdone-map.js` 收敛 pdone→local 单一映射。
+>
+> **拾光吸收与降档优化（v10.6.2，2026-12-23）**：①`25-handlers.luoyueTxGetUrl` 把 `110001`/风控/限流文案归一 `RATE_LIMIT`（TTL 0、走 30s 退避，不写 1h 业务失败缓存），普通业务错误保持 `NOT_FOUND`；②`miguSearchSong` 拆 `miguSearchOnce`，优先「歌名+歌手」无命中回退纯歌名，保持严格 `titleMatch`/`artistMatch`/时长过滤；③`19-dispatch.wrapExecute` 在 `validateUrl` 后对 `helloworldKw`/`changqingVip`/`yunmgeKw` 的 `*.kuwo.cn` 直链新增无损请求有损扩展名早拒（`.mp3/.m4a/.aac/.ogg/.opus/.wma`，`lossyUrlReject=true`），其余仍交 1KB 验真兜底；④`22-chain.getUrlWithFallback` 维护请求级 `transientFailedSources`，非末档跳过本轮 `NETWORK_ERROR/NETWORK_TIMEOUT/RATE_LIMIT/SERVER_ERROR` 失败源（全过滤则保留原链），128k 末档保底全候选；契约 19/19/0、默认开启 16、端点 31、HostKeeper 23 不变；产物 545202 bytes / 11053 行。
 >
 > **健康快照透出（v10.6.1，2026-12-23）**：`17-health-score.getSourceStats().byQuality` 每档新增 `definitiveFail` / `linkExpired`（缺省归零），快照边界 `17-health-snapshot` 原样透传；修复 App 质量矩阵两列恒 0；契约 19/19/0、默认开启 16、端点 31、HostKeeper 23 不变；产物 541677 bytes / 10996 行。
 >

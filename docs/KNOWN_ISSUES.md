@@ -112,6 +112,13 @@
 | K30 | **FIXED**（v9.1.6 B 方案落地，v9.10.0 回归收口） | 中 | **聚合代表码被「源能力不足」的 PARAM_ERROR 盖掉**：整个平台的结论被写成「参数错误」，App 会把「上游限流」当「请求参数不对」而不重试 | 2026-11-21 `tools/live/run.js l1l4` 复现：`err.detail` 为 `RATE_LIMIT/RATE_LIMIT/RATE_LIMIT/PARAM_ERROR/PARAM_ERROR`，`CODE_RANK` 给 `PARAM_ERROR` 排 2、`RATE_LIMIT` 排 1，源缺 id 的 `PARAM_ERROR` 胜出。**修法（B 方案，资格层）**：`buildSourceChain` 按每个源显式声明的 `anchors` 检查 `songInfo` 是否带任一可达键，锚点一个都拿不到的源**不进链**，从源头避免源能力不足的 `PARAM_ERROR` 进入 `admit({stage:'fallback'})`；`suyinKuwo`/`kuwoOfficial`/`suyinMigu` 等按歌名搜索源声明 `anchors: []`（不依赖 id）。**证据**：`test/audit/anchors-contract.js`（19 源声明与实现逐键一致；v9.10.0 新增 5/5 平台「无 id 链不含锚点不可达源、按名搜索源仍可进链」回归）；`test/stress-round4.js` V27a~V27d（缺 id 不再一票否决）；`docs/CHANGELOG.md` v9.1.6「同版附带：anchors 从死字段变成真约束（K30 · B 方案）」 | 已关闭；新增源必须显式声明 `anchors` 并过 `anchors-contract` |
 | K31 | **FIXED**（2026-11-21） | 高 | 验真层**不校验身份**：星海后端对任意 mid 都返回真实音频，`tools/live` L4-5 的假 id `999999999` 实际落地 181,521 字节 `audio/mpeg`（约 113s），被当成可播交付并标「试听版」 | 2026-11-21 `node tools/live/run.js l1l4`：`L4-5` 交付 `kwplay.php?mid=999999999&q=128k`，`sub=星海后端 · 试听版`；直连实测 `mid=999999999`→206/181521B、`mid=1`→206/1047532B、`mid=228908`→206/4317292B，**三条都是 206 audio/mpeg** | 根因两层：①`xinghaiBackend` 只按 mid 中转，上游对无效 mid 也生成 play 链（handler 注释自己写过「必交付别人的音频」）；②`15-verify.js` 的四条判据只有时长/体积比例（`ratio<0.6 && gap>15s`），**没有任何歌名/歌手证据**，长度像样就放行。修法：①`08-media.js` 新增 `parseAudioTags`（ID3v2 TIT2/TPE1 + FLAC VORBIS TITLE/ARTIST），探针 Range 1KB→32KB；②`15-verify.js` 新增 `checkDeliveryIdentity`：有标签且歌名对不上→`MISMATCH`（任何源都拒），有标签且对得上→放行，无标签时 `identityStrict` 源**只在被判片段时**拒；③`provider()` 新增 `identityStrict`，星海标记开启。验证：`L4-5` 由「交付别人的音频」变 `NOT_FOUND`，`L4-1` 恢复如实降档，`l1l4` 14/0、`l5` 9/1、`npm test` V 组 133/0 |
 
+### v10.6.2 拾光吸收与降档优化（2026-12-23，设计边界）
+
+| ID | 状态 | 严重度 | 问题 | 证据 / 位置 | 下一步 |
+|---|---|---|---|---|---|
+| K-QUALITY-1 | DEFERRED（设计边界） | 低 | 无损请求明显有损直链早拒只覆盖 `helloworldKw`/`changqingVip`/`yunmgeKw` 的 `*.kuwo.cn` 及 `.mp3/.m4a/.aac/.ogg/.opus/.wma` 扩展名，不覆盖其他源/其他 host/无扩展名路径 | `src/core/19-dispatch.js` `assertLosslessUrlNotObviousLossy`；`v101-sources` V101-7 | 保留 1KB 验真与按真实交付档回填作为通用兜底，避免误伤 `suyinKuwo` 真实验真/降档路径 |
+| K-QUALITY-2 | DEFERRED（设计边界） | 低 | 同一次取链的临时失败源跳过仅在非末档生效，128k 末档保留全候选 | `src/core/22-chain.js` `transientFailedSources`；`v101-sources` V101-8 | 末档保底不排除任何候选；若后续需要可配置化，另评估预算影响 |
+
 ## 关联文档
 
 - 方案：[`QUALITY_POLICY_OPTIMIZATION_PLAN.md`](./archive/QUALITY_POLICY_OPTIMIZATION_PLAN.md)

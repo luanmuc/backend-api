@@ -1,11 +1,11 @@
 {
   "name": "lx-music-source",
-  "version": "10.6.1",
+  "version": "10.6.2",
   "engines": {
     "node": ">= 18"
   },
   "private": true,
-  "description": "豆包定制聚合音源：19 登记源 / 19 上链 / 0 观察，v10.6.1（健康快照 byQuality 透出 definitiveFail/linkExpired，修复 App 健康页确定性降级/链接过期恒 0），单文件构建",
+  "description": "豆包定制聚合音源：19 登记源 / 19 上链 / 0 观察，v10.6.2（拾光吸收与降档优化：落月 110001/风控归 RATE_LIMIT、咪咕搜索先歌名+歌手后回退纯歌名、无损请求提前拒绝已知酷我有损直链、非末档跳过本轮临时失败源），单文件构建",
   "scripts": {
     "build": "node scripts/build-source.js",
     "verify:bundle": "node scripts/verify-bundle.js",

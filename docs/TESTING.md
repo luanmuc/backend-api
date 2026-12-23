@@ -226,6 +226,8 @@ node scripts/equiv-snapshot.js --write             # 行为改动被承认后重
 
 > 2026-12-23（v10.5.0）：可用性收口——凭据源 `cxzjaWyToken`/`yunmgeKwToken` 支持 App 配置注入与源侧 `config` 热更新（只写不读、响应/日志仅掩码 `***已设置***`，≤512 且禁空白/控制字符）；共享基础设施域名到期 30/14/7 天三级预警进入 `shared-infra-audit.js` 与 `health-daily.js`（`alerts`/`alertCounts`/`sharedInfra`）；新增 `v10-engine` V3b/V7 回归；契约 19/19/0、默认开启 17；产物 541212 bytes / 10992 行；`npm test` **60 脚本 rc=0**、`verify:bundle` 8/0、`f-repo` 57/0、`test:stress` S 12/0 + T 14/0 + V 138/0、`test:mutation --full --strict` 22 killed / 0 survived、`docs-audit` 硬失败 0、`self-check` 通过。
 >
+> 2026-12-23（v10.6.2）：拾光吸收与降档优化——`v101-sources` 新增 V101-5~V101-8（落月 110001/风控→`RATE_LIMIT` 与普通 `NOT_FOUND`、咪咕搜索「歌名+歌手」回退纯歌名/命中即停、酷我 CDN 有损直链 1KB 前早拒、非末档跳过本轮网络失败源且 128k 保底）；`source-pipeline` P1/P2 同步 `qishuiFallback` 默认关闭（resurrect 3 / maintain 16）；`v101-sources` **8/0**、smoke 67 组、`npm test` **60 脚本 rc=0**、`verify:bundle` **8/0**、`manifest:check`/`inventory`/`api-surface` OK、`test:stress` **S12/0 + T14/0 + V138/0**、`test:mutation --strict` **22 killed / 0 survived**、`docs-audit` 硬失败 0、`self-check` 通过；契约 19/19/0、默认开启 16；产物 545202 bytes / 11053 行。
+>
 > 2026-12-23（v10.6.1）：健康快照透出——`getSourceStats().byQuality` 每档补 `definitiveFail`/`linkExpired`（缺省归零），`health-scoped-reset` 新增 S3；`v10-engine` 10/0、`npm test` 60 脚本 rc=0；契约 19/19/0、默认开启 16；产物 541677 bytes / 10996 行。
 >
 > 2026-12-23（v10.6.0）：真实可用性收口——`qishuiFallback` 默认关闭（能力保留可手动开启），`health-daily.js` 增默认启用源连续 ≥3 天全失败治理章节与 JSON `defaultFailStreaks`；`v10-engine` 新增 V8、V1/V5 改默认开启 16；`v101-sources` V101-4 改默认链排除 qishui、手动开启后链序/探针恢复；契约 19/19/0、默认开启 16；产物 541656 bytes / 10992 行。

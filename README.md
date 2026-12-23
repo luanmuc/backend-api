@@ -12,7 +12,7 @@
 
 | 事项 | 说明 |
 |---|---|
-| 当前版本 | **v10.6.1** 健康快照透出（2026-12-23）：`getSourceStats().byQuality` 每档补 `definitiveFail`/`linkExpired`，App 健康质量矩阵「确定性降级」「链接过期」不再恒 0；契约 **19 登记源 / 19 上链 / 0 观察，默认开启 16**，端点 **31 条 / HostKeeper 23 规则**，产物 **541677 bytes** / 10996 行，`@version 10.6.1` |
+| 当前版本 | **v10.6.2** 拾光吸收与降档优化（2026-12-23）：落月 `110001`/风控/限流归 `RATE_LIMIT`（不写 1h 失败缓存）；咪咕搜索先「歌名+歌手」无命中回退纯歌名；无损请求对已知酷我线路明显有损直链提前拒绝（保留 1KB 验真）；同次取链非末档跳过本轮网络/超时/限流失败源，128k 末档保底全候选；契约 **19 登记源 / 19 上链 / 0 观察，默认开启 16**，端点 **31 条 / HostKeeper 23 规则**，产物 **545202 bytes** / 11053 行，产物内 `@version 10.6.2` |
 | 支持平台 | 网易云(wy) / QQ(tx) / 酷我(kw) / 酷狗(kg) / 咪咕(mg) / Audius(au) |
 | 音质能力 | flac24bit / flac / 320k / 128k（按真实来源能力裁剪上报；FLAC 按 STREAMINFO 位深判 flac24bit） |
 | 集成方式 | App CI 用 GitHub Contents API 拉 `luanmuc/backend-api/contents/lx-source.js` |
@@ -58,6 +58,7 @@ https://ghproxy.net/raw.githubusercontent.com/luanmuc/backend-api/master/lx-sour
 
 | 版本 | 核心功能 |
 |---|---|
+| **v10.6.2**（2026-12-23，拾光吸收与降档优化） | **落月限流归类 + 咪咕搜索回退 + 酷我有损直链早拒 + 跨档跳过临时失败源** | 落月 `110001`/风控/限流文案归 `RATE_LIMIT`（TTL 0，不写失败缓存；普通业务错误仍 `NOT_FOUND`）；咪咕搜索先发「歌名 歌手」无命中再回退纯歌名，保持严格歌名/歌手/时长过滤；`flac`/`flac24bit` 请求对 `helloworldKw`/`changqingVip`/`yunmgeKw` 的酷我 CDN `.mp3/.m4a/.aac` 直链在 1KB 验真前拒收；同次取链非末档跳过本轮 `NETWORK_ERROR/NETWORK_TIMEOUT/RATE_LIMIT/SERVER_ERROR` 源，末档保底保留全候选；`v101-sources` 新增 V101-5~V101-8、`source-pipeline` P1/P2 同步 qishuiFallback 默认关闭口径；契约 19/19/0、默认开启 16；产物 545202 bytes / 11053 行；`@version 10.6.2` |
 | **v10.6.0**（2026-12-23，真实可用性收口） | **qishuiFallback 默认关闭 + 默认启用源持续失败治理** | `qishuiFallback` 改 `defaultEnabled:false`（搜索 3–6s 接近/超过 6s 预算，固定样例连续 4 天未命中；handler 与手动开启保留）；`health-daily` 增默认启用源连续 ≥3 天全失败章节与 JSON `defaultFailStreaks`；`nianxinMcp` 直连 206 正常仅探针偶发超时（K17 观察）；契约 19/19/0、默认开启 16；产物 541656 bytes / 10992 行；`v10-engine` V8 新增回归 |
 | **v10.6.1**（2026-12-23，健康快照透出） | **byQuality 透出 definitiveFail/linkExpired** | 源快照每档新增确定性失败/链接过期计数，缺省归零；修复 App 健康页对应两列恒 0；`health-scoped-reset` S3 新增回归；契约 19/19/0、默认开启 16；产物 541677 bytes / 10996 行；`@version 10.6.1` |
 | **v10.5.0**（2026-12-23，可用性收口） | **凭据源 App 配置链路 + 域名到期三级预警 + 巡检留档** | App 健康页可录入 `cxzjaWyToken`/`yunmgeKwToken`（本机存储、启动注入、只提交改动键、空串清空，默认关闭不变）；源侧 `ALLOWED_SECRET_KEYS` 开放同两键热更新且只回掩码、日志/响应不落明文（max 512、拒绝空白/控制字符）；`shared-infra-audit` 增 `evaluateExpiry`/`EXPIRY_THRESHOLDS`（30/14/7 天，expired/critical/warning/notice/ok）并接入 `health-daily` 渲染与 JSON；K17/K60 按 2026-12-23 真网络巡检更新（qishui 2.1–4.5s 同名歌手未命中收口、nianxin 偶发超时、migu 出口差异；未改 qishui 预算）；契约 19/19/0、默认开启 17；产物 541212 bytes / 10992 行；`v10-engine` V3b/V7 新增回归 |

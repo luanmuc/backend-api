@@ -1,6 +1,6 @@
 module.exports = String.raw`/*!
  * @name 豆包定制[聚合音源]
- * @description v10.6.1 健康快照透出（2026-12-23）：getSourceStats().byQuality 每档补 definitiveFail/linkExpired，App 健康质量矩阵不再恒 0；契约 19 登记源 / 19 上链 / 0 观察，默认开启 16
- * @version 10.6.1 健康快照透出
+ * @description v10.6.2 拾光吸收与降档优化（2026-12-23）：落月 110001/风控/限流归 RATE_LIMIT；咪咕搜索先「歌名+歌手」无命中回退纯歌名；无损请求对已知酷我线路明显有损直链提前拒绝（保留 1KB 验真）；同次取链非末档跳过本轮网络/超时/限流失败源，末档保底保留全候选；契约 19 登记源 / 19 上链 / 0 观察，默认开启 16
+ * @version 10.6.2 拾光吸收与降档优化
  * @author 豆包定制
  */`;

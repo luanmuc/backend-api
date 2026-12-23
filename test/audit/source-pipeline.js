@@ -25,17 +25,17 @@ function rec(id, name, fn) {
 
 const base = buildPipeline({ now: '2026-12-19' });
 
-rec('P1', '默认 manifest 队列计数：resurrect 2（凭据源默认关闭）/ promote 0 / maintain 17（合计 19）', () => {
+rec('P1', '默认 manifest 队列计数：resurrect 3（2 凭据源 + qishuiFallback 默认关闭）/ promote 0 / maintain 16（合计 19）', () => {
   assert.strictEqual(base.manifestCount, 19);
-  assert.strictEqual(base.summary.resurrect, 2);
+  assert.strictEqual(base.summary.resurrect, 3);
   assert.strictEqual(base.summary.promote, 0);
-  assert.strictEqual(base.summary.maintain, 17);
+  assert.strictEqual(base.summary.maintain, 16);
   assert.strictEqual(base.summary.discover, 0);
   assert.strictEqual(base.resurrect.length + base.promote.length + base.maintain.length, 19);
 });
 
-rec('P2', '默认源分类准确：默认关闭凭据源/在线源不串队', () => {
-  assert.deepStrictEqual(base.resurrect.map(x => x.id).sort(), ['cxzjaWy', 'yunmgeKw']);
+rec('P2', '默认源分类准确：默认关闭源（凭据源/qishuiFallback）与在线源不串队', () => {
+  assert.deepStrictEqual(base.resurrect.map(x => x.id).sort(), ['cxzjaWy', 'qishuiFallback', 'yunmgeKw']);
   assert.deepStrictEqual(base.promote.map(x => x.id).sort(), []);
   assert.ok(base.maintain.some(x => x.id === 'nianxinMcp'));
   assert.ok(!base.maintain.some(x => x.id === 'cxzjaWy'));

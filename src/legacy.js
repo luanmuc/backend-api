@@ -1,8 +1,8 @@
 /*!
 
  * @name 豆包定制[聚合音源]
- * @description v10.6.1 健康快照透出（2026-12-23）：getSourceStats().byQuality 每档补 definitiveFail/linkExpired，App 健康质量矩阵不再恒 0；契约 19 登记 / 19 上链 / 0 观察，默认开启 16。
- * @version 10.6.1 健康快照透出
+ * @description v10.6.2 拾光吸收与降档优化（2026-12-23）：落月 110001/风控/限流归 RATE_LIMIT；咪咕搜索先「歌名+歌手」无命中回退纯歌名；无损请求对已知酷我线路明显有损直链提前拒绝（保留 1KB 验真）；同次取链非末档跳过本轮网络/超时/限流失败源，末档保底保留全候选；契约 19 登记源 / 19 上链 / 0 观察，默认开启 16。
+ * @version 10.6.2 拾光吸收与降档优化
  * @author 豆包定制
  * @contribution 基线同v11.11(2026-10-15实测)；v11.12为代码加固(防错歌/https/熔断分类/探测一致性/清理)；v11.13(2026-10-28)：D11日志防御——vm无console沙箱验证通过(修复前加载抛TypeError复现)，真机装包待验证；v12.0(2026-10-28)：星海后端kw高音质——E10实测(128k/320k/flac/flac24bit四档code200、URL均Range 206、魔数正确、码率吻合、ID3歌名对应songmid)，解除仅128k限制并接入kw链双源，URL http→https升级(实测https 206可播)；v12.1-v13.4(2026-10-28)：失败缓存差异化+探测收敛+决策日志+updateAlert+自动化测试CI+端点巡检+音质表收敛+配置化，走验证链L0-L1(L2按需)
  */
@@ -83,7 +83,7 @@ send(EVENT_NAMES.inited, {
 // `/豆包定制聚合音源\s+v(\S+)/` 取第一个匹配并与 @version 比对，App 内置升级正则同理。
 // 因此：①不能改成模板变量；②本注释也不要写出被该正则命中的完整串（否则注释先于 logInfo
 // 被匹配到，会报「版本串不同步」）。升版本时这里和 `src/00-header.js` 的 @version 一起改。
-logInfo(`豆包定制聚合音源 v10.6.1 已加载（19 登记 / 19 上链 / 0 观察，默认开启 16；cxzjaWy/yunmgeKw 可在 App 配置 token 后手动开启，qishuiFallback 默认关闭可在源管理手动开启）；Provider Contract + 生命周期治理 + 真取消；单文件构建），上报 ${Object.keys(SOURCE_CONFIG).length} 个音源（历史版本见 docs/CHANGELOG.md）`);
+logInfo(`豆包定制聚合音源 v10.6.2 已加载（19 登记 / 19 上链 / 0 观察，默认开启 16；cxzjaWy/yunmgeKw 可在 App 配置 token 后手动开启，qishuiFallback 默认关闭可在源管理手动开启）；Provider Contract + 生命周期治理 + 真取消；单文件构建），上报 ${Object.keys(SOURCE_CONFIG).length} 个音源（历史版本见 docs/CHANGELOG.md）`);
 
 // 启动健康探测（全自动自愈）
 startHealthCheck();

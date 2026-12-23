@@ -1,5 +1,16 @@
 # 版本历史（CHANGELOG）
 
+## v10.6.2 — 拾光吸收与降档优化（2026-12-23，本地提交）
+
+**范围**：按《拾光音源 · 夏·立夏》吸收评估落地 4 项：落月 `110001`/风控/限流归 `RATE_LIMIT`、咪咕搜索先「歌名+歌手」后回退纯歌名、无损请求对已知酷我线路明显有损直链提前拒绝、同次取链跨音质降档跳过本轮网络/超时/限流失败源（末档保底保留全候选）。契约不变：**19 登记 / 19 上链 / 0 观察，默认开启 16**；产物 `lx-source.js` **545202 bytes / 11053 行**，`@version 10.6.2`；端点 31 条；HostKeeper 23 条。
+
+- **`src/core/25-handlers.js`**：`luoyueTxGetUrl` 把 `code=110001` 或 message 命中 `风控|限流|频繁|rate limit|too many requests|cookie异常` 的错误显式设 `code=RATE_LIMIT`（TTL 0 不写失败缓存、走 30s 退避），其余非 0 仍 `NOT_FOUND` 并补显式 `err.code`；`miguSearchSong` 拆出 `miguSearchOnce`，优先查 `歌名 歌手`，无严格命中再回退纯歌名，二次均保持 `titleMatch`/`artistMatch`/时长 ±5s 过滤且网络异常不吞。
+- **`src/core/19-dispatch.js`**：`wrapExecute` 在 `validateUrl` 后增加 `assertLosslessUrlNotObviousLossy`：仅对 `helloworldKw`/`changqingVip`/`yunmgeKw` 的 `*.kuwo.cn` 直链、且请求 `flac`/`flac24bit`、URL 路径以 `.mp3/.m4a/.aac/.ogg/.opus/.wma` 结尾时，提前抛 `NOT_FOUND`（`lossyUrlReject=true`），避免竞速中被静默降级的低档直链抢胜；其它源仍走 1KB 验真并按真实交付档回填。
+- **`src/core/22-chain.js`**：`getUrlWithFallback` 维持请求级 `transientFailedSources`，从当档 `e.detail` 收集 `NETWORK_ERROR`/`NETWORK_TIMEOUT`/`RATE_LIMIT`/`SERVER_ERROR` 的已注册源；非末档过滤这些源（全被过滤时保留原链），128k 末档不按临时失败过滤、保留全候选。
+- **回归**：`test/audit/v101-sources.js` 新增 V101-5~V101-8（落月限流/业务错误、咪咕组合词回退/命中即停、酷我有损直链早拒不发 1KB、跨档跳过临时失败源且 128k 保底）；`test/audit/source-pipeline.js` P1/P2 同步 v10.6.0 的 `qishuiFallback` 默认关闭口径（resurrect 3 / maintain 16）。
+- **验证**：`node --check lx-source.js` OK；`test/audit/v101-sources.js` **8/0**；`lx-source-smoke-test.js` 67 组通过；`npm test` **60 脚本 rc=0**；`verify:bundle` **8/0**；`manifest:check`/`inventory`/`api-surface` OK；`test:stress` **S12/0 + T14/0 + V138/0**；`test:mutation --strict` **22 killed / 0 survived**；`docs-audit` 硬失败 0；`self-check` 通过。
+- **文档同步**：README、CHANGELOG、ITERATION_ROADMAP、ARCHITECTURE、DEV_GUIDE、SOURCE_AUDIT、AUDIT_PLAN_v10、STRESS_PLAN、TESTING、AUDIT_MATRIX、READTHROUGH；App `docs/MUSIC_SOURCE_GUIDE.md` / `docs/CUSTOM_CHANGELOG.md`。
+
 ## v10.6.1 — 健康快照透出（2026-12-23，本地提交）
 
 **范围**：修复 App 健康页审计发现的源侧唯一断点——`getSourceStats().byQuality` 未输出 `definitiveFail` / `linkExpired`，导致 App 质量矩阵「确定性降级」「链接过期」恒为 0。契约不变：**19 登记 / 19 上链 / 0 观察，默认开启 16**；产物 `lx-source.js` **541677 bytes / 10996 行**，`@version 10.6.1`；端点 31 条；HostKeeper 23 条。

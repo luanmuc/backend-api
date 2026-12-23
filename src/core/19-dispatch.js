@@ -22,6 +22,28 @@ const { raceFirst } = require("./20-race-first.js");
 const { recordRecentHealthSample } = require("./17-health-score.js");
 const { recordFaultDomainFailure, recordFaultDomainSuccess } = require("./38-fault-domain.js");
 
+// 2026-12-23（拾光吸收）：只在已知会静默降级的酷我线路（helloworldKw/changqingVip/yunmgeKw）
+// 上，对无损请求的酷我 CDN 明显有损扩展名直链提前拒绝，避免并发竞速里先返回的
+// 128k mp3/m4a/aac 抢胜，把同一轮仍在跑的真无损源挤掉；其它源与 1KB 验真兜底保持原行为。
+const LOSSY_URL_EXT_RE = /\.(?:mp3|m4a|aac|ogg|opus|wma)$/i;
+const LOSSY_URL_GUARD_SOURCES = new Set(["helloworldKw", "changqingVip", "yunmgeKw"]);
+function assertLosslessUrlNotObviousLossy(url, quality, sourceId) {
+  const reqQ = String(quality || "").toLowerCase();
+  if (reqQ !== "flac" && reqQ !== "flac24bit") return;
+  if (!LOSSY_URL_GUARD_SOURCES.has(String(sourceId || ""))) return;
+  const hostMatch = /^https?:\/\/([^/:?#]+)/i.exec(String(url || ""));
+  const host = hostMatch ? hostMatch[1].toLowerCase() : "";
+  if (!/(^|\.)kuwo\.cn$/.test(host)) return;
+  const pathOnly = String(url || "").split("#")[0].split("?")[0];
+  const m = LOSSY_URL_EXT_RE.exec(pathOnly);
+  if (!m) return;
+  const ext = m[0].slice(1).toLowerCase();
+  const err = new Error(`${ERROR_CODES.NOT_FOUND}: 请求无损(${reqQ})但上游只返回有损直链(${ext})`);
+  err.code = ERROR_CODES.NOT_FOUND;
+  err.lossyUrlReject = true;
+  throw err;
+}
+
 async function fallbackRace(chain, platform, songInfo, quality, deadline) {
   // v8.8：预算耗尽快速失败（跨音质档共享）
   if (deadline && Date.now() >= deadline) {
@@ -207,6 +229,7 @@ async function wrapExecute(handler, platform, songInfo, quality, cancelToken) {
     // v8.10.2：先验后记——validateUrl 抛错时不再"既记成功又记业务失败"（旧顺序同一请求双记账，
     // 成功率分子分母各被记一次，健康分失真；也掩盖了真失败）
     const finalUrl = validateUrl(url, handler.name);
+    assertLosslessUrlNotObviousLossy(finalUrl, quality, handler.id);
     // v8.11：交付前真实性闸门——一次 Range(1KB) 拿真实字节判定「是不是音频 / 是不是只有试听片段」
     const verdict = await verifyDelivery(finalUrl, { platform, handlerId: handler.id, quality, songInfo, identityStrict: handler.identityStrict === true }, cancelToken);
     if (verdict && verdict.ok === false) {

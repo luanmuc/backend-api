@@ -730,7 +730,19 @@ async function luoyueTxGetUrl(platform, songId, quality, songInfo, cancelToken =
   const d = res && res.body;
   // 实测成功形：{ code: 0, message: "访问成功", data: { songMID, kbps, link, url } }；
   // 与 v2 线路的 code:200 不同，这里 code 0 才是成功。
-  if (!d || Number(d.code) !== 0) throw new Error(`${ERROR_CODES.NOT_FOUND}: 落月tx ${(d && (d.message || d.msg)) || "响应异常"}`);
+  // 2026-12-23（拾光吸收）：110001 是上游风控/限流（历史回归里被误归 NOT_FOUND，1h 业务失败缓存
+  // 会掩盖恢复）；限流归 RATE_LIMIT：TTL 0 不写失败缓存，走 30s 退避，由外层按限流证据裁决。
+  if (!d || Number(d.code) !== 0) {
+    const upstreamMsg = (d && (d.message || d.msg)) || "响应异常";
+    if (String(d && d.code) === "110001" || /风控|限流|频繁|rate\s*limit|too\s*many\s*requests|cookie\s*异常/i.test(String(upstreamMsg))) {
+      const rateErr = new Error(`${ERROR_CODES.RATE_LIMIT}: 落月tx ${upstreamMsg}`);
+      rateErr.code = ERROR_CODES.RATE_LIMIT;
+      throw rateErr;
+    }
+    const notFoundErr = new Error(`${ERROR_CODES.NOT_FOUND}: 落月tx ${upstreamMsg}`);
+    notFoundErr.code = ERROR_CODES.NOT_FOUND;
+    throw notFoundErr;
+  }
   const url = d.data && typeof d.data.url === "string" ? d.data.url : "";
   if (!url || !HTTP_URL_REGEX.test(url)) throw new Error(`${ERROR_CODES.SERVER_ERROR}: 落月tx 未返回可用直链`);
   const u = upgradeToHttps(url);
@@ -862,10 +874,9 @@ async function nianxinMcpGetUrl(platform, songId, quality, songInfo) {
 // 搜索补 copyrightId/contentId，取 PQ 基础链后按请求档位替换路径：
 // 320k → 标清高清/MP3_320_16_Stero（mp3）；flac → 歌曲下载/flac（.flac）；
 // flac24bit → 歌曲下载/flac_24bit（.flac）。PQ/ZQ 资源不存在的歌由外层验真/降档处理。
-async function miguSearchSong(name, singer, wantSec, cancelToken = null) {
-  if (!name) return null;
+async function miguSearchOnce(keyword, name, singer, wantSec, cancelToken = null) {
   const searchSwitch = encodeURIComponent(JSON.stringify({ song: 1 }));
-  const url = `${MIGU_SEARCH_API}?text=${encodeURIComponent(String(name))}&pageNo=1&pageSize=12&searchSwitch=${searchSwitch}`;
+  const url = `${MIGU_SEARCH_API}?text=${encodeURIComponent(String(keyword))}&pageNo=1&pageSize=12&searchSwitch=${searchSwitch}`;
   const res = await httpRequestWithRetry(url, {
     method: "GET",
     headers: { "User-Agent": getMobileUserAgent(), "Accept": "application/json" },
@@ -893,6 +904,18 @@ async function miguSearchSong(name, singer, wantSec, cancelToken = null) {
     contentId: String(hit.contentId || hit.id || "").trim(),
     copyrightId: String(hit.copyrightId || "").trim(),
   };
+}
+
+async function miguSearchSong(name, singer, wantSec, cancelToken = null) {
+  if (!name) return null;
+  const songName = String(name).trim();
+  const singerText = Array.isArray(singer) ? singer.filter(Boolean).join(" ") : String(singer || "").trim();
+  const combined = singerText ? `${songName} ${singerText}`.trim() : songName;
+  // 2026-12-23（拾光吸收）：优先「歌名 + 歌手」提高检索准确率；组合词无命中再回退纯歌名，
+  // 两次搜索共用同一套严格歌名/歌手/时长过滤；网络异常直接上抛，不吞成无命中。
+  const first = await miguSearchOnce(combined, songName, singerText, wantSec, cancelToken);
+  if (first || !singerText) return first;
+  return miguSearchOnce(songName, songName, singerText, wantSec, cancelToken);
 }
 
 function miguRewriteQualityUrl(rawUrl, quality) {

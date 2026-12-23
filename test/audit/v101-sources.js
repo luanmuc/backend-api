@@ -218,6 +218,95 @@ async function recAsync(id, name, fn) {
     assert.deepStrictEqual(luo.probes.map(p => p.quality), ['flac24bit', 'flac', '320k', '128k']);
   });
 
+  await recAsync('V101-5', '落月 tx：110001/风控文案归 RATE_LIMIT，普通业务错误仍 NOT_FOUND', async () => {
+    mockResponder = () => json({ code: 110001, message: '账号被风控无法获取' });
+    await assert.rejects(
+      () => H.luoyueTx.fn('tx', '0039MnYb0qxYhV', 'flac', { songmid: '0039MnYb0qxYhV', name: '晴天' }),
+      e => e && e.code === 'RATE_LIMIT' && /RATE_LIMIT/.test(e.message) && /风控/.test(e.message)
+    );
+    mockResponder = () => json({ code: 404, message: '歌曲不存在' });
+    await assert.rejects(
+      () => H.luoyueTx.fn('tx', '0039MnYb0qxYhV', 'flac', { songmid: '0039MnYb0qxYhV', name: '晴天' }),
+      e => e && e.code === 'NOT_FOUND' && /NOT_FOUND/.test(e.message)
+    );
+  });
+
+  await recAsync('V101-6', '咪咕搜索：优先“歌名 + 歌手”，无命中回退纯歌名；命中即停且保持严格过滤', async () => {
+    const mgRight = [{ name: '晴天', singers: [{ name: '周杰伦' }], duration: 269000, contentId: 'C1', copyrightId: 'CR1' }];
+    const mgWrong = [{ name: '晴天', singers: [{ name: '林俊杰' }], duration: 269000, contentId: 'CW', copyrightId: 'CRW' }];
+    const searchTexts = [];
+    let listenHits = 0;
+    mockResponder = (u) => {
+      if (u.includes('search_all.do')) {
+        const m = /[?&]text=([^&]+)/.exec(u);
+        const text = decodeURIComponent(m ? m[1] : '');
+        searchTexts.push(text);
+        return json({ songResultData: { result: searchTexts.length === 1 ? mgWrong : mgRight } });
+      }
+      if (u.includes('listen/v1.0')) {
+        listenHits++;
+        assert.ok(u.includes('contentId=C1') && u.includes('copyrightId=CR1'), `应使用严格过滤命中的 C1/CR1: ${u}`);
+        return json({ code: '000000', data: { url: 'http://music.migu.cn/MP3_128_16_Stero/foo.mp3' } });
+      }
+      throw new Error('unexpected url ' + u);
+    };
+    const out = await H.miguOfficial.fn('mg', null, 'flac', { name: '晴天', singer: '周杰伦', duration: 269000 });
+    assert.deepStrictEqual(searchTexts, ['晴天 周杰伦', '晴天']);
+    assert.strictEqual(listenHits, 1);
+    assert.ok(/\.flac$/.test(out), `flac 改写应落到 .flac: ${out}`);
+
+    searchTexts.length = 0;
+    listenHits = 0;
+    mockResponder = (u) => {
+      if (u.includes('search_all.do')) {
+        const m = /[?&]text=([^&]+)/.exec(u);
+        searchTexts.push(decodeURIComponent(m ? m[1] : ''));
+        return json({ songResultData: { result: mgRight } });
+      }
+      if (u.includes('listen/v1.0')) {
+        listenHits++;
+        return json({ code: '000000', data: { url: 'http://music.migu.cn/MP3_128_16_Stero/foo.mp3' } });
+      }
+      throw new Error('unexpected url ' + u);
+    };
+    await H.miguOfficial.fn('mg', null, 'flac', { name: '晴天', singer: '周杰伦', duration: 269000 });
+    assert.deepStrictEqual(searchTexts, ['晴天 周杰伦'], '组合词命中后不应再发纯歌名搜索');
+    assert.strictEqual(listenHits, 1);
+  });
+
+  await recAsync('V101-7', '无损请求酷我 CDN 明显有损直链：1KB 验真前提前拒绝，不发音频下载', async () => {
+    calls.length = 0;
+    for (const url of ['https://car-bj.kuwo.cn/lx/resource/n2/song.mp3', 'https://other-er.kuwo.cn/foo/song.m4a?sign=1']) {
+      const fake = Object.assign({}, H.helloworldKw, { fn: async () => url });
+      const e = await mod.__debug.wrapExecute(fake, 'kw', { name: '晴天', singer: '周杰伦', rid: '228908', songmid: '228908', duration: 269000 }, 'flac', null).then(() => null, err => err);
+      assert.ok(e && e.code === 'NOT_FOUND' && e.lossyUrlReject === true, `应由有损直链守卫拒绝(flac): ${e && e.message}`);
+      assert.ok(/有损直链/.test(e.message) && /mp3|m4a/.test(e.message));
+    }
+    assert.strictEqual(calls.filter(c => /kuwo\.cn/.test(c.url)).length, 0, '明显有损直链不应进入 1KB 验真下载');
+  });
+
+  await recAsync('V101-8', '跨音质降档：非末档跳过本轮网络失败源，128k 保底保留候选', async () => {
+    // kw flac/320k 链同为 suyinKuwo/xinghaiBackend/helloworldKw/changqingVip/kuwoStream；
+    // 让 4 个源网络失败、changqingVip 返回 404（业务失败，不跳过）→ 320k 只剩 changqingVip，
+    // 首个档网络的源不得在 320k 重试；128k 末档不按临时失败过滤，全部候选都再次尝试。
+    mockResponder = (u) => {
+      if (u.includes('musicapi.haitangw.net')) return { statusCode: 404, headers: { 'content-type': 'application/json' }, body: '{}' };
+      return { __error: 'mock network down' };
+    };
+    const song = { name: '跨档跳过测试曲', singer: '测试歌手', rid: '228908', songmid: '228908', duration: 269000 };
+    await assert.rejects(() => mod.getUrlWithFallback('kw', song, 'flac'));
+    const urls = calls.map(c => c.url);
+    const suyin = urls.filter(u => u.includes('oiapi.net'));
+    assert.ok(suyin.some(u => u.includes('br=1')), 'flac 档应尝试溯音酷我');
+    assert.ok(!suyin.some(u => u.includes('br=5')), '320k 非末档不应重试本轮网络失败的溯音酷我');
+    assert.ok(suyin.some(u => u.includes('br=7')), '128k 末档应保底重试溯音酷我');
+    const cq = urls.filter(u => u.includes('musicapi.haitangw.net'));
+    assert.ok(cq.some(u => u.includes('level=lossless')), 'flac 档应尝试长青海棠');
+    assert.ok(cq.some(u => u.includes('level=higher')), '320k 非末档应保留业务失败的长青海棠');
+    assert.ok(cq.some(u => u.includes('level=standard')), '128k 末档应保底重试长青海棠');
+    assert.ok(urls.some(u => u.includes('musicapi.haitangw.net') && u.includes('level=higher')), '320k 档确实进入过请求链');
+  });
+
   console.log(`\nv101-sources: ${pass} passed, ${fails.length} failed`);
   if (fails.length) console.log('FAILED: ' + fails.join(', '));
   if (require.main === module) process.exit(fails.length ? 1 : 0);
