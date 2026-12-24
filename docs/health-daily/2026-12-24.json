@@ -30,7 +30,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 audio/mpeg [ID3]",
-        "ms": 423,
+        "ms": 668,
         "msg": ""
       },
       {
@@ -40,7 +40,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 audio/mpeg [ID3]",
-        "ms": 925,
+        "ms": 2196,
         "msg": ""
       },
       {
@@ -50,7 +50,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 audio/mpeg [ID3]",
-        "ms": 1332,
+        "ms": 1684,
         "msg": ""
       },
       {
@@ -60,7 +60,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 audio/mpeg [ID3]",
-        "ms": 1226,
+        "ms": 1929,
         "msg": ""
       },
       {
@@ -68,10 +68,10 @@
         "src": "helloworldKw",
         "plat": "kw",
         "ok": false,
-        "code": "NETWORK_ERROR",
+        "code": "NOT_FOUND",
         "playable": "",
-        "ms": 1314,
-        "msg": "NETWORK_ERROR: "
+        "ms": 1696,
+        "msg": "NOT_FOUND: helloworld convert_url未返回有效链接"
       },
       {
         "date": "2026-12-24",
@@ -80,18 +80,18 @@
         "ok": false,
         "code": "NOT_FOUND",
         "playable": "",
-        "ms": 1993,
+        "ms": 801,
         "msg": "NOT_FOUND: 酷狗搜索无结果"
       },
       {
         "date": "2026-12-24",
         "src": "kuwoOfficial",
         "plat": "kw",
-        "ok": false,
-        "code": "NETWORK_ERROR",
-        "playable": "",
-        "ms": 1868,
-        "msg": "NETWORK_ERROR: "
+        "ok": true,
+        "code": "OK",
+        "playable": "206 audio/mpeg [ID3]",
+        "ms": 2952,
+        "msg": ""
       },
       {
         "date": "2026-12-24",
@@ -100,7 +100,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 application/octet-stream [fLaC]",
-        "ms": 999,
+        "ms": 2339,
         "msg": ""
       },
       {
@@ -110,7 +110,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 application/x-www-form-urlencoded [ID3]",
-        "ms": 2204,
+        "ms": 1053,
         "msg": ""
       },
       {
@@ -120,7 +120,7 @@
         "ok": false,
         "code": "NOT_FOUND",
         "playable": "",
-        "ms": 730,
+        "ms": 629,
         "msg": "NOT_FOUND: 咪咕官方未返回可用URL(操作成功)"
       },
       {
@@ -130,7 +130,7 @@
         "ok": false,
         "code": "NOT_PLAYABLE",
         "playable": "403 text/html",
-        "ms": 68,
+        "ms": 90,
         "msg": "可播校验失败(403 text/html)"
       },
       {
@@ -140,7 +140,7 @@
         "ok": false,
         "code": "NOT_PLAYABLE",
         "playable": "TIMEOUT",
-        "ms": 6402,
+        "ms": 7480,
         "msg": "可播校验失败(TIMEOUT)"
       },
       {
@@ -150,7 +150,7 @@
         "ok": false,
         "code": "NOT_PLAYABLE",
         "playable": "TIMEOUT",
-        "ms": 6428,
+        "ms": 6363,
         "msg": "可播校验失败(TIMEOUT)"
       },
       {
@@ -160,7 +160,7 @@
         "ok": false,
         "code": "NOT_PLAYABLE",
         "playable": "TIMEOUT",
-        "ms": 6249,
+        "ms": 6005,
         "msg": "可播校验失败(TIMEOUT)"
       },
       {
@@ -170,18 +170,18 @@
         "ok": true,
         "code": "OK",
         "playable": "206 audio/mpeg [ID3]",
-        "ms": 1424,
+        "ms": 6806,
         "msg": ""
       },
       {
         "date": "2026-12-24",
         "src": "qingliangTx",
         "plat": "tx",
-        "ok": true,
-        "code": "OK",
-        "playable": "206 application/x-www-form-urlencoded [MP4]",
-        "ms": 32003,
-        "msg": ""
+        "ok": false,
+        "code": "NOT_FOUND",
+        "playable": "",
+        "ms": 37503,
+        "msg": "NOT_FOUND: 晴亮tx主线路失败(NETWORK_TIMEOUT: timeout)，备线路亦失败(NETWORK_TIMEOUT: timeout)"
       },
       {
         "date": "2026-12-24",
@@ -190,7 +190,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 audio/mpeg [ID3]",
-        "ms": 1660,
+        "ms": 1386,
         "msg": ""
       },
       {
@@ -200,7 +200,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 audio/mpeg [ID3]",
-        "ms": 608,
+        "ms": 1506,
         "msg": ""
       },
       {
@@ -210,7 +210,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 audio/mpeg [ID3]",
-        "ms": 377,
+        "ms": 824,
         "msg": ""
       },
       {
@@ -220,7 +220,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 audio/mpeg [ID3]",
-        "ms": 957,
+        "ms": 619,
         "msg": ""
       },
       {
@@ -230,7 +230,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 audio/mpeg [ID3]",
-        "ms": 747,
+        "ms": 623,
         "msg": ""
       },
       {
@@ -240,7 +240,7 @@
         "ok": false,
         "code": "NOT_FOUND",
         "playable": "",
-        "ms": 3259,
+        "ms": 2205,
         "msg": "NOT_FOUND: 网易云该歌曲不可试听(可能需VIP)，跳过"
       },
       {
@@ -250,7 +250,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 audio/mpeg [ID3]",
-        "ms": 1160,
+        "ms": 1169,
         "msg": ""
       },
       {
@@ -260,7 +260,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 audio/mpeg [ID3]",
-        "ms": 1225,
+        "ms": 706,
         "msg": ""
       },
       {
@@ -270,7 +270,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 application/octet-stream [ID3]",
-        "ms": 1273,
+        "ms": 2807,
         "msg": ""
       }
     ]
@@ -283,8 +283,8 @@
       ],
       "days": 20,
       "startDate": "2026-12-05",
-      "lastCode": "NETWORK_ERROR",
-      "lastMs": 1314
+      "lastCode": "NOT_FOUND",
+      "lastMs": 1696
     },
     {
       "src": "kugouOfficial",
@@ -294,7 +294,7 @@
       "days": 3,
       "startDate": "2026-12-22",
       "lastCode": "NOT_FOUND",
-      "lastMs": 1993
+      "lastMs": 801
     },
     {
       "src": "miguOfficial",
@@ -304,7 +304,7 @@
       "days": 6,
       "startDate": "2026-12-19",
       "lastCode": "NOT_FOUND",
-      "lastMs": 730
+      "lastMs": 629
     },
     {
       "src": "nanorockyWy",
@@ -314,7 +314,17 @@
       "days": 5,
       "startDate": "2026-12-20",
       "lastCode": "NOT_PLAYABLE",
-      "lastMs": 68
+      "lastMs": 90
+    },
+    {
+      "src": "qingliangTx",
+      "platforms": [
+        "tx"
+      ],
+      "days": 6,
+      "startDate": "2026-12-19",
+      "lastCode": "NOT_FOUND",
+      "lastMs": 37503
     },
     {
       "src": "wyOuter",
@@ -324,9 +334,488 @@
       "days": 20,
       "startDate": "2026-12-05",
       "lastCode": "NOT_FOUND",
-      "lastMs": 3259
+      "lastMs": 2205
     }
   ],
+  "lifecycleAuto": {
+    "today": "2026-12-24",
+    "anchorDate": "2026-12-24",
+    "gapDays": 0,
+    "stale": false,
+    "quota": {
+      "total": 19,
+      "active": 19,
+      "probation": 0,
+      "budgetTotal": 19,
+      "budgetActive": 19,
+      "budgetProbation": 0,
+      "slotAvailable": false
+    },
+    "summary": {
+      "total": 19,
+      "actionable": 9,
+      "sleep": 7,
+      "demote": 2,
+      "revive": 0,
+      "promote": 0,
+      "promote-blocked": 0,
+      "retire-review": 0,
+      "hold": 10
+    },
+    "items": [
+      {
+        "id": "wyOuter",
+        "name": "网易云官方",
+        "lifecycle": "active",
+        "defaultEnabled": true,
+        "auth": "none",
+        "platforms": [
+          "wy"
+        ],
+        "action": "demote",
+        "reason": "fail-streak-7d",
+        "detail": "连续 20 天出链抽样全失败，按退出线降为 probation 复核",
+        "actionable": true,
+        "metrics": {
+          "hasRows": true,
+          "lastDate": "2026-12-24",
+          "sampleDays": 7,
+          "totalRows": 7,
+          "okRows": 0,
+          "successRate": 0,
+          "failStreakDays": 20,
+          "passStreakDays": 0,
+          "lastCode": "NOT_FOUND",
+          "lastMsg": "NOT_FOUND: 网易云该歌曲不可试听(可能需VIP)，跳过"
+        },
+        "review": {
+          "status": "scheduled",
+          "dueAt": "2027-03-21",
+          "overdueDays": 0,
+          "daysUntilDue": 87
+        },
+        "edits": [
+          {
+            "file": "src/providers/wyOuter.js",
+            "field": "lifecycle",
+            "from": "active",
+            "to": "probation"
+          },
+          {
+            "file": "src/providers/wyOuter.js",
+            "field": "defaultEnabled",
+            "from": true,
+            "to": false
+          },
+          {
+            "file": "src/providers/wyOuter.js",
+            "field": "chain",
+            "action": "remove"
+          },
+          {
+            "file": "src/providers/wyOuter.js",
+            "field": "admittedAt",
+            "to": "2026-12-24"
+          },
+          {
+            "file": "scripts/source-inventory.js",
+            "field": "BUDGET / ACTIVE_ALLOWLIST",
+            "note": "一进一出：active-1 / probation+1 并同步冻结名单"
+          },
+          {
+            "file": "docs/SOURCE_REGISTRY.md",
+            "note": "同步源登记表与预算，并按 SOURCE_RETIREMENT.md 留痕"
+          }
+        ],
+        "next": "先复核 → 按 SOURCE_LIFECYCLE 降为 probation（去链位、defaultEnabled:false、admittedAt:2026-12-24），同步 BUDGET/ACTIVE_ALLOWLIST/SOURCE_REGISTRY/SOURCE_RETIREMENT → source-inventory --check → npm test"
+      },
+      {
+        "id": "helloworldKw",
+        "name": "helloworld(kw)",
+        "lifecycle": "active",
+        "defaultEnabled": true,
+        "auth": "none",
+        "platforms": [
+          "kw"
+        ],
+        "action": "demote",
+        "reason": "fail-streak-7d",
+        "detail": "连续 20 天出链抽样全失败，按退出线降为 probation 复核",
+        "actionable": true,
+        "metrics": {
+          "hasRows": true,
+          "lastDate": "2026-12-24",
+          "sampleDays": 7,
+          "totalRows": 7,
+          "okRows": 0,
+          "successRate": 0,
+          "failStreakDays": 20,
+          "passStreakDays": 0,
+          "lastCode": "NOT_FOUND",
+          "lastMsg": "NOT_FOUND: helloworld convert_url未返回有效链接"
+        },
+        "review": {
+          "status": "scheduled",
+          "dueAt": "2027-02-21",
+          "overdueDays": 0,
+          "daysUntilDue": 59
+        },
+        "edits": [
+          {
+            "file": "src/providers/helloworldKw.js",
+            "field": "lifecycle",
+            "from": "active",
+            "to": "probation"
+          },
+          {
+            "file": "src/providers/helloworldKw.js",
+            "field": "defaultEnabled",
+            "from": true,
+            "to": false
+          },
+          {
+            "file": "src/providers/helloworldKw.js",
+            "field": "chain",
+            "action": "remove"
+          },
+          {
+            "file": "src/providers/helloworldKw.js",
+            "field": "admittedAt",
+            "to": "2026-12-24"
+          },
+          {
+            "file": "scripts/source-inventory.js",
+            "field": "BUDGET / ACTIVE_ALLOWLIST",
+            "note": "一进一出：active-1 / probation+1 并同步冻结名单"
+          },
+          {
+            "file": "docs/SOURCE_REGISTRY.md",
+            "note": "同步源登记表与预算，并按 SOURCE_RETIREMENT.md 留痕"
+          }
+        ],
+        "next": "先复核 → 按 SOURCE_LIFECYCLE 降为 probation（去链位、defaultEnabled:false、admittedAt:2026-12-24），同步 BUDGET/ACTIVE_ALLOWLIST/SOURCE_REGISTRY/SOURCE_RETIREMENT → source-inventory --check → npm test"
+      },
+      {
+        "id": "qingliangTx",
+        "name": "晴亮(tx)",
+        "lifecycle": "active",
+        "defaultEnabled": true,
+        "auth": "none",
+        "platforms": [
+          "tx"
+        ],
+        "action": "sleep",
+        "reason": "fail-streak-3d",
+        "detail": "连续 6 天出链抽样全失败，先默认休眠",
+        "actionable": true,
+        "metrics": {
+          "hasRows": true,
+          "lastDate": "2026-12-24",
+          "sampleDays": 7,
+          "totalRows": 7,
+          "okRows": 1,
+          "successRate": 14.3,
+          "failStreakDays": 6,
+          "passStreakDays": 0,
+          "lastCode": "NOT_FOUND",
+          "lastMsg": "NOT_FOUND: 晴亮tx主线路失败(NETWORK_TIMEOUT: timeout)，备线路亦失败(NETWORK_TIMEOUT: timeout)"
+        },
+        "review": {
+          "status": "scheduled",
+          "dueAt": "2027-02-15",
+          "overdueDays": 0,
+          "daysUntilDue": 53
+        },
+        "edits": [
+          {
+            "file": "src/providers/qingliangTx.js",
+            "field": "defaultEnabled",
+            "from": true,
+            "to": false
+          },
+          {
+            "file": "src/providers/generated.js",
+            "note": "npm run manifest:gen 自动重生（SOURCE_TOGGLES 等）"
+          }
+        ],
+        "next": "先 node scripts/source-audit.js --only=tx 复核 → 改 src/providers/qingliangTx.js defaultEnabled:false → npm run manifest:gen → npm test（保留能力，源列表可手动开启；进入 resurrect 队列）"
+      },
+      {
+        "id": "luoyueTx",
+        "name": "落月(tx)",
+        "lifecycle": "active",
+        "defaultEnabled": true,
+        "auth": "none",
+        "platforms": [
+          "tx"
+        ],
+        "action": "sleep",
+        "reason": "low-success-rate",
+        "detail": "7 日成功率 28.6% < 50%（样本 7）",
+        "actionable": true,
+        "metrics": {
+          "hasRows": true,
+          "lastDate": "2026-12-24",
+          "sampleDays": 7,
+          "totalRows": 7,
+          "okRows": 2,
+          "successRate": 28.6,
+          "failStreakDays": 0,
+          "passStreakDays": 1,
+          "lastCode": "OK",
+          "lastMsg": ""
+        },
+        "review": {
+          "status": "scheduled",
+          "dueAt": "2027-02-20",
+          "overdueDays": 0,
+          "daysUntilDue": 58
+        },
+        "edits": [
+          {
+            "file": "src/providers/luoyueTx.js",
+            "field": "defaultEnabled",
+            "from": true,
+            "to": false
+          },
+          {
+            "file": "src/providers/generated.js",
+            "note": "npm run manifest:gen 自动重生（SOURCE_TOGGLES 等）"
+          }
+        ],
+        "next": "先 node scripts/source-audit.js --only=tx 复核 → 改 src/providers/luoyueTx.js defaultEnabled:false → npm run manifest:gen → npm test（保留能力，源列表可手动开启；进入 resurrect 队列）"
+      },
+      {
+        "id": "audius",
+        "name": "Audius",
+        "lifecycle": "active",
+        "defaultEnabled": true,
+        "auth": "none",
+        "platforms": [
+          "au"
+        ],
+        "action": "sleep",
+        "reason": "low-success-rate",
+        "detail": "7 日成功率 14.3% < 50%（样本 7）",
+        "actionable": true,
+        "metrics": {
+          "hasRows": true,
+          "lastDate": "2026-12-24",
+          "sampleDays": 7,
+          "totalRows": 7,
+          "okRows": 1,
+          "successRate": 14.3,
+          "failStreakDays": 0,
+          "passStreakDays": 1,
+          "lastCode": "OK",
+          "lastMsg": ""
+        },
+        "review": {
+          "status": "scheduled",
+          "dueAt": "2027-01-16",
+          "overdueDays": 0,
+          "daysUntilDue": 23
+        },
+        "edits": [
+          {
+            "file": "src/providers/audius.js",
+            "field": "defaultEnabled",
+            "from": true,
+            "to": false
+          },
+          {
+            "file": "src/providers/generated.js",
+            "note": "npm run manifest:gen 自动重生（SOURCE_TOGGLES 等）"
+          }
+        ],
+        "next": "先 node scripts/source-audit.js --only=au 复核 → 改 src/providers/audius.js defaultEnabled:false → npm run manifest:gen → npm test（保留能力，源列表可手动开启；进入 resurrect 队列）"
+      },
+      {
+        "id": "nianxinMcp",
+        "name": "念心MCP",
+        "lifecycle": "active",
+        "defaultEnabled": true,
+        "auth": "none",
+        "platforms": [
+          "wy",
+          "tx",
+          "kg",
+          "kw"
+        ],
+        "action": "sleep",
+        "reason": "low-success-rate",
+        "detail": "7 日成功率 5.3% < 50%（样本 19）",
+        "actionable": true,
+        "metrics": {
+          "hasRows": true,
+          "lastDate": "2026-12-24",
+          "sampleDays": 6,
+          "totalRows": 19,
+          "okRows": 1,
+          "successRate": 5.3,
+          "failStreakDays": 0,
+          "passStreakDays": 0,
+          "lastCode": "NOT_PLAYABLE",
+          "lastMsg": "可播校验失败(TIMEOUT)"
+        },
+        "review": {
+          "status": "scheduled",
+          "dueAt": "2027-01-22",
+          "overdueDays": 0,
+          "daysUntilDue": 29
+        },
+        "edits": [
+          {
+            "file": "src/providers/nianxinMcp.js",
+            "field": "defaultEnabled",
+            "from": true,
+            "to": false
+          },
+          {
+            "file": "src/providers/generated.js",
+            "note": "npm run manifest:gen 自动重生（SOURCE_TOGGLES 等）"
+          }
+        ],
+        "next": "先 node scripts/source-audit.js --only=wy 复核 → 改 src/providers/nianxinMcp.js defaultEnabled:false → npm run manifest:gen → npm test（保留能力，源列表可手动开启；进入 resurrect 队列）"
+      },
+      {
+        "id": "miguOfficial",
+        "name": "咪咕官方",
+        "lifecycle": "active",
+        "defaultEnabled": true,
+        "auth": "none",
+        "platforms": [
+          "mg"
+        ],
+        "action": "sleep",
+        "reason": "fail-streak-3d",
+        "detail": "连续 6 天出链抽样全失败，先默认休眠",
+        "actionable": true,
+        "metrics": {
+          "hasRows": true,
+          "lastDate": "2026-12-24",
+          "sampleDays": 6,
+          "totalRows": 6,
+          "okRows": 0,
+          "successRate": 0,
+          "failStreakDays": 6,
+          "passStreakDays": 0,
+          "lastCode": "NOT_FOUND",
+          "lastMsg": "NOT_FOUND: 咪咕官方未返回可用URL(操作成功)"
+        },
+        "review": {
+          "status": "scheduled",
+          "dueAt": "2027-01-17",
+          "overdueDays": 0,
+          "daysUntilDue": 24
+        },
+        "edits": [
+          {
+            "file": "src/providers/miguOfficial.js",
+            "field": "defaultEnabled",
+            "from": true,
+            "to": false
+          },
+          {
+            "file": "src/providers/generated.js",
+            "note": "npm run manifest:gen 自动重生（SOURCE_TOGGLES 等）"
+          }
+        ],
+        "next": "先 node scripts/source-audit.js --only=mg 复核 → 改 src/providers/miguOfficial.js defaultEnabled:false → npm run manifest:gen → npm test（保留能力，源列表可手动开启；进入 resurrect 队列）"
+      },
+      {
+        "id": "nanorockyWy",
+        "name": "NanoRocky 网易",
+        "lifecycle": "active",
+        "defaultEnabled": true,
+        "auth": "none",
+        "platforms": [
+          "wy"
+        ],
+        "action": "sleep",
+        "reason": "fail-streak-3d",
+        "detail": "连续 5 天出链抽样全失败，先默认休眠",
+        "actionable": true,
+        "metrics": {
+          "hasRows": true,
+          "lastDate": "2026-12-24",
+          "sampleDays": 5,
+          "totalRows": 5,
+          "okRows": 0,
+          "successRate": 0,
+          "failStreakDays": 5,
+          "passStreakDays": 0,
+          "lastCode": "NOT_PLAYABLE",
+          "lastMsg": "可播校验失败(403 text/html)"
+        },
+        "review": {
+          "status": "scheduled",
+          "dueAt": "2027-01-19",
+          "overdueDays": 0,
+          "daysUntilDue": 26
+        },
+        "edits": [
+          {
+            "file": "src/providers/nanorockyWy.js",
+            "field": "defaultEnabled",
+            "from": true,
+            "to": false
+          },
+          {
+            "file": "src/providers/generated.js",
+            "note": "npm run manifest:gen 自动重生（SOURCE_TOGGLES 等）"
+          }
+        ],
+        "next": "先 node scripts/source-audit.js --only=wy 复核 → 改 src/providers/nanorockyWy.js defaultEnabled:false → npm run manifest:gen → npm test（保留能力，源列表可手动开启；进入 resurrect 队列）"
+      },
+      {
+        "id": "kugouOfficial",
+        "name": "酷狗官方",
+        "lifecycle": "active",
+        "defaultEnabled": true,
+        "auth": "none",
+        "platforms": [
+          "kg"
+        ],
+        "action": "sleep",
+        "reason": "fail-streak-3d",
+        "detail": "连续 3 天出链抽样全失败，先默认休眠",
+        "actionable": true,
+        "metrics": {
+          "hasRows": true,
+          "lastDate": "2026-12-24",
+          "sampleDays": 3,
+          "totalRows": 3,
+          "okRows": 0,
+          "successRate": 0,
+          "failStreakDays": 3,
+          "passStreakDays": 0,
+          "lastCode": "NOT_FOUND",
+          "lastMsg": "NOT_FOUND: 酷狗搜索无结果"
+        },
+        "review": {
+          "status": "scheduled",
+          "dueAt": "2027-01-21",
+          "overdueDays": 0,
+          "daysUntilDue": 28
+        },
+        "edits": [
+          {
+            "file": "src/providers/kugouOfficial.js",
+            "field": "defaultEnabled",
+            "from": true,
+            "to": false
+          },
+          {
+            "file": "src/providers/generated.js",
+            "note": "npm run manifest:gen 自动重生（SOURCE_TOGGLES 等）"
+          }
+        ],
+        "next": "先 node scripts/source-audit.js --only=kg 复核 → 改 src/providers/kugouOfficial.js defaultEnabled:false → npm run manifest:gen → npm test（保留能力，源列表可手动开启；进入 resurrect 队列）"
+      }
+    ],
+    "blocked": []
+  },
   "deviceDigest": null,
   "prevDate": "2026-12-23",
   "prevDateMode": "uniform",
@@ -371,17 +860,19 @@
     {
       "label": "suyinKuwo",
       "url": "https://oiapi.net/api/Kuwo",
-      "rate": 66.7,
-      "total": 36
+      "rate": 69.2,
+      "total": 39
     },
     {
       "label": "kuwoOfficial",
       "url": "https://antiserver.kuwo.cn/anti.s",
-      "rate": 0,
-      "total": 6
+      "rate": 33.3,
+      "total": 9
     }
   ],
   "limited": [],
   "fragment": [],
-  "changes": []
+  "changes": [
+    "🔴 **qingliangTx**：2026-12-23 可用 → 2026-12-24 **失败**（HTTP 502）"
+  ]
 }
