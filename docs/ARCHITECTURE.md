@@ -1,9 +1,11 @@
 # 架构与调用链（ARCHITECTURE）
 
-> 单文件聚合音源：`lx-source.js`（11053 行 / 545202 bytes，v10.6.2）在 App 的 QuickJS 沙箱里运行，不是 Node。
+> 单文件聚合音源：`lx-source.js`（11143 行 / 525848 bytes，v10.11.0）在 App 的 QuickJS 沙箱里运行，不是 Node。
 > 本文只讲**边界、调用顺序、状态机**；逐段职责见 [`DEV_GUIDE.md`](./DEV_GUIDE.md)，历史取舍见 [`AUDIT_RESULTS.md`](./AUDIT_RESULTS.md)。
 
 > **v10.8.0 源准入体检（2026-12-24）**：`scripts/source-intake.js` 是源仓供应链侧的离线准入工具（不进入 `lx-source.js` 运行时）：候选脚本 → `vm` 沙箱 mock 加载 + 静态提取 → 8 道准入闸门/冲突/名额/HostKeeper 体检 → 报告 + provider 草稿。运行时 19 源/32 端点/24 域名契约不变。
+
+> **v10.11.0 源本体通读缺陷修复（2026-12-24）**：修复固定 ID 探针身份错配（`isFixedIdProbe` 不轮换/不展开第二首、`twoSong=false`）、分片/未知总字节不伪造时长、BOM m3u8 与 `STREAM_PLAYLIST` 拒收、健康快照只读不写 deadline、half-open 并发跳过不回退、`interval` 时长识别、晴亮备用 429/取消保留原码、au 零跨平台外呼、UNKNOWN 不计 `probeRequests`/健康分、验真取消抛 `CANCELED` 且不污染账本、跨平台缓存探活异常回退、慢主平台晚失败不杀在飞跨平台；补歌手标签校验、206 无 Content-Range `totalBytes=0`、咪咕时长不符不回退 `matched[0]`、本地拦截/取消不写失败缓存、档位小写与熔断计数重置、溯音咪咕死缓存清理。19 源/32 端点/24 域名契约不变。
 
 > **v10.10.0 生命周期裁决接入日报/告警（2026-12-24）**：`scripts/health-daily.js` 渲染「生命周期自动裁决（改单草案，不改 manifest）」章节，JSON 增 `lifecycleAuto`（`summary`/可执行 `items`/`blocked`）；`scripts/health-alert.js` 在端点 `handle` 之外也消费 `lifecycleAuto.items`（非空即生成告警正文），只告警不改 manifest；可播口径下沉 `scripts/lib/playable.js`，`health-daily` 保留 `isPlayableLabel` 导出、`lifecycle-auto` 改用共享库以消除循环依赖。运行时 19 源/32 端点/24 域名契约不变。
 

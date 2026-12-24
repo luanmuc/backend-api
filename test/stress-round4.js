@@ -265,7 +265,7 @@ const SONG = (i) => ({ name: `压力测试歌${i}`, singer: '周杰伦', duratio
   console.log('\n[V5] 熔断一整圈：open → 冷却期不外呼 → 半开试探 → 成功回 closed');
   {
     // 用导出面 recordFailure 直接造 open（真实连败驱动依赖源失败归因，容易测成「不算失败」而空转）
-    const m = fresh({ breakerThreshold: 2, breakerCooldownMs: 70 }, ['suyinKuwo', 'helloworldKw', 'kuwoOfficial']);
+    const m = fresh({ breakerThreshold: 2, breakerCooldownMs: 70 }, ['suyinKuwo']);
     m.recordFailure('suyinKuwo', '128k');
     m.recordFailure('suyinKuwo', '128k');
     const b1 = m.getBreaker('suyinKuwo');
@@ -280,7 +280,7 @@ const SONG = (i) => ({ name: `压力测试歌${i}`, singer: '周杰伦', duratio
     await invoke('kw', '128k', SONG(2002), 'v5-halfopen');
     rec('V5c', callsOf('oiapi') > c1, `冷却后重新试探（外呼 ${callsOf('oiapi') - c1} 次）`);
     const b2 = m.getBreaker('suyinKuwo');
-    rec('V5d', b2.state !== 'open', `试探后 state=${b2.state}（已进入 half-open/closed，不再拒绝）`);
+    rec('V5d', b2.state === 'closed', `试探后 state=${b2.state}（成功应回 closed，不再拒绝）`);
   }
 
   // ============ V6 限流滑窗边界 ============

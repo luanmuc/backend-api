@@ -126,25 +126,37 @@ check('S10 生产探测配置只保留 handler 目标，不携带旧 URL 字段'
 // （按 __probeRound 轮换：round0 全晴天 / round1 全海阔天空 / round2 全稻香），「两首」是 probeSingleSource
 // 执行期把单目标展开成两首，不是生产配置形状。②判据写成 `if (songs.length >= 2) assert(...)`，
 // 13 个源里只有 suyinKuwo 有 3 个目标，其余 12 个源整段被跳过——条件断言等于没断言。
-// 改成对真实设计取证：所有源带 twoSong 标记（执行期据此展开）+ 跨轮次必须换歌 + 多目标源目标间必须是不同歌。
-check('S11 twoSong 标记全覆盖、跨轮轮换歌曲、多目标源单轮不同歌', () => {
+// v10.11.0：固定 ID 探针（id/songmid/rid/hash）不能轮换歌名，也不展开 twoSong；
+// 仅非固定 ID 源保留跨轮换歌 + twoSong 展开。多目标源单轮仍必须不同歌。
+check('S11 twoSong/轮换只作用于非固定 ID 源，固定 ID 源保持原歌名', () => {
   const m = fresh()
   for (const k of Object.keys(m.runtimeToggles)) m.runtimeToggles[k] = true // 全开 19 个登记源口径验证探测配置
+  const isFixed = (t) => {
+    const hs = t && t.handlerSong
+    return !!(hs && [hs.id, hs.songmid, hs.rid, hs.hash].some(v => v !== undefined && v !== null && String(v).trim() !== ''))
+  }
   const cfg0 = m.buildProbeConfig()
   const ids = Object.keys(cfg0)
   assert(ids.length === 19, `探测配置源数 ${ids.length}`)
+  let fixedCount = 0
+  let twoSongCount = 0
   for (const [id, pc] of Object.entries(cfg0)) {
-    assert(pc.twoSong === true, `${id} 缺 twoSong 标记（probeSingleSource 不会展开第二首）`)
+    const targets = pc.probes || [pc]
+    const allFixed = targets.length > 0 && targets.every(isFixed)
+    if (allFixed) fixedCount++
+    if (!allFixed) twoSongCount++
+    assert(pc.twoSong === !allFixed, `${id} twoSong=${pc.twoSong} 与固定 ID 口径不符（allFixed=${allFixed}）`)
   }
+  assert(fixedCount >= 1 && twoSongCount >= 1, `固定 ID/非固定 ID 源数量异常：${fixedCount}/${twoSongCount}`)
   const multi = []
   for (const [id, pc] of Object.entries(cfg0)) {
     const songs = (pc.probes || [pc]).map(t => (t.handlerSong && t.handlerSong.name) || t.songName).filter(Boolean)
-    if (songs.length >= 2) {
+    if (songs.length >= 2 && pc.twoSong) {
       multi.push(id)
       assert(new Set(songs).size === songs.length, `${id} 单轮内目标歌曲重复：${songs.join('/')}`)
     }
   }
-  assert(multi.length >= 1, '应至少有一个多目标源（suyinKuwo 三档）')
+  assert(multi.length >= 1, '应至少有一个多目标非固定 ID 源（suyinKuwo 三档）')
   globalThis.__probeRound = 0
   const r0 = m.buildProbeConfig()
   globalThis.__probeRound = 1
@@ -153,9 +165,21 @@ check('S11 twoSong 标记全覆盖、跨轮轮换歌曲、多目标源单轮不�
     const t = (cfg[id].probes || [cfg[id]])[0]
     return (t.handlerSong && t.handlerSong.name) || t.songName
   }
+  const idOf = (cfg, id) => {
+    const t = (cfg[id].probes || [cfg[id]])[0]
+    return (t.handlerSong && (t.handlerSong.id || t.handlerSong.songmid || t.handlerSong.rid || t.handlerSong.hash)) || ''
+  }
   let rotated = 0
-  for (const id of ids) if (nameOf(r0, id) !== nameOf(r1, id)) rotated++
-  assert(rotated === ids.length, `跨轮换歌只覆盖 ${rotated}/${ids.length} 个源`)
+  for (const id of ids) {
+    if (cfg0[id].twoSong) {
+      if (nameOf(r0, id) !== nameOf(r1, id)) rotated++
+      else throw new Error(`${id} 非固定 ID 源跨轮未换歌`)
+    } else {
+      assert(nameOf(r0, id) === nameOf(r1, id), `${id} 固定 ID 源歌名被轮换：${nameOf(r0, id)} -> ${nameOf(r1, id)}`)
+      assert(idOf(r0, id) === idOf(r1, id), `${id} 固定 ID 源定位 ID 被改动`)
+    }
+  }
+  assert(rotated === twoSongCount, `跨轮换歌只覆盖 ${rotated}/${twoSongCount} 个非固定 ID 源`)
   globalThis.__probeRound = 0
 })
 

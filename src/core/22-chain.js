@@ -1,11 +1,10 @@
 // ============================================================
 // v9.0 业务层 · 22-chain（取链主路径（跨平台兜底、预算边界、冷启预热、实际交付平台））
-// v9.12.0：依赖已显式化（直接 import canonical 模块）；不再通过 dep(name)/legacy 注入
 // ============================================================
 const { PROVIDER_AUTH, PROVIDER_LIFECYCLE } = require("./11-provider-meta.js");
 const { wrapExecute, recordFailure } = require("./19-dispatch.js");
 const { throwIfCanceled } = require("./04-cancel.js");
-const { PLATFORM_QUALITIES, QUALITY_CEILING_TTL_MS, QUALITY_PRIORITY, flattenSongInfo, getHashOrMid, getQualityCeiling, getQualityCeilingBySource, qualityCeilingBySourceMap, qualityCeilingMap, qualityRank } = require("./09-match.js");
+const { PLATFORM_QUALITIES, QUALITY_CEILING_TTL_MS, QUALITY_PRIORITY, flattenSongInfo, getHashOrMid, getQualityCeiling, getQualityCeilingBySource, qualityCeilingBySourceMap, qualityCeilingMap, qualityRank, normalizeDurationSec } = require("./09-match.js");
 const { ERROR_CODES } = require("./02-error-codes.js");
 const { resolveCrossPlatformCandidate } = require("./21-cross-search.js");
 const { LOG_DEBUG, logDebug, logInfo, logWarn } = require("./01-log.js");
@@ -37,6 +36,8 @@ const TRANSIENT_QUALITY_SKIP_CODES = new Set([
 
 async function tryCrossPlatformFallback(primaryPlatform, songInfo, quality, primaryErr, traceId, cancelToken = null) {
   throwIfCanceled(cancelToken);
+  // au（Audius）没有跨平台兜底语义：主平台失败就直接失败，绝不向其他平台发搜索请求
+  if (primaryPlatform === "au") throw primaryErr || new Error(`${ERROR_CODES.NOT_FOUND}: 跨平台不兜底 au`);
   const targets = CROSS_PLATFORM_ORDER.filter(p => p !== primaryPlatform && PLATFORM_QUALITIES[p]);
   if (!targets.length) throw primaryErr || new Error(`${ERROR_CODES.NOT_FOUND}: 无跨平台目标`);
   let lastErr = null;
@@ -95,7 +96,7 @@ function buildCrossTargetInfo(candidate, original, targetPlatform) {
     name: candidate.name || original.name,
     singer: candidate.singer || original.singer,
     albumName: candidate.album || original.albumName || original.album || "",
-    duration: candidate.duration || original.duration,
+    duration: candidate.duration || normalizeDurationSec(original.duration ?? original.interval ?? original.songDuration),
     source: targetPlatform,
     // 只带目标平台自己的 ID；绝不把主平台 rid/hash 带过去（否则目标源必失败）
     meta: { crossPlatformFrom: original.source },
@@ -466,8 +467,10 @@ async function getUrlWithFallback(platform, songInfo, quality, cancelToken = nul
   // L4：全链失败 → 唯一裁决。代表码按优先级（交付类码不被 NOT_FOUND 覆盖），TTL 由策略表给。
   const finalAdm = admit({ stage: "fallback", attempts });
   if (finalAdm.code) lastFailCode = finalAdm.code;
-  const failTtl = allFailCacheTtl(finalAdm.ledger.ttlMs, FAIL_CACHE_TTL_MS);
-  setFailCached(failKey, lastFailCode, failTtl);
+  const localOnly = finalAdm.verdict === "CANCELED" || finalAdm.verdict === "PLAYBACK_DEAD";
+  const failTtl = localOnly ? 0 : allFailCacheTtl(finalAdm.ledger.ttlMs, FAIL_CACHE_TTL_MS);
+  // 本地拦截/取消不是上游失败，不写失败缓存（否则 30s 内同请求会被已知失败缓存短路）
+  if (!localOnly) setFailCached(failKey, lastFailCode, failTtl);
   logDebug(`失败缓存写入[${platform}] code=${lastFailCode} ttl=${failTtl / 1000}s（evidence=${finalAdm.evidence}·${finalAdm.verdict}）`);
   // v7.0：失败逐源明细 logInfo——一次失败一屏看懂"哪些源、为什么失败"（供 App「音源日志」自查）
   if (details.length) {

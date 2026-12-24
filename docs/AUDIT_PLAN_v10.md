@@ -1,5 +1,10 @@
 # 音源仓库审计计划 v11.0（重构版 · 活文档 · 唯一入口）
 
+> **v10.11.0 增补基线（2026-12-24）**：
+> - 源仓 **v10.11.0**（产物 525848 bytes / 11143 行，`@version 10.11.0`，契约 19/19/0、默认开启 16，端点 32 / HostKeeper 24）源本体通读缺陷修复：修复 B1~B12 确认缺陷与 7 项次级风险（固定 ID 探针不轮换/不展开第二首、分片/未知总字节不伪造时长、BOM m3u8 与 STREAM_PLAYLIST 拒收、只读快照不写 deadline、half-open 并发跳过不误回退、interval 时长识别、晴亮备用 429/取消保留原码、au 零跨平台外呼、UNKNOWN 不计 probeRequests/健康分、验真期取消抛 CANCELED 且不污染账本、跨平台缓存探活异常回退、慢主平台晚失败不杀在飞跨平台；歌手标签校验/206 无 Content-Range totalBytes=0/咪咕时长不符不回退 matched[0]/本地拦截取消不写失败缓存/档位小写熔断计数重置/溯音咪咕死缓存清理；half-open 成功且请求档与实交付档不同时同步复位请求档 breaker）；纯注释清理；不新增源/端点/域名。
+> - 审计面：①固定 ID 探针身份与重复轮次；②1KB 嗅探对分片/未知总字节/BOM m3u8/空体/206 无 Content-Range 的判据；③健康快照只读不改 deadline 与 UNKNOWN 探针统计口径；④half-open 并发与取消/本地拦截退回对称性；⑤跨平台 au 外呼/缓存探活异常/慢主平台晚到失败；⑥晴亮备用 429 与取消错误码、咪咕时长严格匹配、死缓存清理、档位小写与熔断计数重置；⑦新增 `v1011-fixes` 22/0 与既有 164 条压测/mutation 全量回归。
+> - 实跑（2026-12-24）：`node --check lx-source.js` OK、`v1011-fixes` **22/0**、`health-snapshot-eta` **11/0**、smoke 67 组、`npm test` **65 脚本 rc=0**、`verify:bundle` **8/0**、`manifest:check`/`inventory`/`api-surface` OK、`test:stress` **S12/0 + T14/0 + V138/0**、`test:mutation --strict` **22 killed / 0 survived**、`docs-audit` 硬失败 0、`self-check` 通过；App 侧仅同步文档版本，无运行时改动。
+
 > **v10.10.0 增补基线（2026-12-24）**：
 > - 源仓 **v10.10.0**（产物 546383 bytes / 11075 行，`@version 10.10.0`，契约 19/19/0、默认开启 16）生命周期裁决接入日报/告警：`health-daily` 渲染「生命周期自动裁决（改单草案，不改 manifest）」章节并输出 JSON `lifecycleAuto`（`summary` + 可执行 `items` + `blocked`）；`health-alert` 在 `handle` 之外消费 `lifecycleAuto.items`（非空即告警，空则 exit 0）；可播口径下沉 `scripts/lib/playable.js`（`health-daily` 保留旧导出）；只展示/告警不改 manifest，运行时不变、无新增源/端点/域名。
 > - 审计面：①`health-daily` JSON/MD 字段与无动作/过期/无数据降级；②`health-alert` 仅 lifecycle 告警、端点+生命周期并存、空/旧 JSON/异常类型兼容与顺序；③可播口径共享与循环依赖拆除；④CLI 临时目录集成（19 源、items=actionable、edits/next 完整）与既有 164 条压测/mutation 回归；⑤文档/脚本/测试台账与 CI L4.3 接入。

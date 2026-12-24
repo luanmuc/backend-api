@@ -73,7 +73,7 @@ function handleRequest({ action, source, info }) {
       // 裸 console 噪音，用户侧什么也看不到（service.ts:75 早已静默 catch）。
       return Promise.resolve({ ok: false, id, code: ERROR_CODES.UNSUPPORTED_ACTION, reason: "UNKNOWN_SOURCE" });
     }
-    const quality = (info && info.quality) || "128k";
+    const quality = String((info && info.quality) || "128k").trim().toLowerCase() || "128k";
     const ok = !!(info && info.ok === true);
     if (ok) {
       recordSuccess(id, Number(info && info.latencyMs) || 0, quality, { playback: true });
@@ -130,7 +130,14 @@ function handleRequest({ action, source, info }) {
     if (Object.keys(updated).length) recordHealthEvent({ event: "config_change", reason: "config", code: Object.keys(updated).join(",") });
     // v30.1：修改熔断阈值后，重置所有源的 failureCount——避免"突然熔断"
     if (updated.breakerThreshold !== undefined) {
-      for (const [, b] of breakerMap) b.failureCount = 0;
+      for (const [, b] of breakerMap) {
+        b.failureCount = 0;
+        if (b.byQuality && typeof b.byQuality === "object") {
+          for (const qb of Object.values(b.byQuality)) {
+            if (qb && qb.breaker) qb.breaker.failureCount = 0;
+          }
+        }
+      }
       logInfo(`[config] 熔断阈值已更新，所有源失败计数已重置`);
     }
     // v30.1：修改缓存 TTL 后，清空所有缓存——让新 TTL 立即生效

@@ -1,6 +1,5 @@
 // ============================================================
 // v9.0 业务层 · 21-cross-search（跨平台搜索候选（搜索、候选归一、跨平台择优））
-// v9.12.0：依赖已显式化（直接 import canonical 模块）；不再通过 dep(name)/legacy 注入
 // ============================================================
 const { QQ_SEARCH_API, WY_SEARCH_API } = require("./10-vendors.js");
 const { artistMatch, identityNormalize, normalizeDurationSec } = require("./09-match.js");
@@ -137,7 +136,7 @@ function scoreCrossCandidate(cand, target) {
     if (!artistMatch(target?.singer, cand?.singer)) return -1;
     score += 4;
   }
-  const td = normalizeDurationSec(target?.duration);
+  const td = normalizeDurationSec(target?.duration ?? target?.interval ?? target?.songDuration);
   const cd = normalizeDurationSec(cand?.duration);
   if (td && cd) {
     const diff = Math.abs(td - cd);

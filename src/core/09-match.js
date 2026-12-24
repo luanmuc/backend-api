@@ -1,6 +1,5 @@
 // ============================================================
 // v9.0 业务层 · 09-match（身份匹配 / 音质排序）
-// 来源：由 legacy.js 整块迁出（v9.0 第六刀 · 种子闭包新增 0）
 // ============================================================
 const { logWarn, logDebug } = require("./01-log.js");
 const { ERROR_CODES } = require("./02-error-codes.js");
@@ -32,7 +31,7 @@ const QUALITY_RANK = { "128k": 1, "192k": 2, "320k": 3, flac: 4, flac24bit: 5, h
 
 function qualityRank(q) { return QUALITY_RANK[String(q || "128k").toLowerCase()] || 1; }
 
-const qualityCeilingMap = new Map(); // 内存态：重启即丢（设计如此）    // `${platform}|${mid}` → { quality, ts }（能力备档：该歌实际最高可得档）
+const qualityCeilingMap = new Map(); // 内存态：重启即丢；key=`${platform}|${mid}` → { quality, ts }
 
 // v9.1.6（K03）：源级能力备档。旧实现只有平台级 key，一个源在这首歌给过 128k
 // 就把整个平台的高档请求砍掉，同平台其它能给 flac 的源再没机会被请求到。

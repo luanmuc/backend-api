@@ -2,7 +2,6 @@
 // v9.0 公共层 · 03-events
 // 职责：健康事件环形缓冲 + 字段白名单校验 + trace 挂载
 // 依赖：01-log（logInfo/logWarn）、02-config（cfg）、02-error-codes（ERROR_CODES）
-// 来源：由 legacy.js 原样迁出（v9.0 第三刀）
 // 注意：assertEventFieldPolicy() 的「加载即守」调用**留在 legacy 原地**，保证加载顺序不变
 // ============================================================
 const { logInfo, logWarn } = require("./01-log.js");

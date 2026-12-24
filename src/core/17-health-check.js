@@ -1,6 +1,5 @@
 // ============================================================
 // v9.0 业务层 · 17-health-check（健康巡检（调度/探活/结果应用/历史））
-// v9.12.0：依赖已显式化（直接 import canonical 模块）；不再通过 dep(name)/legacy 注入
 // ============================================================
 const { PROVIDER_LIFECYCLE } = require("./11-provider-meta.js");
 const { HEALTH_CHECK_INTERVAL_MS, nextHealthCheckDelay } = require("./16-chain-misc.js");
@@ -57,7 +56,6 @@ function startHealthCheck() {
   };
   schedule(HEALTH_CHECK_INITIAL_DELAY_MS);
 }
-
 
 function hasActiveWork() {
   let active = inflightUrl.size;
@@ -118,11 +116,20 @@ const HEALTH_CHECK_INITIAL_DELAY_MS = 60 * 1000; // 加载后1分钟开始第一
 
 const inflightUrl = new Map();
 
-// R77（治理项-探针元数据）：池轮换覆盖歌名时同步清除 singer/duration/interval——
-// 旧实现只改 name，严格源（name+duration 匹配）会拿「新歌名+旧歌手/旧时长」的错配身份去匹配，
-// 探测结果建立在错误身份上（假 FAIL / 假 PASS）。id/songmid 型定位字段保留（id 型源按 id 取歌）。
+// 固定 ID 探针（id/songmid/rid/hash）只能取固定那首歌，不能把歌名轮换成别的歌：
+// 音频自带标签会按实际歌名返回，改歌名会让身份校验恒判 SONG_MISMATCH。
+function isFixedIdProbe(handlerSong) {
+  if (!handlerSong || typeof handlerSong !== "object") return false;
+  return [handlerSong.id, handlerSong.songmid, handlerSong.rid, handlerSong.hash]
+    .some((v) => v !== undefined && v !== null && String(v).trim() !== "");
+}
+
+// R77（治理项-探针元数据）：非固定 ID 源轮换歌名时同步清除 singer/duration/interval——
+// 旧实现只改 name，严格源（name+duration 匹配）会拿「新歌名+旧歌手/旧时长」的错配身份去匹配。
+// 固定 ID 源保留原 handlerSong 身份（含歌名/歌手/时长），轮换歌名对它们没有语义。
 function withProbeSong(handlerSong, song) {
   if (!handlerSong) return handlerSong;
+  if (isFixedIdProbe(handlerSong)) return handlerSong;
   const hs = Object.assign({}, handlerSong, { name: song });
   delete hs.singer;
   delete hs.duration;
@@ -176,8 +183,9 @@ function buildProbeConfig() {
   const roundNo = globalThis.__probeRound || 0;
   for (const pc of Object.values(cfg)) {
     if (!pc || typeof pc !== "object") continue;
-    pc.twoSong = true;
     const targets = pc.probes || [pc];
+    // 固定 ID 探针不能轮换歌名，也不能执行期硬拆成两首同 ID 的重复探测
+    pc.twoSong = targets.some((t) => !isFixedIdProbe(t.handlerSong));
     targets.forEach((t, i) => {
       const song = pool[(roundNo + i) % pool.length];
       if (t.handlerSong) t.handlerSong = withProbeSong(t.handlerSong, song);
@@ -228,9 +236,11 @@ async function probeSingleSource(id, pc) {
     const round = globalThis.__probeRound || 0;
     const songAt = (i) => pool[(round + i) % pool.length];
     if (probes.length < 2) {
-      const second = songAt(1);
-      probes = [Object.assign({}, probes[0], { songName: second, handlerSong: withProbeSong(probes[0].handlerSong, second) })];
-      probes.unshift(Object.assign({}, probes[0], { songName: songAt(0), handlerSong: withProbeSong(probes[0].handlerSong, songAt(0)) }));
+      if (!isFixedIdProbe(probes[0].handlerSong)) {
+        const second = songAt(1);
+        probes = [Object.assign({}, probes[0], { songName: second, handlerSong: withProbeSong(probes[0].handlerSong, second) })];
+        probes.unshift(Object.assign({}, probes[0], { songName: songAt(0), handlerSong: withProbeSong(probes[0].handlerSong, songAt(0)) }));
+      }
     } else {
       probes = probes.map((p, i) => {
         const song = songAt(i);
@@ -324,7 +334,7 @@ async function probeSingleSource(id, pc) {
     const code = passCount > 0 ? "" : (results.find(r => r.code) || {}).code || (outcome === "UNKNOWN" ? "PROBE_UNKNOWN" : "PROBE_FAIL");
     // v1.0：探测结果并入竞速统计（成功率/均时供 sortChainByHealth 排序复用；
     // 只更新统计、不触发熔断——熔断仅由真实播放请求触发，避免探测与熔断双机制打架）
-    recordProbeResult(id, usable, results.reduce((s, r) => s + r.duration, 0) / Math.max(results.length, 1));
+    if (outcome !== "UNKNOWN") recordProbeResult(id, usable, results.reduce((s, r) => s + r.duration, 0) / Math.max(results.length, 1));
     return {
       usable,
       outcome,
@@ -340,7 +350,7 @@ async function probeSingleSource(id, pc) {
   } catch (e) {
     const classified = probeErrorOutcome(e);
     recordHealthEvent({ event: "probe_result", traceId, sourceId: id, ok: false, code: classified.code, latencyMs: 0, reason: classified.outcome });
-    recordProbeResult(id, false, 0);
+    if (classified.outcome !== "UNKNOWN") recordProbeResult(id, false, 0);
     return { usable: false, outcome: classified.outcome, code: classified.code, results: [], targets: [], passCount: 0, failCount: 0, unknownCount: 0, raw: null };
   }
 }
@@ -470,7 +480,6 @@ function applyProbeResult(id, usable, detail = {}) {
   return { outcome, enabled: effectiveEnabled(id), autoOff: !!autoOff[id], reason: autoOffReason[id] || null };
 }
 
-
 const healthHistory = [];
 
 const HEALTH_HISTORY_MAX = 1008; // F07：历史快照上限 1008（10min/条 ≈ 7d，144≈24h 已不够 7d 趋势）
@@ -490,7 +499,6 @@ function juheProbeCfg(platform, ids) {
   };
 }
 
-
 const PROBE_TIER_SECONDARY_INTERVAL = 3;
 
 const PROBE_TIER_CORE_INTERVAL = 1;
@@ -506,7 +514,6 @@ function probeErrorOutcome(e) {
   return { outcome: "FAIL", code };
 }
 
-
 function recordProbeResult(id, usable, avgDuration) {
   const b = getBreaker(id);
   b.probeRequests = (b.probeRequests || 0) + 1;
@@ -521,7 +528,6 @@ const PROBE_PASS_REQUIRED = 2;                    // 连续通过2次才判定�
 const PROBE_FAIL_REQUIRED = 2;                    // 连续失败2次才判定失效（防抖动）
 
 const PROBE_SLEEP_AFTER_DEAD = 3;
-
 
 // [compat-reexport-frozen] 兼容 re-export 冻结：health-score / health-snapshot / 37-health-constants 的符号 canonical 为其各自模块；此处仅保留历史导出面，不再新增。
 module.exports = {

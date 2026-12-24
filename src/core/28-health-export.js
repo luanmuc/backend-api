@@ -1,6 +1,5 @@
 // ============================================================
 // v9.0 业务层 · 28-health-export（健康状态导出（exportHealthState 与常量））
-// v9.12.0：依赖已显式化（直接 import canonical 模块）；不再通过 dep(name)/legacy 注入
 // ============================================================
 const { HEALTH_STATE_VERSION, HEALTH_STATE_SOURCE_VERSION, HEALTH_STATES, HEALTH_QUALITY_NUMBER_FIELDS, HEALTH_QUALITIES } = require("./37-health-constants.js");
 const { canExecute, qualityLedger } = require("./23-chain-state.js");
@@ -78,12 +77,6 @@ function exportHealthState() {
   return { v: HEALTH_STATE_VERSION, sourceVersion: HEALTH_STATE_SOURCE_VERSION, savedAt: Date.now(), sources, qualityShortCircuit, controls };
 }
 
-
-
-
-
-
-
 function collectHealthControls() {
   const controls = {};
   for (const id of Object.keys(SOURCE_HANDLERS)) {
@@ -98,10 +91,6 @@ function collectHealthControls() {
   }
   return controls;
 }
-
-
-
-
 
 // [compat-reexport-frozen] 兼容 re-export 冻结：HEALTH_* 常量 canonical 为 37-health-constants.js；此处仅保留历史导出面，不再新增。
 module.exports = {

@@ -199,8 +199,6 @@ const HEALTH_STREAK_STEP = 0.08; // 每 1 次连续失败扣分
 
 const HEALTH_STREAK_CAP = 0.5;   // 连续失败惩罚上限
 
-
-
 function chainSortMetric(h, quality) {
   const source = computeHealthScore(h.id);
   // v9.15.0：移除静态 verified 加分。verified 只是历史人工标签，不能压过冷启动链位先验

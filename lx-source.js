@@ -1,7 +1,7 @@
 /*!
  * @name 豆包定制[聚合音源]
- * @description v10.10.0 生命周期裁决接入日报/告警（2026-12-24）：health-daily 渲染并透出 lifecycleAuto，health-alert 对可执行改单草案告警（不改 manifest），可播口径下沉 lib/playable.js；运行时行为不变，契约 19 登记源 / 19 上链 / 0 观察，默认开启 16
- * @version 10.10.0 生命周期裁决接入日报/告警
+ * @description v10.11.0 源本体通读缺陷修复（19 登记源 / 19 上链 / 0 观察）
+ * @version 10.11.0 源本体通读缺陷修复
  * @author 豆包定制
  */
 var __lxSourceBundle = (() => {
@@ -45,7 +45,7 @@ var __lxSourceBundle = (() => {
     }
   };
 
-  // src/providers/generated.js
+
   var require_generated = __commonJS({
     "src/providers/generated.js"(exports, module) {
       module.exports = {
@@ -678,7 +678,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/core/35-source-switch.js
+
   var require_source_switch = __commonJS({
     "src/core/35-source-switch.js"(exports, module) {
       var { sourceToggles: SOURCE_TOGGLES } = require_generated();
@@ -727,7 +727,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/core/26-handler-registry.js
+
   var require_handler_registry = __commonJS({
     "src/core/26-handler-registry.js"(exports, module) {
       var SOURCE_HANDLERS = {};
@@ -735,17 +735,17 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/core/34-breaker-state.js
+
   var require_breaker_state = __commonJS({
     "src/core/34-breaker-state.js"(exports, module) {
       var { SOURCE_HANDLERS } = require_handler_registry();
-      var breakerMap = /* @__PURE__ */ new Map();
-      var playDeadStreak = /* @__PURE__ */ new Map();
-      var playDeadQuality = /* @__PURE__ */ new Map();
-      var playDeadDeadline = /* @__PURE__ */ new Map();
-      var resolveDeadStreak = /* @__PURE__ */ new Map();
-      var resolveDeadDeadline = /* @__PURE__ */ new Map();
-      var qualitySkipProbeAt = /* @__PURE__ */ new Map();
+      var breakerMap = new Map();
+      var playDeadStreak = new Map();
+      var playDeadQuality = new Map();
+      var playDeadDeadline = new Map();
+      var resolveDeadStreak = new Map();
+      var resolveDeadDeadline = new Map();
+      var qualitySkipProbeAt = new Map();
       var qualityShortCircuitKey = (id, quality) => `${id}:${String(quality || "").toLowerCase()}`;
       function getBreaker(sourceId) {
         if (!breakerMap.has(sourceId)) {
@@ -756,20 +756,20 @@ var __lxSourceBundle = (() => {
             totalRequests: 0,
             totalSuccess: 0,
             totalTime: 0,
-            // v3.0：探测样本单独计数（与真实请求分级加权，避免探测污染真实成功率）
+
             probeRequests: 0,
             probeSuccess: 0,
             probeTime: 0,
-            // v4.0：失败归因分离——版权/业务失败（无版权404、歌不存在、错歌）单独计数，
-            // 不惩罚健康分、不计入成功率分母（避免热门版权歌冤枉健康源）
+
+
             copyrightFail: 0,
-            // v4.0：按音质分档统计 { quality: {req, success, time, fail, businessFail} }
+
             byQuality: {},
-            // v4.0：限流退避——429 不触发熔断，短退避后恢复；连续限流标记"被限"
+
             rateLimitCount: 0,
             rateLimitUntil: 0,
             rateLimited: false,
-            // v6.0：最近一次成功交付音质（音质协商链降档后可诊断"UI显示FLAC实际128k"问题）
+
             lastQuality: null
           });
         }
@@ -796,12 +796,12 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/core/02-error-codes.js
+
   var require_error_codes = __commonJS({
     "src/core/02-error-codes.js"(exports, module) {
       var ERROR_CODES = {
         NETWORK_TIMEOUT: "NETWORK_TIMEOUT",
-        // 预算耗尽不是上游超时：必须独立成码，不能计入源健康失败/摘除。
+
         BUDGET_EXHAUSTED: "BUDGET_EXHAUSTED",
         NETWORK_ERROR: "NETWORK_ERROR",
         PARAM_ERROR: "PARAM_ERROR",
@@ -811,37 +811,37 @@ var __lxSourceBundle = (() => {
         MISMATCH: "SONG_MISMATCH",
         CONFIG_ERROR: "CONFIG_ERROR",
         LINK_EXPIRED: "LINK_EXPIRED",
-        // v1.0：HTTP 410 签名/直链过期
-        // v8.11：交付真实性闸门（wrapExecute 交付前用真实字节判定，取代靠 URL 关键词的死代码检测）
+
+
         PREVIEW_FRAGMENT: "PREVIEW_FRAGMENT",
-        // 只拿到试听片段（如酷我 VIP 歌三档同给 5s）
+
         NOT_AUDIO: "NOT_AUDIO",
-        // 返回网页/JSON 等根本不是音频的内容
+
         STREAM_PLAYLIST: "STREAM_PLAYLIST",
-        // m3u8 等流播放列表，播放器不支持
+
         TRUNCATED_MEDIA: "TRUNCATED_MEDIA",
-        // P2：桥信封分片缺失/截断
+
         BAD_ENVELOPE: "BAD_ENVELOPE",
-        // P2：桥信封长度或 base64 结构不符
+
         CONTRACT_ERROR: "CONTRACT_ERROR",
-        // v8.13：Provider Contract 校验失败
-        // v8.16.3（R-13）：本地拦截码——源/档位正在摘除期，或半开名额已被占用。
-        // 它不是上游失败（请求根本没发出去），因此禁止记账、禁止写失败缓存、禁止触发跨平台重搜惩罚。
+
+
+
         PLAYBACK_FAILED: "PLAYBACK_FAILED",
-        // R71d：业务否定码——源存在但不支持该 action（如 forceQualityProbe 收到未注册源）。
-        // 与「协议错误」相对：它不是调用失败，是「这个能力这儿没有」，上层应显示 miss 而不是 failed。
+
+
         UNSUPPORTED_ACTION: "UNSUPPORTED_ACTION",
         CANCELED: "CANCELED"
-        // v8.13：竞速输家/预算耗尽后的协作式取消
+
       };
       module.exports = { ERROR_CODES };
     }
   });
 
-  // src/core/02-config.js
+
   var require_config = __commonJS({
     "src/core/02-config.js"(exports, module) {
-      var SOURCE_VERSION = true ? "10.10.0" : "10.10.0";
+      var SOURCE_VERSION = true ? "10.11.0" : "10.11.0";
       var DEFAULT_PROBE_SONG_POOL = ["\u6674\u5929", "\u6D77\u9614\u5929\u7A7A", "\u7A3B\u9999", "\u9752\u82B1\u74F7", "\u4E03\u91CC\u9999", "\u591C\u66F2", "\u540E\u6765", "\u5149\u5E74\u4E4B\u5916", "\u6F14\u5458", "\u5E73\u51E1\u4E4B\u8DEF", "\u6210\u90FD", "\u5C0F\u5E78\u8FD0"];
       function normalizeProbeSongPool(value) {
         if (!Array.isArray(value)) return null;
@@ -857,117 +857,117 @@ var __lxSourceBundle = (() => {
       var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s;
       var USER_CONFIG = {
         ikunApiKey: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.ikunApiKey || "",
-        // 填入 ikun 卡密后开启
+
         lingchuanApiKey: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.lingchuanApiKey || "",
         xinghaiDeviceId: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.xinghaiDeviceId || "",
-        // v10.4.0 凭据治理：不再把可选上游 token/key 打进公开 bundle，改由宿主在 __lxSourceConfig 注入；
-        // 这些键只读（不在 40-config-admin 热更新白名单内），publicConfig 统一脱敏为 ***已设置***。
+
+
         cxzjaWyToken: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.cxzjaWyToken || "",
         yunmgeKwToken: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.yunmgeKwToken || "",
         huibqRequestKey: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.huibqRequestKey || "",
         suyinQQKey: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.suyinQQKey || "",
-        // v5.0：运行参数全量可配置（从 __lxSourceConfig 读取，缺省用代码默认值，行为与历史一致）
-        // v8.11.1（审计修复）：交付真实性闸门的开关/阈值必须可注入——旧版这几个键不在白名单，
-        // cfg() 永远拿到默认值，导致"可关闭、可回滚"是空话（实测 __lxSourceConfig.verifyDelivery=false 完全无效，
-        // 片段兜底也无法用配置关掉，只能整版回滚）。布尔开关一律用 ?? ，否则 false 会被默认值吞掉。
+
+
+
+
         verifyDelivery: (_a = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.verifyDelivery) != null ? _a : true,
         truthfulQuality: (_b = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.truthfulQuality) != null ? _b : true,
         qualityFloor: (_c = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.qualityFloor) != null ? _c : true,
         verifyOnCacheHit: (_d = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.verifyOnCacheHit) != null ? _d : true,
-        // v8.12：跨平台兜底开关与等待窗口。确定性失败立即回退；只有超时类失败先给主平台
-        // 一个 grace 窗口，避免主平台马上要成功时白跑一次跨平台搜索。
+
+
         crossPlatformEnabled: (_e = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.crossPlatformEnabled) != null ? _e : true,
         crossPlatformGraceMs: (_f = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.crossPlatformGraceMs) != null ? _f : 3e3,
         crossPlatformSearchTimeoutMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.crossPlatformSearchTimeoutMs || 3e3,
-        // v8.11.2（D-33，V23b 实测暴露）：previewUrlPreFilter 旧不在白名单，cfg() 永远拿到默认 false，
-        // 开关等于不存在（helloworld 的试听URL预筛因此从未执行）。补进白名单，布尔用 ?? 防 false 被吞。
+
+
         previewUrlPreFilter: (_g = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.previewUrlPreFilter) != null ? _g : false,
         fragmentFallback: (_h = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.fragmentFallback) != null ? _h : true,
-        // v9.9.1（念心 12 秒专项·兜底下限）：B 方案「全档片段兜底」只交付已知时长 ≥ 该阈值（秒）的片段；
-        // 实测 12.04s 的酷我 lx 试听若还被当「试听版」交付，用户依旧只听到 12 秒。短于该值宁可报错不交付。
-        // 0 = 关闭下限（退回不设限的旧行为）；时长未知的片段（handler 侧试听标记/字节保底）不受此限。
+
+
+
         fragmentFallbackMinSec: (_i = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.fragmentFallbackMinSec) != null ? _i : 30,
-        // F57：持久化 v2 回滚开关；false 时导出旧 v1，旧宿主忽略 v2。
-        // v8.11.2（D-35，V26c/d/f 实测暴露）：验真族阈值用 || 读配置时，传 0 会被吞成默认值（0 比例/0 间隔=不设限 是合法值），统一改 ?? 。
+
+
         verifyTimeoutMs: (_j = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.verifyTimeoutMs) != null ? _j : 3e3,
         verifyMinOriginalSec: (_k = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.verifyMinOriginalSec) != null ? _k : 90,
         verifyDurRatio: (_l = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.verifyDurRatio) != null ? _l : 0.6,
         verifyDurGapSec: (_m = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.verifyDurGapSec) != null ? _m : 15,
         verifyDurMaxRatio: (_n = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.verifyDurMaxRatio) != null ? _n : 1.5,
         verifyDurMaxGapSec: (_o = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.verifyDurMaxGapSec) != null ? _o : 180,
-        // v9.9.1（念心 12 秒试听专项）：原曲时长缺失（App songInfo.interval 为 null、且没有检索期
-        // durationHint）时，比例判据整条跳过，实测 12.8s 片段被判 ok:true 当整曲交付。补一条绝对下限。
+
+
         verifyMinPlausibleSec: (_p = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.verifyMinPlausibleSec) != null ? _p : 45,
-        // v9.9.1：探针首次「没跑完」（超时/断连/5xx → ok=null）时再给一次更长超时的机会，
-        // 仍然没结论才按「拿不准就放行」处理；放行的条目不进 6h 成功缓存（见 22-chain）。
+
+
         verifyRetryTimeoutMs: (_q = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.verifyRetryTimeoutMs) != null ? _q : 8e3,
         cacheTtlMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.cacheTtlMs || 216e5,
-        // 成功缓存 TTL(6h，低音质用)
+
         cacheTtlHighQualityMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.cacheTtlHighQualityMs || 18e5,
-        // v8.10：高音质缓存 TTL(30min，flac/320k/24bit 用)
+
         failCacheNotFoundMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.failCacheNotFoundMs || 36e5,
-        // 失败缓存 404→1h
+
         failCacheExpiredMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.failCacheExpiredMs || 6e4,
-        // 失败缓存 410→1min
+
         breakerThreshold: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.breakerThreshold || 3,
-        // 熔断阈值
+
         breakerCooldownMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.breakerCooldownMs || 18e4,
-        // 熔断冷却
+
         rateLimitBackoffMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.rateLimitBackoffMs || 3e4,
-        // 429退避
+
         maxConcurrency: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.maxConcurrency || 2,
-        // 单源并发上限
+
         rateWindowMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.rateWindowMs || 3e3,
-        // 限速窗口
+
         rateWindowMax: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.rateWindowMax || 5,
-        // 窗口内请求上限
+
         healthCheckIntervalMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.healthCheckIntervalMs || 6e5,
-        // 探测间隔(10min)
+
         healthCheckJitterRatio: (_r = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.healthCheckJitterRatio) != null ? _r : 0.1,
-        // F21/F06：探测抖动比例 0~0.5
+
         healthCheckPauseRetryMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.healthCheckPauseRetryMs || 6e4,
-        // F21/F06：播放中暂停后重试间隔
+
         probeSongPool: normalizeProbeSongPool(typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.probeSongPool) || DEFAULT_PROBE_SONG_POOL,
-        // F06：探测歌曲池可配（数组，1~20 首）
+
         probeTierCoreInterval: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.probeTierCoreInterval || 1,
-        // F22：核心源探测轮次间隔
+
         probeTierSecondaryInterval: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.probeTierSecondaryInterval || 3,
-        // F22：次要源探测轮次间隔
+
         probeConcurrency: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.probeConcurrency || 3,
-        // v8.14：探测并发上限(默认3,最大8)
+
         raceMatchWaitMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.raceMatchWaitMs || 600,
-        // verified 等待窗口
+
         allFailShortTtlMs: (_s = typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.allFailShortTtlMs) != null ? _s : 3e4,
-        // v6.0：全链网络类失败短缓存 TTL(补齐 v6.0 漏配键)
+
         raceBudgetMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.raceBudgetMs || 12e3,
-        // v8.8：单次请求总预算(跨音质档共享)
+
         raceBudgetPerQuality: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.raceBudgetPerQuality || { flac: 6e3, "320k": 5e3, "128k": 5e3, flac24bit: 6e3 },
-        // v8.10：分档预算（防高音质吃满总预算饿死低档）
+
         raceBudgetFloorMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.raceBudgetFloorMs != null ? globalThis.__lxSourceConfig.raceBudgetFloorMs : 3e3,
-        // v8.10：最后一档保底预算(防整次取链失败)
+
         raceBatchSize: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.raceBatchSize || 3,
-        // v8.8：每批并发源数
+
         raceBatchStaggerMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.raceBatchStaggerMs || 300,
-        // v8.8：批间错峰
+
         coldStartTimeoutMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.coldStartTimeoutMs || 5e3,
-        // v8.8：冷启动源单源超时；必须在总预算内留出重试空间
+
         coldStartProbeTimeoutMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.coldStartProbeTimeoutMs || 3e4,
-        // v8.10：冷启动源探针超时（onrender 冷态 30s，8s 必误判）
+
         coldStartWarmTtlMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.coldStartWarmTtlMs || 3e5,
-        // v8.8：冷启动预热间隔
+
         qualityShortCircuit: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig ? globalThis.__lxSourceConfig.qualityShortCircuit : void 0,
-        // v8.8：档位短路开关(缺省 true)
+
         coldStartWarmEnabled: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig ? globalThis.__lxSourceConfig.coldStartWarmEnabled : void 0,
-        // v8.8：冷启动预热开关(缺省 true)
+
         qualityShortCircuitSamples: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.qualityShortCircuitSamples || 3,
-        // v8.8：档位短路样本门槛
+
         qualityShortCircuitProbeMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.qualityShortCircuitProbeMs || 36e5,
-        // v8.10：短路放行探路间隔(1h，原 6h 太长)
+
         qualityShortCircuitUniqueProbeMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.qualityShortCircuitUniqueProbeMs || 6e5,
-        // v8.14.1：唯一高质源探路间隔(10min)
+
         playDeadReviveMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.playDeadReviveMs || 3e5,
-        // v7.0：播放摘除后半开试探冷却期(5min)
-        // 五轮 MEM：记忆表条目上限（与 ALLOWED_KEYS/PARAM_LIMITS 同步登记；漏了这行注入会静默失效）
+
+
         memoryMapMax: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.memoryMapMax || 2e3
       };
       function cfg(key, def) {
@@ -980,7 +980,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/core/05-verdict.js
+
   var require_verdict = __commonJS({
     "src/core/05-verdict.js"(exports, module) {
       var { ERROR_CODES } = require_error_codes();
@@ -1005,51 +1005,51 @@ var __lxSourceBundle = (() => {
       };
       var FAIL_CACHE_TTL_BY_CODE = {
         [ERROR_CODES.NOT_FOUND]: 60 * 60 * 1e3,
-        // 404/无版权/搜索无结果 → 1小时
+
         [ERROR_CODES.MISMATCH]: 60 * 60 * 1e3,
-        // 歌信息不匹配(近1h内重查意义低) → 1小时
+
         [ERROR_CODES.LINK_EXPIRED]: 60 * 1e3,
-        // 410 签名死链 → 1分钟
+
         [ERROR_CODES.PARAM_ERROR]: 60 * 1e3,
-        // v8.11.2：上游返回非法URL(非http/https) → 1分钟（脏数据会很快恢复）
-        // v8.11：交付真实性类——只缓存很短时间，且片段按音质档分键，避免 flac 失败连坐 128k
+
+
         [ERROR_CODES.PREVIEW_FRAGMENT]: 30 * 1e3,
-        // 试听片段 → 30秒
+
         [ERROR_CODES.NOT_AUDIO]: 60 * 1e3,
-        // 非音频内容 → 1分钟
+
         [ERROR_CODES.STREAM_PLAYLIST]: 60 * 1e3,
-        // 流播放列表 → 1分钟
+
         [ERROR_CODES.TRUNCATED_MEDIA]: 0,
-        // 传输截断 → 不缓存(重传可恢复)
+
         [ERROR_CODES.BAD_ENVELOPE]: 0,
-        // 信封结构错误 → 不缓存
+
         [ERROR_CODES.RATE_LIMIT]: 0,
-        // 限流 → 不缓存(会恢复)
+
         [ERROR_CODES.NETWORK_TIMEOUT]: 0,
-        // 超时 → 不缓存(瞬时)
+
         [ERROR_CODES.BUDGET_EXHAUSTED]: 0,
-        // 本地预算耗尽 → 不缓存
+
         [ERROR_CODES.NETWORK_ERROR]: 0,
-        // 网络错误 → 不缓存(瞬时)
+
         [ERROR_CODES.SERVER_ERROR]: 0,
-        // 5xx → 不缓存(服务端会恢复)
+
         [ERROR_CODES.PLAYBACK_FAILED]: 0,
-        // v8.16.3：本地拦截，请求没发出去 → 不缓存
+
         [ERROR_CODES.CANCELED]: 0,
         [ERROR_CODES.UNSUPPORTED_ACTION]: 0
       };
-      var QUALITY_BUSINESS_CODES = /* @__PURE__ */ new Set([
+      var QUALITY_BUSINESS_CODES = new Set([
         ERROR_CODES.NOT_FOUND,
         ERROR_CODES.MISMATCH,
         ERROR_CODES.PREVIEW_FRAGMENT
       ]);
-      var QUALITY_DELIVERY_CODES = /* @__PURE__ */ new Set([
+      var QUALITY_DELIVERY_CODES = new Set([
         ERROR_CODES.NOT_AUDIO,
         ERROR_CODES.STREAM_PLAYLIST,
         ERROR_CODES.BAD_ENVELOPE,
         ERROR_CODES.TRUNCATED_MEDIA
       ]);
-      var QUALITY_TRANSIENT_CODES = /* @__PURE__ */ new Set([
+      var QUALITY_TRANSIENT_CODES = new Set([
         ERROR_CODES.BUDGET_EXHAUSTED,
         ERROR_CODES.LINK_EXPIRED,
         ERROR_CODES.NETWORK_TIMEOUT,
@@ -1059,7 +1059,7 @@ var __lxSourceBundle = (() => {
         ERROR_CODES.CONFIG_ERROR
       ]);
       var ADMISSION_POLICY = {
-        // verdict    是否可交付  歌×档 TTL   健康分类        是否计入摘除   源级冷却
+
         PASS: { deliverable: true, ttlMs: 0, health: "success", playDead: false, resolveDead: false, sourceCooldownMs: 0 },
         FRAGMENT: { deliverable: true, ttlMs: 3e4, health: "businessFail", playDead: false, resolveDead: false, sourceCooldownMs: 0 },
         NOT_AUDIO: { deliverable: false, ttlMs: 6e4, health: "businessFail", playDead: false, resolveDead: false, sourceCooldownMs: 0 },
@@ -1067,11 +1067,11 @@ var __lxSourceBundle = (() => {
         BUSINESS: { deliverable: false, ttlMs: 36e5, health: "businessFail", playDead: false, resolveDead: false, sourceCooldownMs: 0 },
         TRANSIENT: { deliverable: false, ttlMs: 0, health: "hardFail", playDead: false, resolveDead: true, sourceCooldownMs: 0 },
         BROKEN: { deliverable: false, ttlMs: 6e4, health: "businessFail", playDead: false, resolveDead: false, sourceCooldownMs: 0 },
-        // 本地预算耗尽：不交付，但绝不能当“网络失败”摘除源；TTL 0 由全失败短缓存收口。
+
         BUDGET: { deliverable: false, ttlMs: 0, health: "businessFail", playDead: false, resolveDead: false, sourceCooldownMs: 0 },
-        // v8.16.3（R-13）：本地拦截（摘除期/半开名额占用）——不交付、不记任何账、不写失败缓存。
+
         PLAYBACK_DEAD: { deliverable: false, ttlMs: 0, health: "skip", playDead: false, resolveDead: false, sourceCooldownMs: 0 },
-        // v9.8：用户/竞速取消——不是上游失败，不记健康账、不写失败缓存、不触发摘除。
+
         CANCELED: { deliverable: false, ttlMs: 0, health: "skip", playDead: false, resolveDead: false, sourceCooldownMs: 0 }
       };
       var CODE_RANK = {
@@ -1084,12 +1084,12 @@ var __lxSourceBundle = (() => {
         [ERROR_CODES.PARAM_ERROR]: 2,
         [ERROR_CODES.CONFIG_ERROR]: 2,
         [ERROR_CODES.RATE_LIMIT]: 1,
-        // 本地预算耗尽是编排保护，不是“平台没这首歌”，但优先级要高于网络类，避免聚合后被 NETWORK_TIMEOUT 吞掉。
+
         [ERROR_CODES.BUDGET_EXHAUSTED]: 2,
         [ERROR_CODES.NETWORK_TIMEOUT]: 1,
         [ERROR_CODES.NETWORK_ERROR]: 1,
         [ERROR_CODES.SERVER_ERROR]: 1,
-        // v8.16.3：本地拦截与网络类同档——它不代表「平台没这首歌」，不能被聚合抬成业务/交付类。
+
         [ERROR_CODES.PLAYBACK_FAILED]: 1,
         [ERROR_CODES.TRUNCATED_MEDIA]: 3,
         [ERROR_CODES.BAD_ENVELOPE]: 3,
@@ -1109,7 +1109,7 @@ var __lxSourceBundle = (() => {
             return "NOT_AUDIO";
           case ERROR_CODES.PREVIEW_FRAGMENT:
             return "FRAGMENT";
-          // v9.8：桥媒体信封错误/未知能力属于交付/协议损坏，不是瞬态网络；不得计 resolveDead 摘除源。
+
           case ERROR_CODES.TRUNCATED_MEDIA:
           case ERROR_CODES.BAD_ENVELOPE:
           case ERROR_CODES.UNSUPPORTED_ACTION:
@@ -1121,8 +1121,8 @@ var __lxSourceBundle = (() => {
             return "BROKEN";
           case ERROR_CODES.BUDGET_EXHAUSTED:
             return "BUDGET";
-          // v8.16.3（R-13）：本地拦截必须走独立 verdict——落到 TRANSIENT 会 bumpResolveDead，
-          // 等于「因为源在摘除期而惩罚源」，自伤闭环。
+
+
           case ERROR_CODES.PLAYBACK_FAILED:
             return "PLAYBACK_DEAD";
           default:
@@ -1138,7 +1138,7 @@ var __lxSourceBundle = (() => {
         const byValue = Object.keys(ERROR_CODES).find((k) => ERROR_CODES[k] === prefix);
         return byValue ? ERROR_CODES[byValue] : ERROR_CODES.NETWORK_ERROR;
       }
-      var CROSS_NO_FALLBACK_CODES = /* @__PURE__ */ new Set([
+      var CROSS_NO_FALLBACK_CODES = new Set([
         ERROR_CODES.NETWORK_ERROR,
         ERROR_CODES.NETWORK_TIMEOUT,
         ERROR_CODES.BUDGET_EXHAUSTED,
@@ -1335,14 +1335,14 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/core/04-cancel.js
+
   var require_cancel = __commonJS({
     "src/core/04-cancel.js"(exports, module) {
       var { ERROR_CODES } = require_error_codes();
       function createCancelToken() {
         let canceled = false;
         let reason = "";
-        const listeners = /* @__PURE__ */ new Set();
+        const listeners = new Set();
         return {
           get canceled() {
             return canceled;
@@ -1418,7 +1418,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/core/00-host.js
+
   var require_host = __commonJS({
     "src/core/00-host.js"(exports, module) {
       var lx = globalThis.lx;
@@ -1427,7 +1427,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/core/01-log.js
+
   var require_log = __commonJS({
     "src/core/01-log.js"(exports, module) {
       var safeConsole = {
@@ -1451,7 +1451,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/core/07-net.js
+
   var require_net = __commonJS({
     "src/core/07-net.js"(exports, module) {
       var { failCacheTtlForCode } = require_verdict();
@@ -1468,7 +1468,7 @@ var __lxSourceBundle = (() => {
       var RETRY_TIMES = 1;
       var TIMEOUT_CONFIG = { search: 3e3, parse: 5e3, default: 5e3 };
       function createLRUCache(maxSize, ttl) {
-        const map = /* @__PURE__ */ new Map();
+        const map = new Map();
         const ttlNow = (entry) => {
           const raw = typeof ttl === "function" ? ttl(entry ? entry.value : void 0) : ttl;
           return Number(raw) || 0;
@@ -1484,7 +1484,7 @@ var __lxSourceBundle = (() => {
             map.set(key, entry);
             return entry.value;
           },
-          // v8.10.1：补 delete——分级 TTL 过期时 getCachedUrl 需要主动删除条目（旧无此方法，高音质缓存超 30min 重播必 TypeError）
+
           delete(key) {
             map.delete(key);
           },
@@ -1505,15 +1505,15 @@ var __lxSourceBundle = (() => {
             const entry = map.get(key);
             return entry ? entry.value : null;
           },
-          // v30.1：清空所有缓存（配置热更新时调用，让新 TTL 立即生效）
+
           clear() {
             map.clear();
           },
-          // 五轮 MEM：暴露条目数供健康快照观测（此前只有写入/读取，无任何容量可观测口径）
+
           size() {
             return map.size;
           },
-          // v8.11.3（D-01）：键迭代——toggle 开启源时要按平台前缀精确失效失败缓存（全清会误伤其他平台）
+
           keys() {
             return map.keys();
           }
@@ -1733,13 +1733,13 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/core/33-cross-cache.js
+
   var require_cross_cache = __commonJS({
     "src/core/33-cross-cache.js"(exports, module) {
       var { buildCacheKey } = require_net();
       var CROSS_FALLBACK_CACHE_MAX = 200;
       var CROSS_FALLBACK_CACHE_TTL_MS = 10 * 60 * 1e3;
-      var crossFallbackCache = /* @__PURE__ */ new Map();
+      var crossFallbackCache = new Map();
       function crossCacheKey(platform, songInfo, quality) {
         return buildCacheKey(`cross_${platform}`, songInfo, quality);
       }
@@ -1787,7 +1787,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/core/11-provider-meta.js
+
   var require_provider_meta = __commonJS({
     "src/core/11-provider-meta.js"(exports, module) {
       var PROVIDER_LIFECYCLE = Object.freeze({ ACTIVE: "active", PROBATION: "probation" });
@@ -1796,10 +1796,10 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/core/06-binding.js
+
   var require_binding = __commonJS({
     "src/core/06-binding.js"(exports, module) {
-      var __bindings = /* @__PURE__ */ Object.create(null);
+      var __bindings = Object.create(null);
       function bindDep(name, value) {
         if (value === void 0) throw new Error("bindDep: \u7ED1\u5B9A\u503C\u4E3A undefined: " + name);
         if (__bindings[name] !== void 0 && __bindings[name] !== value) {
@@ -1820,7 +1820,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/core/40-config-admin.js
+
   var require_config_admin = __commonJS({
     "src/core/40-config-admin.js"(exports, module) {
       var { normalizeProbeSongPool } = require_config();
@@ -1858,14 +1858,14 @@ var __lxSourceBundle = (() => {
         "verifyDurGapSec",
         "verifyDurMaxRatio",
         "verifyDurMaxGapSec",
-        // v9.9.1：念心 12 秒专项三键（此前只在 USER_CONFIG 未登记白名单，config 写模式改不动）
+
         "verifyMinPlausibleSec",
         "verifyRetryTimeoutMs",
         "fragmentFallbackMinSec",
         "allFailShortTtlMs",
         "playDeadReviveMs",
         "memoryMapMax",
-        // v8.16.2（R-09）：跨平台 grace 窗口此前不在白名单，面板/巡检无法调整
+
         "crossPlatformGraceMs"
       ];
       var ALLOWED_BOOL_KEYS = [
@@ -1882,85 +1882,85 @@ var __lxSourceBundle = (() => {
       var ZERO_ALLOWED_KEYS = ["verifyDurRatio", "verifyDurGapSec", "fragmentFallbackMinSec"];
       var PARAM_LIMITS = {
         cacheTtlMs: { max: 7 * 24 * 3600 * 1e3 },
-        // 最大 7 天
+
         cacheTtlHighQualityMs: { max: 7 * 24 * 3600 * 1e3 },
-        // 高音质缓存上限 7 天
+
         failCacheNotFoundMs: { max: 24 * 3600 * 1e3 },
-        // 最大 1 天
+
         failCacheExpiredMs: { max: 3600 * 1e3 },
-        // 最大 1 小时
+
         breakerThreshold: { max: 20 },
-        // 最大 20 次
+
         breakerCooldownMs: { max: 30 * 60 * 1e3 },
-        // 最大 30 分钟
+
         rateLimitBackoffMs: { max: 5 * 60 * 1e3 },
-        // 最大 5 分钟
+
         maxConcurrency: { max: 5 },
-        // 最大 5（单源并发，太大触发风控）
+
         rateWindowMs: { max: 10 * 1e3 },
-        // 最大 10 秒
+
         rateWindowMax: { max: 20 },
-        // 最大 20 次
+
         healthCheckIntervalMs: { min: 60 * 1e3 },
-        // 最小 1 分钟（防频繁探测）
+
         healthCheckJitterRatio: { min: 0, max: 0.5 },
-        // F06：抖动比例 0~0.5
+
         healthCheckPauseRetryMs: { min: 1e3, max: 5 * 60 * 1e3 },
-        // F06：暂停重试 1s~5min
+
         probeTierCoreInterval: { min: 1, max: 10 },
-        // F22：核心源间隔 1~10 轮
+
         probeTierSecondaryInterval: { min: 1, max: 20 },
-        // F22：次要源间隔 1~20 轮
+
         probeConcurrency: { min: 1, max: 8 },
-        // v8.14 探测并发上限 1~8
+
         raceBudgetMs: { max: 15 * 1e3 },
-        // v8.10.3：总预算（死键 raceOverallTimeoutMs 已移除，唯一真相；运行时与 floor 合计钳制 16s）
+
         raceBudgetFloorMs: { max: 15 * 1e3 },
-        // 末档保底；与总预算合计不得超过 16s，超出部分运行时钳掉
+
         raceBatchSize: { max: 10 },
-        // 每批并发源数
+
         raceBatchStaggerMs: { max: 2e3 },
-        // 批间错峰
+
         raceMatchWaitMs: { max: 5 * 1e3 },
-        // 最大 5 秒
+
         coldStartTimeoutMs: { max: 30 * 1e3 },
-        // 冷启动单源超时
+
         coldStartProbeTimeoutMs: { max: 60 * 1e3 },
-        // 冷启动探针超时
+
         coldStartWarmTtlMs: { max: 60 * 60 * 1e3 },
-        // 预热间隔上限 1 小时
+
         qualityShortCircuitSamples: { max: 20 },
-        // 档位短路样本门槛
+
         qualityShortCircuitProbeMs: { max: 24 * 3600 * 1e3 },
-        // 短路放行探路间隔上限 1 天
+
         qualityShortCircuitUniqueProbeMs: { min: 60 * 1e3, max: 24 * 3600 * 1e3 },
-        // 唯一高质源探路 1min~1天
+
         verifyTimeoutMs: { min: 500, max: 10 * 1e3 },
-        // 验真 Range 超时
+
         verifyMinOriginalSec: { max: 3600 },
-        // 原曲短于此不按比例判
+
         verifyDurRatio: { max: 1 },
-        // 真实时长/原曲 比例上限
+
         verifyDurGapSec: { max: 300 },
-        // 绝对差上限
+
         verifyDurMaxRatio: { min: 1, max: 3 },
-        // v9.8：过长护栏比例（默认 1.5）
+
         verifyDurMaxGapSec: { min: 1, max: 1800 },
-        // v9.8：过长护栏绝对差（默认 180s）
+
         verifyMinPlausibleSec: { min: 1, max: 600 },
-        // v9.9.1：无原曲时长时的整曲可信下限（默认 45s）
+
         verifyRetryTimeoutMs: { min: 500, max: 20 * 1e3 },
-        // v9.9.1：首探无结论后的重试超时（默认 8s）
+
         fragmentFallbackMinSec: { max: 600 },
-        // v9.9.1：全档片段兜底时长下限（默认 30s，0=关闭）
+
         memoryMapMax: { min: 1, max: 2e4 },
-        // 五轮 MEM：记忆表条数上限（默认 2000）
+
         allFailShortTtlMs: { max: 10 * 60 * 1e3 },
-        // 最大 10 分钟
+
         playDeadReviveMs: { max: 2 * 3600 * 1e3 },
-        // 最大 2 小时
+
         crossPlatformGraceMs: { max: 30 * 1e3 }
-        // v8.16.2（R-09）：grace 窗口上限 30s
+
       };
       var ALLOWED_ARRAY_KEYS = ["probeSongPool"];
       var ALLOWED_SECRET_KEYS = ["cxzjaWyToken", "yunmgeKwToken"];
@@ -2038,7 +2038,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/core/09-match.js
+
   var require_match = __commonJS({
     "src/core/09-match.js"(exports, module) {
       var { logWarn, logDebug } = require_log();
@@ -2048,15 +2048,15 @@ var __lxSourceBundle = (() => {
       var Q = ["128k", "320k", "flac", "flac24bit"];
       var PLATFORM_QUALITIES = { wy: Q, tx: Q, kw: Q, kg: Q, mg: Q, au: ["128k", "320k"] };
       var QUALITY_TO_X = {
-        // 通用 br 参考（星海 level 语义 / 长青念心 level）：flac24bit/hires 均 999
+
         br: { "128k": "128", "192k": "192", "320k": "320", flac: "740", flac24bit: "999", "24bit": "999" },
-        // 溯音QQ：br 数值（hires=3/atmos=2/master=1/24bit=1 专用值直传）
+
         suyinQQ: { "128k": 7, "320k": 5, flac: 4, hires: 3, atmos: 2, master: 1, "24bit": 1 },
-        // 酷我系（溯音酷我搜索 br 参数，1-based 对应 data.types 顺序）：flac=1 / 320k=5 / 128k=7
-        // v9.8：旧实现写 128k=9 且固定码（oiapi 的 br 是 types 索引；br 9 会越界回退异常档）；
-        // 实际运行时由 suyinKuwoSearch 读取 data.types 动态选择，这里仅作缺 types 时的旧 mock 回落。
+
+
+
         kuwo: { flac: 1, "320k": 5, "128k": 7, "24bit": 1 },
-        // GD Studio：br 字符串（flac/hires 均走 999 真实 flac）
+
         gd: { "128k": "128", "192k": "320", "320k": "320", flac: "999", flac24bit: "999", hires: "999" }
       };
       var QUALITY_PRIORITY = ["flac24bit", "flac", "320k", "128k"];
@@ -2064,8 +2064,8 @@ var __lxSourceBundle = (() => {
       function qualityRank(q) {
         return QUALITY_RANK[String(q || "128k").toLowerCase()] || 1;
       }
-      var qualityCeilingMap = /* @__PURE__ */ new Map();
-      var qualityCeilingBySourceMap = /* @__PURE__ */ new Map();
+      var qualityCeilingMap = new Map();
+      var qualityCeilingBySourceMap = new Map();
       function getQualityCeilingBySource(platform, sourceId, songInfo) {
         if (!platform || !sourceId || !songInfo) return "";
         const key = `${platform}|${sourceId}|${getHashOrMid(songInfo)}`;
@@ -2078,7 +2078,7 @@ var __lxSourceBundle = (() => {
         }
         return entry.quality || "";
       }
-      var durationHintByKey = /* @__PURE__ */ new Map();
+      var durationHintByKey = new Map();
       function durationHintKey(songInfo) {
         var _a, _b;
         if (!songInfo || typeof songInfo !== "object") return "";
@@ -2232,7 +2232,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/core/10-vendors.js
+
   var require_vendors = __commonJS({
     "src/core/10-vendors.js"(exports, module) {
       var { ERROR_CODES } = require_error_codes();
@@ -2254,17 +2254,17 @@ var __lxSourceBundle = (() => {
       var HELLOWORLD_KW_CONVERT_API = "https://nmobi.kuwo.cn/mobi.s";
       var REPORT_QUALITIES = {
         wy: ["128k", "320k", "flac", "flac24bit"],
-        // v9.9：念心 MCP jymaster 96k/24bit；outer/suyin163=128k；suyinKuwo=flac兜底
+
         tx: ["128k", "320k", "flac", "flac24bit"],
-        // v9.9：念心 MCP lossless 实测 44.1k/24bit；suyinKuwo 跨源兜底
+
         kw: ["128k", "320k", "flac", "flac24bit"],
-        // v9.9：kwstream master 192k/24bit；kuwoOfficial/xinghaiBackend=128k；suyinKuwo=flac
+
         kg: ["128k", "320k", "flac", "flac24bit"],
-        // v9.9：念心 MCP 基础 hash 出 16/24bit 整曲；suyinKuwo 跨源兜底
+
         mg: ["128k", "320k", "flac", "flac24bit"],
-        // v9.9：咪咕官方 SQ/ZQ24；suyinKuwo 跨源兜底
+
         au: ["128k", "320k"]
-        // v9.8：Audius 只有 mp3 128k/320k；旧实现漏配导致 sourceConfig.au 无 name 且只报 128k
+
       };
       var PLATFORM_TO_XINGHAI_BACKUP = { wy: "netease", tx: "qq", kw: "kuwo" };
       function kuwoUnescape(text) {
@@ -2355,7 +2355,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/core/08-media-parse.js
+
   var require_media_parse = __commonJS({
     "src/core/08-media-parse.js"(exports, module) {
       var MPEG_BR_V1_L3 = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 0];
@@ -2729,7 +2729,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/core/08-media.js
+
   var require_media = __commonJS({
     "src/core/08-media.js"(exports, module) {
       var { version } = require_host();
@@ -2774,13 +2774,14 @@ var __lxSourceBundle = (() => {
           out.tagTitle = tags.title;
           out.tagArtist = tags.artist;
         }
-        if (asciiAt(body, 0, "#EXTM3U")) {
+        let s = 0;
+        if (bAt(body, 0) === 239 && bAt(body, 1) === 187 && bAt(body, 2) === 191) s = 3;
+        while (s < body.length && s < 64 && (bAt(body, s) === 32 || bAt(body, s) === 10 || bAt(body, s) === 13 || bAt(body, s) === 9)) s++;
+        if (asciiAt(body, s, "#EXTM3U")) {
           out.kind = "playlist";
           out.format = "m3u8";
           return out;
         }
-        let s = 0;
-        while (s < body.length && s < 64 && (bAt(body, s) === 32 || bAt(body, s) === 10 || bAt(body, s) === 13 || bAt(body, s) === 9 || bAt(body, s) === 239)) s++;
         if (bAt(body, s) === 60) {
           if (asciiAt(body, s, "<html") || asciiAt(body, s, "<!DOCTYPE") || asciiAt(body, s, "<?xml") || asciiAt(body, s, "<HTML")) {
             out.kind = "html";
@@ -2801,7 +2802,7 @@ var __lxSourceBundle = (() => {
             out.flacChannels = flacInfo.channels;
             out.flacSampleRate = flacInfo.sampleRate;
           }
-          out.bitrateKbps = out.durationSec && totalBytes ? Math.round(totalBytes * 8 / out.durationSec / 1e3) : 1e3;
+          out.bitrateKbps = out.durationSec && out.totalBytes ? Math.round(out.totalBytes * 8 / out.durationSec / 1e3) : 1e3;
           return out;
         }
         if (asciiAt(body, 0, "OggS")) {
@@ -2814,7 +2815,6 @@ var __lxSourceBundle = (() => {
             out.oggCodec = ogg.codec;
             out.oggPreSkip = ogg.preSkip;
             if (out.durationSec && out.totalBytes) out.bitrateKbps = Math.round(out.totalBytes * 8 / out.durationSec / 1e3);
-            else if (out.durationSec && totalBytes) out.bitrateKbps = Math.round(totalBytes * 8 / out.durationSec / 1e3);
           }
           return out;
         }
@@ -2822,13 +2822,13 @@ var __lxSourceBundle = (() => {
           out.kind = "audio";
           out.format = "m4a";
           out.durationSec = parseMp4Duration(body);
-          if (out.durationSec && totalBytes) out.bitrateKbps = Math.round(totalBytes * 8 / out.durationSec / 1e3);
+          if (out.durationSec && out.totalBytes) out.bitrateKbps = Math.round(out.totalBytes * 8 / out.durationSec / 1e3);
           return out;
         }
         if (asciiAt(body, 0, "RIFF")) {
           out.kind = "audio";
           out.format = "wav";
-          const wav = parseWavInfo(body, out.totalBytes || totalBytes);
+          const wav = parseWavInfo(body, out.totalBytes);
           if (wav) {
             out.durationSec = wav.durationSec;
             out.bitrateKbps = wav.bitrateKbps;
@@ -2840,14 +2840,19 @@ var __lxSourceBundle = (() => {
           out.kind = "audio";
           out.format = "mp3";
           out.durationSec = mp3.durationSec;
-          if (out.durationSec && totalBytes) {
-            out.bitrateKbps = Math.round(totalBytes * 8 / out.durationSec / 1e3);
-          } else if (totalBytes && mp3.bitrateKbps) {
-            out.durationSec = +(totalBytes * 8 / (mp3.bitrateKbps * 1e3)).toFixed(1);
+          if (out.durationSec && out.totalBytes) {
+            out.bitrateKbps = Math.round(out.totalBytes * 8 / out.durationSec / 1e3);
+          } else if (out.totalBytes && mp3.bitrateKbps) {
+            out.durationSec = +(out.totalBytes * 8 / (mp3.bitrateKbps * 1e3)).toFixed(1);
             out.bitrateKbps = mp3.bitrateKbps;
           } else {
             out.bitrateKbps = mp3.bitrateKbps;
           }
+          return out;
+        }
+        if (/mpegurl|m3u8?/i.test(ct)) {
+          out.kind = "playlist";
+          out.format = "m3u8";
           return out;
         }
         if (/audio|octet|mpeg|mp3|flac|ogg|aac/.test(ct)) {
@@ -3041,6 +3046,11 @@ var __lxSourceBundle = (() => {
             cancelToken
           });
           const ct = String(((_a = res.headers) == null ? void 0 : _a["content-type"]) || "");
+          if (/mpegurl|m3u8?/i.test(ct)) {
+            const err = new Error(`${ERROR_CODES.STREAM_PLAYLIST}: \u4EA4\u4ED8\u5185\u5BB9\u662F\u6D41\u64AD\u653E\u5217\u8868(content-type=${String(ct).slice(0, 64)})`);
+            err.code = ERROR_CODES.STREAM_PLAYLIST;
+            throw err;
+          }
           const looksAudio = /audio|octet|mpeg|mp3|flac|ogg|aac|mp4|m4a/i.test(ct);
           const looksText = /text\/|json|html/i.test(ct);
           if (res.statusCode === 206) {
@@ -3103,15 +3113,16 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/core/15-verify.js
+
   var require_verify = __commonJS({
     "src/core/15-verify.js"(exports, module) {
       var { VERIFY_RANGE_BYTES } = require_vendors();
       var { toBytes, mediaEnvelopeErrorCode, sniffAudioBytes, kindOf, parseOggLastGranule, parseMp4Duration, parseMp3Info } = require_media();
       var { HTTP_URL_REGEX, httpRequest, getMobileUserAgent } = require_net();
       var { ERROR_CODES } = require_error_codes();
+      var { throwIfCanceled } = require_cancel();
       var { logDebug, logInfo } = require_log();
-      var { durationHintByKey, durationHintKey, normalizeDurationSec, normalizeKeyword } = require_match();
+      var { durationHintByKey, durationHintKey, normalizeDurationSec, normalizeKeyword, artistMatch } = require_match();
       var { cfg } = require_config();
       var VERIFY_MIN_ORIGINAL_SEC = 90;
       function isFragmentInfo(info, songInfo) {
@@ -3147,9 +3158,9 @@ var __lxSourceBundle = (() => {
         if (!songInfo || typeof songInfo !== "object" || !songInfo.name) return "";
         return "n:" + String(songInfo.name);
       }
-      var durationHints = /* @__PURE__ */ new Map();
+      var durationHints = new Map();
       function checkDeliveryIdentity(info, ctx) {
-        var _a;
+        var _a, _b;
         const want = String(((_a = ctx.songInfo) == null ? void 0 : _a.name) || "").trim();
         if (!want) return null;
         const tagTitle = String((info == null ? void 0 : info.tagTitle) || "").trim();
@@ -3168,6 +3179,16 @@ var __lxSourceBundle = (() => {
                 info
               };
             }
+          }
+          const wantSinger = String(((_b = ctx.songInfo) == null ? void 0 : _b.singer) || "").trim();
+          if (tagArtist && wantSinger && !artistMatch(wantSinger, tagArtist)) {
+            return {
+              ok: false,
+              code: ERROR_CODES.MISMATCH,
+              reason: `\u4EA4\u4ED8\u97F3\u9891\u81EA\u5E26\u6807\u7B7E\u6B4C\u624B\u4E3A\u300C${tagArtist}\u300D\uFF0C\u4E0E\u8BF7\u6C42\u6B4C\u624B\u300C${wantSinger}\u300D\u4E0D\u7B26`,
+              evidence: "strong",
+              info
+            };
           }
           return null;
         }
@@ -3188,14 +3209,17 @@ var __lxSourceBundle = (() => {
       }
       async function verifyDelivery(audioUrl, ctx = {}, cancelToken = null) {
         var _a, _b, _c, _d;
+        throwIfCanceled(cancelToken);
         if (!cfg("verifyDelivery", true)) return null;
         let probe = await probeAudioDelivery(audioUrl, cfg("verifyTimeoutMs", 3e3), cancelToken);
+        throwIfCanceled(cancelToken);
         if (probe.ok === null) {
           const retryMs = cfg("verifyRetryTimeoutMs", 8e3);
           const firstMs = cfg("verifyTimeoutMs", 3e3);
           if (retryMs > firstMs) {
             logDebug(`[\u9A8C\u771F] \u9996\u63A2\u672A\u5B9A\u8BBA(${probe.reason || ""})\uFF0C\u6309 ${retryMs}ms \u91CD\u8BD5\u4E00\u6B21`);
             probe = await probeAudioDelivery(audioUrl, retryMs, cancelToken);
+            throwIfCanceled(cancelToken);
           }
         }
         if (probe.ok === null) {
@@ -3438,6 +3462,7 @@ var __lxSourceBundle = (() => {
           }
           return { ok: hv.ok, code: hv.code, reason: hv.reason, info: hv.info, evidence: hv.evidence, statusCode: status, totalBytes };
         } catch (e) {
+          if (e && (e.canceled === true || e.code === ERROR_CODES.CANCELED || e.name === "AbortError")) throw e;
           const code = e && e.code ? e.code : ERROR_CODES.NETWORK_ERROR;
           if (code === ERROR_CODES.LINK_EXPIRED || code === ERROR_CODES.NOT_FOUND) {
             return { ok: false, code: ERROR_CODES.LINK_EXPIRED, reason: `\u9A8C\u771F\u5931\u8D25(${code})`, evidence: "strong" };
@@ -3463,7 +3488,7 @@ var __lxSourceBundle = (() => {
           });
           const cr = String(res.headers && res.headers["content-range"] || "");
           const m = cr.match(/\/\s*(\d+)/);
-          let totalBytes = m ? parseInt(m[1], 10) || 0 : parseInt(String(res.headers && res.headers["content-length"] || "0"), 10) || 0;
+          let totalBytes = m ? parseInt(m[1], 10) || 0 : res.statusCode === 206 ? 0 : parseInt(String(res.headers && res.headers["content-length"] || "0"), 10) || 0;
           const hv = headerEvidence(res.headers || {}, totalBytes);
           return { hv, statusCode: res.statusCode, totalBytes, contentType: String(res.headers && res.headers["content-type"] || "") };
         };
@@ -3473,6 +3498,7 @@ var __lxSourceBundle = (() => {
             return { ok: head.hv.ok, code: head.hv.code, reason: head.hv.reason, info: head.hv.info, evidence: head.hv.evidence, statusCode: head.statusCode, totalBytes: head.totalBytes, via: "HEAD" };
           }
         } catch (e) {
+          if (e && (e.canceled === true || e.code === ERROR_CODES.CANCELED || e.name === "AbortError")) throw e;
         }
         try {
           const get = await tryOnce("GET", { Range: "bytes=0-0" });
@@ -3481,12 +3507,16 @@ var __lxSourceBundle = (() => {
           }
           return { ok: null, code: ERROR_CODES.NETWORK_ERROR, reason: "\u53EA\u53D6\u5934\u4E5F\u672A\u53D6\u5F97\u53EF\u7528\u8BC1\u636E", evidence: "weak", via: "GET-head" };
         } catch (e) {
+          if (e && (e.canceled === true || e.code === ERROR_CODES.CANCELED || e.name === "AbortError")) throw e;
           return { ok: null, code: ERROR_CODES.NETWORK_ERROR, reason: `\u53EA\u53D6\u5934\u5931\u8D25(${e && e.code || "NETWORK_ERROR"})`, evidence: "weak", via: "none" };
         }
       }
       function headerEvidence(headers, totalBytes) {
         const ct = String(headers && headers["content-type"] || "").toLowerCase();
         const info = { kind: "unknown", format: null, durationSec: null, bitrateKbps: null };
+        if (/mpegurl|m3u8?/i.test(ct)) {
+          return { ok: false, code: ERROR_CODES.STREAM_PLAYLIST, reason: `\u54CD\u5E94\u5934\u58F0\u660E\u6D41\u64AD\u653E\u5217\u8868(${ct.split(";")[0]})`, evidence: "strong", info: { kind: "playlist", format: "m3u8", durationSec: null } };
+        }
         if (/json|html|text\/plain|xml/.test(ct)) {
           return { ok: false, code: ERROR_CODES.NOT_AUDIO, reason: `\u54CD\u5E94\u5934\u58F0\u660E\u975E\u97F3\u9891(${ct.split(";")[0]})`, evidence: "strong", info: { kind: "json", format: null, durationSec: null } };
         }
@@ -3515,7 +3545,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/core/14-lyric.js
+
   var require_lyric = __commonJS({
     "src/core/14-lyric.js"(exports, module) {
       var { ERROR_CODES } = require_error_codes();
@@ -3606,7 +3636,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/core/31-suyin-qq.js
+
   var require_suyin_qq = __commonJS({
     "src/core/31-suyin-qq.js"(exports, module) {
       var { ERROR_CODES } = require_error_codes();
@@ -3670,7 +3700,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/core/36-runtime-state.js
+
   var require_runtime_state = __commonJS({
     "src/core/36-runtime-state.js"(exports, module) {
       var { cfg } = require_config();
@@ -3687,23 +3717,23 @@ var __lxSourceBundle = (() => {
       }
       var probeState = {
         passCount: {},
-        // v6.0：连续通过轮数（不清零的长期连胜，用于探测降频；passCount 到 PROBE_PASS_REQUIRED 会清零，无法承载降频判断）
+
         passStreak: {},
         failCount: {},
-        // v3.0：失效休眠状态——deadCount 连续失败累计；sleeping=true 进入休眠；sleepRound 记录休眠起点轮
+
         deadCount: {},
         sleeping: {},
         sleepRound: {},
         sleepAt: {},
-        // v8.14：进入休眠时间，供快照 offAt；醒来/清账时删除
-        // v8.14：最近一次逐质量档探测结果，供健康页 matrix / 诊断使用（只存枚举和延迟，不存 URL）
+
+
         lastTargets: {},
-        // F35：每源最近一次探测开始时间；调度器另存全局下次探测时间
+
         lastProbeAt: {},
         running: false
       };
-      var playDeadTrialAt = /* @__PURE__ */ new Map();
-      var resolveDeadTrialAt = /* @__PURE__ */ new Map();
+      var playDeadTrialAt = new Map();
+      var resolveDeadTrialAt = new Map();
       function clearTrialKeys(map, sourceId) {
         map.delete(sourceId);
         for (const k of map.keys()) if (String(k).startsWith(sourceId + "|")) map.delete(k);
@@ -3719,18 +3749,18 @@ var __lxSourceBundle = (() => {
         resolveDeadDeadline.delete(sourceId);
         clearResolveDeadTrials(sourceId);
       }
-      var fragmentUrlMap = /* @__PURE__ */ new Map();
-      var fragmentSourceMap = /* @__PURE__ */ new Map();
+      var fragmentUrlMap = new Map();
+      var fragmentSourceMap = new Map();
       var FRAGMENT_SOURCE_TTL_MS = 3e5;
-      var coldStartWarmAt = /* @__PURE__ */ new Map();
-      var previewCooldownMap = /* @__PURE__ */ new Map();
-      var deliveryQualityMap = /* @__PURE__ */ new Map();
-      var deliveryConfidenceMap = /* @__PURE__ */ new Map();
-      var deliveryMetaMap = /* @__PURE__ */ new Map();
-      var fragmentHandlerSongsMap = /* @__PURE__ */ new Map();
-      var inflightCount = /* @__PURE__ */ new Map();
-      var reqTimestamps = /* @__PURE__ */ new Map();
-      var lastUsedAt = /* @__PURE__ */ new Map();
+      var coldStartWarmAt = new Map();
+      var previewCooldownMap = new Map();
+      var deliveryQualityMap = new Map();
+      var deliveryConfidenceMap = new Map();
+      var deliveryMetaMap = new Map();
+      var fragmentHandlerSongsMap = new Map();
+      var inflightCount = new Map();
+      var reqTimestamps = new Map();
+      var lastUsedAt = new Map();
       var SOURCE_MAX_CONCURRENCY = 2;
       var RATE_WINDOW_MS = 3e3;
       var RATE_WINDOW_MAX = 5;
@@ -3763,7 +3793,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/core/16-chain-misc.js
+
   var require_chain_misc = __commonJS({
     "src/core/16-chain-misc.js"(exports, module) {
       var { ERROR_CODES } = require_error_codes();
@@ -3873,7 +3903,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/providers/suyinKuwo.js
+
   var require_suyinKuwo = __commonJS({
     "src/providers/suyinKuwo.js"(exports, module) {
       module.exports = {
@@ -3944,7 +3974,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/providers/wyOuter.js
+
   var require_wyOuter = __commonJS({
     "src/providers/wyOuter.js"(exports, module) {
       module.exports = {
@@ -4000,7 +4030,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/providers/kuwoOfficial.js
+
   var require_kuwoOfficial = __commonJS({
     "src/providers/kuwoOfficial.js"(exports, module) {
       module.exports = {
@@ -4053,7 +4083,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/providers/xinghaiBackend.js
+
   var require_xinghaiBackend = __commonJS({
     "src/providers/xinghaiBackend.js"(exports, module) {
       module.exports = {
@@ -4119,7 +4149,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/providers/helloworldKw.js
+
   var require_helloworldKw = __commonJS({
     "src/providers/helloworldKw.js"(exports, module) {
       module.exports = {
@@ -4176,7 +4206,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/providers/changqingVip.js
+
   var require_changqingVip = __commonJS({
     "src/providers/changqingVip.js"(exports, module) {
       module.exports = {
@@ -4238,7 +4268,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/providers/qingliangTx.js
+
   var require_qingliangTx = __commonJS({
     "src/providers/qingliangTx.js"(exports, module) {
       module.exports = {
@@ -4295,7 +4325,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/providers/luoyueTx.js
+
   var require_luoyueTx = __commonJS({
     "src/providers/luoyueTx.js"(exports, module) {
       module.exports = {
@@ -4390,7 +4420,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/providers/audius.js
+
   var require_audius = __commonJS({
     "src/providers/audius.js"(exports, module) {
       module.exports = {
@@ -4446,7 +4476,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/providers/nianxinMcp.js
+
   var require_nianxinMcp = __commonJS({
     "src/providers/nianxinMcp.js"(exports, module) {
       module.exports = {
@@ -4514,7 +4544,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/providers/miguOfficial.js
+
   var require_miguOfficial = __commonJS({
     "src/providers/miguOfficial.js"(exports, module) {
       module.exports = {
@@ -4576,7 +4606,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/providers/qishuiFallback.js
+
   var require_qishuiFallback = __commonJS({
     "src/providers/qishuiFallback.js"(exports, module) {
       module.exports = {
@@ -4659,7 +4689,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/providers/kuwoStream.js
+
   var require_kuwoStream = __commonJS({
     "src/providers/kuwoStream.js"(exports, module) {
       module.exports = {
@@ -4720,7 +4750,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/providers/cxzjaWy.js
+
   var require_cxzjaWy = __commonJS({
     "src/providers/cxzjaWy.js"(exports, module) {
       module.exports = {
@@ -4781,7 +4811,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/providers/bileizhenWy.js
+
   var require_bileizhenWy = __commonJS({
     "src/providers/bileizhenWy.js"(exports, module) {
       module.exports = {
@@ -4843,7 +4873,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/providers/nanorockyWy.js
+
   var require_nanorockyWy = __commonJS({
     "src/providers/nanorockyWy.js"(exports, module) {
       module.exports = {
@@ -4905,7 +4935,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/providers/kugouOfficial.js
+
   var require_kugouOfficial = __commonJS({
     "src/providers/kugouOfficial.js"(exports, module) {
       module.exports = {
@@ -4984,7 +5014,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/providers/baimusicWy.js
+
   var require_baimusicWy = __commonJS({
     "src/providers/baimusicWy.js"(exports, module) {
       module.exports = {
@@ -5045,7 +5075,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/providers/yunmgeKw.js
+
   var require_yunmgeKw = __commonJS({
     "src/providers/yunmgeKw.js"(exports, module) {
       module.exports = {
@@ -5106,14 +5136,14 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/providers/55-probation.js
+
   var require_probation = __commonJS({
     "src/providers/55-probation.js"(exports, module) {
       module.exports = {};
     }
   });
 
-  // src/providers/index.generated.js
+
   var require_index_generated = __commonJS({
     "src/providers/index.generated.js"(exports, module) {
       var active = [
@@ -5142,14 +5172,14 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/providers/index.js
+
   var require_providers = __commonJS({
     "src/providers/index.js"(exports, module) {
       module.exports = require_index_generated();
     }
   });
 
-  // src/core/03-events.js
+
   var require_events = __commonJS({
     "src/core/03-events.js"(exports, module) {
       var { logInfo, logWarn } = require_log();
@@ -5158,7 +5188,7 @@ var __lxSourceBundle = (() => {
       var HEALTH_EVENT_MAX = 500;
       var HEALTH_EVENT_FIELDS = ["traceId", "eventId", "event", "sourceId", "platform", "quality", "ok", "code", "latencyMs", "reason", "from", "to"];
       var HEALTH_EVENT_PRIVACY_RE = /^(name|songName|songNameRaw|singer|artist|album|url|uri|hash|songmid|mid|rid|lyric|account|phone|imei|device|token|cookie|openid|secret)$/i;
-      var healthEventFieldAudit = { unknown: /* @__PURE__ */ new Map(), privacyDropped: 0, unknownTotal: 0, warned: /* @__PURE__ */ new Set() };
+      var healthEventFieldAudit = { unknown: new Map(), privacyDropped: 0, unknownTotal: 0, warned: new Set() };
       function assertEventFieldPolicy() {
         const bad = HEALTH_EVENT_FIELDS.filter((f) => HEALTH_EVENT_PRIVACY_RE.test(String(f)));
         const dup = HEALTH_EVENT_FIELDS.filter((f, i) => HEALTH_EVENT_FIELDS.indexOf(f) !== i);
@@ -5176,7 +5206,7 @@ var __lxSourceBundle = (() => {
       var healthEventRing = [];
       var healthEventSeq = 0;
       var healthEventDropped = 0;
-      var HEALTH_TRACE_KEY = /* @__PURE__ */ Symbol("lxHealthTrace");
+      var HEALTH_TRACE_KEY = Symbol("lxHealthTrace");
       var clipText = (v, max) => String(v == null ? "" : v).slice(0, max);
       function recordHealthEvent(entry) {
         if (!entry || typeof entry !== "object") return;
@@ -5274,7 +5304,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/core/23-chain-state.js
+
   var require_chain_state = __commonJS({
     "src/core/23-chain-state.js"(exports, module) {
       var { cfg } = require_config();
@@ -5383,7 +5413,7 @@ var __lxSourceBundle = (() => {
           return true;
         }
         if (Date.now() >= qualitySkipProbeAt.get(key)) {
-          qualitySkipProbeAt.set(key, Date.now() + probeMs);
+          if (o.setProbe !== false) qualitySkipProbeAt.set(key, Date.now() + probeMs);
           return false;
         }
         return true;
@@ -5423,7 +5453,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/core/20-race-first.js
+
   var require_race_first = __commonJS({
     "src/core/20-race-first.js"(exports, module) {
       var { ERROR_CODES } = require_error_codes();
@@ -5564,7 +5594,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/core/17-health-score.js
+
   var require_health_score = __commonJS({
     "src/core/17-health-score.js"(exports, module) {
       var { cfg } = require_config();
@@ -5573,11 +5603,11 @@ var __lxSourceBundle = (() => {
       var { probeState, inflightCount, reqTimestamps, SOURCE_MAX_CONCURRENCY, RATE_WINDOW_MS, RATE_WINDOW_MAX } = require_runtime_state();
       var { isPlayDead } = require_chain_state();
       var probeSchedule = { lastStartedAt: 0, nextAt: 0 };
-      var qualityLastProbeAt = /* @__PURE__ */ new Map();
+      var qualityLastProbeAt = new Map();
       var PROBE_WAKE_EVERY_ROUND = 10;
       var RECENT_SAMPLE_WINDOW = 20;
       var RECENT_HALF_LIFE_MS = 6 * 60 * 60 * 1e3;
-      var recentHealthSamples = /* @__PURE__ */ new Map();
+      var recentHealthSamples = new Map();
       function recentList(entry, quality) {
         if (!quality) return entry.all;
         const q = String(quality).toLowerCase();
@@ -5592,7 +5622,7 @@ var __lxSourceBundle = (() => {
         if (!sourceId) return;
         let entry = recentHealthSamples.get(sourceId);
         if (!entry) {
-          entry = { all: [], byQuality: /* @__PURE__ */ new Map() };
+          entry = { all: [], byQuality: new Map() };
           recentHealthSamples.set(sourceId, entry);
         }
         const sample = { ok: !!ok, time: ok ? Math.max(0, Number(duration) || 0) : 0, ts: Date.now() };
@@ -5636,7 +5666,7 @@ var __lxSourceBundle = (() => {
           reqCount,
           probeCount,
           copyrightFail: b.copyrightFail || 0,
-          // v4.0：按音质分档 { quality: {rate, avgTime, req, success, businessFail} }——flac 坏但 128k 好的源可精确呈现
+
           byQuality: Object.fromEntries(Object.entries(b.byQuality || {}).map(([quality, q]) => {
             const valid = Math.max(q.req - q.businessFail, 0);
             return [quality, {
@@ -5646,11 +5676,11 @@ var __lxSourceBundle = (() => {
               success: q.success,
               fail: q.fail,
               businessFail: q.businessFail,
-              // v10.6.1：App 健康矩阵已消费 definitiveFail / linkExpired，快照前必须原样透出，
-              // 否则页面上「确定性降级」「链接过期」恒为 0（内部账本有计数但过不了快照边界）。
+
+
               definitiveFail: Number(q.definitiveFail || 0),
               linkExpired: Number(q.linkExpired || 0),
-              // F39/F41：按档熔断/限流状态必须能被快照/诊断读到，不再只看源级 state。
+
               state: q.breaker ? q.breaker.state : "closed",
               rateLimited: !!q.rateLimited,
               rateLimitUntil: Number(q.rateLimitUntil || 0)
@@ -5773,7 +5803,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/core/38-fault-domain.js
+
   var require_fault_domain = __commonJS({
     "src/core/38-fault-domain.js"(exports, module) {
       var { ERROR_CODES } = require_error_codes();
@@ -5783,7 +5813,7 @@ var __lxSourceBundle = (() => {
       var FAULT_DOMAIN_WINDOW_MS = 60 * 1e3;
       var FAULT_DOMAIN_COOLDOWN_MS = 5 * 60 * 1e3;
       var FAULT_DOMAIN_MAX_ENTRIES = 100;
-      var faultDomainState = /* @__PURE__ */ new Map();
+      var faultDomainState = new Map();
       function normDomain(domain) {
         return String(domain || "").trim().toLowerCase();
       }
@@ -5876,7 +5906,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/core/19-dispatch.js
+
   var require_dispatch = __commonJS({
     "src/core/19-dispatch.js"(exports, module) {
       var { verifyDelivery } = require_verify();
@@ -5899,7 +5929,7 @@ var __lxSourceBundle = (() => {
       var { recordRecentHealthSample } = require_health_score();
       var { recordFaultDomainFailure, recordFaultDomainSuccess } = require_fault_domain();
       var LOSSY_URL_EXT_RE = /\.(?:mp3|m4a|aac|ogg|opus|wma)$/i;
-      var LOSSY_URL_GUARD_SOURCES = /* @__PURE__ */ new Set(["helloworldKw", "changqingVip", "yunmgeKw"]);
+      var LOSSY_URL_GUARD_SOURCES = new Set(["helloworldKw", "changqingVip", "yunmgeKw"]);
       function assertLosslessUrlNotObviousLossy(url, quality, sourceId) {
         const reqQ = String(quality || "").toLowerCase();
         if (reqQ !== "flac" && reqQ !== "flac24bit") return;
@@ -6022,7 +6052,6 @@ var __lxSourceBundle = (() => {
         if (!canExecute(handler.id, quality)) {
           recordHealthEvent({ event: "source_skip", traceId, sourceId: handler.id, platform, quality, reason: "breaker" });
           logDebug(`[\u65AD\u8DEF\u5668] ${handler.id} ${quality || "128k"} \u5904\u4E8E${((_a = (getBreaker(handler.id).byQuality[String(quality || "default")] || {}).breaker) == null ? void 0 : _a.state) || getBreaker(handler.id).state}\u72B6\u6001\uFF0C\u8DF3\u8FC7`);
-          revertHalfOpenOnSkip(handler.id, quality);
           const breakerSkip = new Error(`${ERROR_CODES.RATE_LIMIT}: \u97F3\u6E90[${handler.name}]\u5DF2\u7194\u65AD`);
           breakerSkip.code = ERROR_CODES.RATE_LIMIT;
           breakerSkip.sourceId = handler.id;
@@ -6068,6 +6097,7 @@ var __lxSourceBundle = (() => {
           const finalUrl = validateUrl(url, handler.name);
           assertLosslessUrlNotObviousLossy(finalUrl, quality, handler.id);
           const verdict = await verifyDelivery(finalUrl, { platform, handlerId: handler.id, quality, songInfo, identityStrict: handler.identityStrict === true }, cancelToken);
+          throwIfCanceled(cancelToken);
           if (verdict && verdict.ok === false) {
             const vErr = new Error(`${verdict.code}: ${CODE_HINT[verdict.code] || "\u4EA4\u4ED8\u6821\u9A8C\u672A\u901A\u8FC7"}\uFF08${verdict.reason}\uFF09`);
             vErr.code = verdict.code;
@@ -6101,7 +6131,7 @@ var __lxSourceBundle = (() => {
             }
           }
           const deliveredQuality = realQuality || String(quality || "128k").toLowerCase();
-          recordSuccess(handler.id, Date.now() - startTime, deliveredQuality);
+          recordSuccess(handler.id, Date.now() - startTime, deliveredQuality, { requestedQuality: quality });
           const reqQuality = String(quality || "128k").toLowerCase();
           if (deliveredQuality !== reqQuality && qualityRank(deliveredQuality) < qualityRank(reqQuality)) {
             noteQualityDowngrade(handler.id, reqQuality, deliveredQuality);
@@ -6147,6 +6177,7 @@ var __lxSourceBundle = (() => {
         }
         if (b.state === "half-open") {
           b.state = "open";
+          b.trialInFlight = false;
           b.lastFailureTime = Date.now();
           logWarn(`\u65AD\u8DEF\u5668[${sourceId}] \u534A\u5F00\u8BD5\u63A2\u88AB\u672C\u5730\u62E6\u622A\uFF0C\u9000\u56DE\u7194\u65AD\u7B49\u5F85\u4E0B\u6B21\u51B7\u5374`);
         }
@@ -6182,21 +6213,29 @@ var __lxSourceBundle = (() => {
           b.totalRequests++;
           b.totalSuccess++;
           b.totalTime += duration;
-          const q2 = qualityLedger(b, quality);
-          q2.req++;
-          q2.success++;
-          q2.time += duration;
+          const q = qualityLedger(b, quality);
+          q.req++;
+          q.success++;
+          q.time += duration;
           recordRecentHealthSample(sourceId, quality, true, duration);
         }
         b.lastQuality = String(quality || "128k");
-        const q = qualityLedger(b, quality);
-        if (q.breaker.state === "half-open" || q.breaker.state === "open") {
-          q.breaker.state = "closed";
-          q.breaker.failureCount = 0;
-          q.breaker.trialInFlight = false;
-          logWarn(`\u65AD\u8DEF\u5668[${sourceId}] ${quality || "128k"} \u534A\u5F00\u8BD5\u63A2\u6210\u529F\uFF0C\u6062\u590D`);
+        const resetQualities = [quality];
+        if (opts.requestedQuality != null && String(opts.requestedQuality).toLowerCase() !== String(quality || "").toLowerCase()) {
+          resetQualities.push(opts.requestedQuality);
         }
-        if (b.state === "half-open") {
+        let recovered = false;
+        for (const qKey of resetQualities) {
+          const qItem = qualityLedger(b, qKey);
+          if (qItem.breaker.state === "half-open" || qItem.breaker.state === "open") {
+            qItem.breaker.state = "closed";
+            qItem.breaker.failureCount = 0;
+            qItem.breaker.trialInFlight = false;
+            recovered = true;
+            logWarn(`\u65AD\u8DEF\u5668[${sourceId}] ${qKey || "128k"} \u534A\u5F00\u8BD5\u63A2\u6210\u529F\uFF0C\u6062\u590D`);
+          }
+        }
+        if (!recovered && b.state === "half-open") {
           b.state = "closed";
           b.failureCount = 0;
         }
@@ -6356,18 +6395,18 @@ var __lxSourceBundle = (() => {
         const ts = Date.now();
         let entry = fragmentSourceMap.get(key);
         if (!entry || ts - entry.ts > FRAGMENT_SOURCE_TTL_MS) {
-          entry = { sources: /* @__PURE__ */ new Set(), bySource: /* @__PURE__ */ new Map(), ts };
+          entry = { sources: new Set(), bySource: new Map(), ts };
           boundedMapSet(fragmentSourceMap, key, entry);
         }
         entry.ts = ts;
         entry.sources.add(handlerId);
-        const qs = entry.bySource.get(handlerId) || /* @__PURE__ */ new Set();
+        const qs = entry.bySource.get(handlerId) || new Set();
         qs.add(String(quality || "128k").toLowerCase());
         entry.bySource.set(handlerId, qs);
         const midKey = `${platform}|${getHashOrMid(songInfo)}`;
         let hEntry = fragmentHandlerSongsMap.get(handlerId);
         if (!hEntry || ts - hEntry.ts > FRAGMENT_SOURCE_TTL_MS) {
-          hEntry = { mids: /* @__PURE__ */ new Set(), ts };
+          hEntry = { mids: new Set(), ts };
           boundedMapSet(fragmentHandlerSongsMap, handlerId, hEntry);
         }
         hEntry.ts = ts;
@@ -6436,7 +6475,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/core/24-kuwo-official.js
+
   var require_kuwo_official = __commonJS({
     "src/core/24-kuwo-official.js"(exports, module) {
       var { httpRequest, HTTP_URL_REGEX, setCachedUrl, buildCacheKey } = require_net();
@@ -6534,7 +6573,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/core/21-cross-search.js
+
   var require_cross_search = __commonJS({
     "src/core/21-cross-search.js"(exports, module) {
       var { QQ_SEARCH_API, WY_SEARCH_API } = require_vendors();
@@ -6655,6 +6694,7 @@ var __lxSourceBundle = (() => {
         };
       }
       function scoreCrossCandidate(cand, target) {
+        var _a, _b;
         const tn = identityNormalize(target == null ? void 0 : target.name);
         const cn = identityNormalize(cand == null ? void 0 : cand.name);
         if (!tn || !cn) return -1;
@@ -6669,7 +6709,7 @@ var __lxSourceBundle = (() => {
           if (!artistMatch(target == null ? void 0 : target.singer, cand == null ? void 0 : cand.singer)) return -1;
           score += 4;
         }
-        const td = normalizeDurationSec(target == null ? void 0 : target.duration);
+        const td = normalizeDurationSec((_b = (_a = target == null ? void 0 : target.duration) != null ? _a : target == null ? void 0 : target.interval) != null ? _b : target == null ? void 0 : target.songDuration);
         const cd = normalizeDurationSec(cand == null ? void 0 : cand.duration);
         if (td && cd) {
           const diff = Math.abs(td - cd);
@@ -6716,13 +6756,13 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/core/22-chain.js
+
   var require_chain = __commonJS({
     "src/core/22-chain.js"(exports, module) {
       var { PROVIDER_AUTH, PROVIDER_LIFECYCLE } = require_provider_meta();
       var { wrapExecute, recordFailure } = require_dispatch();
       var { throwIfCanceled } = require_cancel();
-      var { PLATFORM_QUALITIES, QUALITY_CEILING_TTL_MS, QUALITY_PRIORITY, flattenSongInfo, getHashOrMid, getQualityCeiling, getQualityCeilingBySource, qualityCeilingBySourceMap, qualityCeilingMap, qualityRank } = require_match();
+      var { PLATFORM_QUALITIES, QUALITY_CEILING_TTL_MS, QUALITY_PRIORITY, flattenSongInfo, getHashOrMid, getQualityCeiling, getQualityCeilingBySource, qualityCeilingBySourceMap, qualityCeilingMap, qualityRank, normalizeDurationSec } = require_match();
       var { ERROR_CODES } = require_error_codes();
       var { resolveCrossPlatformCandidate } = require_cross_search();
       var { LOG_DEBUG, logDebug, logInfo, logWarn } = require_log();
@@ -6742,7 +6782,7 @@ var __lxSourceBundle = (() => {
       var { fragmentUrlMap, fragmentSourceMap, FRAGMENT_SOURCE_TTL_MS, coldStartWarmAt, boundedMapSet, probeState } = require_runtime_state();
       var { getBreaker, playDeadDeadline, resolveDeadDeadline, qualityShortCircuitKey, qualitySkipProbeAt } = require_breaker_state();
       var { isResolveDead, isPlayDead, BREAKER_COOLDOWN_MS, canExecute, isQualityHopeless, previewCooldownMap, deliveryQualityMap, PLAY_DEAD_STREAK, RESOLVE_DEAD_TRIAL_TTL_MS, PLAY_DEAD_TRIAL_TTL_MS, qualityLedger, countActiveQualitySources } = require_chain_state();
-      var TRANSIENT_QUALITY_SKIP_CODES = /* @__PURE__ */ new Set([
+      var TRANSIENT_QUALITY_SKIP_CODES = new Set([
         ERROR_CODES.NETWORK_ERROR,
         ERROR_CODES.NETWORK_TIMEOUT,
         ERROR_CODES.RATE_LIMIT,
@@ -6750,6 +6790,7 @@ var __lxSourceBundle = (() => {
       ]);
       async function tryCrossPlatformFallback(primaryPlatform, songInfo, quality, primaryErr, traceId, cancelToken = null) {
         throwIfCanceled(cancelToken);
+        if (primaryPlatform === "au") throw primaryErr || new Error(`${ERROR_CODES.NOT_FOUND}: \u8DE8\u5E73\u53F0\u4E0D\u515C\u5E95 au`);
         const targets = CROSS_PLATFORM_ORDER.filter((p) => p !== primaryPlatform && PLATFORM_QUALITIES[p]);
         if (!targets.length) throw primaryErr || new Error(`${ERROR_CODES.NOT_FOUND}: \u65E0\u8DE8\u5E73\u53F0\u76EE\u6807`);
         let lastErr = null;
@@ -6798,13 +6839,14 @@ var __lxSourceBundle = (() => {
       }
       var CROSS_PLATFORM_ORDER = ["tx", "wy", "kw"];
       function buildCrossTargetInfo(candidate, original, targetPlatform) {
+        var _a, _b;
         const info = {
           name: candidate.name || original.name,
           singer: candidate.singer || original.singer,
           albumName: candidate.album || original.albumName || original.album || "",
-          duration: candidate.duration || original.duration,
+          duration: candidate.duration || normalizeDurationSec((_b = (_a = original.duration) != null ? _a : original.interval) != null ? _b : original.songDuration),
           source: targetPlatform,
-          // 只带目标平台自己的 ID；绝不把主平台 rid/hash 带过去（否则目标源必失败）
+
           meta: { crossPlatformFrom: original.source }
         };
         if (targetPlatform === "tx") info.songmid = candidate.songmid || candidate.id;
@@ -6898,7 +6940,7 @@ var __lxSourceBundle = (() => {
         let lastFailCode = ERROR_CODES.NETWORK_ERROR;
         let localProtect = false;
         const attempts = [];
-        const transientFailedSources = /* @__PURE__ */ new Set();
+        const transientFailedSources = new Set();
         const noteTransientSource = (d) => {
           if (!d || !d.source || !TRANSIENT_QUALITY_SKIP_CODES.has(d.code)) return;
           if (SOURCE_HANDLERS[d.source]) transientFailedSources.add(d.source);
@@ -6908,7 +6950,7 @@ var __lxSourceBundle = (() => {
         };
         const effectiveQuality = quality || (QUALITY_FIRST ? "flac" : "128k");
         const qualityChain = buildQualityChain(effectiveQuality);
-        const attemptedQualities = /* @__PURE__ */ new Set();
+        const attemptedQualities = new Set();
         const { totalMs: totalBudgetMs, floorMs: budgetFloorMs } = resolveBudgetBounds(cfg("raceBudgetMs", 12e3), cfg("raceBudgetFloorMs", 3e3));
         const totalDeadline = Date.now() + totalBudgetMs;
         const perQBudget = cfg("raceBudgetPerQuality", { flac: 6e3, "320k": 5e3, "128k": 5e3, flac24bit: 6e3 });
@@ -7081,8 +7123,9 @@ var __lxSourceBundle = (() => {
         }
         const finalAdm = admit({ stage: "fallback", attempts });
         if (finalAdm.code) lastFailCode = finalAdm.code;
-        const failTtl = allFailCacheTtl(finalAdm.ledger.ttlMs, FAIL_CACHE_TTL_MS);
-        setFailCached(failKey, lastFailCode, failTtl);
+        const localOnly = finalAdm.verdict === "CANCELED" || finalAdm.verdict === "PLAYBACK_DEAD";
+        const failTtl = localOnly ? 0 : allFailCacheTtl(finalAdm.ledger.ttlMs, FAIL_CACHE_TTL_MS);
+        if (!localOnly) setFailCached(failKey, lastFailCode, failTtl);
         logDebug(`\u5931\u8D25\u7F13\u5B58\u5199\u5165[${platform}] code=${lastFailCode} ttl=${failTtl / 1e3}s\uFF08evidence=${finalAdm.evidence}\xB7${finalAdm.verdict}\uFF09`);
         if (details.length) {
           logInfo(`[\u5931\u8D25\u660E\u7EC6] \u5E73\u53F0=${platform} \u6B4C=${(songInfo == null ? void 0 : songInfo.name) || ""} \u97F3\u8D28=${quality || "128k"} \u4EE3\u8868\u7801=${lastFailCode}: ${details.map((d) => `${d.source}=${d.code}(${String(d.reason || "").slice(0, 50)})`).join(" | ")}`);
@@ -7159,10 +7202,10 @@ var __lxSourceBundle = (() => {
       function getFragmentSources(platform, songInfo) {
         const key = `${platform}|${getHashOrMid(songInfo)}`;
         const entry = fragmentSourceMap.get(key);
-        if (!entry) return /* @__PURE__ */ new Set();
+        if (!entry) return new Set();
         if (Date.now() - entry.ts > FRAGMENT_SOURCE_TTL_MS) {
           fragmentSourceMap.delete(key);
-          return /* @__PURE__ */ new Set();
+          return new Set();
         }
         return entry.sources;
       }
@@ -7453,20 +7496,17 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/core/30-suyin-extra.js
+
   var require_suyin_extra = __commonJS({
     "src/core/30-suyin-extra.js"(exports, module) {
       var { validateUrl } = require_dispatch();
       var { ERROR_CODES } = require_error_codes();
-      var { HTTP_URL_REGEX, RETRY_TIMES, buildCacheKey, getCachedUrl } = require_net();
+      var { HTTP_URL_REGEX, RETRY_TIMES } = require_net();
       var { httpGet } = require_lyric();
       var { normalizeKeyword, songInfoMatch } = require_match();
       async function suyinMiguGetUrl(songInfo, cancelToken = null) {
         var _a;
         if (!(songInfo == null ? void 0 : songInfo.name)) throw new Error(`${ERROR_CODES.PARAM_ERROR}: \u6EAF\u97F3\u54AA\u5495\u9700\u8981\u6B4C\u66F2\u540D`);
-        const cacheKey = buildCacheKey("mg", songInfo);
-        const cached = getCachedUrl(cacheKey);
-        if (cached && cached.url) return cached.url;
         const keywords = buildSearchKeywords(songInfo);
         let lastError = null;
         for (const item of keywords) {
@@ -7512,7 +7552,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/core/32-suyin163.js
+
   var require_suyin163 = __commonJS({
     "src/core/32-suyin163.js"(exports, module) {
       var { ERROR_CODES } = require_error_codes();
@@ -7534,7 +7574,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/core/29-search.js
+
   var require_search = __commonJS({
     "src/core/29-search.js"(exports, module) {
       var { normalizeDurationSec } = require_match();
@@ -7643,7 +7683,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/core/13-chain-helpers.js
+
   var require_chain_helpers = __commonJS({
     "src/core/13-chain-helpers.js"(exports, module) {
       var { songInfoMatch } = require_match();
@@ -7728,14 +7768,20 @@ var __lxSourceBundle = (() => {
       }
       async function getUrlWithCrossPlatformFallback(platform, songInfo, quality, traceId, cancelToken = null) {
         if (cancelToken) throwIfCanceledLocal(cancelToken);
-        if (!cfg("crossPlatformEnabled", true) || !(songInfo == null ? void 0 : songInfo.name)) {
+        if (platform === "au" || !cfg("crossPlatformEnabled", true) || !(songInfo == null ? void 0 : songInfo.name)) {
           return getUrlWithFallback(platform, songInfo, quality, cancelToken);
         }
         const crossCached = getCrossFallbackCached(platform, songInfo, quality);
         if (crossCached) {
           const cachedUrl = crossCached.result && crossCached.result.url;
           if (cachedUrl && typeof cachedUrl === "string") {
-            const stillPlayable = await isAudioPlayable(cachedUrl, 2e3);
+            let stillPlayable = false;
+            try {
+              stillPlayable = await isAudioPlayable(cachedUrl, 2e3);
+            } catch (e) {
+              stillPlayable = false;
+              logDebug(`[\u8DE8\u5E73\u53F0\u7F13\u5B58] ${platform} ${(songInfo == null ? void 0 : songInfo.name) || ""} \u547D\u4E2D ${crossCached.result.sourcePlatform} \u4F46\u63A2\u6D3B\u5F02\u5E38(${e.code || "?"})\uFF0C\u6309\u7F13\u5B58\u5931\u6548\u5904\u7406`);
+            }
             if (!stillPlayable) {
               deleteCrossFallbackCached(platform, songInfo, quality);
               logInfo(`[\u8DE8\u5E73\u53F0\u7F13\u5B58] ${platform} ${(songInfo == null ? void 0 : songInfo.name) || ""} \u547D\u4E2D ${crossCached.result.sourcePlatform} \u4F46 URL \u5DF2\u5931\u6548\uFF0C\u5DF2\u5220\u7F13\u5B58\u91CD\u65B0\u8D70\u8DE8\u5E73\u53F0\u94FE\u8DEF`);
@@ -7834,6 +7880,10 @@ var __lxSourceBundle = (() => {
             const policy = crossFallbackPolicy(e);
             if (!policy.fallback) {
               logDebug(`[\u8DE8\u5E73\u53F0] \u4E0D\u515C\u5E95: ${policy.reason}\uFF08code=${extractErrorCode(e) || "?"}\uFF09`);
+              if (fallbackStarted) {
+                if (fallbackDone && fallbackErr) settleErr(fallbackErr);
+                return;
+              }
               settleErr(e);
               return;
             }
@@ -7857,7 +7907,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/core/25-handlers.js
+
   var require_handlers = __commonJS({
     "src/core/25-handlers.js"(exports, module) {
       var { utils } = require_host();
@@ -7941,7 +7991,7 @@ var __lxSourceBundle = (() => {
         const maxQuality = spec.maxQuality;
         const anchors = Array.isArray(spec.anchors) ? spec.anchors.slice() : ["songmid", "id"];
         const endpoints = Array.isArray(spec.endpoints) ? spec.endpoints.slice() : [];
-        const hostSet = /* @__PURE__ */ new Set();
+        const hostSet = new Set();
         for (const u of endpoints) {
           const m = /^https?:\/\/([^/:?#]+)/i.exec(u);
           if (m) hostSet.add(m[1].toLowerCase());
@@ -7965,8 +8015,8 @@ var __lxSourceBundle = (() => {
           qualitys: providerQualitys(maxQuality),
           platforms: Array.isArray(spec.platforms) ? spec.platforms.slice() : ["kw", "wy", "tx", "mg", "kg"],
           anchors,
-          // v9.15.0：无平台 ID 锚点的源只能靠歌名/歌名+歌手搜索匹配；显式派生成 matchMode，
-          // 供健康排序与竞速区分「原生 ID 命中」和「搜索匹配」（后者不得优先结算）。
+
+
           matchMode: spec.matchMode || (anchors.length === 0 ? "search" : "id"),
           chain: lifecycle === PROVIDER_LIFECYCLE.ACTIVE ? Object.freeze(Object.assign({}, spec.chain || {})) : Object.freeze({}),
           upstreamGroup: spec.upstreamGroup || id,
@@ -7981,7 +8031,7 @@ var __lxSourceBundle = (() => {
           minQuality: spec.minQuality || null,
           maxQualityByPlatform: spec.maxQualityByPlatform ? Object.assign({}, spec.maxQualityByPlatform) : null,
           identityStrict: spec.identityStrict === true,
-          // v10.0.0 Manifest v2：探针/端点/故障域/交付平台随清单进入 handler，探针与契约不再手写第二份。
+
           probe: spec.probe ? JSON.parse(JSON.stringify(spec.probe)) : null,
           endpoints,
           faultDomain: spec.faultDomain || spec.upstreamGroup || id,
@@ -8063,8 +8113,8 @@ var __lxSourceBundle = (() => {
           try {
             res = await httpRequestWithRetry(`${XINGHAI_BACKEND_APIS[i]}?${query}`, {
               method: "GET",
-              // v8.4 修复：上游 token 校验升级——自定义 X-Token 被判"无效/过期，请使用官方版本"返回 403；
-              // 实测不带 X-Token 的第三方调用放行(200，受总 QPS 限，notice 要求标注来源)。故不再发送自定义 token。
+
+
               headers: {
                 "X-Client": "lx-aggregate/12.0",
                 "User-Agent": "LX-Music-Mobile"
@@ -8321,7 +8371,7 @@ var __lxSourceBundle = (() => {
           method: "GET",
           headers: { "Content-Type": "application/json", "User-Agent": getMobileUserAgent(), "X-Request-Key": requestKey },
           timeout: resolveColdStartTimeout(cfg("coldStartTimeoutMs", 5e3), cfg("raceBudgetMs", 12e3)),
-          // v8.14.1：冷启动超时不得超过总预算
+
           cancelToken
         });
         const body = res.body;
@@ -8353,7 +8403,7 @@ var __lxSourceBundle = (() => {
             singer: (songInfo == null ? void 0 : songInfo.singer) || "",
             album: (songInfo == null ? void 0 : songInfo.album) || "",
             duration: (songInfo == null ? void 0 : songInfo.duration) || 0,
-            // R77（R76-P2-02）：App 只发 interval（"mm:ss"），旧实现只读 duration → 恒发 interval=0。
+
             interval: normalizeDurationSec((_b = songInfo == null ? void 0 : songInfo.duration) != null ? _b : songInfo == null ? void 0 : songInfo.interval),
             source: platform === "kw" ? "kw" : String(platform || "kw")
           }), idFields), {
@@ -8433,8 +8483,11 @@ var __lxSourceBundle = (() => {
         try {
           return await qingliangTxBackupGetUrl(mid.trim(), cancelToken);
         } catch (backupErr) {
-          const err = new Error(`${ERROR_CODES.NOT_FOUND}: \u6674\u4EAEtx\u4E3B\u7EBF\u8DEF\u5931\u8D25(${primaryErr && primaryErr.message ? primaryErr.message : primaryErr})\uFF0C\u5907\u7EBF\u8DEF\u4EA6\u5931\u8D25(${backupErr && backupErr.message ? backupErr.message : backupErr})`);
-          err.code = ERROR_CODES.NOT_FOUND;
+          if (backupErr && (backupErr.name === "AbortError" || backupErr.code === ERROR_CODES.CANCELED || backupErr.code === ERROR_CODES.PREVIEW_FRAGMENT || backupErr.code === ERROR_CODES.PARAM_ERROR)) throw backupErr;
+          const pickCode = (e) => e && e.code && e.code !== ERROR_CODES.NOT_FOUND ? e.code : "";
+          const code = pickCode(backupErr) || pickCode(primaryErr) || ERROR_CODES.NOT_FOUND;
+          const err = new Error(`${code}: \u6674\u4EAEtx\u4E3B\u7EBF\u8DEF\u5931\u8D25(${primaryErr && primaryErr.message ? primaryErr.message : primaryErr})\uFF0C\u5907\u7EBF\u8DEF\u4EA6\u5931\u8D25(${backupErr && backupErr.message ? backupErr.message : backupErr})`);
+          err.code = code;
           err.detail = [primaryErr, backupErr];
           throw err;
         }
@@ -8619,7 +8672,8 @@ var __lxSourceBundle = (() => {
         const hit = matched.find((it) => {
           const d = normalizeDurationSec(it.duration || it.length || it.interval);
           return !wantSec || !d || Math.abs(d - wantSec) <= 5;
-        }) || matched[0];
+        });
+        if (!hit) return null;
         return {
           contentId: String(hit.contentId || hit.id || "").trim(),
           copyrightId: String(hit.copyrightId || "").trim()
@@ -9235,7 +9289,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/core/12-provider-contract.js
+
   var require_provider_contract = __commonJS({
     "src/core/12-provider-contract.js"(exports, module) {
       var { SOURCE_HANDLERS } = require_handler_registry();
@@ -9334,7 +9388,7 @@ var __lxSourceBundle = (() => {
         for (const id of toggleIds) if (!SOURCE_HANDLERS[id]) errors.push(`SOURCE_TOGGLES \u5B58\u5728\u672A\u767B\u8BB0\u6E90 ${id}`);
         const manifest = Array.isArray(PROVIDER_SPECS.all) ? PROVIDER_SPECS.all : [];
         if (manifest.length !== registered) errors.push(`PROVIDER_MANIFEST \u6570\u91CF ${manifest.length} \u4E0E SOURCE_HANDLERS ${registered} \u4E0D\u4E00\u81F4`);
-        const manifestIds = /* @__PURE__ */ new Set();
+        const manifestIds = new Set();
         for (const spec of manifest) {
           if (!spec || !spec.id) {
             errors.push("PROVIDER_MANIFEST \u5B58\u5728\u7F3A\u5C11 id \u7684\u89C4\u683C");
@@ -9351,7 +9405,7 @@ var __lxSourceBundle = (() => {
           }
         }
         for (const id of ids) if (!manifestIds.has(id)) errors.push(`${id}: \u7F3A\u5C11 PROVIDER_MANIFEST \u89C4\u683C`);
-        const upstreamGroups = /* @__PURE__ */ new Set();
+        const upstreamGroups = new Set();
         for (const id of ids) {
           const h = SOURCE_HANDLERS[id];
           if (!h || h.id !== id) {
@@ -9418,11 +9472,11 @@ var __lxSourceBundle = (() => {
         return { ok: true, registered, active: active.length, probation: probation.length, platforms: Object.keys(PLATFORM_QUALITIES), sharedInfrastructure: GENERATED_SHARED_INFRASTRUCTURE || { groups: [], domainExpiry: {} } };
       }
       var KNOWN_COVERAGE_GAPS = Object.freeze([
-        // v9.9（2026-12-18）：mg 已接入原生咪咕官方 PC listen v1.0（miguOfficial，mg:1）+
-        // 汽水 qs 兜底（qishuiFallback，mg:3），kg 已接入念心 MCP（nianxinMcp，kg:1）+
-        // 汽水 qs 兜底（qishuiFallback，kg:3）；mg/kg 零源/单源缺口解除，从缺口表移除。
-        // tx：登记 6 源（suyinKuwo/qingliangTx/luoyueTx/juheTx/nianxinMcp/qishuiFallback），
-        // juheTx 默认关闭（全域 429 挂起），实际可用 5 源，保留 tx 风险提示。
+
+
+
+
+
         Object.freeze({ platform: "tx", reason: "2026-12-18 \u590D\u6838\uFF1A\u767B\u8BB0\u516D\u6E90\uFF0CqingliangTx \u5907\u7528 xunhuisi.store \u53EF\u89E3\u6790\uFF1BluoyueTx \u53EF\u7528\uFF1BnianxinMcp\uFF08tx \u94FE\u5C3E\uFF09\u4E0E qishuiFallback\uFF08qs \u515C\u5E95\uFF09\u5DF2\u63A5\u5165\uFF1BsuyinKuwo \u8DE8\u6E90\u515C\u5E95\u4E0D\u7A33\uFF1BjuheTx \u9ED8\u8BA4\u5173\u95ED\uFF08\u5168\u57DF 429 \u6302\u8D77\uFF09\u2192 \u98CE\u9669 medium", risk: "medium", reviewAt: "2026-12-18", reviewEveryDays: 60 })
       ]);
       module.exports = {
@@ -9433,7 +9487,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/core/17-health-snapshot.js
+
   var require_health_snapshot = __commonJS({
     "src/core/17-health-snapshot.js"(exports, module) {
       var { PLATFORM_QUALITIES } = require_match();
@@ -9469,33 +9523,33 @@ var __lxSourceBundle = (() => {
             maxQuality: h.maxQuality,
             lifecycle: h.lifecycle,
             upstreamGroup: h.upstreamGroup,
-            // v10.4.0：共享网段/主机关联源（来自清单生成的 sharedInfrastructure 快照；无共享则为空数组）
+
             sharedInfrastructure: Array.isArray(h.sharedInfrastructure) ? h.sharedInfrastructure : [],
             auth: h.auth,
             reviewAt: h.reviewAt,
             platforms: h.platforms,
             enabled: effectiveEnabled(id),
-            // v8.14：开关权威拆分。App 必须能区分“用户关闭 / 系统自动关闭 / 休眠 / 默认关闭”，
-            // 不能再只拿 enabled=false 猜原因。
+
+
             userEnabled: isUserEnabled(id),
             autoOff: !!autoOff[id],
             offReason: offState.offReason,
             offAt: offState.offAt,
-            // 方案 6.2 I1：allowed/reason/code/until 与 computeEligibility 同源，只读不写状态。
+
             eligible: gate.eligible,
             eligibilityReason: gate.reason,
             eligibilityCode: gate.code,
             eligibilityUntilMs: gate.untilMs,
-            // R-12④：多平台源的逐平台只读资格（键=该源真正有链的平台）
+
             platformEligibility,
             autoOffReason: autoOffReason[id] || null,
             autoOffAt: autoOffAt[id] || 0,
             probeTargets: (probeState.lastTargets && probeState.lastTargets[id] || []).map((t) => __spreadProps(__spreadValues({}, t), { at: Number(probeState.lastProbeAt[id] || 0) })),
-            // F35：最近一次探测、下次探测时间与 ETA；没有调度时均为 0，UI 不编造时间。
+
             lastProbe: Number(probeState.lastProbeAt && probeState.lastProbeAt[id] || 0),
             nextProbe: Number(probeSchedule.nextAt || 0),
             probeEtaMs: probeSchedule.nextAt ? Math.max(0, probeSchedule.nextAt - Date.now()) : 0,
-            // F45/F46：本地限速/冷启动只读可见，不参与 eligible，更不触发自动关闭。
+
             localThrottle: peekThrottle(id),
             coldStart: h.coldStart ? (() => {
               const warmAt = Number(coldStartWarmAt.get(id) || 0);
@@ -9505,12 +9559,12 @@ var __lxSourceBundle = (() => {
             successRate: stats.successRate,
             avgTime: stats.avgTime,
             state: stats.state,
-            // v6.0：真实播放请求最后使用时间戳（App 五级分区'使用中'判定；0=从未用过）
+
             lastUsedAt: lastUsedAt.get(id) || 0,
-            // v4.0：样本计数（App 显示采样数；无样本的 successRate/avgTime 为 null → 显示"-"）
+
             reqCount: stats.reqCount,
             probeCount: stats.probeCount,
-            // v4.0：休眠状态（连续失败轮休眠，每 PROBE_WAKE_EVERY_ROUND 轮复活试探；App 显示"休眠中"）
+
             sleeping: !!probeState.sleeping[id],
             wakeEtaMs: (() => {
               if (!probeState.sleeping[id]) return 0;
@@ -9519,37 +9573,37 @@ var __lxSourceBundle = (() => {
               const remain = Math.max(0, PROBE_WAKE_EVERY_ROUND - (round - since));
               return remain * cfg("healthCheckIntervalMs", 6e5);
             })(),
-            // v4.0：版权/业务失败计数（无版权歌等；App 面板可在后续版本展示）
+
             copyrightFail: stats.copyrightFail,
-            // v4.0：按音质分档统计（面板后续版本可消费）
+
             byQuality: Object.fromEntries(Object.entries(stats.byQuality || {}).map(([q, v]) => [q, Object.assign({}, v, { lastProbeAt: Number(qualityLastProbeAt.get(`${id}|${q}`) || 0) })])),
-            // v8.14（F43）：质量档短路必须可见，不再只存在于链构建内部判断
-            // R-12④：用与 gate 同一平台（旧实现固定 platforms[0]，多平台源测的平台与 gate 不是同一个）
+
+
             qualityShortCircuit: Object.fromEntries(["128k", "320k", "flac", "flac24bit"].map((q) => [q, isQualityHopeless(id, q, gatePlatform, { setProbe: false })])),
-            // v7.0：播放实时摘除状态（连续播放失败被摘除；App 可显示"已摘除"）
+
             playDead: isPlayDead(id),
             resolveDead: isResolveDead(id),
-            // v4.0：限流状态（被限=连续429，App 显示"被限"而非"熔断"）
+
             rateLimited: !!getBreaker(id).rateLimited,
             rateLimitCount: getBreaker(id).rateLimitCount || 0,
-            // 第五轮审计：面板"限流中"必须能亮。rateLimited（连续 3 次被上游真拒）在串行使用中不可达——
-            // 第一次 429 就把 rateLimitUntil 推后 30s，后续请求被 canExecute 本地拦下、不构成新证据。
-            // 所以另给"当前是否处于退避期"的派生值供面板用，与"已被风控"这个强标记分开：
-            // rateLimitActive=true 表示"现在这个源不参与竞速"，rateLimited=true 表示"历史上被拒多次"。
+
+
+
+
             rateLimitUntil: getBreaker(id).rateLimitUntil || 0,
             rateLimitActive: (getBreaker(id).rateLimitUntil || 0) > Date.now(),
-            // v6.0：最近成功交付音质（音质协商链降档后诊断用）
+
             lastQuality: getBreaker(id).lastQuality || null,
-            // v7.0：健康分输出改 10 分制（0~10，一位小数）——内部评分仍为 0~1（排序/熔断逻辑不变），
-            // 仅快照输出 ×10 换算，配合 App 健康面板直观显示；负分保留（异常源 App 标红）
+
+
             healthScore: Number((score.score * 10).toFixed(1))
           };
         }
         const PLATFORM_GROUPS = {};
         const eligibleByPlatform = {};
         for (const p of Object.keys(PLATFORM_QUALITIES)) {
-          const all = /* @__PURE__ */ new Set();
-          const eligible = /* @__PURE__ */ new Set();
+          const all = new Set();
+          const eligible = new Set();
           for (const q of ["128k", "320k", "flac", "flac24bit"]) {
             for (const h of buildSourceChain(p, q, null, { setProbe: false })) eligible.add(h.id);
           }
@@ -9565,7 +9619,7 @@ var __lxSourceBundle = (() => {
             platformSummary[platform] = { degraded: false, reason: "no_active_sources", activeCount: 0, eligibleCount: 0, deadCount: 0, offCount: sourceIds.length, blockedCount: 0, degradedCount: 0 };
             continue;
           }
-          const eligible = eligibleByPlatform[platform] || /* @__PURE__ */ new Set();
+          const eligible = eligibleByPlatform[platform] || new Set();
           const eligibleSources = enabledSources.filter((id) => eligible.has(id));
           const blockedCount = enabledSources.length - eligibleSources.length;
           const offCount = sourceIds.length - enabledSources.length;
@@ -9611,7 +9665,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/core/17-health-check.js
+
   var require_health_check = __commonJS({
     "src/core/17-health-check.js"(exports, module) {
       var { PROVIDER_LIFECYCLE } = require_provider_meta();
@@ -9720,9 +9774,14 @@ var __lxSourceBundle = (() => {
         }
       }
       var HEALTH_CHECK_INITIAL_DELAY_MS = 60 * 1e3;
-      var inflightUrl = /* @__PURE__ */ new Map();
+      var inflightUrl = new Map();
+      function isFixedIdProbe(handlerSong) {
+        if (!handlerSong || typeof handlerSong !== "object") return false;
+        return [handlerSong.id, handlerSong.songmid, handlerSong.rid, handlerSong.hash].some((v) => v !== void 0 && v !== null && String(v).trim() !== "");
+      }
       function withProbeSong(handlerSong, song) {
         if (!handlerSong) return handlerSong;
+        if (isFixedIdProbe(handlerSong)) return handlerSong;
         const hs = Object.assign({}, handlerSong, { name: song });
         delete hs.singer;
         delete hs.duration;
@@ -9777,8 +9836,8 @@ var __lxSourceBundle = (() => {
         const roundNo = globalThis.__probeRound || 0;
         for (const pc of Object.values(cfg2)) {
           if (!pc || typeof pc !== "object") continue;
-          pc.twoSong = true;
           const targets = pc.probes || [pc];
+          pc.twoSong = targets.some((t) => !isFixedIdProbe(t.handlerSong));
           targets.forEach((t, i) => {
             const song = pool[(roundNo + i) % pool.length];
             if (t.handlerSong) t.handlerSong = withProbeSong(t.handlerSong, song);
@@ -9803,8 +9862,8 @@ var __lxSourceBundle = (() => {
           handlerPlatform: pc.handlerPlatform,
           handlerStyle: pc.handlerStyle,
           url: pc.url,
-          // v8.2 修复：method/body 漏透传——juheProbeCfg(juhe 五源)与 ikun 探针都是 POST 协议型源，
-          // 旧实现只透传 url/headers/check，实际发出 GET → 上游 404/405 误判失败（juhe 探测长期"失败"的隐藏原因之一）
+
+
           method: pc.method,
           body: pc.body,
           headers: pc.headers,
@@ -9817,9 +9876,11 @@ var __lxSourceBundle = (() => {
           const round = globalThis.__probeRound || 0;
           const songAt = (i) => pool[(round + i) % pool.length];
           if (probes.length < 2) {
-            const second = songAt(1);
-            probes = [Object.assign({}, probes[0], { songName: second, handlerSong: withProbeSong(probes[0].handlerSong, second) })];
-            probes.unshift(Object.assign({}, probes[0], { songName: songAt(0), handlerSong: withProbeSong(probes[0].handlerSong, songAt(0)) }));
+            if (!isFixedIdProbe(probes[0].handlerSong)) {
+              const second = songAt(1);
+              probes = [Object.assign({}, probes[0], { songName: second, handlerSong: withProbeSong(probes[0].handlerSong, second) })];
+              probes.unshift(Object.assign({}, probes[0], { songName: songAt(0), handlerSong: withProbeSong(probes[0].handlerSong, songAt(0)) }));
+            }
           } else {
             probes = probes.map((p, i) => {
               const song = songAt(i);
@@ -9865,7 +9926,7 @@ var __lxSourceBundle = (() => {
                 body: p.body,
                 timeout: probeTimeout,
                 follow_max: 5
-                // v1.0 P0：统一跟随302，修复wyOuter(outer 302→mp3)被误判失败
+
               });
               let usable2 = p.checkRes ? p.checkRes(res) : p.check ? p.check(res.body) : true;
               if (usable2 && typeof p.extractUrl === "function") {
@@ -9895,7 +9956,7 @@ var __lxSourceBundle = (() => {
           const outcome = passCount > 0 ? "PASS" : failCount > 0 ? "FAIL" : "UNKNOWN";
           const usable = outcome === "PASS";
           const code = passCount > 0 ? "" : (results.find((r) => r.code) || {}).code || (outcome === "UNKNOWN" ? "PROBE_UNKNOWN" : "PROBE_FAIL");
-          recordProbeResult(id, usable, results.reduce((s, r) => s + r.duration, 0) / Math.max(results.length, 1));
+          if (outcome !== "UNKNOWN") recordProbeResult(id, usable, results.reduce((s, r) => s + r.duration, 0) / Math.max(results.length, 1));
           return {
             usable,
             outcome,
@@ -9911,7 +9972,7 @@ var __lxSourceBundle = (() => {
         } catch (e) {
           const classified = probeErrorOutcome(e);
           recordHealthEvent({ event: "probe_result", traceId, sourceId: id, ok: false, code: classified.code, latencyMs: 0, reason: classified.outcome });
-          recordProbeResult(id, false, 0);
+          if (classified.outcome !== "UNKNOWN") recordProbeResult(id, false, 0);
           return { usable: false, outcome: classified.outcome, code: classified.code, results: [], targets: [], passCount: 0, failCount: 0, unknownCount: 0, raw: null };
         }
       }
@@ -10045,7 +10106,7 @@ var __lxSourceBundle = (() => {
       function juheProbeCfg(platform, ids) {
         return {
           tier: "secondary",
-          // 每3轮一探（免费 worker，减少对限流中上游的打扰）
+
           useHandler: true,
           handlerPlatform: platform,
           handlerSong: __spreadValues({ name: "\u6674\u5929", singer: "\u5468\u6770\u4F26", duration: 271e3 }, ids)
@@ -10111,7 +10172,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/core/27-sources-admin.js
+
   var require_sources_admin = __commonJS({
     "src/core/27-sources-admin.js"(exports, module) {
       var { PROBE_PASS_REQUIRED } = require_health_check();
@@ -10231,7 +10292,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/core/37-health-constants.js
+
   var require_health_constants = __commonJS({
     "src/core/37-health-constants.js"(exports, module) {
       var { SOURCE_VERSION } = require_config();
@@ -10250,7 +10311,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/core/28-health-export.js
+
   var require_health_export = __commonJS({
     "src/core/28-health-export.js"(exports, module) {
       var { HEALTH_STATE_VERSION, HEALTH_STATE_SOURCE_VERSION, HEALTH_STATES, HEALTH_QUALITY_NUMBER_FIELDS, HEALTH_QUALITIES } = require_health_constants();
@@ -10300,12 +10361,12 @@ var __lxSourceBundle = (() => {
             playDead: {
               streak: Number(playDeadStreak.get(id) || 0),
               deadline: Number(playDeadDeadline.get(id) || 0),
-              // v8.16.4（疑-31）：触发档随快照走——不持久化的话重启后豁免面直接回退成「源级」，
-              // 表现为「重启后高档失败又把整源摘掉」。
+
+
               quality: playDeadQuality.get(id) || null
             },
-            // v8.16.2（R-12⑤）：取链摘除必须与播放摘除对称持久化——旧实现只导 playDead，
-            // 重启后「取链摘除」立即复活，而「播放摘除」保留，两种摘除的保护强度不一致。
+
+
             resolveDead: {
               streak: Number(resolveDeadStreak.get(id) || 0),
               deadline: Number(resolveDeadDeadline.get(id) || 0)
@@ -10348,7 +10409,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/core/18-health-persist.js
+
   var require_health_persist = __commonJS({
     "src/core/18-health-persist.js"(exports, module) {
       var { version } = require_host();
@@ -10610,7 +10671,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/core/41-source-config.js
+
   var require_source_config = __commonJS({
     "src/core/41-source-config.js"(exports, module) {
       var { PLATFORM_QUALITIES } = require_match();
@@ -10630,9 +10691,9 @@ var __lxSourceBundle = (() => {
             type: "music",
             actions: actionsForPlatform(platform),
             qualitys: REPORT_QUALITIES[platform] || ["128k"],
-            // v1.0 P0-6：按真实能力裁剪
-            // P1：显式声明换源所有权。本脚本内部已有跨平台兜底（tx→wy→kw），
-            // 声明 source 后 App 不再重复搜索其他平台，避免同一平台被两层各搜一次。
+
+
+
             fallbackOwner: "source"
           };
         }
@@ -10643,7 +10704,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/core/42-action-router.js
+
   var require_action_router = __commonJS({
     "src/core/42-action-router.js"(exports, module) {
       var { getHealthEvents, recordHealthEvent, getHealthEventSeq, attachHealthTrace, clipText } = require_events();
@@ -10702,7 +10763,7 @@ var __lxSourceBundle = (() => {
           if (!SOURCE_HANDLERS[id]) {
             return Promise.resolve({ ok: false, id, code: ERROR_CODES.UNSUPPORTED_ACTION, reason: "UNKNOWN_SOURCE" });
           }
-          const quality2 = info && info.quality || "128k";
+          const quality2 = String(info && info.quality || "128k").trim().toLowerCase() || "128k";
           const ok = !!(info && info.ok === true);
           if (ok) {
             recordSuccess(id, Number(info && info.latencyMs) || 0, quality2, { playback: true });
@@ -10750,7 +10811,14 @@ var __lxSourceBundle = (() => {
           logInfo(`[config] \u70ED\u66F4\u65B0\u914D\u7F6E\uFF1A${JSON.stringify(updated)}`);
           if (Object.keys(updated).length) recordHealthEvent({ event: "config_change", reason: "config", code: Object.keys(updated).join(",") });
           if (updated.breakerThreshold !== void 0) {
-            for (const [, b] of breakerMap) b.failureCount = 0;
+            for (const [, b] of breakerMap) {
+              b.failureCount = 0;
+              if (b.byQuality && typeof b.byQuality === "object") {
+                for (const qb of Object.values(b.byQuality)) {
+                  if (qb && qb.breaker) qb.breaker.failureCount = 0;
+                }
+              }
+            }
             logInfo(`[config] \u7194\u65AD\u9608\u503C\u5DF2\u66F4\u65B0\uFF0C\u6240\u6709\u6E90\u5931\u8D25\u8BA1\u6570\u5DF2\u91CD\u7F6E`);
           }
           if (updated.cacheTtlMs !== void 0) {
@@ -10802,7 +10870,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/legacy.js
+
   var require_legacy = __commonJS({
     "src/legacy.js"(exports, module) {
       var { SOURCE_TOGGLES, userEnabled, autoOff, autoOffReason, autoOffAt, isUserEnabled, effectiveEnabled, runtimeToggles, manualOff, manualOffAt } = require_source_switch();
@@ -10852,16 +10920,16 @@ var __lxSourceBundle = (() => {
       send(EVENT_NAMES.inited, {
         status: true,
         openDevTools: false,
-        // P2：显式声明桥媒体信封能力；App 只对该脚本的二进制请求启用 base64 信封
+
         mediaEnvelope: 2,
         sources: SOURCE_CONFIG
       });
-      logInfo(`\u8C46\u5305\u5B9A\u5236\u805A\u5408\u97F3\u6E90 v10.10.0 \u5DF2\u52A0\u8F7D\uFF0819 \u767B\u8BB0 / 19 \u4E0A\u94FE / 0 \u89C2\u5BDF\uFF0C\u9ED8\u8BA4\u5F00\u542F 16\uFF1BcxzjaWy/yunmgeKw \u53EF\u5728 App \u914D\u7F6E token \u540E\u624B\u52A8\u5F00\u542F\uFF0CqishuiFallback \u9ED8\u8BA4\u5173\u95ED\u53EF\u5728\u6E90\u7BA1\u7406\u624B\u52A8\u5F00\u542F\uFF09\uFF1BProvider Contract + \u751F\u547D\u5468\u671F\u6CBB\u7406 + \u771F\u53D6\u6D88\uFF1B\u5355\u6587\u4EF6\u6784\u5EFA\uFF09\uFF0C\u4E0A\u62A5 ${Object.keys(SOURCE_CONFIG).length} \u4E2A\u97F3\u6E90\uFF08\u5386\u53F2\u7248\u672C\u89C1 docs/CHANGELOG.md\uFF09`);
+      logInfo(`\u8C46\u5305\u5B9A\u5236\u805A\u5408\u97F3\u6E90 v10.11.0 \u5DF2\u52A0\u8F7D\uFF0819 \u767B\u8BB0 / 19 \u4E0A\u94FE / 0 \u89C2\u5BDF\uFF0C\u9ED8\u8BA4\u5F00\u542F 16\uFF1BcxzjaWy/yunmgeKw \u53EF\u5728 App \u914D\u7F6E token \u540E\u624B\u52A8\u5F00\u542F\uFF0CqishuiFallback \u9ED8\u8BA4\u5173\u95ED\u53EF\u5728\u6E90\u7BA1\u7406\u624B\u52A8\u5F00\u542F\uFF09\uFF1BProvider Contract + \u751F\u547D\u5468\u671F\u6CBB\u7406 + \u771F\u53D6\u6D88\uFF1B\u5355\u6587\u4EF6\u6784\u5EFA\uFF09\uFF0C\u4E0A\u62A5 ${Object.keys(SOURCE_CONFIG).length} \u4E2A\u97F3\u6E90\uFF08\u5386\u53F2\u7248\u672C\u89C1 docs/CHANGELOG.md\uFF09`);
       startHealthCheck();
       if (typeof module !== "undefined" && module.exports) {
         module.exports = {
           computeHealthScore,
-          // v4.0：UA 池轮换（供测试/巡检验证轮换生效）
+
           getMobileUserAgent,
           sortChainByHealth,
           buildSourceChain,
@@ -10870,18 +10938,18 @@ var __lxSourceBundle = (() => {
           recordSuccess,
           recordFailure,
           recordRateLimit,
-          // v8.14（F41）：按档限流审计需要直接驱动 429 记账
+
           recordBusinessFail,
-          // v8.10.2：导出供测试断言半开收口
+
           ERROR_CODES,
           QUALITY_PRIORITY,
-          // v3.0：探测巡检增强（分级轮次 + 休眠复活 + 配置构建）
+
           tierShouldProbe,
           applyProbeResult,
           buildProbeConfig,
-          // v6.0：导出供测试断言探测清单过滤（关闭源不探测/自愈闭环保留）
+
           SOURCE_HANDLERS,
-          // v8.8：导出供测试断言源标签（batch/coldStart）
+
           PROVIDER_CONTRACT,
           PROVIDER_LIFECYCLE,
           KNOWN_COVERAGE_GAPS,
@@ -10890,10 +10958,10 @@ var __lxSourceBundle = (() => {
           probeSchedule,
           runtimeToggles,
           SOURCE_TOGGLES,
-          // v8.6：导出供测试/巡检断言各源默认开关状态（A 方案默认开启源必须可见）
-          // v3.0：健康统计快照（App 健康面板/巡检消费）
+
+
           getHealthSnapshot,
-          // P3：宿主持久化协议（只含健康元数据，不含 URL/歌名）
+
           exportHealthState,
           restoreHealthState
         };
@@ -10904,11 +10972,11 @@ var __lxSourceBundle = (() => {
             computeQualityHealthScore,
             canExecute,
             qualitySkipProbeAt,
-            // v8.15（P0/P1）：策略单测钩子（只读 + 直接驱动纯策略，不参与生产调用）
+
             noteQualityCeiling,
             getQualityCeiling,
             qualityCeilingMap,
-            // v9.1.6（K03）：源级备档与链构建（供 K03 回归断言直接驱动）
+
             getQualityCeilingBySource,
             qualityCeilingBySourceMap,
             buildSourceChain,
@@ -10927,33 +10995,33 @@ var __lxSourceBundle = (() => {
             sniffAudioBytes,
             qualityFromDelivery,
             qualityConfidenceOf,
-            // L4：L0 形态归一 + 单一判定（纯函数，供 r-admission 断言）
+
             toBytes,
             kindOf,
             mediaEnvelopeErrorCode,
-            // L4 裁决层：唯一裁决入口 + 读侧查询 + 清账；probe 供桥模拟直接驱动
+
             admit,
             computeEligibility,
             previewCooldownMap,
-            // Batch 3：只读审计用
+
             skipReason,
             clearSourceLedger,
             probeAudioDelivery,
             probeByHeaders,
             verifyDelivery,
-            // K14：medium 尺寸比分支需要直接驱动
+
             successCache,
-            // P3：断言恢复不写缓存
+
             crossFallbackCache,
             crossPlatformOrder: CROSS_PLATFORM_ORDER,
             crossSearchPlatform,
             buildCrossTargetInfo,
             applyAdmission,
-            // K14：reducer 的 PASS/记账分支
+
             getHealthSnapshot,
-            // F42：取链/播放摘除分层断言
+
             trialMarkOf,
-            // v10.0.0：故障域 / 跨平台统一交付 / K32 播放反馈闭环测试钩子
+
             handleRequest,
             finalizeDelivery,
             actualDeliveryPlatform,
@@ -10966,31 +11034,31 @@ var __lxSourceBundle = (() => {
             clearCachedUrlsBySource,
             clearCrossFallbackCachedBySource,
             HEALTH_EVENT_FIELDS,
-            // S5b：策略校验需要能注入漂移的白名单
+
             assertEventFieldPolicy,
-            // S5b：白名单漂移必须加载即炸
+
             getHealthEventFieldAudit,
-            // S5b：未知/隐私字段计数（只读快照）
+
             qingliangTxGetUrl,
-            // A3d：试听标记必须有真实生产者，防「没人会置的开关」
+
             ADMISSION_POLICY,
             admissionLedger,
             suyinKuwoSearch,
-            // 供测试验证 D-31
-            // v8.11.2（覆盖率补测）：健康巡检主流程 L572-626 整段此前零覆盖——runHealthCheck 未导出，
-            // 只能从定时器间接触发（初始延迟 60s），测试无法稳定驱动。此处只读导出（healthHistory 返回副本）。
+
+
+
             runHealthCheck,
             nextHealthCheckDelay,
-            // F21：jitter 边界（可注入 rand 做确定性断言）
+
             hasActiveWork,
-            // F21：播放中暂停判定
+
             inflightCount,
-            // F21：断言构造“有播放流量”
+
             get inflightUrl() {
               return inflightUrl;
             },
             recordHealthEvent,
-            // 2.4 压测：注入事件验证容量/白名单（只读 action 不暴露写口）
+
             getHealthEvents,
             get healthHistory() {
               return healthHistory.slice();
@@ -11000,13 +11068,13 @@ var __lxSourceBundle = (() => {
               return USER_CONFIG.probeSongPool.slice();
             },
             suyinKuwoGetUrl,
-            // 供测试验证 D-31 端到端：兜底档日志是否落
+
             setCachedUrl,
-            // 供测试构造脏缓存（复现"槽位是 flac、内容是 128k"的历史条目）
+
             buildCacheKey,
             breakerMap,
             recordRateLimit,
-            // D-04 回归：半开态遇 429 必须收口回 open（否则永久卡死）
+
             playDeadStreak,
             playDeadQuality,
             resolveDeadStreak,
@@ -11014,39 +11082,39 @@ var __lxSourceBundle = (() => {
             isResolveDead,
             bumpResolveDead,
             bumpPlayDead,
-            // v8.16.4：按档位归因回归（RF21）
+
             toggleSource,
             get playDeadDeadline() {
               return playDeadDeadline;
             },
             qualityShortCircuitKey,
             buildQualityChain,
-            // N3（F12）：降档链构造，只读
+
             runtimeToggles,
-            // v8.11.5 收尾：断言内临时开/关源（用完还原）
+
             fallbackRace,
-            // D-08：单链分支硬上限回归（可传入只含 1 个源的自造链）
+
             cfg,
-            // D-05/D-06：配置白名单与布尔键 `??` 语义（只读求值，不改值）
+
             setFailCached,
-            // N4（F10）：构造失败缓存条目
+
             getFailCachedEntry,
-            // N4（F10）：读取时按 TTL 判过期
+
             get failCache() {
               return failCache;
             },
-            // N4：只用于把 ts 往前挪，模拟 5 分钟流逝
-            // v8.16.2：通读修复的只读/直调钩子
+
+
             noteQualityDowngrade,
-            // R-02：质量档降级样本入账（纯策略，供断言短路生效）
+
             isAudioPlayable,
-            // R-12⑦：206 也必须核对 content-type
+
             tryCrossPlatformFallback,
-            // R-09：跨平台可取消（传入 token 断言 settle 后不再打上游）
+
             crossFallbackPolicy,
-            // R-10：兜底结构化判据（纯函数，断言文案不再决定行为）
+
             durationHints,
-            // R-12②：子源时长旁路回填（断言不再写调用方对象）
+
             setDurationHint
           }),
           enumerable: false
@@ -11055,7 +11123,7 @@ var __lxSourceBundle = (() => {
     }
   });
 
-  // src/80-entry.js
+
   var require_entry = __commonJS({
     "src/80-entry.js"(exports, module) {
       var core = require_legacy();

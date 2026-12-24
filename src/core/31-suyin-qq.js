@@ -1,6 +1,5 @@
 // ============================================================
 // v9.0 业务层 · 31-suyin-qq（溯音 QQ 线路（取链、songId 解析、音质映射））
-// v9.12.0：依赖已显式化（直接 import canonical 模块）；不再通过 dep(name)/legacy 注入
 // ============================================================
 const { ERROR_CODES } = require("./02-error-codes.js");
 const { USER_CONFIG } = require("./02-config.js");

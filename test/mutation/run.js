@@ -89,7 +89,7 @@ const MUTANTS = [
   {
     id: 'MU12',
     name: '整链失败不写短失败缓存（同歌重播反复白跑降级链）',
-    from: '  setFailCached(failKey, lastFailCode, failTtl);',
+    from: '  if (!localOnly) setFailCached(failKey, lastFailCode, failTtl);',
     to: '  void 0;',
   },
   {
@@ -129,8 +129,8 @@ const MUTANTS = [
     id: 'MU15',
     name: '音质短路到期不放行（qualityShortCircuitProbeMs 形同虚设，该档永久被跳过）',
     // v9.12：23-chain-state 已直接 import 36-runtime-state 的 qualitySkipProbeAt（不再经 dep()）
-    from: "if (Date.now() >= qualitySkipProbeAt.get(key)) { qualitySkipProbeAt.set(key, Date.now() + probeMs); return false; }",
-    to: "if (Date.now() >= qualitySkipProbeAt.get(key)) { qualitySkipProbeAt.set(key, Date.now() + probeMs); return true; }",
+    from: "if (Date.now() >= qualitySkipProbeAt.get(key)) {\n    if (o.setProbe !== false) qualitySkipProbeAt.set(key, Date.now() + probeMs);\n    return false;",
+    to: "if (Date.now() >= qualitySkipProbeAt.get(key)) {\n    if (o.setProbe !== false) qualitySkipProbeAt.set(key, Date.now() + probeMs);\n    return true;",
     gates: ['test/stress-round4.js'],
   },
   {

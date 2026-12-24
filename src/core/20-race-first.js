@@ -120,5 +120,4 @@ function raceFirst(launchers, opts = {}) {
   });
 }
 
-
 module.exports = { raceFirst };

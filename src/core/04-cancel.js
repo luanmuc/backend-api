@@ -2,7 +2,6 @@
 // v9.0 公共层 · 04-cancel
 // 职责：协作式取消令牌（QuickJS 无 AbortController）
 // 依赖：02-error-codes（CANCELED 码）
-// 来源：由 legacy.js 原样迁出（v9.0 第二刀）
 // ============================================================
 const { ERROR_CODES } = require("./02-error-codes.js");
 
@@ -64,6 +63,5 @@ function raceWithCancel(promise, token) {
     );
   });
 }
-
 
 module.exports = { createCancelToken, canceledError, throwIfCanceled, raceWithCancel };

@@ -1,6 +1,5 @@
 // ============================================================
 // v9.0 业务层 · 07-net（网络基建 / 缓存）
-// 来源：由 legacy.js 整块迁出（v9.0 第六刀 · 种子闭包新增 0）
 // ============================================================
 const { failCacheTtlForCode } = require("./05-verdict.js");
 const { canceledError, raceWithCancel, throwIfCanceled } = require("./04-cancel.js");

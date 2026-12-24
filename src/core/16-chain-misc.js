@@ -1,6 +1,5 @@
 // ============================================================
 // v9.0 业务层 · 16-chain-misc（链路杂项（健康间隔/音质档/交付置信/模板VIP））
-// v9.12.0：依赖已显式化（直接 import canonical 模块）；不再通过 dep(name)/legacy 注入
 // ============================================================
 const { ERROR_CODES } = require("./02-error-codes.js");
 const { httpRequestWithRetry, getMobileUserAgent, TIMEOUT_CONFIG, HTTP_URL_REGEX, upgradeToHttps } = require("./07-net.js");

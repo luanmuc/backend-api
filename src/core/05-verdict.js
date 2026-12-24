@@ -2,7 +2,6 @@
 // v9.0 业务层 · 05-verdict（错误码裁决 / 码表 / 兜底策略）
 // 职责：错误码→提示/缓存TTL/排序、交付性与记账裁决、跨平台兜底判据、试听片段/预览守卫策略
 // 依赖：02-error-codes（ERROR_CODES）、02-config（cfg）
-// 来源：由 legacy.js 原样迁出（v9.0 第四刀 · 引用闭包地图选批）
 // 说明：applyAdmission 未随本批迁移（依赖健康账本 getBreaker/recordSuccess/recordFailure）
 // ============================================================
 const { ERROR_CODES } = require("./02-error-codes.js");

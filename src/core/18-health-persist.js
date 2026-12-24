@@ -1,6 +1,5 @@
 // ============================================================
 // v9.0 业务层 · 18-health-persist（健康状态持久化（校验/序列化/版本/上限））
-// v9.12.0：依赖已显式化（直接 import canonical 模块）；不再通过 dep(name)/legacy 注入
 // ============================================================
 const { version } = require("./00-host.js");
 const { SOURCE_HANDLERS } = require("./26-handler-registry.js");
@@ -260,7 +259,6 @@ function applyHealthControls(controls) {
 }
 
 const HEALTH_FORBIDDEN_KEYS = /^(url|successurl|failcache|successcache|cache|songinfo|musicinfo|name|singer|account|cookie|token|headers|body)$/i;
-
 
 function parseHealthSourceVersion(v) {
   const parts = String(v || "").trim().split(".");

@@ -1,6 +1,5 @@
 // ============================================================
 // v9.0 业务层 · 08-media（媒体解析 / 交付验真）
-// 来源：由 legacy.js 整块迁出（v9.0 第六刀 · 种子闭包新增 0）
 // ============================================================
 const { version } = require("./00-host.js");
 const { logWarn, logDebug } = require("./01-log.js");
@@ -30,7 +29,6 @@ const {
   parseWavInfo,
 } = require("./08-media-parse.js");
 
-
 function sniffAudioBytes(body, headers, totalBytes, fullBody = false) {
   const ct = String((headers && headers["content-type"]) || "").toLowerCase();
   const out = { kind: "unknown", format: null, durationSec: null, bitrateKbps: null, totalBytes: 0 };
@@ -57,10 +55,11 @@ function sniffAudioBytes(body, headers, totalBytes, fullBody = false) {
   // v9.1.6（K31）：先取一次自带标签，供后续身份校验（拿不到不算错，只代表「无证据」）
   const tags = parseAudioTags(body);
   if (tags) { out.tagTitle = tags.title; out.tagArtist = tags.artist; }
-  // 1. 文本类优先判死
-  if (asciiAt(body, 0, "#EXTM3U")) { out.kind = "playlist"; out.format = "m3u8"; return out; }
+  // 1. 文本类优先判死：先跳过 UTF-8 BOM 与前导空白，否则 #EXTM3U 会漏判
   let s = 0;
-  while (s < body.length && s < 64 && (bAt(body, s) === 0x20 || bAt(body, s) === 0x0A || bAt(body, s) === 0x0D || bAt(body, s) === 0x09 || bAt(body, s) === 0xEF)) s++;
+  if (bAt(body, 0) === 0xEF && bAt(body, 1) === 0xBB && bAt(body, 2) === 0xBF) s = 3;
+  while (s < body.length && s < 64 && (bAt(body, s) === 0x20 || bAt(body, s) === 0x0A || bAt(body, s) === 0x0D || bAt(body, s) === 0x09)) s++;
+  if (asciiAt(body, s, "#EXTM3U")) { out.kind = "playlist"; out.format = "m3u8"; return out; }
   if (bAt(body, s) === 0x3C) { // '<'
     if (asciiAt(body, s, "<html") || asciiAt(body, s, "<!DOCTYPE") || asciiAt(body, s, "<?xml") || asciiAt(body, s, "<HTML")) {
       out.kind = "html"; return out;
@@ -78,8 +77,8 @@ function sniffAudioBytes(body, headers, totalBytes, fullBody = false) {
       out.flacChannels = flacInfo.channels;
       out.flacSampleRate = flacInfo.sampleRate;
     }
-    out.bitrateKbps = out.durationSec && totalBytes
-      ? Math.round((totalBytes * 8) / out.durationSec / 1000)
+    out.bitrateKbps = out.durationSec && out.totalBytes
+      ? Math.round((out.totalBytes * 8) / out.durationSec / 1000)
       : 1000;
     return out;
   }
@@ -92,19 +91,18 @@ function sniffAudioBytes(body, headers, totalBytes, fullBody = false) {
       out.oggCodec = ogg.codec;
       out.oggPreSkip = ogg.preSkip;
       if (out.durationSec && out.totalBytes) out.bitrateKbps = Math.round((out.totalBytes * 8) / out.durationSec / 1000);
-      else if (out.durationSec && totalBytes) out.bitrateKbps = Math.round((totalBytes * 8) / out.durationSec / 1000);
     }
     return out;
   }
   if (asciiAt(body, 4, "ftyp")) {
     out.kind = "audio"; out.format = "m4a";
     out.durationSec = parseMp4Duration(body);
-    if (out.durationSec && totalBytes) out.bitrateKbps = Math.round((totalBytes * 8) / out.durationSec / 1000);
+    if (out.durationSec && out.totalBytes) out.bitrateKbps = Math.round((out.totalBytes * 8) / out.durationSec / 1000);
     return out;
   }
   if (asciiAt(body, 0, "RIFF")) {
     out.kind = "audio"; out.format = "wav";
-    const wav = parseWavInfo(body, out.totalBytes || totalBytes);
+    const wav = parseWavInfo(body, out.totalBytes);
     if (wav) { out.durationSec = wav.durationSec; out.bitrateKbps = wav.bitrateKbps; }
     return out;
   }
@@ -114,11 +112,11 @@ function sniffAudioBytes(body, headers, totalBytes, fullBody = false) {
   if (mp3) {
     out.kind = "audio"; out.format = "mp3";
     out.durationSec = mp3.durationSec;
-    if (out.durationSec && totalBytes) {
+    if (out.durationSec && out.totalBytes) {
       // 平均码率必须用「总字节 ÷ 时长」——首帧标称码率不可信（实测首帧标 80k 实为 128k）
-      out.bitrateKbps = Math.round((totalBytes * 8) / out.durationSec / 1000);
-    } else if (totalBytes && mp3.bitrateKbps) {
-      out.durationSec = +((totalBytes * 8) / (mp3.bitrateKbps * 1000)).toFixed(1);
+      out.bitrateKbps = Math.round((out.totalBytes * 8) / out.durationSec / 1000);
+    } else if (out.totalBytes && mp3.bitrateKbps) {
+      out.durationSec = +((out.totalBytes * 8) / (mp3.bitrateKbps * 1000)).toFixed(1);
       out.bitrateKbps = mp3.bitrateKbps;
     } else {
       out.bitrateKbps = mp3.bitrateKbps;
@@ -126,7 +124,8 @@ function sniffAudioBytes(body, headers, totalBytes, fullBody = false) {
     return out;
   }
 
-  // 4. 兜底：content-type 声称是音频就认（不因解析失败误杀）
+  // 4. 兜底：content-type 声称是音频就认（不因解析失败误杀）；mpegurl/m3u8 是流播放列表，不是音频
+  if (/mpegurl|m3u8?/i.test(ct)) { out.kind = "playlist"; out.format = "m3u8"; return out; }
   if (/audio|octet|mpeg|mp3|flac|ogg|aac/.test(ct)) {
     out.kind = "audio";
     out.format = ct.includes("flac") ? "flac" : (ct.includes("mpeg") || ct.includes("mp3") ? "mp3" : "audio");
@@ -321,6 +320,11 @@ async function isAudioPlayable(audioUrl, timeoutMs = 3000, cancelToken = null) {
     // v8.16.2（R-12⑦）：旧实现 206 一律放行——Range 请求几乎都是 206，于是 content-type
     // 是 text/html / application/json 的「假音频」也被判可播。这里 206/200 同口径：
     // 有 content-type 就必须像音频；缺失时仍放行（不少 CDN 不返回该头，保持原宽容度）。
+    if (/mpegurl|m3u8?/i.test(ct)) {
+      const err = new Error(`${ERROR_CODES.STREAM_PLAYLIST}: 交付内容是流播放列表(content-type=${String(ct).slice(0, 64)})`);
+      err.code = ERROR_CODES.STREAM_PLAYLIST;
+      throw err;
+    }
     const looksAudio = /audio|octet|mpeg|mp3|flac|ogg|aac|mp4|m4a/i.test(ct);
     const looksText = /text\/|json|html/i.test(ct);
     // v9.1：200 与 206 口径对齐。此前两处不对称会**误杀**正常源（不是漏判，是错判）：
@@ -354,17 +358,11 @@ async function isAudioPlayable(audioUrl, timeoutMs = 3000, cancelToken = null) {
   }
 }
 
-
-
-
-
-
 function notAudioError(ct) {
   const err = new Error(`${ERROR_CODES.NOT_AUDIO}: 交付内容不是音频(content-type=${String(ct).slice(0, 64)})`);
   err.code = ERROR_CODES.NOT_AUDIO;
   return err;
 }
-
 
 // [compat-reexport-frozen] 兼容 re-export 冻结：08-media-parse 的解析函数 + 本模块的 assertDeliverableUrl/isAudioPlayable/notAudioError；canonical 分别为 08-media-parse / 08-media，内部调用一律直连 canonical，不再新增 re-export。
 module.exports = {

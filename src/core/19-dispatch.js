@@ -1,6 +1,5 @@
 // ============================================================
 // v9.0 业务层 · 19-dispatch（裁决/竞速/闸门（竞速、半开回退、节流、熔断计数））
-// v9.12.0：依赖已显式化（直接 import canonical 模块）；不再通过 dep(name)/legacy 注入
 // ============================================================
 const { verifyDelivery } = require("./15-verify.js");
 const { deliveryConfidenceMap, getDeliveryMeta, setDeliveryMeta } = require("./16-chain-misc.js");
@@ -169,7 +168,9 @@ async function wrapExecute(handler, platform, songInfo, quality, cancelToken) {
     logDebug(`[断路器] ${handler.id} ${quality || "128k"} 处于${(getBreaker(handler.id).byQuality[String(quality || "default")] || {}).breaker?.state || getBreaker(handler.id).state}状态，跳过`);
     // v6.0：熔断跳过打 isThrottleSkip 标记——catch 短路抛出，不再误记 recordRateLimit
     //（旧实现熔断期每轮跳过都虚增 rateLimitCount，App 面板限流计数被污染）
-    revertHalfOpenOnSkip(handler.id, quality); // D-34：half-open 恒 false，必须退回 open 否则永久卡死
+    // canExecute=false 有两种：真正熔断期（未消费 trial）或 half-open 的 trial 已被别的请求占用。
+    // 后一种绝不能在此时 revert，否则会把在飞 trial 打回 open 并刷新冷却；只有下方 throttleCheck /
+    // dead 检查是在本请求成功消费 trial 之后才失败的，才需要 revertHalfOpenOnSkip。
     const breakerSkip = new Error(`${ERROR_CODES.RATE_LIMIT}: 音源[${handler.name}]已熔断`);
     breakerSkip.code = ERROR_CODES.RATE_LIMIT;
     breakerSkip.sourceId = handler.id;
@@ -232,6 +233,8 @@ async function wrapExecute(handler, platform, songInfo, quality, cancelToken) {
     assertLosslessUrlNotObviousLossy(finalUrl, quality, handler.id);
     // v8.11：交付前真实性闸门——一次 Range(1KB) 拿真实字节判定「是不是音频 / 是不是只有试听片段」
     const verdict = await verifyDelivery(finalUrl, { platform, handlerId: handler.id, quality, songInfo, identityStrict: handler.identityStrict === true }, cancelToken);
+    // 验真期间可能被竞速取消（verifyDelivery 内部也会检查并抛 CANCELED）；这里兜底，取消请求不得进入 admit/记账
+    throwIfCanceled(cancelToken);
     if (verdict && verdict.ok === false) {
       const vErr = new Error(`${verdict.code}: ${CODE_HINT[verdict.code] || "交付校验未通过"}（${verdict.reason}）`);
       vErr.code = verdict.code;
@@ -276,7 +279,7 @@ async function wrapExecute(handler, platform, songInfo, quality, cancelToken) {
     // 「质量档短路」在最该生效的降级场景 100% 失效。改为：成功记在实交付档，
     // 同时给请求档记一条「交付不出该档」的确定性样本（不占请求分母）。
     const deliveredQuality = realQuality || String(quality || "128k").toLowerCase();
-    recordSuccess(handler.id, Date.now() - startTime, deliveredQuality);
+    recordSuccess(handler.id, Date.now() - startTime, deliveredQuality, { requestedQuality: quality });
     const reqQuality = String(quality || "128k").toLowerCase();
     if (deliveredQuality !== reqQuality && qualityRank(deliveredQuality) < qualityRank(reqQuality)) {
       noteQualityDowngrade(handler.id, reqQuality, deliveredQuality);
@@ -320,7 +323,6 @@ async function wrapExecute(handler, platform, songInfo, quality, cancelToken) {
   }
 }
 
-
 function revertHalfOpenOnSkip(sourceId, quality) {
   const b = getBreaker(sourceId);
   const q = quality ? qualityLedger(b, quality) : null;
@@ -332,6 +334,7 @@ function revertHalfOpenOnSkip(sourceId, quality) {
   }
   if (b.state === "half-open") {
     b.state = "open";
+    b.trialInFlight = false;
     b.lastFailureTime = Date.now();
     logWarn(`断路器[${sourceId}] 半开试探被本地拦截，退回熔断等待下次冷却`);
   }
@@ -379,15 +382,24 @@ function recordSuccess(sourceId, duration, quality, opts = {}) {
     recordRecentHealthSample(sourceId, quality, true, duration);
   }
   b.lastQuality = String(quality || "128k"); // v6.0：记录实际交付音质
-  const q = qualityLedger(b, quality);
-  // F40：半开试探成功只关闭命中的档位；源级聚合再看其他档是否仍不可达。
-  if (q.breaker.state === 'half-open' || q.breaker.state === 'open') {
-    q.breaker.state = 'closed';
-    q.breaker.failureCount = 0;
-    q.breaker.trialInFlight = false;
-    logWarn(`断路器[${sourceId}] ${quality || "128k"} 半开试探成功，恢复`);
+  // F40：半开试探成功关闭命中的档位；若请求档与实交付档不同（如请求 128k 实得 flac），
+  // 请求档的半开 trial 也已成功，必须一并复位，否则 trialInFlight 永远卡在 half-open。
+  const resetQualities = [quality];
+  if (opts.requestedQuality != null && String(opts.requestedQuality).toLowerCase() !== String(quality || "").toLowerCase()) {
+    resetQualities.push(opts.requestedQuality);
   }
-  if (b.state === 'half-open') { b.state = 'closed'; b.failureCount = 0; }
+  let recovered = false;
+  for (const qKey of resetQualities) {
+    const qItem = qualityLedger(b, qKey);
+    if (qItem.breaker.state === 'half-open' || qItem.breaker.state === 'open') {
+      qItem.breaker.state = 'closed';
+      qItem.breaker.failureCount = 0;
+      qItem.breaker.trialInFlight = false;
+      recovered = true;
+      logWarn(`断路器[${sourceId}] ${qKey || "128k"} 半开试探成功，恢复`);
+    }
+  }
+  if (!recovered && b.state === 'half-open') { b.state = 'closed'; b.failureCount = 0; }
   b.failureCount = 0;
   syncSourceBreaker(b);
   // v10.0.0：任一源成功即清除同故障域熔断记录。
@@ -498,7 +510,8 @@ function recordRateLimit(sourceId, quality, cooldownMs) {
   logDebug(`[${sourceId}] 429限流第${b.rateLimitCount}次，退避${backoff / 1000}s${b.rateLimited ? '（已标记被限）' : ''}`);
 }
 
-function recordFailure(sourceId, quality, opts = {}) {  const b = getBreaker(sourceId);
+function recordFailure(sourceId, quality, opts = {}) {
+  const b = getBreaker(sourceId);
   // v8.16.2（R-03）：真实播放失败只累计 playDead，不再进取链账本（req/fail/definitiveFail/成功率）。
   // 播放失败是「这次播放环境/CDN 出问题」的证据，不是「该源该档取链不可用」的证据；
   // 旧实现把它记进 byQuality 后，一次播放失败就能把 qualityShortCircuit 推高一格。

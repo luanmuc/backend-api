@@ -1,13 +1,13 @@
 // ============================================================
 // v9.0 业务层 · 15-verify（交付验真（时长/提示符/片段判定））
-// v9.12.0：依赖已显式化（直接 import canonical 模块）；不再通过 dep(name)/legacy 注入
 // ============================================================
 const { VERIFY_RANGE_BYTES } = require("./10-vendors.js");
 const { toBytes, mediaEnvelopeErrorCode, sniffAudioBytes, kindOf, parseOggLastGranule, parseMp4Duration, parseMp3Info } = require("./08-media.js");
 const { HTTP_URL_REGEX, httpRequest, getMobileUserAgent } = require("./07-net.js");
 const { ERROR_CODES } = require("./02-error-codes.js");
+const { throwIfCanceled } = require("./04-cancel.js");
 const { logDebug, logInfo } = require("./01-log.js");
-const { durationHintByKey, durationHintKey, normalizeDurationSec, normalizeKeyword } = require("./09-match.js");
+const { durationHintByKey, durationHintKey, normalizeDurationSec, normalizeKeyword, artistMatch } = require("./09-match.js");
 const { cfg } = require("./02-config.js");
 
 const VERIFY_MIN_ORIGINAL_SEC = 90;     // 原曲短于此不按比例判（防误杀原生短歌）
@@ -98,6 +98,14 @@ function checkDeliveryIdentity(info, ctx) {
         };
       }
     }
+    const wantSinger = String(ctx.songInfo?.singer || "").trim();
+    if (tagArtist && wantSinger && !artistMatch(wantSinger, tagArtist)) {
+      return {
+        ok: false, code: ERROR_CODES.MISMATCH,
+        reason: `交付音频自带标签歌手为「${tagArtist}」，与请求歌手「${wantSinger}」不符`,
+        evidence: "strong", info,
+      };
+    }
     return null;
   }
   // 无标签：区分「整曲」与「片段」。实测（2026-11-21）星海对
@@ -123,8 +131,10 @@ function checkDeliveryIdentity(info, ctx) {
 }
 
 async function verifyDelivery(audioUrl, ctx = {}, cancelToken = null) {
+  throwIfCanceled(cancelToken);
   if (!cfg("verifyDelivery", true)) return null;
   let probe = await probeAudioDelivery(audioUrl, cfg("verifyTimeoutMs", 3000), cancelToken);
+  throwIfCanceled(cancelToken);
   if (probe.ok === null) {
     // v9.9.1：首探「没跑完」不等于内容有问题，但也可能是节点慢导致的假放行。
     // 给一次更长超时的重试，仍无结论才走「拿不准就放行」。
@@ -133,6 +143,7 @@ async function verifyDelivery(audioUrl, ctx = {}, cancelToken = null) {
     if (retryMs > firstMs) {
       logDebug(`[验真] 首探未定论(${probe.reason || ""})，按 ${retryMs}ms 重试一次`);
       probe = await probeAudioDelivery(audioUrl, retryMs, cancelToken);
+      throwIfCanceled(cancelToken);
     }
   }
   if (probe.ok === null) {
@@ -185,7 +196,7 @@ async function verifyDelivery(audioUrl, ctx = {}, cancelToken = null) {
   // R87（2026-12-10 m4a 取证）：**过长的**同样是错曲，之前完全没人管。
   // 实测：点《晴天》（269s）→ `suyinKuwo` 给《晴天+告白气球》串烧 506.4s（HE-AAC 48kbps），
   // 旧判据只看「更短」，ratio 1.88、gap +237s 一路放行，交付的是 8 分半串烧。
-  // 阈值取 1.5 倍**且**多出 60s（双条件，与片段判据对称）：真实 Live / 加长版极少同时满足，
+  // 阈值取 1.5 倍**且**多出 180s（双条件，与片段判据对称）：真实 Live / 加长版极少同时满足，
   // 串烧、合辑、错曲（前后拼了别的歌）必然满足。
   if (realDur && origDur && origDur >= cfg("verifyMinOriginalSec", VERIFY_MIN_ORIGINAL_SEC)) {
     const overRatio = realDur / origDur;
@@ -402,6 +413,7 @@ async function probeAudioDelivery(audioUrl, timeoutMs = 3000, cancelToken = null
     }
     return { ok: hv.ok, code: hv.code, reason: hv.reason, info: hv.info, evidence: hv.evidence, statusCode: status, totalBytes };
   } catch (e) {
+    if (e && (e.canceled === true || e.code === ERROR_CODES.CANCELED || e.name === "AbortError")) throw e;
     const code = (e && e.code) ? e.code : ERROR_CODES.NETWORK_ERROR;
     // 只有 410/404 是确定结论（链接确实死了）才判死链换源，统一映射为 LINK_EXPIRED
     // —— 音频 CDN 的 404 语义就是"这条直链失效"，不是"歌不存在"（歌不存在发生在接口层）
@@ -432,7 +444,8 @@ async function probeByHeaders(audioUrl, timeoutMs = 1500, cancelToken = null) {
     });
     const cr = String((res.headers && res.headers["content-range"]) || "");
     const m = cr.match(/\/\s*(\d+)/);
-    let totalBytes = m ? (parseInt(m[1], 10) || 0) : (parseInt(String((res.headers && res.headers["content-length"]) || "0"), 10) || 0);
+    // 206 的 content-length 只是本次返回的分片长度（GET Range 0-0 时恒为 1），不能当总字节
+    let totalBytes = m ? (parseInt(m[1], 10) || 0) : (res.statusCode === 206 ? 0 : (parseInt(String((res.headers && res.headers["content-length"]) || "0"), 10) || 0));
     const hv = headerEvidence(res.headers || {}, totalBytes);
     return { hv, statusCode: res.statusCode, totalBytes, contentType: String((res.headers && res.headers["content-type"]) || "") };
   };
@@ -441,7 +454,10 @@ async function probeByHeaders(audioUrl, timeoutMs = 1500, cancelToken = null) {
     if (head.hv && head.hv.ok !== null) {
       return { ok: head.hv.ok, code: head.hv.code, reason: head.hv.reason, info: head.hv.info, evidence: head.hv.evidence, statusCode: head.statusCode, totalBytes: head.totalBytes, via: "HEAD" };
     }
-  } catch (e) { /* HEAD 被拒（405/超时）→ 退回只取头的 GET */ }
+  } catch (e) {
+    if (e && (e.canceled === true || e.code === ERROR_CODES.CANCELED || e.name === "AbortError")) throw e;
+    /* HEAD 被拒（405/超时）→ 退回只取头的 GET */
+  }
   try {
     const get = await tryOnce("GET", { Range: "bytes=0-0" });
     if (get.hv && get.hv.ok !== null) {
@@ -449,6 +465,7 @@ async function probeByHeaders(audioUrl, timeoutMs = 1500, cancelToken = null) {
     }
     return { ok: null, code: ERROR_CODES.NETWORK_ERROR, reason: "只取头也未取得可用证据", evidence: "weak", via: "GET-head" };
   } catch (e) {
+    if (e && (e.canceled === true || e.code === ERROR_CODES.CANCELED || e.name === "AbortError")) throw e;
     return { ok: null, code: ERROR_CODES.NETWORK_ERROR, reason: `只取头失败(${(e && e.code) || "NETWORK_ERROR"})`, evidence: "weak", via: "none" };
   }
 }
@@ -456,6 +473,9 @@ async function probeByHeaders(audioUrl, timeoutMs = 1500, cancelToken = null) {
 function headerEvidence(headers, totalBytes) {
   const ct = String((headers && headers["content-type"]) || "").toLowerCase();
   const info = { kind: "unknown", format: null, durationSec: null, bitrateKbps: null };
+  if (/mpegurl|m3u8?/i.test(ct)) {
+    return { ok: false, code: ERROR_CODES.STREAM_PLAYLIST, reason: `响应头声明流播放列表(${ct.split(";")[0]})`, evidence: "strong", info: { kind: "playlist", format: "m3u8", durationSec: null } };
+  }
   if (/json|html|text\/plain|xml/.test(ct)) {
     return { ok: false, code: ERROR_CODES.NOT_AUDIO, reason: `响应头声明非音频(${ct.split(";")[0]})`, evidence: "strong", info: { kind: "json", format: null, durationSec: null } };
   }

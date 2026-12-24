@@ -1,5 +1,21 @@
 # 版本历史（CHANGELOG）
 
+## v10.11.0 — 源本体通读缺陷修复（2026-12-24，本地提交）
+
+**范围**：对 `lx-source.js`/`src/` 本体做全量通读与冗余注释清理后，修复确认的 B1~B12 隐性缺陷与 7 项次级风险；不新增源/端点/域名、不改源名单与默认开启策略。契约不变：**19 登记 / 19 上链 / 0 观察，默认开启 16**；端点 32 条；HostKeeper 24 条；产物 `lx-source.js` **525848 bytes / 11143 行**，`@version 10.11.0`。
+
+- **注释清理**：梳理 46 个 core 模块 + legacy + providers，删除过时/重复/调试残留注释与注释中的失效行号（未改运行时行为）；`docs/AUDIT_MATRIX.md`、`docs/READTHROUGH.md` 同步新测试台账。
+- **单文件去注释**：`scripts/build-source.js` 构建后剥离 `lx-source.js` 正文 `//` 注释与 `/* @__PURE__ */` 注解（注释行替换为空行，保持 11143 行行号不变；仅保留 `/*! ... */` 宿主元数据头，`@description` 精简为一句）；`src/` 注释保留用于维护。去注释前后用 esbuild 压缩哈希校验代码完全等价，单文件由 550893 → **525848 bytes**。
+- **`17-health-check`（B1/B9）**：新增 `isFixedIdProbe`（`id/songmid/rid/hash` 非空视为固定 ID）；固定 ID 探针不轮换歌池、不再展开第二首，`buildProbeConfig` 以 `pc.twoSong = targets.some(t => !isFixedIdProbe(t.handlerSong))`；聚合/外层 `UNKNOWN` 结果不再写入 `recordProbeResult`（不计 `probeRequests`/健康分）。
+- **`08-media` / `15-verify`（B2/B3 + 次级）**：`sniffAudioBytes` 统一采用净化后的 `out.totalBytes`，分片/未知总字节不伪造 FLAC/OGG/M4A/WAV/MP3 时长；跳过 UTF-8 BOM/空白判 `#EXTM3U`；`mpegurl|m3u8` 响应头在 `headerEvidence` 返回 `STREAM_PLAYLIST`，`isAudioPlayable` 预筛同样以 `STREAM_PLAYLIST` 拒绝 HLS；`probeByHeaders` 206 无 `Content-Range` 时 `totalBytes=0`；`checkDeliveryIdentity` 在标题匹配后补歌手标签校验（不符 `SONG_MISMATCH`）；`verifyDelivery`/`probeAudioDelivery`/`probeByHeaders` 取消抛 `CANCELED`，`wrapExecute` 验真后兜底 `throwIfCanceled` 防取消污染账本。
+- **`19-dispatch` / `23-chain-state`（B5/B10 + 次级）**：`canExecute=false` 分支不再 `revertHalfOpenOnSkip`，避免把在飞 half-open trial 打回 open/续冷却；`revertHalfOpenOnSkip` 源级 half-open 分支清 `trialInFlight`；`recordSuccess` 在半开成功且请求档与实交付档不同（如 128k→flac）时同时复位请求档 breaker，避免 `trialInFlight` 卡死 half-open；本地拦截/取消不写失败缓存仍保持；`isQualityHopeless` 到期分支仅 `setProbe !== false` 时刷新 `qualitySkipProbeAt`（只读快照不推进探路窗口）。
+- **`15-verify` / `17-health-snapshot`（B4）**：健康快照只读分支不再写 `qualitySkipProbeAt` deadline（与 `setProbe:false` 配套）。
+- **`21-cross-search` / `22-chain` / `13-chain-helpers`（B6/B8/B11/B12）**：跨平台时长评分/目标信息兼容 `interval`/`songDuration`；`tryCrossPlatformFallback` 顶部对 `au` 直接抛原错误（au 零跨平台外呼），缓存探活 `isAudioPlayable` 用 try/catch 异常按失效回退；主平台 `.catch` 在 `!policy.fallback` 且 `fallbackStarted=true` 时等 fallback 完成，不因慢主平台晚到失败杀在飞跨平台；全失败缓存写入前 `localOnly = verdict==="CANCELED" || verdict==="PLAYBACK_DEAD"` 跳过 `setFailCached`。
+- **`25-handlers` / `30-suyin-extra` / `42-action-router`（B7 + 次级）**：`qingliangTx` 备用 catch 对 `AbortError/CANCELED/PREVIEW_FRAGMENT/PARAM_ERROR` 原样重抛，其余错误按“backup 非 NOT_FOUND 码 > primary 非 NOT_FOUND 码 > NOT_FOUND”并保留 `detail`；`miguSearchOnce` 删除无合适时长候选时 `|| matched[0]` 兜底；删除 `suyinMiguGetUrl` 中不带 quality 的死缓存读取；`reportPlayback` 回传档位小写化，`config` 更新 `breakerThreshold` 时清零各档 `breaker.failureCount`。
+- **测试**：新增 `test/audit/v1011-fixes.js` V01~V22 **22/0**（零外网 mock）；`test/audit/health-snapshot-eta.js` S11 对齐固定 ID 不轮换口径 **11/0**；`test/stress-round4.js` V5 隔离单源并断言半开成功回 `closed`；`test/mutation/run.js` 同步 MU12/MU15 新源码锚点。
+- **验证**：`node --check lx-source.js` OK；`v1011-fixes` **22/0**；`health-snapshot-eta` **11/0**；`npm test` **65 脚本 rc=0**；`verify:bundle` **8/0**；`manifest:check`/`inventory`/`api-surface` OK；`test:stress` **S12/0 + T14/0 + V138/0（164/0）**；`test:mutation --strict` **22 killed / 0 survived**；`docs-audit` 硬失败 0、`self-check` 通过。
+- **文档同步**：README、CHANGELOG、ARCHITECTURE、DEV_GUIDE、ITERATION_ROADMAP、SOURCE_AUDIT、SOURCE_LIFECYCLE、SOURCE_REGISTRY、AUDIT_PLAN_v10、STRESS_PLAN、TESTING、AUDIT_MATRIX、READTHROUGH、CI（L4.3 加 v1011-fixes）；App `docs/MUSIC_SOURCE_GUIDE.md` / `docs/CUSTOM_CHANGELOG.md` 版本注记同步（App 运行时零改动）。
+
 ## v10.10.0 — 生命周期裁决接入日报/告警 lifecycle-daily（2026-12-24，本地提交）
 
 **范围**：把 v10.9.0 的 `lifecycle-auto` 改单草案接进每日健康日报与告警闭环，让「证据 → 裁决 → 日报/告警」每天自动可见、无需另跑命令；**只展示/告警，不自动改 manifest**（19/19/0 预算冻结与一进一出仍需人工复核合入）。**不新增源/端点/域名，运行时行为不变**。契约不变：**19 登记 / 19 上链 / 0 观察，默认开启 16**；产物 `lx-source.js` **546383 bytes / 11075 行**，`@version 10.10.0`；端点 32 条；HostKeeper 24 条。

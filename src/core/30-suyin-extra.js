@@ -1,19 +1,15 @@
 // ============================================================
 // v9.0 业务层 · 30-suyin-extra（溯音补充线路（咪咕/QQ 取链与搜索词构造））
-// v9.12.0：依赖已显式化（直接 import canonical 模块）；不再通过 dep(name)/legacy 注入
 // ============================================================
 const { validateUrl } = require("./19-dispatch.js");
 const { ERROR_CODES } = require("./02-error-codes.js");
-const { HTTP_URL_REGEX, RETRY_TIMES, buildCacheKey, getCachedUrl } = require("./07-net.js");
+const { HTTP_URL_REGEX, RETRY_TIMES } = require("./07-net.js");
 const { httpGet } = require("./14-lyric.js");
 const { normalizeKeyword, songInfoMatch } = require("./09-match.js");
 
 async function suyinMiguGetUrl(songInfo, cancelToken = null) {
   if (!songInfo?.name) throw new Error(`${ERROR_CODES.PARAM_ERROR}: 溯音咪咕需要歌曲名`);
-  const cacheKey = buildCacheKey("mg", songInfo);
-  const cached = getCachedUrl(cacheKey);
-  // v7.0 (S1)：内部缓存命中返回裸 URL 字符串（validateUrl 只接受字符串；子源透出由外层统一组装）
-  if (cached && cached.url) return cached.url;
+  // 成功缓存统一由外层验真后按 quality 写入；此处不再读不带 quality 的死 key（永远不会命中）
   const keywords = buildSearchKeywords(songInfo);
   let lastError = null;
   for (const item of keywords) {

@@ -1,6 +1,5 @@
 // ============================================================
 // v9.10.0 业务层 · 32-suyin163（溯音163 取链适配，从 legacy.js 消化迁出）
-// v9.12.0：依赖已显式化（直接 import canonical 模块）；不再通过 dep(name)/legacy 注入
 // ============================================================
 const { ERROR_CODES } = require("./02-error-codes.js");
 const { RETRY_TIMES } = require("./07-net.js");

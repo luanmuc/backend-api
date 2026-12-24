@@ -1,6 +1,5 @@
 // ============================================================
 // v9.0 业务层 · 27-sources-admin（源开关与账本清理（toggleSource / clear 系列））
-// v9.12.0：依赖已显式化（直接 import canonical 模块）；不再通过 dep(name)/legacy 注入
 // ============================================================
 const { PROBE_PASS_REQUIRED } = require("./17-health-check.js");
 const { ERROR_CODES } = require("./02-error-codes.js");
@@ -38,8 +37,7 @@ function clearSourceLedger(source, opts = {}) {
   const scope = opts.scope || 'all';
   const handler = SOURCE_HANDLERS[source];
   if (!handler) return false;
-  // failCache 按平台前缀清（旧实现会误删所有平台的失败缓存：读 handler.platforms 清的是全部含前缀项，但
-  // 这里严格限定本 handler 的平台；同时补清 successCache，旧实现漏掉导致关源重开后还吃旧缓存）。
+  // 按本 handler 的平台前缀清失败缓存，并清掉该源的 successCache（关源重开后不得吃旧缓存）。
   const prefixes = (handler.platforms || []).map(p => `fail_${p}`);
   for (const k of Array.from(failCache.keys())) {
     if (!prefixes.length || prefixes.some(pre => k.includes(pre))) failCache.delete(k);

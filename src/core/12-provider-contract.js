@@ -1,6 +1,5 @@
 // ============================================================
 // v9.0 业务层 · 12-provider-contract（供应商契约校验（PROVIDER_CONTRACT / validateProviderContracts / 覆盖缺口））
-// v9.12.0：依赖已显式化（直接 import canonical 模块）；不再通过 dep(name)/legacy 注入
 // ============================================================
 const { SOURCE_HANDLERS } = require("./26-handler-registry.js");
 const PROVIDER_SPECS = require("../providers/index.js");

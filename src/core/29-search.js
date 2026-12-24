@@ -1,6 +1,5 @@
 // ============================================================
 // v9.0 业务层 · 29-search（聚合搜索入口（suyin 搜索与消息歌解析））
-// v9.12.0：依赖已显式化（直接 import canonical 模块）；不再通过 dep(name)/legacy 注入
 // ============================================================
 const { normalizeDurationSec } = require("./09-match.js");
 const { originalDurationSec, verifyDelivery } = require("./15-verify.js");
@@ -119,8 +118,6 @@ function setDurationHint(songInfo, sec) {
   const nk = durationHintNameKey(songInfo);
   if (nk) boundedMapSet(durationHintByKey, nk, v);
 }
-
-
 
 // [compat-reexport-frozen] 兼容 re-export 冻结：boundedMapSet / MEMORY_MAP_MAX canonical 为 36-runtime-state.js，内部已直连 36，不再新增。
 module.exports = {

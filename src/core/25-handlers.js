@@ -1,13 +1,11 @@
 // ============================================================
 // v9.0 业务层 · 25-handlers（平台处理器表（SOURCE_HANDLERS 与各平台取链/搜索入口））
-// v9.12.0：依赖已显式化（直接 import canonical 模块）；不再通过 dep(name)/legacy 注入
 // ============================================================
 const { utils } = require("./00-host.js");
 const PROVIDER_SPECS = require("../providers/index.js");
 const { order: GENERATED_PROVIDER_ORDER, sharedInfrastructure: GENERATED_SHARED_INFRASTRUCTURE } = require("../providers/generated.js");
 
 const PROVIDER_QUALITY_ORDER = ["128k", "320k", "flac", "flac24bit"];
-
 
 const CHANGQING_KW_URL_TEMPLATE = "https://musicapi.haitangw.net/music/kw.php?type=mp3&id={id}&level={level}";
 // 2026-12-20 实测：长青家族 wy 走独立 JSON 接口，主备主机同路径；sky=96kHz/24bit FLAC（其余档位 standard/exhigh/lossless）
@@ -96,8 +94,6 @@ const { kuwoOfficialGetUrl } = require("./24-kuwo-official.js");
 const { PROVIDER_AUTH, PROVIDER_LIFECYCLE } = require("./11-provider-meta.js");
 const { SOURCE_HANDLERS: HANDLER_REGISTRY } = require("./26-handler-registry.js");
 const { getQQSongId } = require("./31-suyin-qq.js");
-
-
 
 const PROVIDER_SPEC_BY_ID = Object.fromEntries(
   (PROVIDER_SPECS.all || []).map((spec) => [spec.id, spec])
@@ -668,8 +664,8 @@ async function qingliangTxGetUrl(platform, songId, quality, songInfo, cancelToke
       primaryErr = new Error(`${ERROR_CODES.NOT_FOUND}: 晴亮主线路未返回有效直链(code=${code || "?"})`);
     } catch (primaryCatch) {
       primaryErr = primaryCatch;
-      // 只有「线路不可用」类失败才切备用。以下三类必须原样上抛，换成备用会改变语义：
-      //   ①取消/超时（AbortError / CANCELED）——用户主动放弃，不是线路故障；
+      // 以下三类必须原样上抛，换成备用会改变语义：
+      //   ①取消（AbortError / CANCELED）——用户主动放弃，不是线路故障；
       //   ②PREVIEW_FRAGMENT——主线路**成功返回了链**但只有试听片段，交上层按片段策略处理；
       //   ③PARAM_ERROR——请求参数本身不合法，换线路也一样失败，徒增一次外呼。
       if (primaryErr && (primaryErr.name === 'AbortError'
@@ -686,8 +682,15 @@ async function qingliangTxGetUrl(platform, songId, quality, songInfo, cancelToke
   try {
     return await qingliangTxBackupGetUrl(mid.trim(), cancelToken);
   } catch (backupErr) {
-    const err = new Error(`${ERROR_CODES.NOT_FOUND}: 晴亮tx主线路失败(${primaryErr && primaryErr.message ? primaryErr.message : primaryErr})，备线路亦失败(${backupErr && backupErr.message ? backupErr.message : backupErr})`);
-    err.code = ERROR_CODES.NOT_FOUND;
+    // 取消/试听片段/参数错误必须原样上抛，不能包成 NOT_FOUND 改变上层语义
+    if (backupErr && (backupErr.name === "AbortError"
+      || backupErr.code === ERROR_CODES.CANCELED
+      || backupErr.code === ERROR_CODES.PREVIEW_FRAGMENT
+      || backupErr.code === ERROR_CODES.PARAM_ERROR)) throw backupErr;
+    const pickCode = (e) => e && e.code && e.code !== ERROR_CODES.NOT_FOUND ? e.code : "";
+    const code = pickCode(backupErr) || pickCode(primaryErr) || ERROR_CODES.NOT_FOUND;
+    const err = new Error(`${code}: 晴亮tx主线路失败(${primaryErr && primaryErr.message ? primaryErr.message : primaryErr})，备线路亦失败(${backupErr && backupErr.message ? backupErr.message : backupErr})`);
+    err.code = code;
     err.detail = [primaryErr, backupErr];
     throw err;
   }
@@ -712,7 +715,6 @@ async function qingliangTxBackupGetUrl(mid, cancelToken = null) {
   }
   return u;
 }
-
 
 async function luoyueTxGetUrl(platform, songId, quality, songInfo, cancelToken = null) {
   assertProviderPlatform(platform, ["tx"], "落月只注册了 tx");
@@ -804,13 +806,7 @@ function providerQualitys(maxQuality) {
   return PROVIDER_QUALITY_ORDER.slice(0, cap + 1);
 }
 
-
-
-
-
 const HUIBQ_API = "https://lxmusicapi.onrender.com";
-
-
 
 function resolveColdStartTimeout(coldRaw, totalRaw) {
   const totalMs = Math.min(Math.max(Number(totalRaw) || 12000, 1000), 15000);
@@ -824,8 +820,6 @@ const QINGLIANG_TX_URL = "https://music.lzmhhh.com/api/music/url";
 // 的 EXTRA["qq-dedicated"]（pdone/lx-music-source qingliang/latest.js L230），实测 mid=0039MnYb0qxYhV
 // 返回 {code:200, music_url:"https://isure6.stream.qqmusic.qq.com/C6000…m4a"}，Range 206 audio/mp4 6.5MB。
 const QINGLIANG_TX_BACKUP_URL = "https://api.xunhuisi.store/API/QQMusic/Song.php";
-
-
 
 function trialMarkOf(payload) {
   if (!payload || typeof payload !== "object") return false;
@@ -841,8 +835,6 @@ function trialMarkOf(payload) {
   if (rs0 === 1 || rs0 === "1") return true;
   return false;
 }
-
-
 
 const HUIBQ_FAIL_MSG_REGEX = /无法获取|获取失败|失败|错误|不存在|无效|error/i;
 
@@ -911,7 +903,8 @@ async function miguSearchOnce(keyword, name, singer, wantSec, cancelToken = null
   const hit = matched.find((it) => {
     const d = normalizeDurationSec(it.duration || it.length || it.interval);
     return !wantSec || !d || Math.abs(d - wantSec) <= 5;
-  }) || matched[0];
+  });
+  if (!hit) return null;
   return {
     contentId: String(hit.contentId || hit.id || "").trim(),
     copyrightId: String(hit.copyrightId || "").trim(),

@@ -1,6 +1,5 @@
 // ============================================================
 // v9.0 业务层 · 10-vendors（外部接口常量 / 供应商取链碎片）
-// 来源：由 legacy.js 整块迁出（闭包划分：20 个互不连通的孤岛分量，合计 22 定义）
 // ============================================================
 const { ERROR_CODES } = require("./02-error-codes.js");
 const { httpRequestWithRetry, getMobileUserAgent, TIMEOUT_CONFIG } = require("./07-net.js");

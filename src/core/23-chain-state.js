@@ -1,7 +1,6 @@
 // ============================================================
 // v9.10.0 业务层 · 23-chain-state（熔断/摘除/短路状态机：canExecute、半开试探、档位账本）
 // 从 22-chain 按职责拆出：只读写运行态裁决与健康账本，不参与链构建/取链编排。
-// v9.12.0：依赖已显式化（直接 import canonical 模块）；不再通过 dep(name)/legacy 注入
 // ============================================================
 const { cfg } = require("./02-config.js");
 const { logDebug } = require("./01-log.js");
@@ -130,7 +129,10 @@ function isQualityHopeless(sourceId, quality, platform, opts) {
     if (o.setProbe !== false) qualitySkipProbeAt.set(key, Date.now() + probeMs); // 首次达标即短路
     return true;
   }
-  if (Date.now() >= qualitySkipProbeAt.get(key)) { qualitySkipProbeAt.set(key, Date.now() + probeMs); return false; } // 到期放行探路
+  if (Date.now() >= qualitySkipProbeAt.get(key)) {
+    if (o.setProbe !== false) qualitySkipProbeAt.set(key, Date.now() + probeMs);
+    return false; // 到期放行探路；只读查询不得刷新探路窗口
+  }
   return true;
 }
 

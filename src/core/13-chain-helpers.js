@@ -1,6 +1,5 @@
 // ============================================================
 // v9.0 业务层 · 13-chain（链路辅助：试听/跳过/跨平台兜底）
-// v9.12.0：依赖已显式化（直接 import canonical 模块）；不再通过 dep(name)/legacy 注入
 // ============================================================
 const { songInfoMatch } = require("./09-match.js");
 const { extractErrorCode, crossFallbackPolicy } = require("./05-verdict.js");
@@ -97,7 +96,8 @@ function structuralSkipReason(source, quality, consumePlayDeadTrial) {
 
 async function getUrlWithCrossPlatformFallback(platform, songInfo, quality, traceId, cancelToken = null) {
   if (cancelToken) throwIfCanceledLocal(cancelToken);
-  if (!cfg("crossPlatformEnabled", true) || !songInfo?.name) {
+  // au 不参与跨平台：不读/写跨平台缓存，直接走主链
+  if (platform === "au" || !cfg("crossPlatformEnabled", true) || !songInfo?.name) {
     return getUrlWithFallback(platform, songInfo, quality, cancelToken);
   }
   const crossCached = getCrossFallbackCached(platform, songInfo, quality);
@@ -110,7 +110,13 @@ async function getUrlWithCrossPlatformFallback(platform, songInfo, quality, trac
      * getUrlWithCrossPlatformFallback 的签名只有 traceId），故用短超时封顶等待。 */
     const cachedUrl = crossCached.result && crossCached.result.url;
     if (cachedUrl && typeof cachedUrl === 'string') {
-      const stillPlayable = await isAudioPlayable(cachedUrl, 2000);
+      let stillPlayable = false;
+      try {
+        stillPlayable = await isAudioPlayable(cachedUrl, 2000);
+      } catch (e) {
+        stillPlayable = false;
+        logDebug(`[跨平台缓存] ${platform} ${songInfo?.name || ""} 命中 ${crossCached.result.sourcePlatform} 但探活异常(${e.code || "?"})，按缓存失效处理`);
+      }
       if (!stillPlayable) {
         deleteCrossFallbackCached(platform, songInfo, quality);
         logInfo(`[跨平台缓存] ${platform} ${songInfo?.name || ""} 命中 ${crossCached.result.sourcePlatform} 但 URL 已失效，已删缓存重新走跨平台链路`);
@@ -204,6 +210,11 @@ async function getUrlWithCrossPlatformFallback(platform, songInfo, quality, trac
       const policy = crossFallbackPolicy(e);
       if (!policy.fallback) {
         logDebug(`[跨平台] 不兜底: ${policy.reason}（code=${extractErrorCode(e) || "?"}）`);
+        // grace 定时器可能已经启动了跨平台救援；此时主平台晚到的失败不能杀掉在飞 fallback
+        if (fallbackStarted) {
+          if (fallbackDone && fallbackErr) settleErr(fallbackErr);
+          return;
+        }
         settleErr(e);
         return;
       }

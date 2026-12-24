@@ -308,7 +308,6 @@ function parseMp3Info(buf) {
   return { bitrateKbps: h.bitrateKbps, sampleRate: h.sampleRate, durationSec };
 }
 
-
 function readU64Le(buf, o) {
   return u32Le(buf, o) + u32Le(buf, o + 4) * 4294967296;
 }

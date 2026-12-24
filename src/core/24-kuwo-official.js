@@ -1,6 +1,5 @@
 // ============================================================
 // v9.0 业务层 · 24-kuwo-official（酷我官方线路（取链、搜索、音质转换））
-// v9.12.0：依赖已显式化（直接 import canonical 模块）；不再通过 dep(name)/legacy 注入
 // ============================================================
 const { httpRequest, HTTP_URL_REGEX, setCachedUrl, buildCacheKey } = require("./07-net.js");
 const { KUWO_CONVERT_API } = require("./10-vendors.js");
@@ -87,7 +86,8 @@ async function kuwoOfficialSearch(keyword, rn = 10, cancelToken = null) {
 
 async function kuwoOfficialConvert(rid, cancelToken = null) {
   if (!rid) throw new Error(`${ERROR_CODES.PARAM_ERROR}: 酷我官方缺少rid`);
-  const url = `${KUWO_CONVERT_API}?type=convert_url&rid=${encodeURIComponent(rid)}&format=mp3&response=url`;  const res = await httpRequestWithRetry(url, {
+  const url = `${KUWO_CONVERT_API}?type=convert_url&rid=${encodeURIComponent(rid)}&format=mp3&response=url`;
+  const res = await httpRequestWithRetry(url, {
     method: "GET",
     headers: { "User-Agent": getMobileUserAgent() },
     timeout: TIMEOUT_CONFIG.parse,
