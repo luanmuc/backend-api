@@ -1,6 +1,6 @@
 # 脚本索引（scripts/）
 
-> 34 个脚本（含 1 条 shell runner `v9-gate.sh`，其余为 .js）+ `scripts/lib/` 5 个子库文件（不计入以上顶层台账）+ 4 个 git hook 相关文件。**改任何脚本前先看「副作用」列**——有的会改文件、有的会起定时器、有的会打网络。
+> 36 个脚本（含 1 条 shell runner `v9-gate.sh`，其余为 .js）+ `scripts/lib/` 6 个子库文件（不计入以上顶层台账）+ 4 个 git hook 相关文件。**改任何脚本前先看「副作用」列**——有的会改文件、有的会起定时器、有的会打网络。
 > 单一真相原则：端点清单只认 `endpoint-registry.js`，开关只认 `source-toggles.js`，日期只认 `cn-date.js`。别在别的脚本里再抄一份。
 > v8.15.1 起本文件纳入 `docs-audit.js` 规则 22：脚本数、每个脚本行数、幽灵条目都会被门禁校验（登记不全直接报红）。
 
@@ -19,14 +19,15 @@
 |---|---|---|---|
 | `probe.js` (801) | 端点存活巡检：HTTP 探测 + 取链型端点做 Range 可播二次校验（`PAYLOAD_CHECKS`）+ mp3/flac 时长自检；输出 README 可用性表 | 手动 / CI dispatch | **改** `README.md`、`README_HEALTH.md`、追加 `docs/probe-history.jsonl` |
 | `probe-identity.js` (266) | **交付身份取证（K31 证据链）**：给定 mid 或按歌名搜索，走星海取链 → 跟 302 → `Range: bytes=0-32767` → 解 ID3v2 `TIT2`/`TPE1`/`TALB` 与 FLAC VORBIS `TITLE`/`ARTIST`，打印整曲总字节、首帧 hex、content-type 与判定（`OK`/`MISMATCH`/`NO-TAG`/`FAIL`）。判据与 `15-verify.js` 的 `checkDeliveryIdentity` 同源，但独立实现以便脱机取证 | 手动（需网络） | 只读网络，不写文件；**不进 `npm test`**（联网会抖） |
-| `health-daily.js` (602) | 健康日报：变化检测 + 分级 + 动作出口，产出 `docs/health-daily/<日期>.md/.json`（90 天清理） | CI 每日 | 新增当日日报文件；不碰 README |
+| `health-daily.js` (646) | **v10.10.0** 健康日报：变化检测 + 分级 + 动作出口，新增「生命周期自动裁决（改单草案，不改 manifest）」章节与 JSON `lifecycleAuto`（`buildLifecycleAuto` 复用 `lifecycle-auto.evaluateLifecycle`，只展示 actionable `items` 与 `blocked`），产出 `docs/health-daily/<日期>.md/.json`（90 天清理） | CI 每日 | 新增当日日报文件；不碰 README |
 | `pull-device-digests.js` (103) | 拉取公开仓 `lx-telemetry` 的真机摘要，写 `docs/device-digests.jsonl`（60 天滚动），供日报做 CI vs 真机对照 | CI 每日（日报前）；手动 | **覆写** `docs/device-digests.jsonl`；只读网络 |
 | `chain-sample.js` (77) | 每日出链抽样：调用 `source-audit.js --quick`，对**启用中的源**各测 1 首固定样例（128k），补「端点活着 ≠ 能出链」 | CI 每日（probe 之后）；手动 | **追加** `docs/chain-sample.jsonl`（同日同源覆盖、30 天滚动） |
 | `source-audit.js` (268) | 全源全接口深度巡检（比 probe 更细，逐源逐档真实取链 + Range 校验），`--include-probation` / `--strict` | 手动 | 只打日志 |
 | `candidate-audit.js` (342) | 新候选源实证半自动化：mock 加载 + 静态提取 + 报告草案 | 手动 | 产出报告草案（不写仓库文件） |
+| `source-intake.js` (352) | **v10.8.0 候选源准入体检流水线**：输入候选脚本路径/URL → Node `vm` 3s 沙箱 mock 加载（仅 lx mock 与基础 Buffer/URL/atob/同步定时器，不暴露 process/require/fs/fetch）→ 复用 `candidate-audit.staticExtract` 静态提取 → 8 道闸门（load-script / musicUrl-action / readable / no-auth / id-available / upstream-unique / platform-known / admission-slot）＋与现有 manifest/端点/HostKeeper 的 id/域名冲突、待同步新域、19/19 名额提示 → `intake-ready`/`manual`/`reject` 结论 + provider 草稿骨架 + nextSteps；`--id`/`--json`/`--out`；退出码 0 完成体检、1 参数/抓取/内部错误；`require` 无副作用、不加载产物 | 手动（新候选评估 / 源仓准入前体检） | 只读；传 URL 时有网络抓取；`--out` 会写指定报告文件；不写仓库文件、不登记源 |
 | `recheck-candidates.js` (202) | 判否候选恢复探测，**改** `docs/candidate-status.md` | CI 每日 | 覆写 candidate-status |
 | `ecosystem-scan.js` (178) | 抓 pdone 生态健康表，交叉验证本仓源状态（源列表由产物导出面读取，v8.15.1 起不再依赖正则） | CI 每日（schedule）；手动 | 只打日志 |
-| `health-alert.js` (73) | 读当日 `<date>.json` 生成 GitHub Issue 正文 | 被 health-daily 调用 | 无 |
+| `health-alert.js` (96) | **v10.10.0** 读当日 `<date>.json` 生成 GitHub Issue 正文：端点 `handle` 与生命周期 `lifecycleAuto.items` 任一非空即输出（生命周期段列裁决/证据/下一步，明示只出草案不改 manifest）；两者皆空保持 exit 0；旧 JSON/异常类型兼容 | 被 health-daily 调用 | 无 |
 | `verify-real-platforms.js` (83) | 真实 HTTP 宿主加载 `lx-source.js`，逐平台调 `musicUrl`，输出 `sourcePlatform/subSource/host`；`--all` / `--without-suyin` 用于区分兜底链 | 手动 | 只打日志，不写仓库文件 |
 | `verify-real-platform-chains.js` (106) | G7 真实平台 ID 链：先走 QQ/网易搜索拿 `songmid/id`，再隔离 `juheTx` / `wyOuter` 调 `musicUrl`，输出输入 ID、实际平台、子源、`subSourceName`、`trial`、host 与失败码 | 手动 | 只打日志，不写仓库文件 |
 
@@ -35,6 +36,7 @@
 | 脚本 | 职责 | 触发 | 副作用 |
 |---|---|---|---|
 | `source-pipeline.js` (237) | **源发现/复活/转正/维护流水线（v9.11.0）**：以 `src/providers/*` manifest 为真源（lifecycle/defaultEnabled/reviewAt/reviewEveryDays）输出 discover/resurrect/promote/maintain/rejected 五类队列；`--ecosystem <file>` 合并 `ecosystem-scan --json` 的新候选并按映射/判否/已接入归入 rejected；`--now YYYY-MM-DD` 可注入日期，`--json` 输出机器可读结果，默认人读报告；`require` 不加载产物、不启动定时器、无网络 | 例行源治理 / 新候选评估 / 复核到期检查；手动 | 只读 + 打印报告（不改文件） |
+| `lifecycle-auto.js` (424) | **v10.9.0 生命周期自动裁决（v10.10.0 起接日报/告警）**：读 manifest + `docs/chain-sample.jsonl`（复用 `lib/playable.js` 可播口径，`health-daily` 消费其 `evaluateLifecycle`）→ 7 日窗口/连续全失败/连续通过 → active 默认开 3 天全失败 `sleep` / 7 天 `demote` / 低成功率 `sleep`；休眠源 `revive`（auth=none 连胜3天或7日≥80%）/ `retire-review`；probation `promote`/`promote-blocked`/`retire-review`；证据过期>3 天 `hold(stale-evidence)`；输出逐源指标、改单草案与下一步命令；`--now`/`--chain`/`--json`/`--out`/`--strict`；`require` 安全、无网络、不改 manifest | 例行源治理 / 日度生命周期裁决；手动 | 只读；`--out` 写指定 JSON 报告；不改仓库文件、不改 manifest |
 | `generate-manifest.js` (200) | **v10.0.0 Manifest v2 生成器**：读 `src/providers/*.js` 校验必填字段/唯一 upstreamGroup/合法 handler，生成 `generated.js`（order/handlerNames/summary/toggles/probe/故障域/端点/交付平台/HostKeeper 清单）、`index.generated.js`、`docs/hostkeeper-allow.generated.txt`；`--check` 只验漂移不写文件 | `npm run manifest:gen` / `manifest:check`（已进 npm test） | 默认**写** 3 个生成物；`--check` 只读 + 漂移 exit 1 |
 | `check-hostkeeper-allow.js` (54) | **v10.0.0 HostKeeper 白名单派生检查**：解析 `docs/hostkeeper-allow.generated.txt` 对照 `/home/user/HostKeeper/repo/allow-default.list`，报告缺失域名；`--write` 自动追加；`--target` 可指定清单 | 手动 / v10 验收 | 只读；`--write` 会改 HostKeeper 清单文件 |
 | `self-check.js` (131) | 发布自检门 L2：`@version` ↔ logInfo 串、各平台 actions 声明、README/ROADMAP 三向同步 | 手动 / CI | 只读 + 报错退出 |
@@ -101,4 +103,5 @@ node scripts/dump-chain.js --json        # 链序变更后重生成 golden
 | `v9-gate.sh` (75) | v9 分组门禁 runner（v9.1-b）：`--group fast` = E0+L 分层+C2（0s）；`--group core`（默认）= fast + E1 抽样100 + E3 round3 + X 跨仓版本 + C1 App 契约（36s）；`--group stress` = core + E1 全量 + round4；`--full` 等价 stress | `npm run gate:v9` | 只读；C1 会 cd App 仓跑契约脚本 |
 | `ref-closure.js` (183) | 引用闭包地图（v9.0 拆包选批依据）：静态抽顶层定义的块范围 + 出边/入边/是否用公共层，输出枢纽 top15、叶子、近叶子；`--write` 写 `docs/V9_MODULE_MAP.md` | `npm run ref-map` / 拆包选批前 | 默认只读；`--write` 改 `docs/V9_MODULE_MAP.md` |
 | `lib/pdone-map.js` (13) | v9.11.0 `PDONE_TO_LOCAL` 单一映射（pdone 源名 → 本仓 provider id），`ecosystem-scan.js` 与 `source-pipeline.js` 共用；只读常量，避免两份映射漂移 | 被两脚本 require | 无 |
+| `lib/playable.js` (17) | **v10.10.0 可播口径单一真相**：`isPlayableLabel`（200/206 + 音频/octet-stream 或显式魔数标签；拒绝 HTML/404 假绿） | `health-daily.js` 与 `lifecycle-auto.js` require | 无 |
 | `lib/js-block.js` (190) | v9.0 拆包切块共享库（**`scripts/lib/` 子目录，不计入顶层 24 个台账**）：`scanToClose` / `blockEnd` / `findDef` / `topDefs` / `parseExports` / `assertParseable`，内置字符串·模板·注释·正则感知 + 默认参数保护 + esbuild 单块 parse 自检 | 被 `/tmp` 迁移脚本与拆包流程 `require` | 纯只读：不写文件、不打网络、不退出 |

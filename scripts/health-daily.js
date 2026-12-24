@@ -20,6 +20,8 @@ const { parseToggles } = require('./source-toggles.js');
 const { todayCN } = require('./cn-date.js'); // v8.10.6：默认日期改北京（原 toISOString 是 UTC，本地 0~8 点会拿到昨天）
 const history = require('./lib/history.js'); // v9.1.4：历史读取/归一化/窗口统计的单一真相
 const { evaluateExpiry } = require('./shared-infra-audit.js'); // v10.5.0：共享域名 30/14/7 天到期预警
+const { isPlayableLabel } = require('./lib/playable.js'); // v10.10.0：可播口径下沉共享库，health-daily 与 lifecycle-auto 共用
+const { evaluateLifecycle } = require('./lifecycle-auto.js'); // v10.10.0：生命周期自动裁决接入每日汇报/告警
 
 const SRC = path.join(__dirname, '..', 'lx-source.js');
 const OUT_DIR = path.join(__dirname, '..', 'docs', 'health-daily');
@@ -59,7 +61,7 @@ function clean(s) {
 }
 
 // ---------- 渲染 ----------
-function render({ rows, changes, targetDate, prevDateLabel, lineNo, dataThrough, gapDays, chainSample, defaultFailStreaks, deviceDigest, sharedInfra }) {
+function render({ rows, changes, targetDate, prevDateLabel, lineNo, dataThrough, gapDays, chainSample, defaultFailStreaks, deviceDigest, sharedInfra, lifecycleAuto }) {
   const L = [];
   const chainFails = chainSample ? chainSample.rows.filter(r => !r.ok) : [];
   L.push(`# 健康日报 ${targetDate}`);
@@ -220,6 +222,38 @@ function render({ rows, changes, targetDate, prevDateLabel, lineNo, dataThrough,
   }
   L.push('');
 
+  // v10.10.0：生命周期自动裁决（lifecycle-auto）接入日报——只展示改单草案，不改 manifest
+  L.push('## 生命周期自动裁决（改单草案，不改 manifest）');
+  L.push('');
+  if (!lifecycleAuto) {
+    L.push('无生命周期裁决数据。');
+  } else {
+    const s = lifecycleAuto.summary || {};
+    const acts = Array.isArray(lifecycleAuto.items) ? lifecycleAuto.items : [];
+    const blocked = Array.isArray(lifecycleAuto.blocked) ? lifecycleAuto.blocked : [];
+    L.push(`> 证据日 ${clean(lifecycleAuto.anchorDate || '无')}${lifecycleAuto.stale ? '（证据过期，按口径全部 hold）' : ''}；按 7 日窗口 + 连续失败/通过天数裁决；只出改单草案，人工复核后合入（逐源完整明细见 \`node scripts/lifecycle-auto.js --json\`）。`);
+    L.push('');
+    L.push(`裁决汇总：可执行 ${s.actionable || 0} 条（sleep ${s.sleep || 0} / demote ${s.demote || 0} / revive ${s.revive || 0} / promote ${s.promote || 0} / retire-review ${s['retire-review'] || 0}），promote-blocked ${s['promote-blocked'] || 0}，hold ${s.hold || 0}。`);
+    if (!acts.length) {
+      L.push('');
+      L.push((s['promote-blocked'] || 0) > 0 ? '无立即动作；存在 promote-blocked（名额/凭据阻塞），先按一进一出腾名额或人工确认。' : '无立即动作。');
+    } else {
+      L.push('');
+      L.push('| 源 | 当前 | 裁决 | 原因 | 证据 | 下一步 |');
+      L.push('|---|---|---|---|---|---|');
+      for (const it of acts) {
+        const m = it.metrics || {};
+        const ev = !m.hasRows ? '无抽样' : `7日 ${m.okRows}/${m.totalRows}（${m.successRate === null ? '-' : m.successRate + '%'}，${m.sampleDays}天），连败${m.failStreakDays}天/连胜${m.passStreakDays}天，末码 ${m.lastCode || '-'}`;
+        L.push(`| ${clean(it.id)} | ${clean(it.lifecycle)}${it.defaultEnabled ? '/默认开' : '/默认关'} | ${clean(it.action)} | ${clean(it.reason)}${it.detail ? `：${clean(it.detail)}` : ''} | ${clean(ev)} | ${clean(it.next || '-')} |`);
+      }
+    }
+    if (blocked.length) {
+      L.push('');
+      L.push(`待关注（promote-blocked）：${blocked.map(it => `\`${clean(it.id)}\`（${clean(it.reason)}${it.detail ? `：${clean(it.detail)}` : ''}）`).join('；')}。`);
+    }
+  }
+  L.push('');
+
   // v8.17 阶段 4：真机上报 vs CI 探测对照（两端口径不同，只做差值提示，不做判定）
   L.push('## 真机对照（设备上报）');
   L.push('');
@@ -291,12 +325,20 @@ function render({ rows, changes, targetDate, prevDateLabel, lineNo, dataThrough,
 
 // ---------- 主流程 ----------
 // v8.17：读取当日出链抽样（chain-sample.js 产物）
-function isPlayableLabel(playable) {
-  const s = String(playable || '');
-  const m = /^(200|206)\s+(\S+)/.exec(s);
-  if (!m) return false;
-  if (/\[[A-Za-z0-9]+\]/.test(s)) return true;
-  return /audio|octet-stream|mpeg|flac/i.test(m[2]);
+
+// v10.10.0：把生命周期自动裁决压成日报/告警所需摘要（只保留可执行项明细 + blocked 明细）
+function buildLifecycleAuto(historyRows, targetDate) {
+  const res = evaluateLifecycle({ rows: historyRows || [], now: targetDate });
+  return {
+    today: res.today,
+    anchorDate: res.anchorDate,
+    gapDays: res.gapDays,
+    stale: res.stale,
+    quota: res.quota,
+    summary: res.summary,
+    items: res.items.filter(x => x.actionable),
+    blocked: res.items.filter(x => x.action === 'promote-blocked'),
+  };
 }
 
 function loadChainHistory() {
@@ -534,6 +576,7 @@ function main() {
   const gen = require('../src/providers/generated.js');
   const defaultEnabledIds = new Set(Object.entries(gen.sourceToggles || {}).filter(([, v]) => v === true).map(([k]) => k));
   const defaultFailStreaks = computeDefaultFailStreaks(targetDate, chainSample, chainHistory, defaultEnabledIds);
+  const lifecycleAuto = buildLifecycleAuto(chainHistory, targetDate); // v10.10.0：生命周期裁决进日报/告警
   const deviceDigest = loadDeviceDigests(targetDate);
   const sharedInfraAll = evaluateExpiry(require('../src/providers/generated.js').sharedInfrastructure);
   const sharedInfra = {
@@ -542,7 +585,7 @@ function main() {
     alertCount: sharedInfraAll.alerts.length,
     alerts: sharedInfraAll.alerts,
   };
-  const report = render({ rows, changes, targetDate, prevDateLabel, lineNo, dataThrough, gapDays, chainSample, defaultFailStreaks, deviceDigest, sharedInfra });
+  const report = render({ rows, changes, targetDate, prevDateLabel, lineNo, dataThrough, gapDays, chainSample, defaultFailStreaks, deviceDigest, sharedInfra, lifecycleAuto });
 
   if (!fs.existsSync(OUT_DIR)) fs.mkdirSync(OUT_DIR, { recursive: true });
   fs.writeFileSync(outPath, report);
@@ -554,6 +597,7 @@ function main() {
     sharedInfra, // v10.5.0：共享域名到期预警（30/14/7 天）
     chainSample, // v8.17：真实取链抽样（null = 今日未跑）
     defaultFailStreaks, // v10.6.0：默认启用源连续 >=3 天全失败治理
+    lifecycleAuto, // v10.10.0：生命周期自动裁决改单草案（告警消费 items/summary）
     deviceDigest, // v8.17：真机摘要聚合（null = 今日无）
     // v8.10.6（T7）：基准日按端点各算；全局字段保留兼容（各端点一致时给该日期，否则 null）
     prevDate: prevSet.length === 1 ? prevSet[0] : null,
@@ -599,4 +643,4 @@ function main() {
 
 // 只有直接运行才生成日报；被 require 时不得写文件、不得 exit（否则会静默杀掉调用方）。
 if (require.main === module) main();
-module.exports = { main, windowStats, prevDataDate, render, loadChainHistory, loadChainSample, computeDefaultFailStreaks, DEFAULT_FAIL_STREAK_DAYS };
+module.exports = { main, windowStats, prevDataDate, render, loadChainHistory, loadChainSample, computeDefaultFailStreaks, buildLifecycleAuto, isPlayableLabel, DEFAULT_FAIL_STREAK_DAYS };

@@ -8,7 +8,9 @@
 
 > 最近一次巡检：**2026-11-06**（v8.4 修复后）；**2026-11-07 未巡检**——v8.10.3 只改了链路逻辑（状态机收口/缓存槽/预算/探针），不改变任何上游端点，且沙箱出口 IP 被三平台风控（L4 不可达），故本基线不回填。真实网络下请跑 `node scripts/source-audit.js` 后对照。
 
-## 〇、v10.7.0 当前口径（19 登记 / 19 上链 / 0 观察，默认开启 16；念心 kw 旧直链并回）
+## 〇、v10.10.0 当前口径（19 登记 / 19 上链 / 0 观察，默认开启 16；生命周期裁决接入日报/告警，无运行时能力变更）
+
+> **v10.10.0 增量（2026-12-24）**：`health-daily` 日报新增「生命周期自动裁决（改单草案，不改 manifest）」章节，JSON 透出 `lifecycleAuto`（`summary` + 可执行 `items` + `blocked`）；`health-alert` 在端点 `handle` 之外也消费生命周期可执行改单草案（非空即生成告警，仍只告警不改 manifest）；可播口径下沉 `scripts/lib/playable.js` 共享；契约/端点/HostKeeper 不变（19/19/0、默认开启 16、端点 32、HostKeeper 24）。
 
 > **v10.7.0 增量（2026-12-23）**：`nianxinMcp` 扩 `kw`（kw7，`changqingVip` 后 / `kuwoStream` 前），走 `music.nxinxz.com/kw.php?id={rid}&level=standard|exhigh|lossless&type=mp3`（128k/320k/flac，偶发 76,766B/12s 试听片段由既有验真闸门拦截），`maxQualityByPlatform:{kw:"flac"}` 排除 `flac24bit`；wy/tx/kg 原 `mcp.nianxinxz.com` 通道不变；共享组 `112.84.131.0/24` 补 `music.nxinxz.com`；契约 19/19/0、默认开启 16 不变，端点 31→32、HostKeeper 23→24；新增 `v107-sources` 4/0。
 >

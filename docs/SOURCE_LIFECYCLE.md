@@ -1,6 +1,6 @@
-# 源生命周期治理（v10.3.1）
+# 源生命周期治理（v10.10.0）
 
-> 目标：把“加源/砍源”从临时决定变成可复核流程。**自 v10.4.0 起冻结预算：19 登记 = 19 上链 + 0 观察，默认开启 17**（历史扩容：v9.9 15/13/2→19/17/2，v9.14→22/20/2，v10.1→23/21/2，v10.2→24/22/2，v10.3→25/23/2，v10.4.0 退役 6 源后收口为 19/19/0）。从本版起任何新增 active 必须绑定一次退役/降级（一进一出），不允许预算继续无声膨胀；`source-inventory --check` 与 `ACTIVE_ALLOWLIST` 一进一出断言、契约计数门禁已锁死当前 19/19/0，观察源强制合法 `admittedAt` 且观察期 ≥7 天。
+> 目标：把“加源/砍源”从临时决定变成可复核流程。**自 v10.4.0 起冻结预算：19 登记 = 19 上链 + 0 观察，默认开启 16**（历史扩容：v9.9 15/13/2→19/17/2，v9.14→22/20/2，v10.1→23/21/2，v10.2→24/22/2，v10.3→25/23/2，v10.4.0 退役 6 源后收口为 19/19/0）。从本版起任何新增 active 必须绑定一次退役/降级（一进一出），不允许预算继续无声膨胀；`source-inventory --check` 与 `ACTIVE_ALLOWLIST` 一进一出断言、契约计数门禁已锁死当前 19/19/0，观察源强制合法 `admittedAt` 且观察期 ≥7 天。
 
 ## 1. 预算与名额
 
@@ -8,7 +8,7 @@
 |---|---:|---|
 | 登记源 | 19 | `SOURCE_HANDLERS` / `SOURCE_TOGGLES` 必须等量 |
 | 上链源 | 19 | 必须有 `lifecycle=active` + `chain` 位次 |
-| 观察源 | 2 | 默认关闭、无链位次、必须 `reviewAt` |
+| 观察源 | 0 | 默认关闭、无链位次、必须 `reviewAt` |
 | 同上游族 | 1 | 同 `upstreamGroup` 只允许一条在册 |
 
 - 增加 active 源必须先空出一个 active 名额，或把一条现有 active 降为 probation；当前 19/19/0 已满额，新增只能先走退役/降级。
@@ -75,3 +75,30 @@ node test/lx-source-smoke-test.js          # 端到端冒烟
 ```
 
 契约非法时 `lx-source.js` 加载即抛 `CONTRACT_ERROR`，不允许带病启动。
+
+## 7. 生命周期自动裁决（v10.9.0，v10.10.0 接入日报/告警）
+
+`scripts/lifecycle-auto.js` 读 manifest 与 `docs/chain-sample.jsonl`，复用 `scripts/lib/playable.js` 可播口径（v10.10.0 起下沉共享库；`health-daily` 保留 `isPlayableLabel` 导出），按 7 日窗口 + 连续失败/通过天数输出裁决与**改单草案**（不自动改 manifest；19/19/0 冻结与一进一出仍需人工合入）：
+
+```bash
+node scripts/lifecycle-auto.js --now 2026-12-23
+node scripts/lifecycle-auto.js --json --out lifecycle.json
+node scripts/lifecycle-auto.js --strict   # 存在可执行裁决时 exit 1
+```
+
+| 输入状态 | 触发条件 | 裁决 | 目标动作 |
+|---|---|---|---|
+| active 默认开 | 连续全失败 ≥7 天 | `demote` | active→probation、去链位、defaultEnabled=false、admittedAt=today、一进一出同步 |
+| active 默认开 | 连续全失败 3~6 天，或 7 日样本≥5 且成功率<50% | `sleep` | defaultEnabled=false（保留 active/链位，可手动开启，进 resurrect 队列） |
+| active 默认关 | `auth=none` 且连续通过 ≥3 天，或 7 日≥80% 且样本≥3 天 | `revive` | defaultEnabled=true |
+| active 默认关 | `auth!=none` | `hold(auth-required)` | 凭据源不自动恢复默认开启 |
+| active 默认关 | 连续失败 ≥7 天 | `retire-review` | 退役评审 |
+| probation | 观察期<7 天 / 样本<3 天 | `hold` | observing / insufficient-evidence |
+| probation | 连续失败 ≥3 天或 7 日<80% | `retire-review` | 退役评审（或最多续期 14 天并记录理由） |
+| probation | 达标、名额可用、auth=none/optional | `promote` | 转 active（补 chain、reviewAt=today、一进一出同步） |
+| probation | 名额满 / card\|paid | `promote-blocked` | 先腾名额 / 人工确认免费兜底 |
+| 任意 | 最新抽样距 `--now` >3 天 | `hold(stale-evidence)` | 证据过期不动作 |
+
+- 证据锚定 `<= --now` 的最新抽样日；缺日会打断连续计数；`ok:true` 但 playable 非 200/206 音频/octet-stream 记 `NOT_PLAYABLE` 失败。
+- 实跑 2026-12-23 证据：`sleep 5 / demote 3 / hold 11`，全部只是草案，未改 manifest；合入前先跑 `source-audit.js` 复核。
+- **日报/告警闭环（v10.10.0）**：`health-daily` 每日渲染「生命周期自动裁决（改单草案，不改 manifest）」章节并在 JSON 输出 `lifecycleAuto`（`summary`/可执行 `items`/`blocked`）；`health-alert` 在端点 `handle` 为空但 `items` 非空时也生成告警（证据/下一步 + 复核提示），两者都为空保持无告警；告警不自动改 manifest。

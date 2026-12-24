@@ -179,6 +179,9 @@ jobs:
           node test/audit/r77-fixes.js
           node test/audit/nianxin-preview-floor.js
           node test/audit/v107-sources.js
+          node test/audit/source-intake.js
+          node test/audit/lifecycle-auto.js
+          node test/audit/lifecycle-daily.js
 
   # ---------- v8.11.1：长跑压力测试（并行 job 2，约 11 分钟，真实超时等待） ----------
   stress-long:

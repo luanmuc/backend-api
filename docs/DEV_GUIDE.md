@@ -1,8 +1,8 @@
 # 聚合音源开发文档（DEV_GUIDE）
-> 当前音源版本：@version 10.7.0（念心 kw 旧直链并回：`nianxinMcp` 走 `music.nxinxz.com/kw.php` 接入 kw 128k/320k/flac 备援（偶发 12s 试听片段由交付前验真拦截），kw 链位 7（`changqingVip` 后、`kuwoStream` 前），kw 上限 flac；契约 19/19/0、默认开启 16；端点 32 条 / HostKeeper 24 规则；产物 546385 bytes / 11075 行）
+> 当前音源版本：@version 10.10.0（生命周期裁决接入日报/告警：`health-daily` 渲染「生命周期自动裁决」章节并透出 JSON `lifecycleAuto`，`health-alert` 对可执行改单草案告警；可播口径下沉 `scripts/lib/playable.js`；只展示/告警不改 manifest，运行时不变，契约 19/19/0、默认开启 16；端点 32 条 / HostKeeper 24 规则；产物 546383 bytes / 11075 行）
 
 
-> 适用仓库：`luanmuc/backend-api` · 基线文件：`lx-source.js`（当前 **v10.7.0 念心 kw 旧直链并回：产物 546385 bytes / 11075 行**；端点登记 32 条 / HostKeeper 24 规则；契约 19 登记 / 19 上链 / 0 观察、默认开启 16；core 46 / 导出 27 / `__debug` 101 / 错误码 19）
+> 适用仓库：`luanmuc/backend-api` · 基线文件：`lx-source.js`（当前 **v10.10.0 生命周期裁决接入日报/告警：产物 546383 bytes / 11075 行**；端点登记 32 条 / HostKeeper 24 规则；契约 19 登记 / 19 上链 / 0 观察、默认开启 16；core 46 / 导出 27 / `__debug` 101 / 错误码 19）
 > 上一版 v10.0.0 源接入引擎 v2（514514 bytes / 10529 行）；v9.15.0 可信调度修复版 488236 bytes / 9600 行；v9.14.0 洛雪音源包反混淆补查版 483823 bytes / 9524 行；v9.13.0 洛雪音源包接入版 473772 bytes / 9292 行；v9.12.0 架构收口版 468792 bytes / 9223 行。
 > 上一版 v9.15.0 可信调度修复版 488236 bytes / 9600 行；v9.14.0 洛雪音源包反混淆补查版 483823 bytes / 9524 行；v9.13.0 洛雪音源包接入版 473772 bytes / 9292 行；v9.12.0 架构收口版 468792 bytes / 9223 行；v9.11.0 框架续作版 468938 bytes / 9212 行；v9.10.0 单一真源版 467276 bytes / 9159 行；v9.9.1 念心 12 秒闸门加固版 462685 bytes / 8919 行（45s 整曲可信下限 / 探针 8s 重试 / 未验真跳过缓存 / 全档片段兜底 30s 下限 / 四新源接入）。
 > 本文件 = 代码深度分析 + 官方协议合规对照 + 实证驱动的升级路线图 + 发布 SOP。**改音源前先读此文件。**
@@ -36,6 +36,12 @@
 > **v8.15.1 压测适配**：`stress-round4` 的 V18 预热计数按 `coldStartTimeoutMs` 双键隔离；冷启动超时被钳到总预算后，测试需同步抬高 `raceBudgetMs`，否则实际请求超时变成总预算、按 4321ms 计数会假红。
 
 > **v9.11.0 框架续作（2026-12-19）**：配置热更新白名单/校验抽离到 `core/40-config-admin.js`（legacy 1320→1214 行，core 40 模块）；`17-health-score` 新增 `computeQualityHealthScore`，`sortChainByHealth(chain, quality)` 按源×档位真实统计 0.5/0.5 混合（有效样本 ≥2，无样本/未传 quality 保持旧排序），`22-chain` 主路径传 `selectedQuality`；新增 `scripts/source-pipeline.js`（manifest + ecosystem 候选 → discover/resurrect/promote/maintain/rejected 统一队列，`--json`/`--ecosystem`/`--now`），pdone 映射收敛到 `scripts/lib/pdone-map.js`；新增回归 `quality-chain-sort` 7/0 与 `source-pipeline` 7/0。
+>
+> **v10.10.0 生命周期裁决接入日报/告警（2026-12-24）**：产物 **546383 bytes / 11075 行**，`@version 10.10.0`，运行时行为不变。`health-daily` JSON 增 `lifecycleAuto`（`today`/`anchorDate`/`gapDays`/`stale`/`quota`/`summary`/可执行 `items`/`blocked`），Markdown 在「默认启用源连续失败」后新增「生命周期自动裁决（改单草案，不改 manifest）」章节（汇总 + 可执行项表 + blocked 提示 + 无动作/过期降级）；`health-alert` 在 `handle` 之外也消费 `lifecycleAuto.items`，任一非空即输出告警（含证据/下一步，明确只出草案），空则保持 exit 0；可播口径下沉 `scripts/lib/playable.js`（`lifecycle-auto` 改用共享库，`health-daily` 保留 `isPlayableLabel` 导出）；新增回归 `test/audit/lifecycle-daily.js` D1~D7 7/0（零外网）；`npm test` 64 脚本、CI L4.3 已接入。
+
+> **v10.9.0 生命周期自动裁决（2026-12-24）**：产物 **546370 bytes / 11075 行**，`@version 10.9.0`，运行时行为不变。新增 `scripts/lifecycle-auto.js`（424 行）：读 manifest 与 `docs/chain-sample.jsonl`，复用 `health-daily.isPlayableLabel` 归一可播口径；7 日窗口 + 连续失败/通过天数；active 默认开 3 天全失败→`sleep`、7 天→`demote`、样本≥5 且成功率<50%→`sleep`；休眠源 `auth=none` 连胜 3 天/7 日≥80%→`revive`、失败≥7 天→`retire-review`；probation 观察≥7 天且 7 日≥80%→`promote`（满额/凭据策略→`promote-blocked`）否则 `retire-review`；证据过期>3 天一律 `hold(stale-evidence)`；仅输出裁决/改单草案/下一步命令（`--json`/`--out`/`--now`/`--chain`/`--strict`），不改 manifest；新增回归 `test/audit/lifecycle-auto.js` 10/0（零外网）；`source-pipeline` 的 promote/resurrect/maintain next 指向它；`npm test` 63 脚本、CI L4.3 已接入。
+>
+> **v10.8.0 源准入体检流水线（2026-12-24）**：产物 **546350 bytes / 11075 行**，`@version 10.8.0`，运行时行为不变。新增 `scripts/source-intake.js`（352 行）：输入候选脚本路径或 URL → 未知参数/抓取错误 exit 1；`mockLoadInVm` 在 Node `vm` 3s 沙箱加载（不暴露 process/require/fs/fetch，仅 lx mock 与基础 Buffer/URL/atob/同步定时器），采集 `inited`/`request` 事件；复用 `candidate-audit.staticExtract`；8 道闸门与 `intake-ready`/`manual`/`reject` 裁决；`--json`/`--out` 输出 `candidate/load/gates/conflicts/hostkeeper/quota/draft/nextSteps`，草稿默认 `probation`/`defaultEnabled:false`；`source-pipeline` discover 的下一步文案指向它。新增回归 `test/audit/source-intake.js` I1~I8 8/0（零外网）；`npm test` 62 脚本、CI L4.3 已接入。
 >
 > **v10.7.0 念心 kw 旧直链并回（2026-12-23）**：产物 **546385 bytes / 11075 行**，`@version 10.7.0`。`nianxinMcp` 增 `kw`（kw7，`maxQualityByPlatform:{kw:"flac"}`，跨平台 `anchors` 保持 `hash/songmid/id`（kw 单独读 `rid`））并走 `https://music.nxinxz.com/kw.php?id={rid}&level=standard|exhigh|lossless&type=mp3`（128k/320k/flac），kw `flac24bit` 抛 `PARAM_ERROR`；wy/tx/kg 原 `mcp.nianxinxz.com` 通道不变；偶发 76,766B/12s 试听由既有验真闸门拦截；`112.84.131.0/24` 共享组补 `music.nxinxz.com`；端点 31→32、HostKeeper 23→24；新增 `v107-sources` 4/0，smoke 67 组、`v101-sources` 8/0、`npm test` 61 脚本全绿。
 >

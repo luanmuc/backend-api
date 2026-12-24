@@ -38,28 +38,51 @@ if (!Array.isArray(d.handle)) {
   console.error(`汇总结构异常：handle 不是数组（实际 ${typeof d.handle}），拒绝生成告警`);
   process.exit(1);
 }
-if (!d.handle.length) process.exit(0);
+// v10.10.0：生命周期自动裁决改单草案也可触发告警（只告警，不改 manifest）
+const lifecycleAuto = d.lifecycleAuto && typeof d.lifecycleAuto === 'object' ? d.lifecycleAuto : null;
+const lifecycleItems = lifecycleAuto && Array.isArray(lifecycleAuto.items) ? lifecycleAuto.items : [];
+if (!d.handle.length && !lifecycleItems.length) process.exit(0);
 
 const L = [];
 L.push(`# 巡检告警 ${clean(d.date) || '(日期缺失)'}`);
 L.push('');
-L.push('> 由每日端点巡检自动生成。只对**启用中**的源告警；已关闭源与 `param` 类端点不参与判定。');
-L.push('> 本告警回答"端点还活不活着"，能不能真出链需 `node scripts/source-audit.js` 复核。');
+L.push('> 由每日端点巡检自动生成。端点部分只对**启用中**的源告警；生命周期部分只列出可执行改单草案（**不改 manifest**，需人工复核后合入）。');
+L.push('> 本告警回答"端点还活不活着 + 生命周期裁决"，能不能真出链需 `node scripts/source-audit.js` 复核。');
 L.push('');
-L.push(`## 需处理 ${d.handle.length} 条`);
-L.push('');
-for (const h of d.handle) {
-  const id = h.sources && h.sources.length ? h.sources[0] : h.label;
-  L.push(`- **${clean(h.label)}**：成功率 ${h.rate}%（${h.total} 样本），连续失败 ${h.consecutiveFail} 天`);
-  L.push(`  - 端点：\`${clean(h.url).slice(0, 90)}\``);
-  L.push(`  - 最近原因：${clean(h.reason) || '-'}`);
-  if (h.kind === 'payload') {
-    L.push(`  - 动作：先跑 \`node scripts/source-audit.js\` 确认取链，再决定 \`SOURCE_TOGGLES.${id}: true → false\``);
-  } else {
-    L.push(`  - 动作：改 \`SOURCE_TOGGLES.${id}: true → false\``);
+
+if (d.handle.length) {
+  L.push(`## 需处理 ${d.handle.length} 条`);
+  L.push('');
+  for (const h of d.handle) {
+    const id = h.sources && h.sources.length ? h.sources[0] : h.label;
+    L.push(`- **${clean(h.label)}**：成功率 ${h.rate}%（${h.total} 样本），连续失败 ${h.consecutiveFail} 天`);
+    L.push(`  - 端点：\`${clean(h.url).slice(0, 90)}\``);
+    L.push(`  - 最近原因：${clean(h.reason) || '-'}`);
+    if (h.kind === 'payload') {
+      L.push(`  - 动作：先跑 \`node scripts/source-audit.js\` 确认取链，再决定 \`SOURCE_TOGGLES.${id}: true → false\``);
+    } else {
+      L.push(`  - 动作：改 \`SOURCE_TOGGLES.${id}: true → false\``);
+    }
   }
+  L.push('');
 }
-L.push('');
+
+if (lifecycleItems.length) {
+  L.push(`## 生命周期自动裁决 ${lifecycleItems.length} 条（改单草案，不改 manifest）`);
+  L.push('');
+  L.push(`> 证据日 ${clean(lifecycleAuto.anchorDate) || '无'}${lifecycleAuto.stale ? '（证据过期，按口径全部 hold）' : ''}；按 7 日窗口 + 连续失败/通过天数裁决；先跑 \`node scripts/source-audit.js\` 复核，再人工合入。`);
+  L.push('');
+  for (const it of lifecycleItems) {
+    const m = it.metrics || {};
+    L.push(`- **[${clean(it.action)}] ${clean(it.id)}**（${clean(it.lifecycle)}${it.defaultEnabled ? '/默认开' : '/默认关'}）：${clean(it.detail || it.reason)}`);
+    if (m.hasRows) {
+      L.push(`  - 证据：7 日 ${m.okRows}/${m.totalRows}（${m.successRate === null ? '-' : m.successRate + '%'}，${m.sampleDays} 天），连续失败 ${m.failStreakDays} 天 / 连续通过 ${m.passStreakDays} 天，末码 ${clean(m.lastCode) || '-'}`);
+    }
+    if (it.next) L.push(`  - 动作：${clean(it.next)}`);
+  }
+  L.push('');
+}
+
 L.push('## 今日变化');
 L.push('');
 if (d.changes && d.changes.length) {

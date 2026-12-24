@@ -1,5 +1,47 @@
 # 版本历史（CHANGELOG）
 
+## v10.10.0 — 生命周期裁决接入日报/告警 lifecycle-daily（2026-12-24，本地提交）
+
+**范围**：把 v10.9.0 的 `lifecycle-auto` 改单草案接进每日健康日报与告警闭环，让「证据 → 裁决 → 日报/告警」每天自动可见、无需另跑命令；**只展示/告警，不自动改 manifest**（19/19/0 预算冻结与一进一出仍需人工复核合入）。**不新增源/端点/域名，运行时行为不变**。契约不变：**19 登记 / 19 上链 / 0 观察，默认开启 16**；产物 `lx-source.js` **546383 bytes / 11075 行**，`@version 10.10.0`；端点 32 条；HostKeeper 24 条。
+
+- **`scripts/lib/playable.js`（新增，17 行）**：可播口径单一真相 `isPlayableLabel`（200/206 + 音频/octet-stream 或显式魔数标签；404/HTML 假绿不算），由 `health-daily` 与 `lifecycle-auto` 共用，解开两脚本双向 require 的循环依赖；`health-daily` 保留 `isPlayableLabel` 旧导出不破坏调用方。
+- **`scripts/health-daily.js`（646 行）**：新增 `buildLifecycleAuto(historyRows, targetDate)`，调用 `evaluateLifecycle` 生成日报摘要 `{today, anchorDate, gapDays, stale, quota, summary, items, blocked}`（`items` 仅 `actionable` 的 sleep/demote/revive/promote/retire-review，`blocked` 仅 `promote-blocked`）；Markdown 新增「生命周期自动裁决（改单草案，不改 manifest）」章节（汇总计数、可执行项表：源/当前/裁决/原因/证据/下一步、blocked 提示、无动作与证据过期/无数据降级）；JSON 顶层新增 `lifecycleAuto`。
+- **`scripts/health-alert.js`（96 行）**：`handle` 为空但 `lifecycleAuto.items` 非空时也生成告警正文（`## 生命周期自动裁决 N 条（改单草案，不改 manifest）`，逐条列裁决/证据/动作并提示先 `source-audit` 复核再人工合入）；`handle` 与 lifecycle 可同时输出；两者均为空（含旧 JSON 无 `lifecycleAuto`、异常类型）保持空正文 exit 0；端点需处理段格式与旧行为不变。
+- **`scripts/lifecycle-auto.js`（424 行）**：可播口径改从 `lib/playable.js` 引入（不再 require `health-daily`），裁决规则/阈值/CLI 输出不变；`health-daily` 改为顶层 require 它，依赖方向单向。
+- **`test/audit/lifecycle-daily.js`（新增，142 行，7 条）**：D1 可播口径同源与旧导出兼容；D2 `buildLifecycleAuto` 摘要（可执行/blocked/过期证据）；D3 `render` 章节（有动作表/无动作/无数据）；D4 `health-daily` CLI 端到端（临时目录 JSON `lifecycleAuto` + MD 章节，19 源、items=actionable、均含 edits/next）；D5 `health-alert` 仅 lifecycle actionable 生成正文；D6 空/旧 JSON 兼容与异常类型不崩；D7 端点与生命周期两段同时输出且顺序正确。全部离线。
+- **版本与构建**：`package.json`/`package-lock.json` 10.9.0→10.10.0；`src/00-header.js`/`src/legacy.js` 版本与日志串 10.10.0；`src/core/02-config.js` fallback 10.10.0；`npm run build`（546383 bytes / 11075 行）、`manifest:gen`（19 源/24 规则）、`golden`（chain-golden version 10.10.0）重生。
+- **实跑基线（2026-12-23 证据，`--date 2026-12-23`）**：`health-daily` 输出 `lifecycleAuto.summary = {actionable:8, sleep:5, demote:3, hold:11}`，`items` 8 条；`health-alert` 在 `handle=[]` 时生成「生命周期自动裁决 8 条」正文；均为草案未改 manifest。
+- **验证**：`node test/audit/lifecycle-daily.js` **7/0**；`lifecycle-auto` **10/0**；`npm test` **64 脚本 rc=0**；`verify:bundle` **8/0**；`manifest:check`/`inventory`/`api-surface` OK；`self-check` 通过；`docs-audit` 硬失败 0；`test:stress` **S12/0 + T14/0 + V138/0**；`test:mutation --strict` **22 killed / 0 survived**。
+- **文档同步**：README、CHANGELOG、ARCHITECTURE、DEV_GUIDE、ITERATION_ROADMAP、SOURCE_LIFECYCLE、SOURCE_REGISTRY、SOURCE_AUDIT、AUDIT_PLAN_v10、STRESS_PLAN、TESTING、SCRIPTS、AUDIT_MATRIX、READTHROUGH、CI（L4.3 加 lifecycle-daily）；App `docs/MUSIC_SOURCE_GUIDE.md` / `docs/CUSTOM_CHANGELOG.md` 版本注记同步。
+
+## v10.9.0 — 生命周期自动裁决 lifecycle-auto（2026-12-24，本地提交）
+
+**范围**：把「源健康证据 → 生命周期动作」落成可重复的离线裁决器。新增 `scripts/lifecycle-auto.js`，读取 provider manifest 与 `docs/chain-sample.jsonl`，自动计算 7 日窗口指标、连续全失败/连续通过天数，输出 `sleep`（休眠）/`demote`（降级 probation）/`revive`（休眠恢复）/`promote`（观察转正）/`promote-blocked`（名额或策略阻塞）/`retire-review`（退役评审）与改单草案、下一步命令。**只出裁决与草案，不直接改 manifest**（19/19/0 预算冻结、契约门禁与一进一出要求人工合入）；**不新增源/端点/域名，运行时行为不变**。契约不变：**19 登记 / 19 上链 / 0 观察，默认开启 16**；产物 `lx-source.js` **546370 bytes / 11075 行**，`@version 10.9.0`；端点 32 条；HostKeeper 24 条。
+
+- **`scripts/lifecycle-auto.js`（新增，424 行）**：CLI `node scripts/lifecycle-auto.js [--now YYYY-MM-DD] [--chain <jsonl>] [--json] [--out <json>] [--strict]`；默认读 `docs/chain-sample.jsonl`；纯函数 `evaluateLifecycle({manifest, rows, now, budgetActive...})`；可播口径复用 `scripts/health-daily.js` 新导出的 `isPlayableLabel`（`ok:true` 但 playable 非 200/206 音频/octet-stream 记 `NOT_PLAYABLE` 失败）；按 UTC 日历日计算连续失败/连续通过/7 日窗口；证据日锚定 <=now 的最新抽样日，距 now 超过 3 天全部 `hold(stale-evidence)`。
+- **裁决规则（导出 `THRESHOLDS`）**：
+  - active+默认开：连续全失败 ≥7 天 → `demote`（active→probation、去链位、defaultEnabled=false、admittedAt=today，同步 BUDGET/ACTIVE_ALLOWLIST/SOURCE_REGISTRY/SOURCE_RETIREMENT）；≥3 天 → `sleep`（defaultEnabled=false，保留能力/链位，进 resurrect 队列）；7 日样本 ≥5 且成功率 <50% → `sleep(low-success-rate)`；其余 hold（healthy/watch）。
+  - active+默认关（休眠）：`auth!=none` → `hold(auth-required)` 不自动恢复；连续通过 ≥3 天或 7 日成功率 ≥80% 且样本 ≥3 天 → `revive`（defaultEnabled=true）；连续失败 ≥7 天 → `retire-review`；其余 `awaiting-recovery`。
+  - probation：观察期（admittedAt→today）<7 天 → `hold(observing)`；7 日样本 <3 天 → `hold(insufficient-evidence)`；连续失败 ≥3 天或 7 日成功率 <80% → `retire-review(probation-failed)`；card/paid 需人工确认免费兜底 → `promote-blocked(auth-policy-review)`；active 名额满 → `promote-blocked(active-slot-full)`；否则 `promote`（lifecycle→active、补 chain 位次、一进一出同步）。
+- **`scripts/health-daily.js`**：仅导出 `isPlayableLabel` 供复用，判定逻辑与行数不变。
+- **`scripts/source-pipeline.js`**：promote/resurrect/maintain 的 `next` 文案补 `node scripts/lifecycle-auto.js --json` 自动裁决入口。
+- **`test/audit/lifecycle-auto.js`（新增，283 行，10 条）**：L1 健康源 hold；L2 3 天全失败→sleep；L3 7 天全失败→demote 草案；L4 低成功率 sleep 与 watch 边界；L5 凭据源不自动恢复 / 连胜与 80% 恢复；L6 休眠失败 7 天 retire-review 与 awaiting-recovery；L7 probation 观察/失败/转正/满额阻塞/card 阻塞；L8 证据过期与无数据；L9 可播口径/窗口/纯函数不修改输入；L10 CLI `--json`/`--out`/`--strict` 与非法参数/缺失文件 exit 1。全部离线（合成 manifest/rows + 临时文件）。
+- **版本与构建**：`package.json`/`package-lock.json` 10.8.0→10.9.0；`src/00-header.js`/`src/legacy.js` 版本与日志串 10.9.0；`src/core/02-config.js` fallback 10.9.0；`npm run build`（546370 bytes / 11075 行）、`manifest:gen`（19 源/24 规则）、`dump-chain.js --json`（chain-golden version 10.9.0）重生。
+- **实跑基线（2026-12-23 证据）**：`node scripts/lifecycle-auto.js --now 2026-12-23` 输出 `sleep 5 / demote 3 / hold 11`、`actionable 8`（sleep: qingliangTx/luoyueTx/nianxinMcp/miguOfficial/nanorockyWy；demote: wyOuter/helloworldKw/audius），均为待人工复核的改单草案，未改 manifest。
+- **验证**：`node test/audit/lifecycle-auto.js` **10/0**；`npm test` **63 脚本 rc=0**；`verify:bundle` **8/0**；`manifest:check`/`inventory`/`api-surface` OK；`self-check` 通过；`docs-audit` 硬失败 0；`test:stress` **S12/0 + T14/0 + V138/0**；`test:mutation --strict` **22 killed / 0 survived**。
+- **文档同步**：README、CHANGELOG、ARCHITECTURE、DEV_GUIDE、ITERATION_ROADMAP、SOURCE_LIFECYCLE、SOURCE_REGISTRY、SOURCE_CAPABILITY、SOURCE_AUDIT、AUDIT_PLAN_v10、STRESS_PLAN、TESTING、SCRIPTS、AUDIT_MATRIX、READTHROUGH、CI（L4.3 加 lifecycle-auto）；App `docs/MUSIC_SOURCE_GUIDE.md` / `docs/CUSTOM_CHANGELOG.md` 版本注记同步。
+
+## v10.8.0 — 源准入体检流水线 source-intake（2026-12-24，本地提交）
+
+**范围**：把「候选脚本 → 能否进源仓」从手工审查落成一条可重复、可复跑的准入体检命令。新增 `scripts/source-intake.js`，对候选脚本来做受限 vm mock 加载、静态提取、与现有 manifest/端点/HostKeeper 冲突与名额检查，输出结论（`intake-ready` / `manual` / `reject`）+ provider 草稿骨架 + 下一步命令；**不新增源、不改运行时网络/调度、不改产物字节行为**。契约不变：**19 登记 / 19 上链 / 0 观察，默认开启 16**；产物 `lx-source.js` **546350 bytes / 11075 行**，`@version 10.8.0`；端点 32 条；HostKeeper 24 条。
+
+- **`scripts/source-intake.js`（新增，352 行）**：CLI `node scripts/source-intake.js <脚本路径|URL> [--id <providerId>] [--json] [--out <file>]`；`mockLoadInVm` 用 Node `vm` 3s 超时沙箱（仅注入 lx mock + Buffer/URL/URLSearchParams/TextEncoder/TextDecoder/atob/btoa + 同步立即执行式定时器，不暴露 process/require/fs/fetch）；复用 `candidate-audit.staticExtract`；8 道闸门：`load-script`、`musicUrl-action`、`readable`（opaque/可读）、`no-auth`（静态鉴权关键词）、`id-available`、`upstream-unique`（端点 host 撞现有源）、`platform-known`、`admission-slot`（满额 warn，提示一进一出）；`verdict`：加载/动作失败 → `reject`，任一 manual 失败 → `manual`，否则 `intake-ready`；JSON 输出含 `candidate`/`load`/`gates`/`conflicts`/`hostkeeper`/`quota`/`draft`/`nextSteps`；`draft` 给 `probation`/`defaultEnabled:false`/`auth`/`chain`/`anchors`/`endpoints` 与待办（真实取链 3 首、链位一进一出、probe/faultDomain/upstreamGroup、回归/文档/门禁）；`require` 无副作用、不加载 `lx-source.js`；退出码 0 完成体检（不论结论）、1 参数/抓取/内部错误。
+- **`scripts/source-pipeline.js`**：discover 队列的 `next` 文案改为指向 `node scripts/source-intake.js <脚本路径|URL>`，再接真实取链/206/魔数校验与 `src/providers/` 登记。
+- **`test/audit/source-intake.js`（新增，156 行，8 条）**：I1 正常候选 → intake-ready 与草稿字段；I2 加载失败 → reject；I3 未注册 musicUrl → reject；I4 混淆/鉴权 → manual；I5 id/域名冲突列出既有源；I6 19/19 名额仅 warn + 新域进入 HostKeeper 待同步清单；I7 vm 沙箱隔离（候选拿不到 process/require，不污染外层 `globalThis.lx`）；I8 CLI `--json` 本地文件 + 显式 `--id`、非法参数/缺输入 exit 1。全部离线（合成源码 + 本地临时文件）。
+- **版本与构建**：`package.json`/`package-lock.json` 10.7.0→10.8.0；`src/00-header.js`/`src/legacy.js` 版本与日志串 10.8.0；`src/core/02-config.js` fallback 10.8.0；`npm run build`、`manifest:gen`、`dump-chain.js --json` 重生（`chain-golden.json` version 10.8.0，19/19/0、24 域名、链序不变）。
+- **验证**：`test/audit/source-intake.js` **8/0**；`source-pipeline` **7/0**；`manifest:check` OK（19 源 / 24 规则）；`inventory --check` 通过；`npm test` **62 脚本 rc=0**；`verify:bundle` **8/0**；`api-surface` E0；`self-check` 通过；`docs-audit` 硬失败 0；`test:stress` **S12/0 + T14/0 + V138/0**；`test:mutation --strict` **22 killed / 0 survived**。
+- **文档同步**：README、CHANGELOG、ARCHITECTURE、DEV_GUIDE、ITERATION_ROADMAP、SOURCE_REGISTRY、SOURCE_CAPABILITY、SOURCE_AUDIT、KNOWN_ISSUES、AUDIT_PLAN_v10、STRESS_PLAN、TESTING、SCRIPTS、AUDIT_MATRIX、READTHROUGH、CI（L4.3 加 source-intake）；App `docs/MUSIC_SOURCE_GUIDE.md` / `docs/CUSTOM_CHANGELOG.md` 版本注记同步。
+
 ## v10.7.0 — 念心 kw 旧直链并回 nianxinMcp（2026-12-23，本地提交）
 
 **范围**：按 2026-12-23 音源猎手社区盘点与念心旧直链实测，把 `music.nxinxz.com/kw.php` 并回 `nianxinMcp` 作为 `kw` 链 320k/flac 备援（`qijieya` 仅保留观察、不接入）。契约不变：**19 登记 / 19 上链 / 0 观察，默认开启 16**；产物 `lx-source.js` **546385 bytes / 11075 行**，`@version 10.7.0`；端点 **32 条**；HostKeeper **24 条**。

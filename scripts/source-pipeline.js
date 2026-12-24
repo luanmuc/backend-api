@@ -96,13 +96,13 @@ function buildPipeline(options = {}) {
   for (const p of manifest) {
     if (p.lifecycle === 'probation') {
       promote.push(stateItem(p, 'promote', nowMs,
-        `node scripts/source-audit.js --include-probation（实测通过后改 src/providers/${p.id}.js lifecycle=active 并同步 SOURCE_TOGGLES）`));
+        `node scripts/source-audit.js --include-probation；node scripts/lifecycle-auto.js --json 自动裁决转正/续期/退役 → 转正后改 src/providers/${p.id}.js lifecycle=active 并同步 SOURCE_TOGGLES`));
     } else if (p.lifecycle === 'active' && p.defaultEnabled === false) {
       resurrect.push(stateItem(p, 'resurrect', nowMs,
-        `复核上游是否恢复；恢复后改 src/providers/${p.id}.js defaultEnabled=true + src/core/35-source-switch.js SOURCE_TOGGLES（契约要求一致）`));
+        `node scripts/lifecycle-auto.js --json 看恢复裁决；复核上游恢复后改 src/providers/${p.id}.js defaultEnabled=true → npm run manifest:gen 重生 SOURCE_TOGGLES`));
     } else if (p.lifecycle === 'active') {
       maintain.push(stateItem(p, 'maintain', nowMs,
-        '按 reviewEveryDays 复核端点/取链/Range；到期前用 source-audit.js 实测并更新 reviewAt'));
+        '按 reviewEveryDays 复核端点/取链/Range；到期前用 source-audit.js 实测并更新 reviewAt；持续失败/恢复用 node scripts/lifecycle-auto.js 自动裁决'));
     }
   }
 
@@ -127,7 +127,7 @@ function buildPipeline(options = {}) {
       discover.push({
         action: 'discover', id: null, pdoneName, status: c.status || null,
         reason: 'ecosystem-new-candidate',
-        next: 'node scripts/candidate-audit.js <脚本URL> → 真实取链 + CDN Range 206 + 魔数/码率校验 → 通过后登记 src/providers/',
+        next: 'node scripts/source-intake.js <脚本路径|URL> → 准入闸门/冲突/名额体检 → 真实取链 + CDN Range 206 + 魔数/码率校验 → 通过后登记 src/providers/',
         note: c.note || '',
       });
     }

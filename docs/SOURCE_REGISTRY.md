@@ -1,6 +1,6 @@
-# 源登记表（v10.7.0）
+# 源登记表（v10.10.0）
 
-> 单一真相：运行时 `PROVIDER_CONTRACT` / `SOURCE_HANDLERS`。本表由 `scripts/source-inventory.js` 校验；任何增删源先改契约，再同步本表。
+> 单一真相：运行时 `PROVIDER_CONTRACT` / `SOURCE_HANDLERS`。本表由 `scripts/source-inventory.js` 校验；任何增删源先改契约，再同步本表。v10.10.0 不新增源，把 `scripts/lifecycle-auto.js` 改单草案接入 `health-daily` 日报/JSON 与 `health-alert` 告警（只展示/告警不改 manifest），预算维持 19 登记 / 19 上链 / 0 观察、默认开启 16。
 
 ## 预算
 

@@ -1,5 +1,20 @@
 # 音源仓库审计计划 v11.0（重构版 · 活文档 · 唯一入口）
 
+> **v10.10.0 增补基线（2026-12-24）**：
+> - 源仓 **v10.10.0**（产物 546383 bytes / 11075 行，`@version 10.10.0`，契约 19/19/0、默认开启 16）生命周期裁决接入日报/告警：`health-daily` 渲染「生命周期自动裁决（改单草案，不改 manifest）」章节并输出 JSON `lifecycleAuto`（`summary` + 可执行 `items` + `blocked`）；`health-alert` 在 `handle` 之外消费 `lifecycleAuto.items`（非空即告警，空则 exit 0）；可播口径下沉 `scripts/lib/playable.js`（`health-daily` 保留旧导出）；只展示/告警不改 manifest，运行时不变、无新增源/端点/域名。
+> - 审计面：①`health-daily` JSON/MD 字段与无动作/过期/无数据降级；②`health-alert` 仅 lifecycle 告警、端点+生命周期并存、空/旧 JSON/异常类型兼容与顺序；③可播口径共享与循环依赖拆除；④CLI 临时目录集成（19 源、items=actionable、edits/next 完整）与既有 164 条压测/mutation 回归；⑤文档/脚本/测试台账与 CI L4.3 接入。
+> - 实跑（2026-12-24）：`node test/audit/lifecycle-daily.js` **7/0**、`lifecycle-auto` 10/0、`source-intake` 8/0、`source-pipeline` 7/0、smoke 67 组、`npm test` **64 脚本 rc=0**、`verify:bundle` **8/0**、`manifest:check`/`inventory`/`api-surface` OK、`test:stress` **S12/0 + T14/0 + V138/0**、`test:mutation --strict` **22 killed / 0 survived**、`docs-audit` 硬失败 0、`self-check` 通过；App 侧仅同步文档版本，无运行时改动。
+
+> **v10.9.0 增补基线（2026-12-24）**：
+> - 源仓 **v10.9.0**（产物 546370 bytes / 11075 行，`@version 10.9.0`，契约 19/19/0、默认开启 16）生命周期自动裁决：新增 `scripts/lifecycle-auto.js`（manifest + `docs/chain-sample.jsonl`；复用 `health-daily.isPlayableLabel`；7 日窗口 + 连续失败/连续通过；sleep/demote/revive/promote/promote-blocked/retire-review/hold 裁决 + 改单草案，只裁决不改 manifest）；`health-daily` 仅增导出 `isPlayableLabel`；`source-pipeline` 的 promote/resurrect/maintain `next` 指向 lifecycle-auto；运行时不变、无新增源/端点/域名。
+> - 审计面：①可播口径（`ok:true` 但 playable 非 200/206 音频→NOT_PLAYABLE 失败）与窗口/连续天数（UTC 日历日、缺日断链）；②动作阈值边界（3/7 天、成功率 50%/80%、样本≥5/≥3 天、观察期 7 天）；③休眠源 auth 守卫、probation 满额/card 阻塞；④证据过期 >3 天与无数据安全保持；⑤CLI `--json`/`--out`/`--strict`、非法参数/缺失文件 exit 1；⑥纯函数不改输入。
+> - 实跑（2026-12-24）：`node test/audit/lifecycle-auto.js` **10/0**、`source-intake` 8/0、`source-pipeline` 7/0、smoke 67 组、`npm test` **63 脚本 rc=0**、`verify:bundle` **8/0**、`manifest:check`/`inventory`/`api-surface` OK、`test:stress` **S12/0 + T14/0 + V138/0**、`test:mutation --strict` **22 killed / 0 survived**、`docs-audit` 硬失败 0、`self-check` 通过；App 侧仅同步文档版本，无运行时改动。
+
+> **v10.8.0 增补基线（2026-12-24）**：
+> - 源仓 **v10.8.0**（产物 546350 bytes / 11075 行，`@version 10.8.0`，契约 19/19/0、默认开启 16）源准入体检流水线：新增 `scripts/source-intake.js`（vm 3s 沙箱 mock 加载、不暴露 process/require/fs/fetch；复用 `candidate-audit.staticExtract`；8 道闸门 `load-script`/`musicUrl-action`/`readable`/`no-auth`/`id-available`/`upstream-unique`/`platform-known`/`admission-slot`；`intake-ready`/`manual`/`reject` 裁决与 `draft`/`nextSteps`/HostKeeper 新域清单）；`source-pipeline` discover 的下一步文案指向它；运行时行为不变，不新增源/端点/域名。
+> - 审计面：①vm 隔离（候选拿不到 process/require，且不污染宿主 `globalThis.lx`）；②加载失败/无 `musicUrl` 必 `reject`，混淆/鉴权/id 或域名冲突必 `manual`，满额仅 warn 不拦截；③CLI `--json`、`--id`、`--out`、非法参数/缺输入 exit 1；④`source-pipeline` 既有 P1~P7 不回归；⑤文档/脚本/测试台账与 CI L4.3 接入。
+> - 实跑（2026-12-24）：`node test/audit/source-intake.js` **8/0**、`source-pipeline` **7/0**、smoke 67 组、`npm test` **62 脚本 rc=0**、`verify:bundle` **8/0**、`manifest:check`/`inventory`/`api-surface` OK、`test:stress` **S12/0 + T14/0 + V138/0**、`test:mutation --strict` **22 killed / 0 survived**、`docs-audit` 硬失败 0、`self-check` 通过；App 侧仅同步文档版本，无运行时改动。
+
 > **v10.7.0 增补基线（2026-12-23）**：
 > - 源仓 **v10.7.0**（产物 546385 bytes / 11075 行，`@version 10.7.0`，契约 19/19/0、默认开启 16）念心 kw 旧直链并回：`nianxinMcp` 扩 `kw`（kw7，changqingVip 后 / kuwoStream 前，`maxQualityByPlatform:{kw:"flac"}`，跨平台 `anchors` 保持 `hash/songmid/id`（kw 单独读 `rid`））并走 `music.nxinxz.com/kw.php?id={rid}&level=standard|exhigh|lossless&type=mp3`；kw `flac24bit` 抛 `PARAM_ERROR`；wy/tx/kg 原通道不变；`112.84.131.0/24` 共享组补 `music.nxinxz.com`；端点 31→32、HostKeeper 23→24；新增 `test/audit/v107-sources.js` V107-1~V107-4。
 > - 审计面：①provider 规格/链位/kw 上限与 `anchors`；②kw 三档 URL 映射、ID 回退（rid→songmid→id→songId）与 `flac24bit` 拒绝；③kw 链位与 flac24bit 链排除、wy/tx/kg 不回退；④偶发 12s 试听片段依赖既有 `verifyDelivery` 闸门；⑤smoke/v101-sources 的 404/网络全挂 mock 已按直接 URL 源适配。

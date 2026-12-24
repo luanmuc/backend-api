@@ -3,6 +3,12 @@
 > 单文件聚合音源：`lx-source.js`（11053 行 / 545202 bytes，v10.6.2）在 App 的 QuickJS 沙箱里运行，不是 Node。
 > 本文只讲**边界、调用顺序、状态机**；逐段职责见 [`DEV_GUIDE.md`](./DEV_GUIDE.md)，历史取舍见 [`AUDIT_RESULTS.md`](./AUDIT_RESULTS.md)。
 
+> **v10.8.0 源准入体检（2026-12-24）**：`scripts/source-intake.js` 是源仓供应链侧的离线准入工具（不进入 `lx-source.js` 运行时）：候选脚本 → `vm` 沙箱 mock 加载 + 静态提取 → 8 道准入闸门/冲突/名额/HostKeeper 体检 → 报告 + provider 草稿。运行时 19 源/32 端点/24 域名契约不变。
+
+> **v10.10.0 生命周期裁决接入日报/告警（2026-12-24）**：`scripts/health-daily.js` 渲染「生命周期自动裁决（改单草案，不改 manifest）」章节，JSON 增 `lifecycleAuto`（`summary`/可执行 `items`/`blocked`）；`scripts/health-alert.js` 在端点 `handle` 之外也消费 `lifecycleAuto.items`（非空即生成告警正文），只告警不改 manifest；可播口径下沉 `scripts/lib/playable.js`，`health-daily` 保留 `isPlayableLabel` 导出、`lifecycle-auto` 改用共享库以消除循环依赖。运行时 19 源/32 端点/24 域名契约不变。
+
+> **v10.9.0 生命周期自动裁决（2026-12-24）**：`scripts/lifecycle-auto.js` 是源供应链侧的离线裁决工具（不进入 `lx-source.js` 运行时）：读 manifest + `docs/chain-sample.jsonl`，复用可播口径（落地时由 `health-daily` 导出，v10.10.0 起下沉 `scripts/lib/playable.js`），按 7 日窗口/连续失败/连续通过输出 sleep/demote/revive/promote/promote-blocked/retire-review 裁决与改单草案；只出草案不改 manifest。运行时 19 源/32 端点/24 域名契约不变。
+
 ## 一、运行环境边界（决定了很多"不能做"）
 
 | 事实 | 影响 |
