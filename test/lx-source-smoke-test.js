@@ -794,7 +794,7 @@ async function test(name, fn) {
   assert.strictEqual(modV31.__debug.breakerMap.size, breakerBefore31, '未知源不得写 breaker');
   delete globalThis.__lxSourceConfig;
 
-  console.log('[T32] v10.3.1 helloworld 实证接入：kw 链注册 + convert_url 主通道端到端 + 已停服 htw 备用不再请求');
+  console.log('[T32] v10.13.0 helloworld 实证接入：kw 链注册 + nmobi 主通道端到端 + nmsublist 备援接管 + 已停服 htw 备用不再请求');
   // 独立实例：仅 helloworld 路由可达，其他源全网络错误 → 验证 helloworldKw 独立可交付
   if (require.cache[require.resolve(SRC)]) delete require.cache[require.resolve(SRC)];
   requestHandler = null;
@@ -819,7 +819,7 @@ async function test(name, fn) {
   assert.ok(hwRes && hwRes.url && hwRes.url.startsWith('https://example.com/'), `helloworld 主通道应返回直链: ${hwRes && hwRes.url}`);
   assert.ok(hwRes.subSource === 'helloworldKw', `应透出实际子源 helloworldKw，实际 ${hwRes && hwRes.subSource}`);
   assert.ok(hwRes.subSourceName === 'helloworld(kw)', `应透出子源中文名，实际 ${hwRes && hwRes.subSourceName}`);
-  // 4) htw v1 备用通道：主通道失败(网络错误) → 备用通道接管
+  // 4) nmsublist 官方第二主机备援：主通道失败(结构化失败) → 备援通道接管
   if (require.cache[require.resolve(SRC)]) delete require.cache[require.resolve(SRC)];
   requestHandler = null;
   const savedConsole32b = globalThis.console;
@@ -830,12 +830,15 @@ async function test(name, fn) {
   const seen32 = [];
   mockRoute = (u) => {
     seen32.push(String(u));
-    if (u.includes('nmobi.kuwo.cn')) return { error: 'ETIMEDOUT' }; // 唯一通道挂
+    if (u.includes('nmobi.kuwo.cn')) return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: 500, msg: 'nmobi down' }) };
+    if (u.includes('nmsublist.kuwo.cn')) return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: 200, data: { url: 'https://example.com/hw-fallback.flac', format: 'flac', bitrate: 2000 } }) };
     if (u.includes('example.com')) return { statusCode: 206, headers: { 'content-type': 'audio/x-flac' }, body: '' };
     return { error: 'ECONNREFUSED' };
   };
   const hwRes2 = await requestUrl('kw', 'flac', { name: '晴天', singer: '周杰伦', duration: 269000, songmid: '228908' }).catch(e => e);
-  assert.ok(hwRes2 instanceof Error, `nmobi 唯一通道失败应返回错误，实际 ${hwRes2 && (hwRes2.url || hwRes2.subSource)}`);
+  assert.ok(hwRes2 && !(hwRes2 instanceof Error) && /hw-fallback\.flac/.test(hwRes2.url), `nmobi 失败应由 nmsublist 备援交付，实际 ${hwRes2 && (hwRes2.url || hwRes2.message)}`);
+  assert.ok(seen32.some(u => u.includes('nmsublist.kuwo.cn/mobi.s')), '应真实请求 nmsublist 备援主机');
+  assert.ok(seen32.some(u => u.includes('nmobi.kuwo.cn/mobi.s')), '应先尝试 nmobi 主通道');
   assert.ok(!seen32.some(u => u.includes('haitangw.cc') || u.includes('resolve-url')), `已停服 htw 备用不得再请求，实际 ${JSON.stringify(seen32.filter(u => /haitangw\.cc|resolve-url/.test(u)))}`);
   // 5) 健康快照含新源
   const snap32 = modV32b.getHealthSnapshot();

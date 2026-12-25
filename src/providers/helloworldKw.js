@@ -30,9 +30,9 @@ module.exports = {
   "minQuality": null,
   "maxQualityByPlatform": null,
   "identityStrict": false,
-  "reviewAt": "2026-12-23",
+  "reviewAt": "2026-12-25",
   "reviewEveryDays": 60,
-  "note": "kw 128k/320k/flac；主通道 nmobi.kuwo.cn HTTPS；haitangw resolve-url 备用 2026-12-23 实测已停服（APP_UPGRADE_REQUIRED）已移除",
+  "note": "kw 128k/320k/flac；nmobi.kuwo.cn 主通道（旧 APK 参数）+ nmsublist.kuwo.cn 官方第二主机备援（v10.13.0，新版 APK 参数，规格一致）；haitangw resolve-url 备用 2026-12-23 实测已停服（APP_UPGRADE_REQUIRED）已移除",
   "probe": {
     "tier": "secondary",
     "quality": "flac",
@@ -45,7 +45,8 @@ module.exports = {
     }
   },
   "endpoints": [
-    "https://nmobi.kuwo.cn/mobi.s"
+    "https://nmobi.kuwo.cn/mobi.s",
+    "https://nmsublist.kuwo.cn/mobi.s"
   ],
   "faultDomain": "helloworld",
   "order": 6,

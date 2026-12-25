@@ -39,6 +39,8 @@ const CROSS_PLATFORM_NAMES = { tx: "QQ音乐", wy: "网易云音乐", kw: "酷�
 const IKUN_API = "https://c.wwwweb.top";
 
 const HELLOWORLD_KW_CONVERT_API = "https://nmobi.kuwo.cn/mobi.s";
+// v10.13.0：同厂官方第二主机（nmsublist），参数用新版 APK；实测 128k/320k/flac 整曲，规格与 nmobi 一致。
+const HELLOWORLD_KW_CONVERT_FALLBACK_API = "https://nmsublist.kuwo.cn/mobi.s";
 
 const REPORT_QUALITIES = {
   wy: ["128k", "320k", "flac", "flac24bit"],   // v9.9：念心 MCP jymaster 96k/24bit；outer/suyin163=128k；suyinKuwo=flac兜底
@@ -136,6 +138,7 @@ module.exports = {
   CROSS_PLATFORM_NAMES,
   IKUN_API,
   HELLOWORLD_KW_CONVERT_API,
+  HELLOWORLD_KW_CONVERT_FALLBACK_API,
   REPORT_QUALITIES,
   kuwoUnescape,
   gdWyGetUrl,

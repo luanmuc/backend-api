@@ -183,6 +183,8 @@ jobs:
           node test/audit/lifecycle-auto.js
           node test/audit/lifecycle-daily.js
           node test/audit/v1011-fixes.js
+          node test/audit/v1012-lifecycle.js
+          node test/audit/v1013-sources.js
 
   # ---------- v8.11.1：长跑压力测试（并行 job 2，约 11 分钟，真实超时等待） ----------
   stress-long:

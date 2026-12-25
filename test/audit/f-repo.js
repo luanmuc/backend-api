@@ -212,7 +212,7 @@ console.log('\n[W] 脚本自洽');
   // v9.1.4：19 条（新增 txSearch / wySearch 两条 param 工具端点 —— 它们此前每天触发
   // 「源码中未登记端点」告警，属真漏登记，不是噪声）
   // v10.3.1：新增 zrcdy 备域、删除 haitangw 死备用/changqing wy 两条端点后为 37 条。
-  rec('W5', `endpoint-registry 导出 ${list.length} 条、url 唯一且字段完整`, list.length === 32 && new Set(urls).size === list.length && fieldOk,
+  rec('W5', `endpoint-registry 导出 ${list.length} 条、url 唯一且字段完整`, list.length === 34 && new Set(urls).size === list.length && fieldOk,
     `uniqUrl=${new Set(urls).size} fieldOk=${fieldOk}`);
 
   const tog = require(abs('scripts/source-toggles.js'));

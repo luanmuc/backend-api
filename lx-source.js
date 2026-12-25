@@ -1,7 +1,7 @@
 /*!
  * @name 豆包定制[聚合音源]
- * @description v10.11.0 源本体通读缺陷修复（19 登记源 / 19 上链 / 0 观察）
- * @version 10.11.0 源本体通读缺陷修复
+ * @description v10.13.0 官方备援与汽水 molan 加支（19 登记源 / 19 上链 / 0 观察）
+ * @version 10.13.0 官方备援与汽水 molan 加支
  * @author 豆包定制
  */
 var __lxSourceBundle = (() => {
@@ -168,11 +168,11 @@ var __lxSourceBundle = (() => {
             "useHandler": true,
             "handlerPlatform": "wy",
             "handlerSong": {
-              "id": "347230",
-              "songmid": "347230",
-              "name": "\u6D77\u9614\u5929\u7A7A",
+              "id": "28875146",
+              "songmid": "28875146",
+              "name": "\u6D77\u9614\u5929\u7A7A (Live)",
               "singer": "Beyond",
-              "duration": 326e3
+              "duration": 369400
             }
           },
           "kuwoOfficial": {
@@ -301,12 +301,13 @@ var __lxSourceBundle = (() => {
             "tier": "core",
             "quality": "128k",
             "useHandler": true,
-            "handlerPlatform": "kg",
+            "handlerPlatform": "wy",
             "handlerSong": {
-              "hash": "C41E80A18D1448FA47086372999C7F43",
+              "songmid": "347230",
+              "id": "347230",
               "name": "\u6D77\u9614\u5929\u7A7A",
               "singer": "Beyond",
-              "duration": 324860
+              "duration": 326e3
             }
           },
           "miguOfficial": {
@@ -413,9 +414,9 @@ var __lxSourceBundle = (() => {
                 "useHandler": true,
                 "handlerPlatform": "kg",
                 "handlerSong": {
-                  "name": "\u6674\u5929",
-                  "singer": "\u5468\u6770\u4F26",
-                  "duration": 269e3
+                  "name": "\u5343\u4E0E\u5343\u5BFB (\u94A2\u7434\u7EAF\u97F3\u4E50)",
+                  "singer": "jaycd",
+                  "duration": 182e3
                 }
               },
               {
@@ -423,9 +424,9 @@ var __lxSourceBundle = (() => {
                 "useHandler": true,
                 "handlerPlatform": "kg",
                 "handlerSong": {
-                  "name": "\u6674\u5929",
-                  "singer": "\u5468\u6770\u4F26",
-                  "duration": 269e3
+                  "name": "\u5343\u4E0E\u5343\u5BFB (\u94A2\u7434\u7EAF\u97F3\u4E50)",
+                  "singer": "jaycd",
+                  "duration": 182e3
                 }
               },
               {
@@ -433,9 +434,9 @@ var __lxSourceBundle = (() => {
                 "useHandler": true,
                 "handlerPlatform": "kg",
                 "handlerSong": {
-                  "name": "\u6674\u5929",
-                  "singer": "\u5468\u6770\u4F26",
-                  "duration": 269e3
+                  "name": "\u5343\u4E0E\u5343\u5BFB (\u94A2\u7434\u7EAF\u97F3\u4E50)",
+                  "singer": "jaycd",
+                  "duration": 182e3
                 }
               }
             ]
@@ -505,7 +506,8 @@ var __lxSourceBundle = (() => {
             "https://yy.kxwa.top/lx/api/"
           ],
           "helloworldKw": [
-            "https://nmobi.kuwo.cn/mobi.s"
+            "https://nmobi.kuwo.cn/mobi.s",
+            "https://nmsublist.kuwo.cn/mobi.s"
           ],
           "changqingVip": [
             "https://musicapi.haitangw.net/music/kw.php?type=mp3&id={id}&level={level}"
@@ -532,6 +534,7 @@ var __lxSourceBundle = (() => {
             "https://yy.kxwa.top/lx/api/qs.php",
             "https://yy.kxwa.top/lx/api/",
             "https://zrcdy.dpdns.org/lx/api/qs.php",
+            "http://molan.guoyue2010.cn/qishui2.php",
             "https://beta-luna.douyin.com/luna/h5/track_v2",
             "https://api-vehicle.volcengine.com/v1/video/url"
           ],
@@ -576,11 +579,13 @@ var __lxSourceBundle = (() => {
           "beta-luna.douyin.com",
           "mcp.nianxinxz.com",
           "metingapi.nanorocky.top",
+          "molan.guoyue2010.cn",
           "music.163.com",
           "music.lzmhhh.com",
           "music.nxinxz.com",
           "musicapi.haitangw.net",
           "nmobi.kuwo.cn",
+          "nmsublist.kuwo.cn",
           "oiapi.net",
           "search.kuwo.cn",
           "songsearch.kugou.com",
@@ -841,7 +846,7 @@ var __lxSourceBundle = (() => {
 
   var require_config = __commonJS({
     "src/core/02-config.js"(exports, module) {
-      var SOURCE_VERSION = true ? "10.11.0" : "10.11.0";
+      var SOURCE_VERSION = true ? "10.13.0" : "10.13.0";
       var DEFAULT_PROBE_SONG_POOL = ["\u6674\u5929", "\u6D77\u9614\u5929\u7A7A", "\u7A3B\u9999", "\u9752\u82B1\u74F7", "\u4E03\u91CC\u9999", "\u591C\u66F2", "\u540E\u6765", "\u5149\u5E74\u4E4B\u5916", "\u6F14\u5458", "\u5E73\u51E1\u4E4B\u8DEF", "\u6210\u90FD", "\u5C0F\u5E78\u8FD0"];
       function normalizeProbeSongPool(value) {
         if (!Array.isArray(value)) return null;
@@ -2252,6 +2257,7 @@ var __lxSourceBundle = (() => {
       var CROSS_PLATFORM_NAMES = { tx: "QQ\u97F3\u4E50", wy: "\u7F51\u6613\u4E91\u97F3\u4E50", kw: "\u9177\u6211\u97F3\u4E50" };
       var IKUN_API = "https://c.wwwweb.top";
       var HELLOWORLD_KW_CONVERT_API = "https://nmobi.kuwo.cn/mobi.s";
+      var HELLOWORLD_KW_CONVERT_FALLBACK_API = "https://nmsublist.kuwo.cn/mobi.s";
       var REPORT_QUALITIES = {
         wy: ["128k", "320k", "flac", "flac24bit"],
 
@@ -2344,6 +2350,7 @@ var __lxSourceBundle = (() => {
         CROSS_PLATFORM_NAMES,
         IKUN_API,
         HELLOWORLD_KW_CONVERT_API,
+        HELLOWORLD_KW_CONVERT_FALLBACK_API,
         REPORT_QUALITIES,
         kuwoUnescape,
         gdWyGetUrl,
@@ -4004,20 +4011,20 @@ var __lxSourceBundle = (() => {
         "minQuality": null,
         "maxQualityByPlatform": null,
         "identityStrict": false,
-        "reviewAt": "2026-12-21",
+        "reviewAt": "2026-12-25",
         "reviewEveryDays": 90,
-        "note": "\u5B98\u65B9 outer \u76F4\u8FDE\uFF0C\u9ED8\u8BA4\u53EA\u505A 128k",
+        "note": "\u5B98\u65B9 outer \u76F4\u8FDE\uFF0C\u9ED8\u8BA4\u53EA\u505A 128k\uFF1Bv10.12.0\uFF082026-12-25 \u5B9E\u6D4B\uFF09\uFF1A\u514D\u8D39\u66F2\u6574\u66F2\u53EF\u64AD\uFF08\u300A\u6D77\u9614\u5929\u7A7A (Live)\u300Bid=28875146 fee=8\uFF0C369s / 5,911,658B / 128kbps\uFF09\uFF0CVIP \u66F2\u5982\u300A\u6D77\u9614\u5929\u7A7A\u300Bid=347230 \u53EA\u56DE 45.0s / 721,023B \u8BD5\u542C\u7247\u6BB5\uFF0C\u7531\u4EA4\u4ED8\u524D\u9A8C\u771F\u62E6\u622A\uFF1B\u63A2\u9488\u56FA\u5B9A\u6539\u7528\u514D\u8D39\u6574\u66F2\u6837\u4F8B\uFF0C\u907F\u514D\u628A VIP \u8BD5\u542C\u8BEF\u5224\u6210\u6E90\u6545\u969C",
         "probe": {
           "tier": "core",
           "quality": "128k",
           "useHandler": true,
           "handlerPlatform": "wy",
           "handlerSong": {
-            "id": "347230",
-            "songmid": "347230",
-            "name": "\u6D77\u9614\u5929\u7A7A",
+            "id": "28875146",
+            "songmid": "28875146",
+            "name": "\u6D77\u9614\u5929\u7A7A (Live)",
             "singer": "Beyond",
-            "duration": 326e3
+            "duration": 369400
           }
         },
         "endpoints": [
@@ -4182,9 +4189,9 @@ var __lxSourceBundle = (() => {
         "minQuality": null,
         "maxQualityByPlatform": null,
         "identityStrict": false,
-        "reviewAt": "2026-12-23",
+        "reviewAt": "2026-12-25",
         "reviewEveryDays": 60,
-        "note": "kw 128k/320k/flac\uFF1B\u4E3B\u901A\u9053 nmobi.kuwo.cn HTTPS\uFF1Bhaitangw resolve-url \u5907\u7528 2026-12-23 \u5B9E\u6D4B\u5DF2\u505C\u670D\uFF08APP_UPGRADE_REQUIRED\uFF09\u5DF2\u79FB\u9664",
+        "note": "kw 128k/320k/flac\uFF1Bnmobi.kuwo.cn \u4E3B\u901A\u9053\uFF08\u65E7 APK \u53C2\u6570\uFF09+ nmsublist.kuwo.cn \u5B98\u65B9\u7B2C\u4E8C\u4E3B\u673A\u5907\u63F4\uFF08v10.13.0\uFF0C\u65B0\u7248 APK \u53C2\u6570\uFF0C\u89C4\u683C\u4E00\u81F4\uFF09\uFF1Bhaitangw resolve-url \u5907\u7528 2026-12-23 \u5B9E\u6D4B\u5DF2\u505C\u670D\uFF08APP_UPGRADE_REQUIRED\uFF09\u5DF2\u79FB\u9664",
         "probe": {
           "tier": "secondary",
           "quality": "flac",
@@ -4197,7 +4204,8 @@ var __lxSourceBundle = (() => {
           }
         },
         "endpoints": [
-          "https://nmobi.kuwo.cn/mobi.s"
+          "https://nmobi.kuwo.cn/mobi.s",
+          "https://nmsublist.kuwo.cn/mobi.s"
         ],
         "faultDomain": "helloworld",
         "order": 6,
@@ -4486,14 +4494,10 @@ var __lxSourceBundle = (() => {
         "defaultEnabled": true,
         "platforms": [
           "wy",
-          "tx",
-          "kg",
           "kw"
         ],
         "chain": {
           "wy": 2,
-          "tx": 5,
-          "kg": 1,
           "kw": 7
         },
         "upstreamGroup": "nianxin-mcp",
@@ -4518,19 +4522,20 @@ var __lxSourceBundle = (() => {
           "kw": "flac"
         },
         "identityStrict": false,
-        "reviewAt": "2026-12-23",
+        "reviewAt": "2026-12-25",
         "reviewEveryDays": 30,
-        "note": "v10.7.0\uFF082026-12-23 \u5B9E\u6D4B\uFF09\uFF1Awy/tx/kg \u6CBF\u7528 mcp.nianxinxz.com/share/ceshi/{wy,tx,kg}.php\uFF08wy \u56DB\u6863\u3001tx \u4E09\u6863\u3001kg \u7528\u57FA\u7840 songInfo.hash\uFF09\uFF1B\u65B0\u589E kw \u8D70 legacy music.nxinxz.com/kw.php\uFF08128k/320k/flac \u5168\u66F2\u4E3A\u4E3B\uFF0C\u5076\u53D1 76,766B 12s \u8BD5\u542C\u7247\u6BB5\u7531\u4EA4\u4ED8\u524D\u9A8C\u771F\u62E6\u622A\uFF1Bkw \u4E0A\u9650 flac\uFF0C\u4E0D\u63A5 flac24bit\uFF09\uFF1Bmg.php \u7A7A body \u4E0D\u63A5\u5165",
+        "note": "v10.12.0\uFF082026-12-25 \u590D\u6838\uFF09\uFF1A\u4FDD\u7559 wy/kw \u53CC\u5E73\u53F0\u2014\u2014wy \u8D70 mcp.nianxinxz.com/share/ceshi/wy.php\uFF0C128k/320k/flac/flac24bit \u56DB\u6863\u5B9E\u6D4B\u6574\u66F2\uFF085.2MB/13.0MB/32.5MB/112.3MB\uFF09\uFF1Bkw \u8D70 legacy music.nxinxz.com/kw.php\uFF08128k/flac \u6574\u66F2\uFF0C320k \u5076\u53D1 76,766B/12s \u8BD5\u542C\u7531\u4EA4\u4ED8\u524D\u9A8C\u771F\u62E6\u622A\uFF1B\u4E0A\u9650 flac\uFF0C\u4E0D\u63A5 flac24bit\uFF09\uFF1Btx/kg \u56E0 128k \u901A\u9053\u5931\u6548\uFF08tx 404\u3001kg 302 Location:None \u540E 404\uFF09\u4E14 320k/flac \u5DF2\u6709 qingliangTx/luoyueTx/kugouOfficial/xinghaiBackend \u8986\u76D6\uFF0C\u4ECE platforms/chain \u6536\u53E3\u79FB\u9664\uFF1Bmg.php \u7A7A body \u4E0D\u63A5\u5165",
         "probe": {
           "tier": "core",
           "quality": "128k",
           "useHandler": true,
-          "handlerPlatform": "kg",
+          "handlerPlatform": "wy",
           "handlerSong": {
-            "hash": "C41E80A18D1448FA47086372999C7F43",
+            "songmid": "347230",
+            "id": "347230",
             "name": "\u6D77\u9614\u5929\u7A7A",
             "singer": "Beyond",
-            "duration": 324860
+            "duration": 326e3
           }
         },
         "endpoints": [
@@ -4643,9 +4648,9 @@ var __lxSourceBundle = (() => {
         "minQuality": null,
         "maxQualityByPlatform": null,
         "identityStrict": true,
-        "reviewAt": "2026-12-23",
+        "reviewAt": "2026-12-25",
         "reviewEveryDays": 30,
-        "note": "v9.9\uFF082026-12-18 \u5B9E\u6D4B\uFF09\uFF1A\u661F\u6D77\u540E\u7AEF qs.php \u641C\u7D22 + /lx/api/?source=qs \u53D6\u94FE\uFF08X-Token/X-Client\uFF09\uFF0C\u6309\u6B4C\u540D+\u6B4C\u624B\u5339\u914D\uFF0C128k/320k \u4E3A AAC\uFF08higher/highest\uFF09\uFF1Bv10.1\uFF082026-12-22 \u5B9E\u6D4B\uFF09\uFF1Aflac \u6863\u8D70\u6C7D\u6C34\u539F\u59CB WAV \u5206\u652F\u2014\u2014track_v2 \u53D6 vid \u2192 api-vehicle.volcengine.com codec_type=6 \u53D6 quality=original/vtype=wav \u7684 data.video_list main_url\uFF08\u300A\u6210\u90FD\u300B44.1kHz/16bit / 328.363s / 57,924,324B\uFF0CRange 206 RIFF/WAVE\uFF09\uFF0C\u4E0D\u63A5 track_v2 \u7684 60s \u8BD5\u542C\u3001\u4E0D\u63A5 flac24bit\uFF1B\u4E94\u5E73\u53F0\u94FE\u5C3E\u515C\u5E95\uFF0C\u4E0D\u6539 App \u5E73\u53F0\u679A\u4E3E\uFF1Bflac \u5931\u8D25\u4E0D\u62FF 320k AAC \u5192\u5145\u3002v10.6.0\uFF082026-12-23 \u5B9E\u6D4B\uFF09\uFF1A\u4E0A\u6E38\u641C\u7D22 5-7s/\u6B21\uFF08\u63A5\u8FD1\u6216\u8D85\u8FC7\u5355\u6E90 6s \u9884\u7B97\uFF09\uFF0C\u56FA\u5B9A\u6837\u4F8B\u300A\u6674\u5929\u300B\u4EC5\u8FD4\u56DE\u7FFB\u5531\u65E0\u539F\u66F2\uFF0C\u8FDE\u7EED 4 \u5929 5 \u5E73\u53F0\u672A\u547D\u4E2D\uFF1B\u6539\u4E3A defaultEnabled=false\uFF08\u80FD\u529B\u4FDD\u7559\uFF0C\u624B\u52A8\u5F00\u542F\u4ECD\u53EF\u5728\u641C\u7D22\u547D\u4E2D\u4E14\u4E0A\u6E38\u8DB3\u591F\u5FEB\u65F6\u4F7F\u7528\uFF09\u3002",
+        "note": "v9.9\uFF082026-12-18 \u5B9E\u6D4B\uFF09\uFF1A\u661F\u6D77\u540E\u7AEF qs.php \u641C\u7D22 + /lx/api/?source=qs \u53D6\u94FE\uFF08X-Token/X-Client\uFF09\uFF0C\u6309\u6B4C\u540D+\u6B4C\u624B\u5339\u914D\uFF0C128k/320k \u4E3A AAC\uFF08higher/highest\uFF09\uFF1Bv10.1\uFF082026-12-22 \u5B9E\u6D4B\uFF09\uFF1Aflac \u6863\u8D70\u6C7D\u6C34\u539F\u59CB WAV \u5206\u652F\u2014\u2014track_v2 \u53D6 vid \u2192 api-vehicle.volcengine.com codec_type=6 \u53D6 quality=original/vtype=wav \u7684 data.video_list main_url\uFF08\u300A\u6210\u90FD\u300B44.1kHz/16bit / 328.363s / 57,924,324B\uFF0CRange 206 RIFF/WAVE\uFF09\uFF0C\u4E0D\u63A5 track_v2 \u7684 60s \u8BD5\u542C\u3001\u4E0D\u63A5 flac24bit\uFF1B\u4E94\u5E73\u53F0\u94FE\u5C3E\u515C\u5E95\uFF0C\u4E0D\u6539 App \u5E73\u53F0\u679A\u4E3E\uFF1Bflac \u5931\u8D25\u4E0D\u62FF 320k AAC \u5192\u5145\u3002v10.6.0\uFF082026-12-23 \u5B9E\u6D4B\uFF09\uFF1A\u4E0A\u6E38\u641C\u7D22 5-7s/\u6B21\uFF08\u63A5\u8FD1\u6216\u8D85\u8FC7\u5355\u6E90 6s \u9884\u7B97\uFF09\uFF0C\u56FA\u5B9A\u6837\u4F8B\u300A\u6674\u5929\u300B\u4EC5\u8FD4\u56DE\u7FFB\u5531\u65E0\u539F\u66F2\uFF0C\u8FDE\u7EED 4 \u5929 5 \u5E73\u53F0\u672A\u547D\u4E2D\uFF1B\u6539\u4E3A defaultEnabled=false\uFF08\u80FD\u529B\u4FDD\u7559\uFF0C\u624B\u52A8\u5F00\u542F\u4ECD\u53EF\u5728\u641C\u7D22\u547D\u4E2D\u4E14\u4E0A\u6E38\u8DB3\u591F\u5FEB\u65F6\u4F7F\u7528\uFF09\u3002v10.13.0\uFF082026-12-25 \u5B9E\u6D4B\uFF09\uFF1A\u641C\u7D22\u547D\u4E2D\u540E\u4F18\u5148\u8D70 molan \u7F51\u5173\uFF08HTTP \u5165\u53E3 key=molan\uFF0CQ08/Q06/Q02 \u4E09\u6863 actual_quality \u4E25\u683C\u6821\u9A8C higher/highest/lossless\uFF0CCDN \u4E3A HTTPS douyinstatic\uFF09\uFF0C\u5931\u8D25\u518D\u56DE\u843D\u539F qs.php \u53D6\u94FE / \u5B98\u65B9 track_v2+vehicle \u539F\u59CB WAV\uFF1Bmolan \u4EC5\u66FF\u4EE3\u53D6\u94FE\u6B65\u9AA4\uFF0C\u641C\u7D22\u4ECD\u8D70 qs.php\uFF1B\u4ECD defaultEnabled=false\u3002",
         "probe": {
           "tier": "secondary",
           "probes": [
@@ -4679,6 +4684,7 @@ var __lxSourceBundle = (() => {
           "https://yy.kxwa.top/lx/api/qs.php",
           "https://yy.kxwa.top/lx/api/",
           "https://zrcdy.dpdns.org/lx/api/qs.php",
+          "http://molan.guoyue2010.cn/qishui2.php",
           "https://beta-luna.douyin.com/luna/h5/track_v2",
           "https://api-vehicle.volcengine.com/v1/video/url"
         ],
@@ -4964,9 +4970,9 @@ var __lxSourceBundle = (() => {
         "minQuality": null,
         "maxQualityByPlatform": null,
         "identityStrict": true,
-        "reviewAt": "2026-12-22",
+        "reviewAt": "2026-12-25",
         "reviewEveryDays": 30,
-        "note": 'v10.1\uFF082026-12-22 \u5B9E\u6D4B\uFF09\uFF1A\u9177\u72D7\u5B98\u65B9\u641C\u7D22 `songsearch.kugou.com/song_search_v2` \u6309\u6B4C\u540D+\u6B4C\u624B+\u65F6\u957F\u5339\u914D\uFF0C\u53D6 FileHash/HQFileHash/SQFileHash \u540E\u7531 `trackercdn.kugou.com/i/v2/`\uFF08key=md5(\u5927\u5199hash+"kgcloudv2")\uFF09\u51FA\u76F4\u94FE\uFF1B128k/320k/flac \u5B9E\u6D4B\u771F\u97F3\u9891\uFF08\u300A\u5343\u4E0E\u5343\u5BFB (\u94A2\u7434\u7EAF\u97F3\u4E50)\u300B128/320/FLAC\uFF1B\u300A\u6D77\u9614\u5929\u7A7A\u300B228s \u514D\u8D39\u7248 128/320\uFF09\u3002\u7248\u6743/\u4ED8\u8D39\u66F2 tracker \u8FD4\u56DE status=2\uFF0C\u660E\u786E NOT_FOUND \u4E0D\u731C\u4E0D\u56DE\u843D\uFF1B\u4EC5\u63A5\u514D\u8D39\u53EF\u64AD\u66F2\u76EE\u3002',
+        "note": 'v10.1\uFF082026-12-22 \u5B9E\u6D4B\uFF09\uFF1A\u9177\u72D7\u5B98\u65B9\u641C\u7D22 `songsearch.kugou.com/song_search_v2` \u6309\u6B4C\u540D+\u6B4C\u624B+\u65F6\u957F\u5339\u914D\uFF0C\u53D6 FileHash/HQFileHash/SQFileHash \u540E\u7531 `trackercdn.kugou.com/i/v2/`\uFF08key=md5(\u5927\u5199hash+"kgcloudv2")\uFF09\u51FA\u76F4\u94FE\uFF1B128k/320k/flac \u5B9E\u6D4B\u771F\u97F3\u9891\uFF08\u300A\u5343\u4E0E\u5343\u5BFB (\u94A2\u7434\u7EAF\u97F3\u4E50)\u300B128/320/FLAC\uFF1B\u300A\u6D77\u9614\u5929\u7A7A\u300B228s \u514D\u8D39\u7248 128/320\uFF09\u3002\u7248\u6743/\u4ED8\u8D39\u66F2 tracker \u8FD4\u56DE status=2\uFF0C\u660E\u786E NOT_FOUND \u4E0D\u731C\u4E0D\u56DE\u843D\uFF1B\u4EC5\u63A5\u514D\u8D39\u53EF\u64AD\u66F2\u76EE\uFF1Bv10.12.0\uFF082026-12-25 \u590D\u6838\uFF09\uFF1A\u63A2\u9488\u539F\u56FA\u5B9A\u300A\u6674\u5929\u300B\u5468\u6770\u4F26\u4E3A\u4ED8\u8D39\u66F2\u5FC5 NOT_FOUND\uFF0C\u6539\u4E3A\u514D\u8D39\u6574\u66F2\u300A\u5343\u4E0E\u5343\u5BFB (\u94A2\u7434\u7EAF\u97F3\u4E50)\u300B/jaycd/182s\uFF0C\u5B9E\u6D4B 128k 2,914,675B / 320k 7,286,319B / flac 8,616,963B \u5747 206 \u771F\u97F3\u9891\uFF1B\u5DE1\u68C0\u5C42\u540C\u6B65\u4F7F\u7528\u514D\u8D39\u6837\u4F8B\u3002',
         "probe": {
           "tier": "secondary",
           "probes": [
@@ -4975,9 +4981,9 @@ var __lxSourceBundle = (() => {
               "useHandler": true,
               "handlerPlatform": "kg",
               "handlerSong": {
-                "name": "\u6674\u5929",
-                "singer": "\u5468\u6770\u4F26",
-                "duration": 269e3
+                "name": "\u5343\u4E0E\u5343\u5BFB (\u94A2\u7434\u7EAF\u97F3\u4E50)",
+                "singer": "jaycd",
+                "duration": 182e3
               }
             },
             {
@@ -4985,9 +4991,9 @@ var __lxSourceBundle = (() => {
               "useHandler": true,
               "handlerPlatform": "kg",
               "handlerSong": {
-                "name": "\u6674\u5929",
-                "singer": "\u5468\u6770\u4F26",
-                "duration": 269e3
+                "name": "\u5343\u4E0E\u5343\u5BFB (\u94A2\u7434\u7EAF\u97F3\u4E50)",
+                "singer": "jaycd",
+                "duration": 182e3
               }
             },
             {
@@ -4995,9 +5001,9 @@ var __lxSourceBundle = (() => {
               "useHandler": true,
               "handlerPlatform": "kg",
               "handlerSong": {
-                "name": "\u6674\u5929",
-                "singer": "\u5468\u6770\u4F26",
-                "duration": 269e3
+                "name": "\u5343\u4E0E\u5343\u5BFB (\u94A2\u7434\u7EAF\u97F3\u4E50)",
+                "singer": "jaycd",
+                "duration": 182e3
               }
             }
           ]
@@ -7936,6 +7942,11 @@ var __lxSourceBundle = (() => {
       var QISHUI_QS_SEARCH_API = "https://yy.kxwa.top/lx/api/qs.php";
       var QISHUI_QS_HOSTS = ["yy.kxwa.top", "zrcdy.dpdns.org"];
       var QISHUI_QS_QUALITY = { "128k": "higher", "320k": "highest" };
+      var QISHUI_MOLAN_API = "http://molan.guoyue2010.cn/qishui2.php";
+      var QISHUI_MOLAN_QUALITY = { "128k": "Q08", "320k": "Q06", flac: "Q02" };
+      var QISHUI_MOLAN_EXPECT = { "128k": "higher", "320k": "highest", flac: "lossless" };
+      var QISHUI_MOLAN_TIMEOUT_MS = 3e3;
+      var QISHUI_MOLAN_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
       var QISHUI_TRACK_V2_API = "https://beta-luna.douyin.com/luna/h5/track_v2";
       var QISHUI_VEHICLE_API = "https://api-vehicle.volcengine.com/v1/video/url";
       var QISHUI_OFFICIAL_TIMEOUT_MS = 2500;
@@ -7973,7 +7984,7 @@ var __lxSourceBundle = (() => {
       var { HTTP_URL_REGEX, TIMEOUT_CONFIG, getMobileUserAgent, httpRequest, httpRequestWithRetry, upgradeToHttps, RETRY_TIMES } = require_net();
       var { assertDeliverableUrl, isAudioPlayable, notAudioError } = require_media();
       var { getHashOrMid, isPreviewFragmentUrl, normalizeDurationSec, titleMatch, artistMatch } = require_match();
-      var { HELLOWORLD_KW_CONVERT_API, IKUN_API, JUHE_API, XINGHAI_BACKEND_APIS } = require_vendors();
+      var { HELLOWORLD_KW_CONVERT_API, HELLOWORLD_KW_CONVERT_FALLBACK_API, IKUN_API, JUHE_API, XINGHAI_BACKEND_APIS } = require_vendors();
       var { USER_CONFIG, cfg } = require_config();
       var { createTemplateVipSource } = require_chain_misc();
       var { suyinGetUrl, suyinKuwoGetUrl } = require_chain_helpers();
@@ -8147,36 +8158,45 @@ var __lxSourceBundle = (() => {
         if (!id) throw new Error(`${ERROR_CODES.PARAM_ERROR}: helloworld\u7F3A\u5C11kw rid`);
         const q = String(quality || "128k").toLowerCase();
         const br = HELLOWORLD_KW_BR[q] || "2000kflac";
-        const convertUrl = `${HELLOWORLD_KW_CONVERT_API}?f=web&user=0&source=kwplayerhd_ar_1.1.4.5_tianbao_T1A_qirui.apk&type=convert_url_with_sign&rid=${encodeURIComponent(String(id))}&br=${br}`;
         let lastError = null;
-        try {
-          const res = await httpRequestWithRetry(convertUrl, {
-            method: "GET",
-            headers: { "User-Agent": getMobileUserAgent() },
-            timeout: TIMEOUT_CONFIG.parse,
-            cancelToken
-          });
-          const data = res == null ? void 0 : res.body;
-          if (data && typeof data === "object" && Number(data.code) === 200 && data.data && typeof data.data.url === "string" && data.data.url.length > 0) {
-            const rawUrl = data.data.url;
-            if (HTTP_URL_REGEX.test(rawUrl)) {
-              const httpsUrl = assertDeliverableUrl(upgradeToHttps(rawUrl), "helloworld");
-              if (!await isAudioPlayable(httpsUrl, 2500, cancelToken)) {
-                const helloworldErr = new Error(`${ERROR_CODES.LINK_EXPIRED}: helloworld\u7B7E\u540DURL\u4E0D\u53EF\u64AD(CDN 410)`);
-                helloworldErr.code = ERROR_CODES.LINK_EXPIRED;
-                throw helloworldErr;
+        let preferredError = null;
+        const channels = [
+          { api: HELLOWORLD_KW_CONVERT_API, user: "0", source: "kwplayerhd_ar_1.1.4.5_tianbao_T1A_qirui.apk" },
+          { api: HELLOWORLD_KW_CONVERT_FALLBACK_API, user: "0", source: "kwplayer_ar_8.5.5.0_keluze.apk" }
+        ];
+        for (const channel of channels) {
+          const convertUrl = `${channel.api}?f=web&user=${encodeURIComponent(channel.user)}&source=${encodeURIComponent(channel.source)}&type=convert_url_with_sign&rid=${encodeURIComponent(String(id))}&br=${br}`;
+          try {
+            const res = await httpRequestWithRetry(convertUrl, {
+              method: "GET",
+              headers: { "User-Agent": getMobileUserAgent() },
+              timeout: TIMEOUT_CONFIG.parse,
+              cancelToken
+            });
+            const data = res == null ? void 0 : res.body;
+            if (data && typeof data === "object" && Number(data.code) === 200 && data.data && typeof data.data.url === "string" && data.data.url.length > 0) {
+              const rawUrl = data.data.url;
+              if (HTTP_URL_REGEX.test(rawUrl)) {
+                const httpsUrl = assertDeliverableUrl(upgradeToHttps(rawUrl), "helloworld");
+                if (!await isAudioPlayable(httpsUrl, 2500, cancelToken)) {
+                  const helloworldErr = new Error(`${ERROR_CODES.LINK_EXPIRED}: helloworld\u7B7E\u540DURL\u4E0D\u53EF\u64AD(CDN 410)`);
+                  helloworldErr.code = ERROR_CODES.LINK_EXPIRED;
+                  throw helloworldErr;
+                }
+                if (cfg("previewUrlPreFilter", false) && isPreviewFragmentUrl(httpsUrl)) {
+                  throw new Error(`${ERROR_CODES.NOT_FOUND}: helloworld\u8FD4\u56DE\u8BD5\u542C\u7247\u6BB5(\u975E\u5B8C\u6574\u7248)\uFF0C\u8DF3\u8FC7`);
+                }
+                return httpsUrl;
               }
-              if (cfg("previewUrlPreFilter", false) && isPreviewFragmentUrl(httpsUrl)) {
-                throw new Error(`${ERROR_CODES.NOT_FOUND}: helloworld\u8FD4\u56DE\u8BD5\u542C\u7247\u6BB5(\u975E\u5B8C\u6574\u7248)\uFF0C\u8DF3\u8FC7`);
-              }
-              return httpsUrl;
             }
+            lastError = new Error(`${ERROR_CODES.NOT_FOUND}: helloworld convert_url\u672A\u8FD4\u56DE\u6709\u6548\u94FE\u63A5`);
+          } catch (e) {
+            if (e && (e.canceled || e.code === ERROR_CODES.CANCELED)) throw e;
+            lastError = e;
+            if (e && (e.code === ERROR_CODES.LINK_EXPIRED || /试听片段/.test(String(e.message || "")))) preferredError = e;
           }
-          lastError = new Error(`${ERROR_CODES.NOT_FOUND}: helloworld convert_url\u672A\u8FD4\u56DE\u6709\u6548\u94FE\u63A5`);
-        } catch (e) {
-          lastError = e;
         }
-        throw lastError || new Error(`${ERROR_CODES.NOT_FOUND}: helloworld\u5931\u8D25`);
+        throw preferredError || lastError || new Error(`${ERROR_CODES.NOT_FOUND}: helloworld\u5931\u8D25`);
       }
       var changqingKwGetUrl = createTemplateVipSource(CHANGQING_KW_URL_TEMPLATE, /kw\.php/, "\u957F\u9752");
       async function changqingGetUrl(platform, songId, quality, songInfo, cancelToken = null) {
@@ -8613,10 +8633,10 @@ var __lxSourceBundle = (() => {
       }
       var HUIBQ_FAIL_MSG_REGEX = /无法获取|获取失败|失败|错误|不存在|无效|error/i;
       async function nianxinMcpGetUrl(platform, songId, quality, songInfo) {
-        assertProviderPlatform(platform, ["wy", "tx", "kg", "kw"], "\u5FF5\u5FC3MCP\u4EC5\u652F\u6301wy/tx/kg/kw");
+        assertProviderPlatform(platform, ["wy", "kw"], "\u5FF5\u5FC3MCP\u4EC5\u652F\u6301wy/kw");
         const info = songInfo || {};
         const q = String(quality || "128k").toLowerCase();
-        let level = NIANXIN_MCP_LEVELS[q] || "standard";
+        const level = NIANXIN_MCP_LEVELS[q] || "standard";
         let id = "";
         if (platform === "kw") {
           if (q !== "128k" && q !== "320k" && q !== "flac") {
@@ -8628,24 +8648,11 @@ var __lxSourceBundle = (() => {
           }
           return `${NIANXIN_KW_BASE}?id=${encodeURIComponent(String(id).trim())}&level=${level}&type=mp3`;
         }
-        if (platform === "tx" && q === "flac24bit") level = "lossless";
-        if (platform === "wy") {
-          id = info.songmid || info.id || info.songId || info.hash || songId || "";
-        } else if (platform === "tx") {
-          let qq = null;
-          try {
-            qq = getQQSongId(info);
-          } catch (e) {
-            qq = null;
-          }
-          id = (qq && qq.type === "mid" ? qq.value : "") || info.songmid || info.id || info.hash || songId || "";
-        } else {
-          id = info.hash || info.songmid || info.id || songId || "";
-        }
+        id = info.songmid || info.id || info.songId || info.hash || songId || "";
         if (id === void 0 || id === null || String(id).trim() === "") {
           throw new Error(`${ERROR_CODES.PARAM_ERROR}: \u5FF5\u5FC3MCP\u7F3A\u5C11\u6B4C\u66F2ID`);
         }
-        return `${NIANXIN_MCP_BASE}${platform}.php?id=${encodeURIComponent(String(id).trim())}&level=${level}&type=mp3`;
+        return `${NIANXIN_MCP_BASE}wy.php?id=${encodeURIComponent(String(id).trim())}&level=${level}&type=mp3`;
       }
       async function miguSearchOnce(keyword, name, singer, wantSec, cancelToken = null) {
         const searchSwitch = encodeURIComponent(JSON.stringify({ song: 1 }));
@@ -8854,6 +8861,35 @@ var __lxSourceBundle = (() => {
         const diff = wantSec && sec > 0 ? Math.abs(sec - wantSec) : 9999;
         return (n === wantName ? 0 : 1e4) + (wantSinger && a === wantSinger ? 0 : wantSinger ? 5e3 : 0) + diff;
       }
+      async function qishuiMolanGetUrl(trackId, quality, cancelToken = null) {
+        const id = String(trackId || "").trim();
+        if (!id) throw new Error(`${ERROR_CODES.NOT_FOUND}: \u6C7D\u6C34 molan \u7F3A\u5C11 track_id`);
+        const q = String(quality || "128k").toLowerCase();
+        const code = QISHUI_MOLAN_QUALITY[q];
+        const expect = QISHUI_MOLAN_EXPECT[q];
+        if (!code) throw new Error(`${ERROR_CODES.PARAM_ERROR}: \u6C7D\u6C34 molan \u4E0D\u652F\u6301\u97F3\u8D28 ${q}`);
+        const url = `${QISHUI_MOLAN_API}?id=${encodeURIComponent(id)}&quality=${code}`;
+        const res = await httpRequest(url, {
+          method: "GET",
+          headers: { "User-Agent": QISHUI_MOLAN_UA, "key": "molan", "Accept": "application/json" },
+          timeout: QISHUI_MOLAN_TIMEOUT_MS,
+          cancelToken
+        });
+        const body = res && res.body;
+        const d = body && body.data;
+        if (!body || Number(body.code) !== 0 || !d || typeof d !== "object") {
+          throw new Error(`${ERROR_CODES.NOT_FOUND}: \u6C7D\u6C34 molan \u672A\u8FD4\u56DE\u6709\u6548\u94FE\u63A5${body && body.msg ? `(${String(body.msg).slice(0, 30)})` : ""}`);
+        }
+        if (d.playable === false) throw new Error(`${ERROR_CODES.NOT_FOUND}: \u6C7D\u6C34 molan \u6807\u8BB0\u4E0D\u53EF\u64AD`);
+        if (d.encrypted === true) throw new Error(`${ERROR_CODES.NOT_FOUND}: \u6C7D\u6C34 molan \u8FD4\u56DE\u52A0\u5BC6\u94FE\u63A5`);
+        if (String(d.actual_quality || "").toLowerCase() !== expect) {
+          throw new Error(`${ERROR_CODES.NOT_FOUND}: \u6C7D\u6C34 molan \u5B9E\u9645\u97F3\u8D28\u4E0D\u7B26(${String(d.actual_quality || "unknown")} != ${expect})`);
+        }
+        if (typeof d.url !== "string" || !HTTP_URL_REGEX.test(d.url)) {
+          throw new Error(`${ERROR_CODES.NOT_FOUND}: \u6C7D\u6C34 molan \u7F3A\u5C11\u53EF\u64AD\u76F4\u94FE`);
+        }
+        return upgradeToHttps(d.url);
+      }
       async function qishuiFallbackGetUrl(platform, songId, quality, songInfo, cancelToken = null) {
         var _a;
         if (!platform || !["kw", "wy", "tx", "mg", "kg"].includes(platform)) {
@@ -8873,6 +8909,19 @@ var __lxSourceBundle = (() => {
         const wantSec = normalizeDurationSec((_a = info.duration) != null ? _a : info.interval);
         let lastErr = null;
         let flacMatched = false;
+        const molanFailedIds = Object.create(null);
+        const tryMolan = async (hit) => {
+          const key = String(hit && hit.id);
+          if (molanFailedIds[key]) return null;
+          try {
+            return await qishuiMolanGetUrl(hit.id, q, cancelToken);
+          } catch (e) {
+            if (e && (e.canceled || e.code === ERROR_CODES.CANCELED)) throw e;
+            molanFailedIds[key] = true;
+            lastErr = e;
+            return null;
+          }
+        };
         for (const host of QISHUI_QS_HOSTS) {
           try {
             const searchUrl = `https://${host}/lx/api/qs.php?action=search&keywords=${encodeURIComponent(name)}&page=1`;
@@ -8913,12 +8962,16 @@ var __lxSourceBundle = (() => {
               hit = durOk.slice().sort((a, b) => qishuiHitScore(a, wantName, wantSinger, wantSec) - qishuiHitScore(b, wantName, wantSinger, wantSec))[0];
               if (!hit) throw new Error(`${ERROR_CODES.NOT_FOUND}: \u6C7D\u6C34\u539F\u66F2\u672A\u547D\u4E2D`);
               flacMatched = true;
+              const molanUrl2 = await tryMolan(hit);
+              if (molanUrl2) return molanUrl2;
               return await qishuiOriginalWavGetUrl(hit.id, wantSec, cancelToken);
             }
             hit = matched.find((it) => {
               const sec2 = Number(it.duration) / 1e3;
               return !wantSec || !sec2 || Math.abs(sec2 - wantSec) <= 30;
             }) || matched[0];
+            const molanUrl = await tryMolan(hit);
+            if (molanUrl) return molanUrl;
             const chainUrl = `https://${host}/lx/api/?source=qs&quality=${encodeURIComponent(qsQuality)}&songmid=${encodeURIComponent(String(hit.id))}&name=${encodeURIComponent(name)}&singer=${encodeURIComponent(singer)}`;
             const pRes = await httpRequest(chainUrl, {
               method: "GET",
@@ -10924,7 +10977,7 @@ var __lxSourceBundle = (() => {
         mediaEnvelope: 2,
         sources: SOURCE_CONFIG
       });
-      logInfo(`\u8C46\u5305\u5B9A\u5236\u805A\u5408\u97F3\u6E90 v10.11.0 \u5DF2\u52A0\u8F7D\uFF0819 \u767B\u8BB0 / 19 \u4E0A\u94FE / 0 \u89C2\u5BDF\uFF0C\u9ED8\u8BA4\u5F00\u542F 16\uFF1BcxzjaWy/yunmgeKw \u53EF\u5728 App \u914D\u7F6E token \u540E\u624B\u52A8\u5F00\u542F\uFF0CqishuiFallback \u9ED8\u8BA4\u5173\u95ED\u53EF\u5728\u6E90\u7BA1\u7406\u624B\u52A8\u5F00\u542F\uFF09\uFF1BProvider Contract + \u751F\u547D\u5468\u671F\u6CBB\u7406 + \u771F\u53D6\u6D88\uFF1B\u5355\u6587\u4EF6\u6784\u5EFA\uFF09\uFF0C\u4E0A\u62A5 ${Object.keys(SOURCE_CONFIG).length} \u4E2A\u97F3\u6E90\uFF08\u5386\u53F2\u7248\u672C\u89C1 docs/CHANGELOG.md\uFF09`);
+      logInfo(`\u8C46\u5305\u5B9A\u5236\u805A\u5408\u97F3\u6E90 v10.13.0 \u5DF2\u52A0\u8F7D\uFF0819 \u767B\u8BB0 / 19 \u4E0A\u94FE / 0 \u89C2\u5BDF\uFF0C\u9ED8\u8BA4\u5F00\u542F 16\uFF1BcxzjaWy/yunmgeKw \u53EF\u5728 App \u914D\u7F6E token \u540E\u624B\u52A8\u5F00\u542F\uFF0CqishuiFallback \u9ED8\u8BA4\u5173\u95ED\u53EF\u5728\u6E90\u7BA1\u7406\u624B\u52A8\u5F00\u542F\uFF09\uFF1BProvider Contract + \u751F\u547D\u5468\u671F\u6CBB\u7406 + \u771F\u53D6\u6D88\uFF1B\u5355\u6587\u4EF6\u6784\u5EFA\uFF09\uFF0C\u4E0A\u62A5 ${Object.keys(SOURCE_CONFIG).length} \u4E2A\u97F3\u6E90\uFF08\u5386\u53F2\u7248\u672C\u89C1 docs/CHANGELOG.md\uFF09`);
       startHealthCheck();
       if (typeof module !== "undefined" && module.exports) {
         module.exports = {

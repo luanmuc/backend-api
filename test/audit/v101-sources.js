@@ -36,6 +36,7 @@ const H = mod.SOURCE_HANDLERS;
 const { all: PROVIDER_SPECS_ALL } = require(path.join(ROOT, 'src', 'providers', 'index.js'));
 
 const json = (obj) => ({ statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify(obj) });
+const molanDown = () => json({ code: 1, msg: 'molan down' });
 const sha = (s) => crypto.createHash('md5').update(s).digest('hex');
 
 let pass = 0; const fails = [];
@@ -131,6 +132,10 @@ async function recAsync(id, name, fn) {
     let vehicleHits = 0;
     mockResponder = (u) => {
       if (u.includes('yy.kxwa.top/lx/api/qs.php')) return json(searchObj);
+      if (u.includes('molan.guoyue2010.cn/qishui2.php')) {
+        assert.ok(u.includes('id=' + TRACK_ID) && u.includes('quality=Q02'), `molan flac 参数不符: ${u}`);
+        return molanDown();
+      }
       if (u.includes('beta-luna.douyin.com/luna/h5/track_v2')) {
         assert.ok(u.includes('track_id=' + TRACK_ID), `track_v2 应带正确 track_id: ${u}`);
         return json({ track: { id: TRACK_ID, duration: 328363, vid: VID, name: '成都' } });
@@ -151,12 +156,14 @@ async function recAsync(id, name, fn) {
     const u = await H.qishuiFallback.fn('kw', null, 'flac', { name: '成都', singer: '赵雷', duration: 328000 });
     assert.strictEqual(u, 'https://v9-hscy.volcautovod.com/original-full.wav');
     assert.strictEqual(vehicleHits, 1);
+    assert.strictEqual(calls.filter(c => c.url.includes('molan.guoyue2010.cn')).length, 1, 'flac 应先尝试 molan 再回落官方原版');
     assert.ok(!calls.some(c => c.url.includes('/lx/api/?source=qs&')), 'flac 不应走 AAC 代理链');
 
     // 原版取链失败 → NOT_FOUND，不得回落到 320k AAC 或第二条搜索镜像
     calls.length = 0;
     mockResponder = (u) => {
       if (u.includes('yy.kxwa.top/lx/api/qs.php')) return json(searchObj);
+      if (u.includes('molan.guoyue2010.cn')) return molanDown();
       if (u.includes('beta-luna.douyin.com')) return json({ track: { id: TRACK_ID, duration: 328363, vid: VID } });
       if (u.includes('api-vehicle.volcengine.com')) return json({ errno: 500, msg: 'vehicle down' });
       throw new Error('unexpected ' + u);
@@ -172,6 +179,7 @@ async function recAsync(id, name, fn) {
     calls.length = 0;
     mockResponder = (u) => {
       if (u.includes('qs.php')) return json({ code: 200, list: [{ id: TRACK_ID, name: '成都', artist: '赵雷', duration: 328000 }] });
+      if (u.includes('molan.guoyue2010.cn')) return molanDown();
       if (u.includes('track_v2')) return json({ track: { id: '9999999999999999999', duration: 328363, vid: VID } });
       throw new Error('不应继续请求: ' + u);
     };
@@ -181,10 +189,11 @@ async function recAsync(id, name, fn) {
     );
     assert.ok(!calls.some(c => c.url.includes('api-vehicle.volcengine.com')));
 
-    // 128k 仍走原 AAC 代理链
+    // 128k 仍走原 AAC 代理链（molan 失败回落）
     calls.length = 0;
     mockResponder = (u) => {
       if (u.includes('qs.php')) return json(searchObj);
+      if (u.includes('molan.guoyue2010.cn/qishui2.php')) return molanDown();
       if (u.includes('/lx/api/?source=qs&')) {
         assert.ok(u.includes('quality=higher') && u.includes('songmid=' + TRACK_ID), `AAC 链参数不符: ${u}`);
         return json({ code: 200, url: 'https://yy.kxwa.top/aac.mp3', bitrate: 260000 });
@@ -193,20 +202,21 @@ async function recAsync(id, name, fn) {
     };
     const aac = await H.qishuiFallback.fn('kw', null, '128k', { name: '成都', singer: '赵雷', duration: 328000 });
     assert.strictEqual(aac, 'https://yy.kxwa.top/aac.mp3');
+    assert.strictEqual(calls.filter(c => c.url.includes('molan.guoyue2010.cn')).length, 1, '128k 应先尝试 molan 再回落 AAC 代理链');
     assert.ok(!calls.some(c => c.url.includes('beta-luna.douyin.com') || c.url.includes('api-vehicle.volcengine.com')));
   });
 
-  await recAsync('V101-4', '链序契约：qishuiFallback 默认关闭不入链（v10.6.0）；手动开启后 kg 新链 nianxinMcp→kugouOfficial→suyinKuwo→qishuiFallback→xinghaiBackend；tx flac24bit 含 luoyueTx', async () => {
+  await recAsync('V101-4', '链序契约：qishuiFallback 默认关闭不入链（v10.6.0）；手动开启后 kg 链 kugouOfficial→suyinKuwo→qishuiFallback→xinghaiBackend；tx flac24bit 含 luoyueTx', async () => {
     // v10.6.0：qishuiFallback 默认关闭，默认 kg 链不包含它；开启后恢复原链序与探针
     const kgDefault = mod.buildSourceChain('kg', '128k').map(h => h.id);
-    assert.deepStrictEqual(kgDefault, ['nianxinMcp', 'kugouOfficial', 'suyinKuwo', 'xinghaiBackend']);
+    assert.deepStrictEqual(kgDefault, ['kugouOfficial', 'suyinKuwo', 'xinghaiBackend']);
     const prevToggle = mod.runtimeToggles.qishuiFallback;
     mod.runtimeToggles.qishuiFallback = true;
     try {
       const kg128 = mod.buildSourceChain('kg', '128k').map(h => h.id);
-      assert.deepStrictEqual(kg128, ['nianxinMcp', 'kugouOfficial', 'suyinKuwo', 'qishuiFallback', 'xinghaiBackend']);
+      assert.deepStrictEqual(kg128, ['kugouOfficial', 'suyinKuwo', 'qishuiFallback', 'xinghaiBackend']);
       const kgFlac = mod.buildSourceChain('kg', 'flac').map(h => h.id);
-      assert.deepStrictEqual(kgFlac, ['nianxinMcp', 'kugouOfficial', 'suyinKuwo', 'qishuiFallback', 'xinghaiBackend']);
+      assert.deepStrictEqual(kgFlac, ['kugouOfficial', 'suyinKuwo', 'qishuiFallback', 'xinghaiBackend']);
       const qf = mod.buildProbeConfig().qishuiFallback;
       assert.deepStrictEqual(qf.probes.map(p => p.quality), ['flac', '128k']);
     } finally {

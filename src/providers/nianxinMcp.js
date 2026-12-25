@@ -7,14 +7,10 @@ module.exports = {
   "defaultEnabled": true,
   "platforms": [
     "wy",
-    "tx",
-    "kg",
     "kw"
   ],
   "chain": {
     "wy": 2,
-    "tx": 5,
-    "kg": 1,
     "kw": 7
   },
   "upstreamGroup": "nianxin-mcp",
@@ -39,19 +35,20 @@ module.exports = {
     "kw": "flac"
   },
   "identityStrict": false,
-  "reviewAt": "2026-12-23",
+  "reviewAt": "2026-12-25",
   "reviewEveryDays": 30,
-  "note": "v10.7.0（2026-12-23 实测）：wy/tx/kg 沿用 mcp.nianxinxz.com/share/ceshi/{wy,tx,kg}.php（wy 四档、tx 三档、kg 用基础 songInfo.hash）；新增 kw 走 legacy music.nxinxz.com/kw.php（128k/320k/flac 全曲为主，偶发 76,766B 12s 试听片段由交付前验真拦截；kw 上限 flac，不接 flac24bit）；mg.php 空 body 不接入",
+  "note": "v10.12.0（2026-12-25 复核）：保留 wy/kw 双平台——wy 走 mcp.nianxinxz.com/share/ceshi/wy.php，128k/320k/flac/flac24bit 四档实测整曲（5.2MB/13.0MB/32.5MB/112.3MB）；kw 走 legacy music.nxinxz.com/kw.php（128k/flac 整曲，320k 偶发 76,766B/12s 试听由交付前验真拦截；上限 flac，不接 flac24bit）；tx/kg 因 128k 通道失效（tx 404、kg 302 Location:None 后 404）且 320k/flac 已有 qingliangTx/luoyueTx/kugouOfficial/xinghaiBackend 覆盖，从 platforms/chain 收口移除；mg.php 空 body 不接入",
   "probe": {
     "tier": "core",
     "quality": "128k",
     "useHandler": true,
-    "handlerPlatform": "kg",
+    "handlerPlatform": "wy",
     "handlerSong": {
-      "hash": "C41E80A18D1448FA47086372999C7F43",
+      "songmid": "347230",
+      "id": "347230",
       "name": "海阔天空",
       "singer": "Beyond",
-      "duration": 324860
+      "duration": 326000
     }
   },
   "endpoints": [

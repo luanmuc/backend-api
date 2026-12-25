@@ -4,7 +4,8 @@
  * - nianxinMcp 扩展 kw：platforms 含 kw、kw 链位 7、maxQualityByPlatform.kw=flac（kw 取 ID 仍支持 rid）
  * - kw 走 legacy music.nxinxz.com/kw.php：128k/320k/flac → standard/exhigh/lossless，拒绝 flac24bit
  * - kw 取 ID 顺序 rid → songmid → id → songId，缺 ID 明确 PARAM_ERROR
- * - kw 链位置 changqingVip 之后、kuwoStream 之前；flac24bit 链不含 nianxinMcp；wy/tx/kg 行为不回退
+ * - kw 链位置 changqingVip 之后、kuwoStream 之前；flac24bit 链不含 nianxinMcp；wy 通道保留
+ * - v10.12.0：tx/kg 因 128k 通道失效收口移除，仅保留 wy/kw 双平台
  */
 const assert = require('assert');
 const path = require('path');
@@ -37,8 +38,11 @@ async function recAsync(id, name, fn) {
   await recAsync('V107-1', 'nianxinMcp：kw 平台规格、链位 7 与 maxQualityByPlatform', async () => {
     const spec = PROVIDER_SPECS_ALL.find(x => x.id === 'nianxinMcp');
     assert.ok(spec, '缺少 nianxinMcp 规格');
-    assert.deepStrictEqual(spec.platforms, ['wy', 'tx', 'kg', 'kw']);
+    assert.deepStrictEqual(spec.platforms, ['wy', 'kw']);
     assert.strictEqual(spec.chain.kw, 7);
+    assert.strictEqual(spec.chain.wy, 2);
+    assert.strictEqual(spec.chain.tx, undefined);
+    assert.strictEqual(spec.chain.kg, undefined);
     assert.strictEqual(spec.maxQuality, 'flac24bit');
     assert.deepStrictEqual(spec.qualitys, ['128k', '320k', 'flac', 'flac24bit']);
     assert.deepStrictEqual(spec.maxQualityByPlatform, { kw: 'flac' });
@@ -84,7 +88,7 @@ async function recAsync(id, name, fn) {
     assert.ok((await mk('', { rid: 'a b/c' })).includes('id=a%20b%2Fc&'), 'ID 应 URL 编码');
   });
 
-  await recAsync('V107-4', 'kw 链位与 flac24bit 排除；wy/tx/kg 旧通道不回退', async () => {
+  await recAsync('V107-4', 'kw 链位与 flac24bit 排除；wy 通道保留，tx/kg 收口移除', async () => {
     const kwFlac = mod.buildSourceChain('kw', 'flac').map(x => x.id);
     const kw320 = mod.buildSourceChain('kw', '320k').map(x => x.id);
     const kw128 = mod.buildSourceChain('kw', '128k').map(x => x.id);
@@ -102,13 +106,19 @@ async function recAsync(id, name, fn) {
       'https://mcp.nianxinxz.com/share/ceshi/wy.php?id=wy-1&level=exhigh&type=mp3'
     );
     assert.strictEqual(
-      await H.nianxinMcp.fn('tx', 'sid', 'flac24bit', { songmid: 'tx-1' }),
-      'https://mcp.nianxinxz.com/share/ceshi/tx.php?id=tx-1&level=lossless&type=mp3'
+      await H.nianxinMcp.fn('wy', 'sid', 'flac24bit', { songmid: 'wy-1' }),
+      'https://mcp.nianxinxz.com/share/ceshi/wy.php?id=wy-1&level=jymaster&type=mp3'
     );
-    assert.strictEqual(
-      await H.nianxinMcp.fn('kg', 'sid', 'flac', { hash: 'HASH-1' }),
-      'https://mcp.nianxinxz.com/share/ceshi/kg.php?id=HASH-1&level=lossless&type=mp3'
-    );
+    for (const plat of ['tx', 'kg']) {
+      await assert.rejects(
+        () => H.nianxinMcp.fn(plat, 'sid', '128k', { songmid: 'x-1', hash: 'H-1' }),
+        /PARAM_ERROR.*仅支持wy\/kw/,
+        `${plat} 已收口移除，必须明确拒绝`
+      );
+      for (const q of ['128k', '320k', 'flac', 'flac24bit']) {
+        assert.ok(!mod.buildSourceChain(plat, q).map(x => x.id).includes('nianxinMcp'), `${plat}/${q} 链不应含 nianxinMcp`);
+      }
+    }
   });
 
   if (fails.length) {

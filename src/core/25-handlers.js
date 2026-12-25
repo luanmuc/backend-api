@@ -43,6 +43,13 @@ const MIGU_LISTEN_API = "https://app.c.vip.migu.cn/MIGUM3.0/strategy/pc/listen/v
 const QISHUI_QS_SEARCH_API = "https://yy.kxwa.top/lx/api/qs.php";
 const QISHUI_QS_HOSTS = ["yy.kxwa.top", "zrcdy.dpdns.org"];
 const QISHUI_QS_QUALITY = { "128k": "higher", "320k": "highest" };
+// v10.13.0：汽水 molan 网关（二次取链备援，搜索仍走 qs.php）。实测仅 HTTP 入口可用（HTTPS 503），
+// 返回 URL 为 HTTPS douyinstatic CDN；三档 actual_quality 必须与请求档位严格一致才采用。
+const QISHUI_MOLAN_API = "http://molan.guoyue2010.cn/qishui2.php";
+const QISHUI_MOLAN_QUALITY = { "128k": "Q08", "320k": "Q06", flac: "Q02" };
+const QISHUI_MOLAN_EXPECT = { "128k": "higher", "320k": "highest", flac: "lossless" };
+const QISHUI_MOLAN_TIMEOUT_MS = 3000;
+const QISHUI_MOLAN_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
 const QISHUI_TRACK_V2_API = "https://beta-luna.douyin.com/luna/h5/track_v2";
 const QISHUI_VEHICLE_API = "https://api-vehicle.volcengine.com/v1/video/url";
 const QISHUI_OFFICIAL_TIMEOUT_MS = 2500;
@@ -86,7 +93,7 @@ const { ERROR_CODES } = require("./02-error-codes.js");
 const { HTTP_URL_REGEX, TIMEOUT_CONFIG, getMobileUserAgent, httpRequest, httpRequestWithRetry, upgradeToHttps, RETRY_TIMES } = require("./07-net.js");
 const { assertDeliverableUrl, isAudioPlayable, notAudioError } = require("./08-media.js");
 const { getHashOrMid, isPreviewFragmentUrl, normalizeDurationSec, titleMatch, artistMatch } = require("./09-match.js");
-const { HELLOWORLD_KW_CONVERT_API, IKUN_API, JUHE_API, XINGHAI_BACKEND_APIS } = require("./10-vendors.js");
+const { HELLOWORLD_KW_CONVERT_API, HELLOWORLD_KW_CONVERT_FALLBACK_API, IKUN_API, JUHE_API, XINGHAI_BACKEND_APIS } = require("./10-vendors.js");
 const { USER_CONFIG, cfg } = require("./02-config.js");
 const { createTemplateVipSource } = require("./16-chain-misc.js");
 const { suyinGetUrl, suyinKuwoGetUrl } = require("./13-chain-helpers.js");
@@ -291,39 +298,55 @@ async function helloworldKwGetUrl(platform, songId, quality, songInfo, cancelTok
   // 即便外层判据已修好，重试也拿不到新链接。统一由 getUrlWithFallback 的单层缓存 + 命中校验管理。
   const q = String(quality || "128k").toLowerCase();
   const br = HELLOWORLD_KW_BR[q] || "2000kflac";
-  // 通道①：酷我官方 convert_url_with_sign（rid 签名直链）
-  const convertUrl = `${HELLOWORLD_KW_CONVERT_API}?f=web&user=0&source=kwplayerhd_ar_1.1.4.5_tianbao_T1A_qirui.apk&type=convert_url_with_sign&rid=${encodeURIComponent(String(id))}&br=${br}`;
   let lastError = null;
-  try {
-    const res = await httpRequestWithRetry(convertUrl, {
-      method: "GET",
-      headers: { "User-Agent": getMobileUserAgent() },
-      timeout: TIMEOUT_CONFIG.parse,
-      cancelToken
-    });
-    const data = res?.body;
-    // v7.0：校验结构——code=200 + data.url 为直链（实测响应 {code:200, data:{url,format,...}}）
-    if (data && typeof data === "object" && Number(data.code) === 200 && data.data && typeof data.data.url === "string" && data.data.url.length > 0) {
-      const rawUrl = data.data.url;
-      if (HTTP_URL_REGEX.test(rawUrl)) {
-        // v6.0 同款：CDN 410 签名死链防御——Range 轻量校验可播才返回（不缓存、不计成功）
-        const httpsUrl = assertDeliverableUrl(upgradeToHttps(rawUrl), "helloworld");
-        if (!await isAudioPlayable(httpsUrl, 2500, cancelToken)) {
-          const helloworldErr = new Error(`${ERROR_CODES.LINK_EXPIRED}: helloworld签名URL不可播(CDN 410)`);
-          helloworldErr.code = ERROR_CODES.LINK_EXPIRED; // v8.10.4：必须设 code——竞速按 e.code 分类，只写在 message 里会被当成业务失败
-          throw helloworldErr;
+  // 主通道若判定签名死链（LINK_EXPIRED），备援又网络失败时保留死链归因，避免被备援网络错误覆盖导致 linkExpired 统计丢失。
+  let preferredError = null;
+  // v10.13.0：nmobi 主通道 + nmsublist 官方备援（同一 convert_url_with_sign 协议，备援走新版 APK 参数）。
+  // 注意在函数内构造通道表：src 单文件打包时 require("./10-vendors.js") 的解构晚于模块顶层求值。
+  const channels = [
+    { api: HELLOWORLD_KW_CONVERT_API, user: "0", source: "kwplayerhd_ar_1.1.4.5_tianbao_T1A_qirui.apk" },
+    { api: HELLOWORLD_KW_CONVERT_FALLBACK_API, user: "0", source: "kwplayer_ar_8.5.5.0_keluze.apk" },
+  ];
+  // 主通道失败（网络/结构/不可播）后切 nmsublist 官方第二主机；取消信号不切备援。
+  for (const channel of channels) {
+    const convertUrl = `${channel.api}?f=web&user=${encodeURIComponent(channel.user)}&source=${encodeURIComponent(channel.source)}&type=convert_url_with_sign&rid=${encodeURIComponent(String(id))}&br=${br}`;
+    try {
+      const res = await httpRequestWithRetry(convertUrl, {
+        method: "GET",
+        headers: { "User-Agent": getMobileUserAgent() },
+        timeout: TIMEOUT_CONFIG.parse,
+        cancelToken
+      });
+      const data = res?.body;
+      // v7.0：校验结构——code=200 + data.url 为直链（实测响应 {code:200, data:{url,format,...}}）
+      if (data && typeof data === "object" && Number(data.code) === 200 && data.data && typeof data.data.url === "string" && data.data.url.length > 0) {
+        const rawUrl = data.data.url;
+        if (HTTP_URL_REGEX.test(rawUrl)) {
+          // v6.0 同款：CDN 410 签名死链防御——Range 轻量校验可播才返回（不缓存、不计成功）
+          const httpsUrl = assertDeliverableUrl(upgradeToHttps(rawUrl), "helloworld");
+          if (!await isAudioPlayable(httpsUrl, 2500, cancelToken)) {
+            const helloworldErr = new Error(`${ERROR_CODES.LINK_EXPIRED}: helloworld签名URL不可播(CDN 410)`);
+            helloworldErr.code = ERROR_CODES.LINK_EXPIRED; // v8.10.4：必须设 code——竞速按 e.code 分类，只写在 message 里会被当成业务失败
+            throw helloworldErr;
+          }
+          // v8.11：这里只做「URL 关键词式快速预筛」——实测对酷我试听直链（形如 car-bj.kuwo.cn/.../lx/resource/n2/53/24/1530828245.mp3）
+          // 一个字都不沾，因此它从 v8.0 起就是死代码。真正的判据是 wrapExecute 里的 1KB 字节校验。
+          if (cfg("previewUrlPreFilter", false) && isPreviewFragmentUrl(httpsUrl)) {
+            throw new Error(`${ERROR_CODES.NOT_FOUND}: helloworld返回试听片段(非完整版)，跳过`);
+          }
+          return httpsUrl;
         }
-        // v8.11：这里只做「URL 关键词式快速预筛」——实测对酷我试听直链（形如 car-bj.kuwo.cn/.../lx/resource/n2/53/24/1530828245.mp3）
-        // 一个字都不沾，因此它从 v8.0 起就是死代码。真正的判据是 wrapExecute 里的 1KB 字节校验。
-        if (cfg("previewUrlPreFilter", false) && isPreviewFragmentUrl(httpsUrl)) {
-          throw new Error(`${ERROR_CODES.NOT_FOUND}: helloworld返回试听片段(非完整版)，跳过`);
-        }
-        return httpsUrl;
       }
+      lastError = new Error(`${ERROR_CODES.NOT_FOUND}: helloworld convert_url未返回有效链接`);
+    } catch (e) {
+      if (e && (e.canceled || e.code === ERROR_CODES.CANCELED)) throw e;
+      lastError = e;
+      // 主通道已拿到直链但被本地判据拒绝（410 死链 / 试听片段预筛）时保留其归因，
+      // 避免备援通道网络失败把根因覆盖成 NETWORK_ERROR。
+      if (e && (e.code === ERROR_CODES.LINK_EXPIRED || /试听片段/.test(String(e.message || "")))) preferredError = e;
     }
-    lastError = new Error(`${ERROR_CODES.NOT_FOUND}: helloworld convert_url未返回有效链接`);
-  } catch (e) { lastError = e; }
-  throw lastError || new Error(`${ERROR_CODES.NOT_FOUND}: helloworld失败`);
+  }
+  throw preferredError || lastError || new Error(`${ERROR_CODES.NOT_FOUND}: helloworld失败`);
 }
 
 const changqingKwGetUrl = createTemplateVipSource(CHANGQING_KW_URL_TEMPLATE, /kw\.php/, "长青");
@@ -838,15 +861,16 @@ function trialMarkOf(payload) {
 
 const HUIBQ_FAIL_MSG_REGEX = /无法获取|获取失败|失败|错误|不存在|无效|error/i;
 
-// v9.9：念心 MCP（mcp.nianxinxz.com）—— wy/tx/kg 三平台直链（302 跳转），按档位 level 出链；
-// wy 全四档（standard/exhigh/lossless/jymaster），tx 只用 standard/exhigh/lossless（lossless 实测 24bit），
-// kg 必须用 songInfo.hash（App 的 128k 基础 FileHash），不能用 meta._types 里的特定档 hash（会出片段/错档）。
+// v9.9：念心 MCP（mcp.nianxinxz.com）—— wy 直链（302 跳转），按档位 level 出链；
+// wy 全四档（standard/exhigh/lossless/jymaster）；kg/tx 从未接通完整 128k 阶梯，已由 v10.12.0 收口移除。
 // v10.7.0：并回 kw 旧直链 music.nxinxz.com/kw.php（128k/320k/flac 上限 flac；偶发 12s 片段由验真闸门拦截）。
+// v10.12.0（2026-12-25 实测）：tx/kg 128k 通道失效（tx 404、kg 302 Location:None 后 404），且 320k/flac
+// 已有 qingliangTx/luoyueTx/kugouOfficial/xinghaiBackend 覆盖；本源收口为 wy/kw 双平台，不再接 tx/kg。
 async function nianxinMcpGetUrl(platform, songId, quality, songInfo) {
-  assertProviderPlatform(platform, ["wy", "tx", "kg", "kw"], "念心MCP仅支持wy/tx/kg/kw");
+  assertProviderPlatform(platform, ["wy", "kw"], "念心MCP仅支持wy/kw");
   const info = songInfo || {};
   const q = String(quality || "128k").toLowerCase();
-  let level = NIANXIN_MCP_LEVELS[q] || "standard";
+  const level = NIANXIN_MCP_LEVELS[q] || "standard";
   let id = "";
   if (platform === "kw") {
     if (q !== "128k" && q !== "320k" && q !== "flac") {
@@ -858,20 +882,11 @@ async function nianxinMcpGetUrl(platform, songId, quality, songInfo) {
     }
     return `${NIANXIN_KW_BASE}?id=${encodeURIComponent(String(id).trim())}&level=${level}&type=mp3`;
   }
-  if (platform === "tx" && q === "flac24bit") level = "lossless";
-  if (platform === "wy") {
-    id = info.songmid || info.id || info.songId || info.hash || songId || "";
-  } else if (platform === "tx") {
-    let qq = null;
-    try { qq = getQQSongId(info); } catch (e) { qq = null; }
-    id = (qq && qq.type === "mid" ? qq.value : "") || info.songmid || info.id || info.hash || songId || "";
-  } else {
-    id = info.hash || info.songmid || info.id || songId || "";
-  }
+  id = info.songmid || info.id || info.songId || info.hash || songId || "";
   if (id === undefined || id === null || String(id).trim() === "") {
     throw new Error(`${ERROR_CODES.PARAM_ERROR}: 念心MCP缺少歌曲ID`);
   }
-  return `${NIANXIN_MCP_BASE}${platform}.php?id=${encodeURIComponent(String(id).trim())}&level=${level}&type=mp3`;
+  return `${NIANXIN_MCP_BASE}wy.php?id=${encodeURIComponent(String(id).trim())}&level=${level}&type=mp3`;
 }
 
 // v9.9：咪咕官方 PC listen v1.0 —— mg 平台原生源。
@@ -1095,6 +1110,38 @@ function qishuiHitScore(it, wantName, wantSinger, wantSec) {
   return (n === wantName ? 0 : 10000) + (wantSinger && a === wantSinger ? 0 : (wantSinger ? 5000 : 0)) + diff;
 }
 
+// v10.13.0：汽水 molan 网关取链（二次取链备援）。只接受 code=0、playable!=false、未加密、
+// actual_quality 与请求档位严格一致且 URL 合规的响应；任何一项不符都抛错交由原链路处理。
+async function qishuiMolanGetUrl(trackId, quality, cancelToken = null) {
+  const id = String(trackId || "").trim();
+  if (!id) throw new Error(`${ERROR_CODES.NOT_FOUND}: 汽水 molan 缺少 track_id`);
+  const q = String(quality || "128k").toLowerCase();
+  const code = QISHUI_MOLAN_QUALITY[q];
+  const expect = QISHUI_MOLAN_EXPECT[q];
+  if (!code) throw new Error(`${ERROR_CODES.PARAM_ERROR}: 汽水 molan 不支持音质 ${q}`);
+  const url = `${QISHUI_MOLAN_API}?id=${encodeURIComponent(id)}&quality=${code}`;
+  const res = await httpRequest(url, {
+    method: "GET",
+    headers: { "User-Agent": QISHUI_MOLAN_UA, "key": "molan", "Accept": "application/json" },
+    timeout: QISHUI_MOLAN_TIMEOUT_MS,
+    cancelToken,
+  });
+  const body = res && res.body;
+  const d = body && body.data;
+  if (!body || Number(body.code) !== 0 || !d || typeof d !== "object") {
+    throw new Error(`${ERROR_CODES.NOT_FOUND}: 汽水 molan 未返回有效链接${body && body.msg ? `(${String(body.msg).slice(0, 30)})` : ""}`);
+  }
+  if (d.playable === false) throw new Error(`${ERROR_CODES.NOT_FOUND}: 汽水 molan 标记不可播`);
+  if (d.encrypted === true) throw new Error(`${ERROR_CODES.NOT_FOUND}: 汽水 molan 返回加密链接`);
+  if (String(d.actual_quality || "").toLowerCase() !== expect) {
+    throw new Error(`${ERROR_CODES.NOT_FOUND}: 汽水 molan 实际音质不符(${String(d.actual_quality || "unknown")} != ${expect})`);
+  }
+  if (typeof d.url !== "string" || !HTTP_URL_REGEX.test(d.url)) {
+    throw new Error(`${ERROR_CODES.NOT_FOUND}: 汽水 molan 缺少可播直链`);
+  }
+  return upgradeToHttps(d.url);
+}
+
 async function qishuiFallbackGetUrl(platform, songId, quality, songInfo, cancelToken = null) {
   if (!platform || !["kw", "wy", "tx", "mg", "kg"].includes(platform)) {
     throw new Error(`${ERROR_CODES.PARAM_ERROR}: 汽水兜底不支持该平台`);
@@ -1113,6 +1160,19 @@ async function qishuiFallbackGetUrl(platform, songId, quality, songInfo, cancelT
   const wantSec = normalizeDurationSec(info.duration ?? info.interval);
   let lastErr = null;
   let flacMatched = false;
+  const molanFailedIds = Object.create(null);
+  const tryMolan = async (hit) => {
+    const key = String(hit && hit.id);
+    if (molanFailedIds[key]) return null;
+    try {
+      return await qishuiMolanGetUrl(hit.id, q, cancelToken);
+    } catch (e) {
+      if (e && (e.canceled || e.code === ERROR_CODES.CANCELED)) throw e;
+      molanFailedIds[key] = true;
+      lastErr = e;
+      return null;
+    }
+  };
   for (const host of QISHUI_QS_HOSTS) {
     try {
       const searchUrl = `https://${host}/lx/api/qs.php?action=search&keywords=${encodeURIComponent(name)}&page=1`;
@@ -1155,12 +1215,16 @@ async function qishuiFallbackGetUrl(platform, songId, quality, songInfo, cancelT
         hit = durOk.slice().sort((a, b) => qishuiHitScore(a, wantName, wantSinger, wantSec) - qishuiHitScore(b, wantName, wantSinger, wantSec))[0];
         if (!hit) throw new Error(`${ERROR_CODES.NOT_FOUND}: 汽水原曲未命中`);
         flacMatched = true;
+        const molanUrl = await tryMolan(hit);
+        if (molanUrl) return molanUrl;
         return await qishuiOriginalWavGetUrl(hit.id, wantSec, cancelToken);
       }
       hit = matched.find((it) => {
         const sec = Number(it.duration) / 1000;
         return !wantSec || !sec || Math.abs(sec - wantSec) <= 30;
       }) || matched[0];
+      const molanUrl = await tryMolan(hit);
+      if (molanUrl) return molanUrl;
       const chainUrl = `https://${host}/lx/api/?source=qs&quality=${encodeURIComponent(qsQuality)}&songmid=${encodeURIComponent(String(hit.id))}&name=${encodeURIComponent(name)}&singer=${encodeURIComponent(singer)}`;
       const pRes = await httpRequest(chainUrl, {
         method: "GET",

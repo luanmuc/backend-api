@@ -58,4 +58,42 @@ function idOf(platform) {
   return String(s.hash || s.songmid || s.id || '');
 }
 
-module.exports = { SONGS, songOf, idOf, EXPECT_SEC, expectSecOf };
+/**
+ * v10.12.0：源级样例覆盖。
+ *
+ * 五平台通用样例《海阔天空》/'347230' 对这两条源并不合适：
+ * - kugouOfficial 只接免费曲，通用 kg 样例付费/受限，tracker 返回 status=2 必然误报；
+ * - wyOuter 官方 outer 对 VIP《海阔天空》只给 45.0s / 721,023B 试听片段，会被交付验真拦截。
+ * 因此只在巡检层为它们指定“免费且整曲”的样例，不改 SONGS（其余源的契约/夹具仍共享原样例）。
+ */
+const SOURCE_SONGS = {
+  kugouOfficial: {
+    kg: {
+      name: '千与千寻 (钢琴纯音乐)', singer: 'jaycd', album: '', duration: 182000, interval: 182,
+      hash: 'F0315C676F1FA4837AF90A2957081CF0',
+      songmid: 'F0315C676F1FA4837AF90A2957081CF0',
+      id: 'F0315C676F1FA4837AF90A2957081CF0',
+    },
+  },
+  wyOuter: {
+    wy: {
+      name: '海阔天空 (Live)', singer: 'Beyond', album: '', duration: 369400, interval: 369,
+      id: 28875146, songmid: '28875146', hash: '28875146', rid: 28875146, songId: '28875146',
+    },
+  },
+};
+
+/** 取某源在某平台的探测歌（源级覆盖优先，否则回落通用样例） */
+function songOfSource(srcId, platform) {
+  const byPlatform = SOURCE_SONGS[srcId];
+  return (byPlatform && byPlatform[platform]) || songOf(platform);
+}
+
+/** 取某源在某平台的探测主 id */
+function idOfSource(srcId, platform) {
+  const s = songOfSource(srcId, platform);
+  if (!s) return null;
+  return String(s.hash || s.songmid || s.id || '');
+}
+
+module.exports = { SONGS, SOURCE_SONGS, songOf, idOf, songOfSource, idOfSource, EXPECT_SEC, expectSecOf };

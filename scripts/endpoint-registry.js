@@ -18,7 +18,7 @@
  * sources：对应 lx-source.js 的 SOURCE_HANDLERS 键；多源共用端点时给数组（任一启用即参与判定）。
  */
 const ENDPOINTS = [
-  // ---- 源端点：v10.4.0 退役 suyinQQ/suyin163/suyinMigu/huibq/juheTx/ikun 后 31 条；v10.7.0 补念心 kw 1 条为 32 条（含工具类） ----
+  // ---- 源端点：v10.4.0 退役 suyinQQ/suyin163/suyinMigu/huibq/juheTx/ikun 后 31 条；v10.7.0 补念心 kw 1 条为 32 条；v10.13.0 补 nmsublist + molan 2 条为 34 条（含工具类） ----
   { url: 'https://oiapi.net/api/Kuwo', sources: ['suyinKuwo'], kind: 'payload', note: 'v8.5 实锤：端点 100% 可用但源曾返回 CDN 410 死链' },
   { url: 'https://music.lzmhhh.com/api/music/url', sources: ['qingliangTx'], kind: 'param', note: '晴亮 tx 主线路；POST id+type=qq 且必带 Referer，裸 GET 恒 405/404；2026-12-17 主线路 401 NEED_PASS 时切备用' },
   { url: 'https://api.xunhuisi.store/API/QQMusic/Song.php', sources: ['qingliangTx'], kind: 'param', note: '晴亮 tx 备用线路（2026-12-17 实测 code 200 + music_url、m4a 206）；主线路结构化失败才切' },
@@ -30,6 +30,7 @@ const ENDPOINTS = [
   { url: 'https://yy.kxwa.top/lx/api/', sources: ['xinghaiBackend', 'qishuiFallback'], kind: 'payload', note: 'R85 官方新域；v9.13（2026-12-20）扩 kw/wy/kg：wy master 192kHz/24bit、kg hires 44.1kHz/24bit 实测 206；tx 403 不接；v9.9 起 qs 通道也走此取链' },
   { url: 'https://yy.kxwa.top/lx/api/qs.php', sources: ['qishuiFallback'], kind: 'param', note: 'v9.9 汽水 qs 搜索（需 action=search&keywords）；128k/320k 走 /lx/api/?source=qs，v10.1 起 flac 改走汽水官方原始 WAV 分支' },
   { url: 'https://zrcdy.dpdns.org/lx/api/qs.php', sources: ['qishuiFallback'], kind: 'param', note: 'v10.3.1 补登记：汽水 qs 搜索备域（与 yy.kxwa.top 同解析 IP，真实调用需 action=search&keywords；此前漏登记导致巡检盲区）' },
+  { url: 'http://molan.guoyue2010.cn/qishui2.php', sources: ['qishuiFallback'], kind: 'param', note: 'v10.13.0 汽水 molan 网关（搜索命中后的优先取链，失败回落原 qs.php / 官方 WAV）：需 id+quality(Q08/Q06/Q02) 与请求头 key: molan，仅 HTTP 入口可用' },
   { url: 'https://beta-luna.douyin.com/luna/h5/track_v2', sources: ['qishuiFallback'], kind: 'param', note: 'v10.1 汽水原始 WAV 分支：需 track_id，校验返回 track.id 与请求一致后取 vid；不接 60s 试听' },
   { url: 'https://api-vehicle.volcengine.com/v1/video/url', sources: ['qishuiFallback'], kind: 'param', note: 'v10.1 汽水原始 WAV 分支：需 video_id+codec_type=6&format_type=0，取 data.video_list[].main_url（quality=original/vtype=wav）' },
   { url: 'https://songsearch.kugou.com/song_search_v2', sources: ['kugouOfficial'], kind: 'param', note: 'v10.1 酷狗官方搜索；需 keyword+platform=WebFilter 等参数' },
@@ -41,6 +42,7 @@ const ENDPOINTS = [
   { url: 'http://175.27.166.236:8928/kwstream', sources: ['kuwoStream'], kind: 'param', note: 'v9.9 酷我 kwstream（需 id+level+stream=1，仅 master/atmos_plus/atmos）' },
   { url: 'https://antiserver.kuwo.cn/anti.s', sources: ['kuwoOfficial'], kind: 'payload', note: '需带参 convert_url 取链才可判活' },
   { url: 'https://nmobi.kuwo.cn/mobi.s', sources: ['helloworldKw'], kind: 'param', note: 'helloworldKw 主通道（HTTPS），真实调用为带参 convert_url_with_sign，裸 GET 恒 404；haitangw 备用已停服移除' },
+  { url: 'https://nmsublist.kuwo.cn/mobi.s', sources: ['helloworldKw'], kind: 'param', note: 'v10.13.0 helloworldKw 官方第二主机备援（HTTPS，新版 APK 参数 convert_url_with_sign，裸 GET 恒 404；与 nmobi 规格一致）' },
   { url: 'https://musicapi.haitangw.net/music/kw.php?type=mp3&id={id}&level={level}', sources: ['changqingVip'], kind: 'param', note: '长青 kw 模板；需 {id}/{level}' },
   { url: 'https://music.163.com/song/media/outer/url?id={id}.mp3', sources: ['wyOuter'], kind: 'param', note: 'wyOuter 官方 outer 直连模板；需真实歌曲 id，裸探测恒 404' },
   { url: 'https://api.cxzja.cn/api/wymusic', sources: ['cxzjaWy'], kind: 'param', note: 'v9.14 CXZJA 网易；需 token+mode=json+rid+br，裸 GET 4xx；wy 链 11' },

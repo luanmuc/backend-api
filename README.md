@@ -12,7 +12,7 @@
 
 | 事项 | 说明 |
 |---|---|
-| 当前版本 | **v10.11.0** 源本体通读缺陷修复（2026-12-24）：修复 B1~B12 确认缺陷与 7 项次级风险——固定 ID 探针不再轮换/展开第二首、分片与未知总字节不伪造时长、BOM m3u8/STREAM_PLAYLIST 拒收、只读健康快照不写 deadline、half-open 并发跳过不误回退、interval 时长识别、晴亮备用 429/取消保留原码、Audius 零跨平台外呼、UNKNOWN 探针不计统计、验真期取消抛 CANCELED 且不污染账本、跨平台缓存探活异常回退、慢主平台晚失败不杀在飞跨平台；补歌手标签校验、206 无 Content-Range totalBytes=0、咪咕时长不符不回退 matched[0]、本地拦截/取消不写失败缓存、档位小写与熔断计数重置、溯音咪咕死缓存清理。运行时契约不变：**19 登记源 / 19 上链 / 0 观察，默认开启 16**，端点 **32 条 / HostKeeper 24 规则**，产物 **525848 bytes** / 11143 行，产物内 `@version 10.11.0` |
+| 当前版本 | **v10.13.0** 官方备援与汽水 molan 加支（2026-12-25）：`helloworldKw` 增 `nmsublist.kuwo.cn` 同厂官方第二主机备援（nmobi 主 / nmsublist 备，新版 APK 参数，128k/320k/flac 规格一致，主通道失败或不可播才切）；`qishuiFallback` 搜索命中后优先走 molan 网关（HTTP 入口 `qishui2.php`、`key: molan`，Q08/Q06/Q02 严格校验 higher/highest/lossless，返回 HTTPS douyinstatic 直链），失败回落原 qs.php / 官方 track_v2+vehicle WAV；`qishuiFallback` 仍默认关闭，不新增源、不改链序。运行时契约：**19 登记源 / 19 上链 / 0 观察，默认开启 16**，端点 **34 条 / HostKeeper 26 规则**，产物 **531569 bytes** / 11196 行，产物内 `@version 10.13.0` |
 | 支持平台 | 网易云(wy) / QQ(tx) / 酷我(kw) / 酷狗(kg) / 咪咕(mg) / Audius(au) |
 | 音质能力 | flac24bit / flac / 320k / 128k（按真实来源能力裁剪上报；FLAC 按 STREAMINFO 位深判 flac24bit） |
 | 集成方式 | App CI 用 GitHub Contents API 拉 `luanmuc/backend-api/contents/lx-source.js` |
@@ -40,10 +40,10 @@ https://ghproxy.net/raw.githubusercontent.com/luanmuc/backend-api/master/lx-sour
 
 | 平台 | 可用音质 | 主路子源 | 交叉验证 |
 |---|---|---|---|
-| 网易云 wy | 128k / 320k / flac / flac24bit | 念心MCP / 星海后端 / wyOuter | mcp.nianxinxz.com ❌ HTTP 520；yy.kxwa.top ✅；music.163.com ✅ |
-| 酷我 kw | 128k / 320k / flac / flac24bit | 溯音酷我（动态档位）+ 星海后端 + 长青海棠 + 念心MCP | oiapi.net ✅；yy.kxwa.top ✅；musicapi.haitangw.net ✅；music.nxinxz.com ✅；search.kuwo.cn ✅；antiserver.kuwo.cn ✅；nmobi.kuwo.cn ❌ HTTP 404 |
-| QQ tx | 128k / 320k / flac | suyinKuwo / 晴亮(tx) 主备 / 落月(tx) / 念心MCP | music.lzmhhh.com ❌ 超时不稳定；api.xunhuisi.store ✅；api.vkeys.cn ✅；mcp.nianxinxz.com ❌ HTTP 520 |
-| 酷狗 kg | 128k / 320k / flac / flac24bit | 念心MCP / 星海后端（hires 24bit） | mcp.nianxinxz.com ❌ HTTP 520；yy.kxwa.top ✅；oiapi.net ✅ |
+| 网易云 wy | 128k / 320k / flac / flac24bit | 念心MCP / 星海后端 / wyOuter（仅免费曲整曲；VIP 曲 45s 试听由交付前验真拦截） | mcp.nianxinxz.com ✅（v10.12.0 收口后仅 wy/kw，wy 四档整曲）；yy.kxwa.top ✅；music.163.com ✅ |
+| 酷我 kw | 128k / 320k / flac / flac24bit | 溯音酷我（动态档位）+ 星海后端 + 长青海棠 + 念心MCP | oiapi.net ✅；yy.kxwa.top ✅；musicapi.haitangw.net ✅；music.nxinxz.com ✅；search.kuwo.cn ✅；antiserver.kuwo.cn ✅；官方 convert_url 双主机 nmobi.kuwo.cn（主）/ nmsublist.kuwo.cn（备）✅ |
+| QQ tx | 128k / 320k / flac | suyinKuwo / 晴亮(tx) 主备 / 落月(tx) | music.lzmhhh.com ❌ 超时不稳定；api.xunhuisi.store ✅；api.vkeys.cn ✅；念心MCP 因 128k 404 已退出 tx 链 |
+| 酷狗 kg | 128k / 320k / flac / flac24bit | 酷狗官方（仅免费曲）/ 星海后端（hires 24bit）/ 溯音酷我 | songsearch.kugou.com ✅（免费曲三档整曲，付费曲明确 NOT_FOUND）；yy.kxwa.top ✅；oiapi.net ✅；念心MCP 因 128k 404 已退出 kg 链 |
 | 咪咕 mg | 128k / 320k / flac / flac24bit | 咪咕官方（PQ/HQ/SQ/ZQ24） | app.c.nf.migu.cn ✅；app.c.vip.migu.cn ✅；oiapi.net ✅ |
 | Audius au | 128k / 320k | Audius（独立平台，默认搜索/播放关闭） | api.audius.co ✅ |
 
@@ -58,6 +58,8 @@ https://ghproxy.net/raw.githubusercontent.com/luanmuc/backend-api/master/lx-sour
 
 | 版本 | 核心功能 |
 |---|---|
+| **v10.13.0**（2026-12-25，官方备援与汽水 molan 加支） | `helloworldKw` 增 `nmsublist.kuwo.cn/mobi.s` 官方第二主机备援（`HELLOWORLD_KW_CONVERT_FALLBACK_API`，新版 APK 参数 `kwplayer_ar_8.5.5.0_keluze.apk`，128k=128kmp3 / 320k=320kmp3 / flac=2000kflac / flac24bit=4000kflac；nmobi 主通道失败或 410 不可播才切，主通道 LINK_EXPIRED 归因在备援网络失败时保留，取消不切备援）；`qishuiFallback` 搜索命中后优先走 molan 网关（`http://molan.guoyue2010.cn/qishui2.php?id={trackId}&quality={Q08|Q06|Q02}` + `key: molan`，严格校验 `code=0`、`playable!=false`、`encrypted!=true`、`actual_quality=higher/highest/lossless`、URL 合规，返回 HTTPS douyinstatic 直链），失败回落原 qs.php 取链（128k/320k）或官方 `track_v2+vehicle` 原始 WAV（flac），同一 track 跨搜索镜像不重复尝试 molan，取消不回落；`qishuiFallback` 仍 `defaultEnabled:false`，不新增源、不改链序；端点 32→34、HostKeeper 24→26 规则；新增 `test/audit/v1013-sources.js` **8/0**，`v101-sources` V101-3 补 molan 失败回落 mock，smoke T32 改 nmsublist 备援接管；契约 19/19/0、默认开启 16；产物 531569 bytes / 11196 行；`@version 10.13.0` |
+| **v10.12.0**（2026-12-25，生命周期复核与探针样例修正） | 2026-12-25 复核 CI 生命周期草案 9 个候选源全部实测可用，**不执行 demote/sleep**；修 `kugouOfficial`（免费曲）、`wyOuter`（免费整曲，VIP 45s 试听被验真拦截）、`nianxinMcp`（探针改 wy 128k，tx/kg 128k 失效通道收口，仅保留 wy/kw）假失败样例；`source-audit`/`probe-songs` 支持源级样例覆盖；产物 **526759 bytes / 11128 行**，契约 19/19/0、默认开启 16、端点 32、HostKeeper 24 不变；`npm test` 66 脚本全绿 |
 | **v10.11.0**（2026-12-24，源本体通读缺陷修复） | **B1~B12 + 7 项次级风险根因修复，纯注释清理** | 固定 ID 探针不轮换且 `twoSong=false`、分片/未知总字节不伪造时长、BOM m3u8 与 `STREAM_PLAYLIST` 拒收、只读健康快照不写 deadline、half-open 并发跳过不回退、`interval` 时长识别、晴亮备用 429/取消保留原码、au 零跨平台外呼、UNKNOWN 不计 `probeRequests`/健康分、验真期取消抛 `CANCELED` 且不污染账本、跨平台缓存探活异常回退、慢主平台晚失败不杀在飞跨平台；歌手标签校验/206 无 Content-Range `totalBytes=0`/咪咕时长不符不回退 `matched[0]`/本地拦截取消不写失败缓存/档位小写与熔断计数重置/溯音咪咕死缓存清理；新增 `test/audit/v1011-fixes.js` **22/0**、`health-snapshot-eta` S11 对齐 **11/0**；`npm test` 65 脚本、CI L4.3 接入；契约 19/19/0、默认开启 16；产物 525848 bytes / 11143 行；`@version 10.11.0` |
 | **v10.10.0**（2026-12-24，生命周期裁决接入日报/告警） | **health-daily + health-alert 消费 lifecycle-auto 改单草案** | `health-daily` 渲染「生命周期自动裁决（改单草案，不改 manifest）」章节，JSON 增 `lifecycleAuto`（`summary`/可执行 `items`/`blocked`）；`health-alert` 在 `handle` 为空但生命周期 `items` 非空时也生成告警，列出裁决/证据/下一步并声明不改 manifest；可播口径下沉 `scripts/lib/playable.js`（`health-daily` 保留 `isPlayableLabel` 导出）；新增 `test/audit/lifecycle-daily.js` 7/0，`npm test` 64 脚本、CI L4.3 接入；运行时不变，契约 19/19/0、默认开启 16；产物 546383 bytes / 11075 行；`@version 10.10.0` |
 | **v10.9.0**（2026-12-24，生命周期自动裁决） | **lifecycle-auto：连续失败→休眠/降级、恢复→revive、probation→转正/退役评审** | 新增 `scripts/lifecycle-auto.js`：读取 manifest 与 `docs/chain-sample.jsonl`，按可播口径归一（复用 `health-daily.isPlayableLabel`）；7 日窗口指标 + 连续全失败/连续通过天数；active 默认开 3 天全失败→`sleep`（defaultEnabled false）、7 天全失败→`demote`（active→probation，一进一出）、7 日样本≥5 且成功率<50%→`sleep`；休眠源 auth=none 连胜 3 天/7 日≥80%→`revive`，失败≥7 天→`retire-review`，凭据源不自动恢复；probation 观察≥7 天且 7 日≥80%→`promote`（满额→`promote-blocked`）否则 `retire-review`；证据过期>3 天一律 `hold`；输出改单草案/下一步命令，`--json`/`--out`/`--now`/`--chain`/`--strict`；新增 `test/audit/lifecycle-auto.js` 10/0；运行时不变，契约 19/19/0、默认开启 16；产物 546370 bytes / 11075 行；`@version 10.9.0` |

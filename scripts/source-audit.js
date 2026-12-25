@@ -79,7 +79,7 @@ if (!QUICK) for (const k of Object.keys(mod.runtimeToggles)) mod.runtimeToggles[
 // v9.1.4：探测歌收敛到 scripts/lib/probe-songs.js（与 probe 的 payload 校验共用一份）。
 // 此前两处各写一份《晴天》id —— wy 的 id 就出现过 186016（VIP 无 url）与 2652820720 两种写法，
 // 两个巡检用不同的歌，结论无法互相对照。
-const { songOf, idOf } = require('./lib/probe-songs.js');
+const { songOfSource, idOfSource } = require('./lib/probe-songs.js');
 
 // v9.1.6：删掉 `isKwPlayDirect`。它原本用来把 ".php / kwplay 直链" 排除在 Range 验真之外，
 // 但两次收紧（先整串搜 `kwplay`、后只看 origin+path）都只是在猜"这类链不能验"，
@@ -171,8 +171,8 @@ if (require.main === module) (async () => {
       // 而 suyinKuwo 声明 kw/wy/tx/mg/kg、在 tx:1/mg:1/kg:1 都是链首位，
       // 这三个平台的首选源此前从未被巡检覆盖（实测 2026-11-21）。
       for (const plat of (ONLY ? [ONLY] : (h.platforms || []))) {
-        const song = songOf(plat);
-        const idVal = idOf(plat);
+        const song = songOfSource(h.id, plat);
+        const idVal = idOfSource(h.id, plat);
         if (!song || !idVal) continue;
         const t0 = Date.now();
         try {
@@ -205,8 +205,8 @@ if (require.main === module) (async () => {
   for (const plat of platforms) {
     const chain = mod.buildSourceChain(plat, '128k');
     for (const h of chain) {
-      const song = songOf(plat);
-      const idVal = idOf(plat);
+      const song = songOfSource(h.id, plat);
+      const idVal = idOfSource(h.id, plat);
       if (!song || !idVal) continue; // v9.1.4：探测歌缺失时跳过该源，不拿空 id 硬打上游
       const t0 = Date.now();
       try {
@@ -231,8 +231,8 @@ if (require.main === module) (async () => {
       if (h.lifecycle !== 'probation') continue;
       if (ONLY && !h.platforms.includes(ONLY)) continue;
       const plat = ONLY || h.platforms[0];
-      const song = songOf(plat);
-      const idVal = idOf(plat);
+      const song = songOfSource(h.id, plat);
+      const idVal = idOfSource(h.id, plat);
       if (!song || !idVal) continue; // v9.1.4：探测歌缺失时跳过该源，不拿空 id 硬打上游
       const t0 = Date.now();
       try {

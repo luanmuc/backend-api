@@ -13,11 +13,13 @@ app.c.vip.migu.cn
 beta-luna.douyin.com
 mcp.nianxinxz.com
 metingapi.nanorocky.top
+molan.guoyue2010.cn
 music.163.com
 music.lzmhhh.com
 music.nxinxz.com
 musicapi.haitangw.net
 nmobi.kuwo.cn
+nmsublist.kuwo.cn
 oiapi.net
 search.kuwo.cn
 songsearch.kugou.com

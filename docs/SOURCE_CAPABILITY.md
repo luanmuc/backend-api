@@ -1,6 +1,6 @@
 # 音源能力矩阵与适配要求
 
-> 实测日期：2026-11-21（R79 2026-11-23；R80 2026-11-23；R85 2026-12-10；R86 ikun 关源 2026-12-10；R87 2026-12-10；v9.9 四新源 2026-12-18；v9.13 洛雪音源包 2026-12-20；**v9.14 三条网易补源 2026-12-20**；**v9.15 可信调度修复 2026-12-21（无新增源/能力变更）**；**v10 源接入引擎 v2 2026-12-21**；**v10.4.0 凭据治理与生命周期收口 2026-12-23（退役 6 源，无新增能力）**；**v10.5.0 可用性收口 2026-12-23（无新增源/能力，凭据源 App 配置链路 + 域名到期三级预警）**；**v10.7.0 念心 kw 旧直链并回 2026-12-23（nianxinMcp 扩 kw，无新增源）**）　基线：`lx-source.js` **v10.9.0**（**19 登记源 / 19 上链 / 0 观察，默认开启 16**；下表历史行保留关源前实测存档，v9.9/v9.13/v9.14/v10.1/v10.2/v10.3/v10.7 新源/能力见 §2.1~§2.6；v10.4.0 退役 6 源：`suyin163/huibq/juheTx/ikun/suyinQQ/suyinMigu`）
+> 实测日期：2026-11-21（R79 2026-11-23；R80 2026-11-23；R85 2026-12-10；R86 ikun 关源 2026-12-10；R87 2026-12-10；v9.9 四新源 2026-12-18；v9.13 洛雪音源包 2026-12-20；**v9.14 三条网易补源 2026-12-20**；**v9.15 可信调度修复 2026-12-21（无新增源/能力变更）**；**v10 源接入引擎 v2 2026-12-21**；**v10.4.0 凭据治理与生命周期收口 2026-12-23（退役 6 源，无新增能力）**；**v10.5.0 可用性收口 2026-12-23（无新增源/能力，凭据源 App 配置链路 + 域名到期三级预警）**；**v10.7.0 念心 kw 旧直链并回 2026-12-23（nianxinMcp 扩 kw，无新增源）**；**v10.13.0 官方备援与汽水 molan 加支 2026-12-25（无新增源：helloworldKw 双主机 + qishuiFallback molan 分支）**）　基线：`lx-source.js` **v10.13.0**（**19 登记源 / 19 上链 / 0 观察，默认开启 16**；下表历史行保留关源前实测存档，v9.9/v9.13/v9.14/v10.1/v10.2/v10.3/v10.7 新源/能力见 §2.1~§2.6；v10.4.0 退役 6 源：`suyin163/huibq/juheTx/ikun/suyinQQ/suyinMigu`）
 > 方法：mock `lx` 宿主后逐个源调用 `SOURCE_HANDLERS[id].fn`，对返回 URL 发 `Range: bytes=0-1023` 验真
 > 出口网络：本机直连（`yy.kxwa.top` 本机直连正常；旧 yy.zddyr.top 已被注册局 serverHold，不可解析）
 
@@ -17,7 +17,7 @@
 | `kuwoOfficial` | 酷我官方直连 | kw | 128k | active | kw:5 |
 | `suyin163` | 溯音163 | wy | 128k | active（默认关） | wy:3 |
 | `xinghaiBackend` | 星海后端 | kw/wy/kg | 128k·320k·flac·flac24bit（kw 上限 flac） | active | kw:2 / wy:7 / kg:5 |
-| `helloworldKw` | helloworld(kw) | kw | 128k·320k·flac | active | kw:4（仅 https nmobi 单通道） |
+| `helloworldKw` | helloworld(kw) | kw | 128k·320k·flac | active | kw:4（https nmobi 主通道 + nmsublist 官方备援） |
 | `changqingVip` | 长青海棠 | kw | 128k·320k·flac | active | kw:6 |
 | `huibq` | Huibq | kw/wy | 128k·320k | active（默认关） | kw:8 / wy:8 |
 | `juheTx` | Juhe聚合(tx) | tx | 128k·320k | active（默认关） | tx:4 |
@@ -27,12 +27,16 @@
 | `ikun` | ikun | kw/wy | 128k·320k·flac | active（默认关，2026-12-10 关源） | kw:7 / wy:5 |
 | `suyinQQ` | 溯音QQ | tx | 128k·320k·flac | probation | — |
 | `suyinMigu` | 溯音咪咕 | mg | 128k·320k·flac | probation | — |
-| `nianxinMcp` | 念心MCP | wy/tx/kg/kw | 128k·320k·flac·flac24bit（kw 上限 flac） | active | wy:2 / tx:5 / kg:1 / kw:7 |
+| `nianxinMcp` | 念心MCP | wy/kw | 128k·320k·flac·flac24bit（kw 上限 flac） | active | wy:2 / kw:7 |
 | `miguOfficial` | 咪咕官方 | mg | 128k·320k·flac·flac24bit | active | mg:1 |
-| `qishuiFallback` | 汽水兜底 | kw/wy/tx/mg/kg | 128k·320k·flac（128k/320k AAC；flac 原始 WAV） | active | kw:10 / wy:9 / tx:6 / mg:3 / kg:4 |
+| `qishuiFallback` | 汽水兜底 | kw/wy/tx/mg/kg | 128k·320k·flac（molan 优先：Q08/Q06/Q02 → higher/highest/lossless；回落 128k/320k AAC 或 flac 原始 WAV） | active | kw:10 / wy:9 / tx:6 / mg:3 / kg:4 |
 | `kuwoStream` | 酷我高音质 | kw | 128k·320k·flac·flac24bit（实交 24bit/多声道） | active | kw:9 |
 | `kugouOfficial` | 酷狗官方 | kg | 128k·320k·flac | active | kg:2 |
 
+> **v10.13.0 实测补充（2026-12-25）**：`helloworldKw` 增 `nmsublist.kuwo.cn/mobi.s`（新版 APK 参数）备援，实测《晴天》rid=228908 128k=4,317,292B、320k=10,792,943B、flac=55,397,039B（44.1kHz/24bit），与 nmobi 规格一致；`qishuiFallback` 增 `molan.guoyue2010.cn/qishui2.php`（仅 HTTP，`key: molan`），《成都》track_id=7058504108760401921：Q08 higher AAC 5,312,151B / ~129kbps、Q06 highest AAC 10,566,916B / ~257kbps、Q02 lossless FLAC 32,087,468B（44.1kHz/16bit），URL 为 HTTPS `sf6-cdn-tos.douyinstatic.com`；三档 `actual_quality` 与请求档严格一致才交付，失败回落原链路，仍默认关闭。
+
+> **v10.12.0 实测补充（2026-12-25）**：`nianxinMcp` 收口 wy/kw：wy 128/320/flac/flac24bit 四档整曲（5.2/13.0/32.5/112.3MB）；kw 128k 4.3MB、flac 55.4MB 整曲，kw 320k 偶发 76,766B/12s 试听（验真拦截）；原 tx/kg 因 128k 档 404 移出链与 handler（tx 320/flac、kg 320 历史实测可用，但链上缺 128k 档）；`wyOuter` 免费曲《海阔天空 (Live)》28875146 整曲、VIP 曲 45s 试听；`kugouOfficial` 免费《千与千寻 (钢琴纯音乐)》三档整曲、付费曲设计内 NOT_FOUND。
+>
 > **v10.7.0 实测补充（2026-12-23）**：`nianxinMcp` 扩 `kw`（kw7），`music.nxinxz.com/kw.php?id={rid}&level={standard|exhigh|lossless}&type=mp3`；晴天 `id=228908` exhigh → 10,792,943B `audio/mpeg`、lossless → 55,397,039B `audio/x-flac`（8 次中 7 次全曲，1 次 76,766B `audio/x-aac` 12s 试听）；海阔天空 `5886682` lossless 5/6 全曲 32,879,211B、稻香 `440613` 5/6 全曲 26,012,257B；`jymaster` 异常 209,499,272B 不接；数字 level 不稳定统一用词档；kw `flac24bit` 抛 `PARAM_ERROR`。
 >
 > **v10.1.0 实测补充（2026-12-22）**：①`luoyueTx` `api.vkeys.cn/music/tencent/song/link` quality=14 实测《晴天》192kHz/24bit FLAC（~187MB；quality=10 为 44.1kHz/24bit 55.4MB），tx `flac24bit` 链 `luoyueTx → nianxinMcp`；②`kugouOfficial` `songsearch.kugou.com/song_search_v2` + `trackercdn.kugou.com/i/v2/`（key=`MD5(大写hash+"kgcloudv2")`）免费曲可出 128k/320k/flac，付费/版权曲（如周杰伦《晴天》Privilege=10/PayType=3）明确 `NOT_FOUND`，不跨曲凑数；③`qishuiFallback` `flac` 实测《成都》track_id `7058504108760401921` → vid `v10ad6g50000c7qdg63c77u9tbrbtupg` → `data.video_list[0].main_url` 原始 WAV 57,924,324B / 328.363s（Range 206 audio/wav RIFF/WAVE），不回落 320k AAC；首次搜索 3.8–4.6s + track/vehicle 各 2500ms 超时，接近 flac 档 6s 预算。

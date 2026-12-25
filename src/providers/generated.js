@@ -119,11 +119,11 @@ module.exports = {
       "useHandler": true,
       "handlerPlatform": "wy",
       "handlerSong": {
-        "id": "347230",
-        "songmid": "347230",
-        "name": "海阔天空",
+        "id": "28875146",
+        "songmid": "28875146",
+        "name": "海阔天空 (Live)",
         "singer": "Beyond",
-        "duration": 326000
+        "duration": 369400
       }
     },
     "kuwoOfficial": {
@@ -252,12 +252,13 @@ module.exports = {
       "tier": "core",
       "quality": "128k",
       "useHandler": true,
-      "handlerPlatform": "kg",
+      "handlerPlatform": "wy",
       "handlerSong": {
-        "hash": "C41E80A18D1448FA47086372999C7F43",
+        "songmid": "347230",
+        "id": "347230",
         "name": "海阔天空",
         "singer": "Beyond",
-        "duration": 324860
+        "duration": 326000
       }
     },
     "miguOfficial": {
@@ -364,9 +365,9 @@ module.exports = {
           "useHandler": true,
           "handlerPlatform": "kg",
           "handlerSong": {
-            "name": "晴天",
-            "singer": "周杰伦",
-            "duration": 269000
+            "name": "千与千寻 (钢琴纯音乐)",
+            "singer": "jaycd",
+            "duration": 182000
           }
         },
         {
@@ -374,9 +375,9 @@ module.exports = {
           "useHandler": true,
           "handlerPlatform": "kg",
           "handlerSong": {
-            "name": "晴天",
-            "singer": "周杰伦",
-            "duration": 269000
+            "name": "千与千寻 (钢琴纯音乐)",
+            "singer": "jaycd",
+            "duration": 182000
           }
         },
         {
@@ -384,9 +385,9 @@ module.exports = {
           "useHandler": true,
           "handlerPlatform": "kg",
           "handlerSong": {
-            "name": "晴天",
-            "singer": "周杰伦",
-            "duration": 269000
+            "name": "千与千寻 (钢琴纯音乐)",
+            "singer": "jaycd",
+            "duration": 182000
           }
         }
       ]
@@ -456,7 +457,8 @@ module.exports = {
       "https://yy.kxwa.top/lx/api/"
     ],
     "helloworldKw": [
-      "https://nmobi.kuwo.cn/mobi.s"
+      "https://nmobi.kuwo.cn/mobi.s",
+      "https://nmsublist.kuwo.cn/mobi.s"
     ],
     "changqingVip": [
       "https://musicapi.haitangw.net/music/kw.php?type=mp3&id={id}&level={level}"
@@ -483,6 +485,7 @@ module.exports = {
       "https://yy.kxwa.top/lx/api/qs.php",
       "https://yy.kxwa.top/lx/api/",
       "https://zrcdy.dpdns.org/lx/api/qs.php",
+      "http://molan.guoyue2010.cn/qishui2.php",
       "https://beta-luna.douyin.com/luna/h5/track_v2",
       "https://api-vehicle.volcengine.com/v1/video/url"
     ],
@@ -527,11 +530,13 @@ module.exports = {
     "beta-luna.douyin.com",
     "mcp.nianxinxz.com",
     "metingapi.nanorocky.top",
+    "molan.guoyue2010.cn",
     "music.163.com",
     "music.lzmhhh.com",
     "music.nxinxz.com",
     "musicapi.haitangw.net",
     "nmobi.kuwo.cn",
+    "nmsublist.kuwo.cn",
     "oiapi.net",
     "search.kuwo.cn",
     "songsearch.kugou.com",

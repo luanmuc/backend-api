@@ -1,9 +1,13 @@
 # 架构与调用链（ARCHITECTURE）
 
-> 单文件聚合音源：`lx-source.js`（11143 行 / 525848 bytes，v10.11.0）在 App 的 QuickJS 沙箱里运行，不是 Node。
+> 单文件聚合音源：`lx-source.js`（11196 行 / 531569 bytes，v10.13.0）在 App 的 QuickJS 沙箱里运行，不是 Node。
 > 本文只讲**边界、调用顺序、状态机**；逐段职责见 [`DEV_GUIDE.md`](./DEV_GUIDE.md)，历史取舍见 [`AUDIT_RESULTS.md`](./AUDIT_RESULTS.md)。
 
 > **v10.8.0 源准入体检（2026-12-24）**：`scripts/source-intake.js` 是源仓供应链侧的离线准入工具（不进入 `lx-source.js` 运行时）：候选脚本 → `vm` 沙箱 mock 加载 + 静态提取 → 8 道准入闸门/冲突/名额/HostKeeper 体检 → 报告 + provider 草稿。运行时 19 源/32 端点/24 域名契约不变。
+
+> **v10.13.0 官方备援与汽水 molan 加支（2026-12-25）**：`helloworldKw` 增 `nmsublist.kuwo.cn/mobi.s` 同厂官方第二主机备援（nmobi 主 / nmsublist 备；新版 APK 参数；主通道失败或 410 不可播才切，主通道 `LINK_EXPIRED` 归因优先保留、取消不切备援）；`qishuiFallback` 在 qs.php 搜索命中后优先调用 molan 网关 `http://molan.guoyue2010.cn/qishui2.php`（`key: molan`；Q08/Q06/Q02 严格校验 `higher/highest/lossless`、可播/未加密/URL 合规，返回 `upgradeToHttps` 的 douyinstatic 直链），失败再回落原 qs.php 取链（128k/320k）或官方 `track_v2+vehicle` WAV（flac）；同一 track 跨搜索镜像不重复尝试 molan，取消不回落；`qishuiFallback` 仍默认关闭。产物 531569 bytes / 11196 行，19 源/34 端点/26 HostKeeper 规则（core 模块、导出面与链序不变）。
+
+> **v10.12.0 生命周期复核与探针样例修正（2026-12-25）**：9 个生命周期草案候选源逐源多档位实测均可用，全部保持 active/默认开启，不执行 demote/sleep；`scripts/lib/probe-songs.js` 增源级 `SOURCE_SONGS`（`songOfSource`/`idOfSource`），`source-audit` 三分支改用源级样例；`kugouOfficial`/`wyOuter` 探针换免费样例，`nianxinMcp` 探针改 wy 128k 且收口为 wy/kw（handler 拒绝 tx/kg）；产物 526759 bytes / 11128 行，19 源/32 端点/24 域名契约不变。
 
 > **v10.11.0 源本体通读缺陷修复（2026-12-24）**：修复固定 ID 探针身份错配（`isFixedIdProbe` 不轮换/不展开第二首、`twoSong=false`）、分片/未知总字节不伪造时长、BOM m3u8 与 `STREAM_PLAYLIST` 拒收、健康快照只读不写 deadline、half-open 并发跳过不回退、`interval` 时长识别、晴亮备用 429/取消保留原码、au 零跨平台外呼、UNKNOWN 不计 `probeRequests`/健康分、验真取消抛 `CANCELED` 且不污染账本、跨平台缓存探活异常回退、慢主平台晚失败不杀在飞跨平台；补歌手标签校验、206 无 Content-Range `totalBytes=0`、咪咕时长不符不回退 `matched[0]`、本地拦截/取消不写失败缓存、档位小写与熔断计数重置、溯音咪咕死缓存清理。19 源/32 端点/24 域名契约不变。
 

@@ -8,7 +8,11 @@
 
 > 最近一次巡检：**2026-11-06**（v8.4 修复后）；**2026-11-07 未巡检**——v8.10.3 只改了链路逻辑（状态机收口/缓存槽/预算/探针），不改变任何上游端点，且沙箱出口 IP 被三平台风控（L4 不可达），故本基线不回填。真实网络下请跑 `node scripts/source-audit.js` 后对照。
 
-## 〇、v10.11.0 当前口径（19 登记 / 19 上链 / 0 观察，默认开启 16；源本体通读缺陷修复，无新增源/端点）
+## 〇、v10.13.0 当前口径（19 登记 / 19 上链 / 0 观察，默认开启 16；官方备援与汽水 molan 加支，无新增源）
+
+> **v10.13.0 增量（2026-12-25）**：`helloworldKw` 增 `https://nmsublist.kuwo.cn/mobi.s` 官方第二主机备援（nmobi 主，失败/410 不可播才切，仍单源 kw4）；`qishuiFallback` 搜索命中后优先走 `http://molan.guoyue2010.cn/qishui2.php`（Q08/Q06/Q02 严格校验 higher/highest/lossless，失败回落原 qs.php / 官方 WAV），仍默认关闭；不新增源、不改链序；端点 32→34、HostKeeper 24→26（新增 molan 域，nmsublist 归 `*.kuwo.cn`）；契约 19/19/0、默认开启 16 不变；新增 `v1013-sources` 8/0。
+
+> **v10.12.0 增量（2026-12-25）**：复核 9 个生命周期草案候选源均可用并全部保留 active/默认开启；`source-audit` 三分支统一使用 `probe-songs.SOURCE_SONGS` 源级样例；`kugouOfficial` 探针换免费《千与千寻 (钢琴纯音乐)》、`wyOuter` 换免费《海阔天空 (Live)》id=28875146、`nianxinMcp` 探针改 wy 128k 且收口为 wy/kw（tx/kg 128k 404 移出链与 handler）；契约 19/19/0、默认开启 16、端点 32、HostKeeper 24 不变。
 
 > **v10.11.0 增量（2026-12-24）**：源本体通读缺陷修复（B1~B12 + 7 项次级风险），无新增源/端点/域名，契约 19/19/0、默认开启 16 不变。固定 ID 探针不再轮换/展开第二首；分片/未知总字节不伪造时长；BOM m3u8/`STREAM_PLAYLIST`/HLS 拒收；健康快照只读；half-open 并发跳过不回退；`interval` 时长识别；晴亮备用 429/取消保留原码；au 零跨平台外呼；UNKNOWN 不计统计；验真取消 `CANCELED` 且不污染账本；跨平台缓存探活异常回退；慢主平台晚失败不杀在飞跨平台；歌手标签校验/206 无 Content-Range `totalBytes=0`/咪咕时长不符不回退 `matched[0]`/本地拦截取消不写失败缓存/档位小写熔断重置/死缓存清理。
 
@@ -66,7 +70,7 @@ node scripts/source-audit.js --json     # 机器可读，供对比基线
 | juheKw / juheTx / juheMg | ❌ | — | ✅ | ✅ | — | **2026-12-10（R87）关源**：`api.music.lerd.dpdns.org` 全域 `429` + `error code: 1027`（CF 站点挂起，含根路径与 `/init.conf`）；上游 v3 单域名无备用 |
 | suyin163 溯音163 | — | ✅ | — | — | — | 稳定 |
 | ikun | ❌ | ❌ | — | — | — | **2026-12-10 关源**：上游 12-05 commit `a7bead4` 归档本源；`POST c.wwwweb.top/music/url` → `HTTP 404` + `code 404`；三备域均 `NXDOMAIN`。此前 v8.3 起默认开启、kw/wy 全音质 206 |
-| helloworldKw | ✅ | — | — | — | — | convert_url_with_sign 主通道（仅 https nmobi；htw 备用已停服移除） |
+| helloworldKw | ✅ | — | — | — | — | convert_url_with_sign 双主机（https nmobi 主 / nmsublist 官方备援；htw 备用已停服移除） |
 | kuwoOfficial 酷我官方 | ✅ | — | — | — | — | 自研搜索→convert_url |
 | changqingVip 长青 / nianxinVip 念心 | ✅ | — | — | — | — | kw 128k（v10.3.1 wy 线 404 已收口 kw-only） |
 | wyOuter 网易云官方 | — | ✅ | — | — | — | 本地 mock 不跟随 302 会假阴性；curl 跟随实测 206 可播 |
