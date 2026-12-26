@@ -12,7 +12,7 @@
       {
         "domain": "wwwweb.top",
         "expiresAt": "2027-01-24",
-        "daysLeft": 29,
+        "daysLeft": 28,
         "alertLevel": "notice",
         "note": "原 ikun 域名，ikun 已退役"
       }
@@ -21,7 +21,7 @@
   "chainSample": {
     "date": "2026-12-26",
     "total": 23,
-    "ok": 13,
+    "ok": 15,
     "rows": [
       {
         "date": "2026-12-26",
@@ -30,7 +30,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 audio/mpeg [ID3]",
-        "ms": 486,
+        "ms": 464,
         "msg": ""
       },
       {
@@ -40,7 +40,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 audio/mpeg [ID3]",
-        "ms": 985,
+        "ms": 914,
         "msg": ""
       },
       {
@@ -50,7 +50,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 audio/mpeg [ID3]",
-        "ms": 984,
+        "ms": 1374,
         "msg": ""
       },
       {
@@ -60,7 +60,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 audio/mpeg [ID3]",
-        "ms": 1397,
+        "ms": 1771,
         "msg": ""
       },
       {
@@ -68,10 +68,10 @@
         "src": "helloworldKw",
         "plat": "kw",
         "ok": false,
-        "code": "NETWORK_ERROR",
+        "code": "NOT_FOUND",
         "playable": "",
-        "ms": 2757,
-        "msg": "NETWORK_ERROR: "
+        "ms": 2551,
+        "msg": "NOT_FOUND: helloworld convert_url未返回有效链接"
       },
       {
         "date": "2026-12-26",
@@ -80,18 +80,18 @@
         "ok": false,
         "code": "NOT_FOUND",
         "playable": "",
-        "ms": 536,
+        "ms": 686,
         "msg": "NOT_FOUND: 酷狗搜索无结果"
       },
       {
         "date": "2026-12-26",
         "src": "kuwoOfficial",
         "plat": "kw",
-        "ok": false,
-        "code": "NETWORK_ERROR",
-        "playable": "",
-        "ms": 1284,
-        "msg": "NETWORK_ERROR: "
+        "ok": true,
+        "code": "OK",
+        "playable": "206 audio/mpeg [ID3]",
+        "ms": 5049,
+        "msg": ""
       },
       {
         "date": "2026-12-26",
@@ -100,7 +100,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 application/octet-stream [fLaC]",
-        "ms": 1035,
+        "ms": 945,
         "msg": ""
       },
       {
@@ -110,7 +110,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 application/x-www-form-urlencoded [ID3]",
-        "ms": 1666,
+        "ms": 1475,
         "msg": ""
       },
       {
@@ -120,7 +120,7 @@
         "ok": false,
         "code": "NOT_FOUND",
         "playable": "",
-        "ms": 734,
+        "ms": 699,
         "msg": "NOT_FOUND: 咪咕官方未返回可用URL(操作成功)"
       },
       {
@@ -130,7 +130,7 @@
         "ok": false,
         "code": "NOT_PLAYABLE",
         "playable": "403 text/html",
-        "ms": 26,
+        "ms": 53,
         "msg": "可播校验失败(403 text/html)"
       },
       {
@@ -139,9 +139,9 @@
         "plat": "wy",
         "ok": false,
         "code": "NOT_PLAYABLE",
-        "playable": "TIMEOUT",
-        "ms": 6645,
-        "msg": "可播校验失败(TIMEOUT)"
+        "playable": "522 -",
+        "ms": 5711,
+        "msg": "可播校验失败(522 -)"
       },
       {
         "date": "2026-12-26",
@@ -150,7 +150,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 audio/mpeg [ID3]",
-        "ms": 2091,
+        "ms": 2224,
         "msg": ""
       },
       {
@@ -160,58 +160,58 @@
         "ok": true,
         "code": "OK",
         "playable": "206 application/x-www-form-urlencoded [MP4]",
-        "ms": 21170,
+        "ms": 21741,
         "msg": ""
       },
       {
         "date": "2026-12-26",
         "src": "suyinKuwo",
         "plat": "kw",
-        "ok": true,
-        "code": "OK",
-        "playable": "206 audio/mpeg [ID3]",
-        "ms": 1498,
-        "msg": ""
+        "ok": false,
+        "code": "LINK_EXPIRED",
+        "playable": "",
+        "ms": 1601,
+        "msg": "LINK_EXPIRED: 溯音酷我签名URL已过期(CDN 410)，不可播"
       },
       {
         "date": "2026-12-26",
         "src": "suyinKuwo",
         "plat": "wy",
-        "ok": false,
-        "code": "LINK_EXPIRED",
-        "playable": "",
-        "ms": 1658,
-        "msg": "LINK_EXPIRED: 溯音酷我签名URL已过期(CDN 410)，不可播"
-      },
-      {
-        "date": "2026-12-26",
-        "src": "suyinKuwo",
-        "plat": "tx",
         "ok": true,
         "code": "OK",
-        "playable": "206 audio/mpeg [ID3]",
-        "ms": 581,
+        "playable": "206 audio/x-flac [fLaC]",
+        "ms": 982,
         "msg": ""
       },
       {
         "date": "2026-12-26",
         "src": "suyinKuwo",
-        "plat": "mg",
+        "plat": "tx",
         "ok": false,
         "code": "LINK_EXPIRED",
         "playable": "",
-        "ms": 1660,
+        "ms": 1072,
         "msg": "LINK_EXPIRED: 溯音酷我签名URL已过期(CDN 410)，不可播"
       },
       {
         "date": "2026-12-26",
         "src": "suyinKuwo",
+        "plat": "mg",
+        "ok": true,
+        "code": "OK",
+        "playable": "206 audio/x-flac [fLaC]",
+        "ms": 973,
+        "msg": ""
+      },
+      {
+        "date": "2026-12-26",
+        "src": "suyinKuwo",
         "plat": "kg",
-        "ok": false,
-        "code": "LINK_EXPIRED",
-        "playable": "",
-        "ms": 1656,
-        "msg": "LINK_EXPIRED: 溯音酷我签名URL已过期(CDN 410)，不可播"
+        "ok": true,
+        "code": "OK",
+        "playable": "206 audio/x-flac [fLaC]",
+        "ms": 1205,
+        "msg": ""
       },
       {
         "date": "2026-12-26",
@@ -220,7 +220,7 @@
         "ok": false,
         "code": "NOT_FOUND",
         "playable": "",
-        "ms": 2727,
+        "ms": 2209,
         "msg": "NOT_FOUND: 网易云该歌曲不可试听(可能需VIP)，跳过"
       },
       {
@@ -230,7 +230,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 audio/mpeg [ID3]",
-        "ms": 1207,
+        "ms": 1498,
         "msg": ""
       },
       {
@@ -240,7 +240,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 audio/mpeg [ID3]",
-        "ms": 1567,
+        "ms": 694,
         "msg": ""
       },
       {
@@ -250,7 +250,7 @@
         "ok": true,
         "code": "OK",
         "playable": "206 application/octet-stream [ID3]",
-        "ms": 1017,
+        "ms": 1137,
         "msg": ""
       }
     ]
@@ -263,8 +263,8 @@
       ],
       "days": 22,
       "startDate": "2026-12-05",
-      "lastCode": "NETWORK_ERROR",
-      "lastMs": 2757
+      "lastCode": "NOT_FOUND",
+      "lastMs": 2551
     },
     {
       "src": "kugouOfficial",
@@ -274,7 +274,7 @@
       "days": 5,
       "startDate": "2026-12-22",
       "lastCode": "NOT_FOUND",
-      "lastMs": 536
+      "lastMs": 686
     },
     {
       "src": "miguOfficial",
@@ -284,7 +284,7 @@
       "days": 8,
       "startDate": "2026-12-19",
       "lastCode": "NOT_FOUND",
-      "lastMs": 734
+      "lastMs": 699
     },
     {
       "src": "nanorockyWy",
@@ -294,7 +294,7 @@
       "days": 7,
       "startDate": "2026-12-20",
       "lastCode": "NOT_PLAYABLE",
-      "lastMs": 26
+      "lastMs": 53
     },
     {
       "src": "wyOuter",
@@ -304,7 +304,7 @@
       "days": 22,
       "startDate": "2026-12-05",
       "lastCode": "NOT_FOUND",
-      "lastMs": 2727
+      "lastMs": 2209
     }
   ],
   "lifecycleAuto": {
@@ -421,8 +421,8 @@
           "successRate": 0,
           "failStreakDays": 22,
           "passStreakDays": 0,
-          "lastCode": "NETWORK_ERROR",
-          "lastMsg": "NETWORK_ERROR: "
+          "lastCode": "NOT_FOUND",
+          "lastMsg": "NOT_FOUND: helloworld convert_url未返回有效链接"
         },
         "review": {
           "status": "scheduled",
@@ -624,7 +624,7 @@
           "failStreakDays": 0,
           "passStreakDays": 0,
           "lastCode": "NOT_PLAYABLE",
-          "lastMsg": "可播校验失败(TIMEOUT)"
+          "lastMsg": "可播校验失败(522 -)"
         },
         "review": {
           "status": "scheduled",
@@ -872,20 +872,21 @@
     {
       "label": "suyinKuwo",
       "url": "https://oiapi.net/api/Kuwo",
-      "rate": 69.2,
-      "total": 39
+      "rate": 64.3,
+      "total": 42
     },
     {
       "label": "kuwoOfficial",
       "url": "https://antiserver.kuwo.cn/anti.s",
-      "rate": 40,
-      "total": 15
+      "rate": 33.3,
+      "total": 18
     }
   ],
   "limited": [],
   "fragment": [],
   "changes": [
-    "🔴 **kuwoOfficial**：2026-12-25 可用 → 2026-12-26 **失败**（ETIMEDOUT）",
-    "🔴 **kuwoSearch 酷我搜索接口**：2026-12-25 可用 → 2026-12-26 **失败**（ETIMEDOUT）"
+    "🔴 **suyinKuwo**：2026-12-25 可用 → 2026-12-26 **失败**（PAYLOAD_LINK_EXPIRED）",
+    "🔴 **kuwoOfficial**：2026-12-25 可用 → 2026-12-26 **失败**（PAYLOAD_NETWORK_ERROR）",
+    "🔴 **txSearch QQ 搜索接口**：2026-12-25 可用 → 2026-12-26 **失败**（TIMEOUT）"
   ]
 }
