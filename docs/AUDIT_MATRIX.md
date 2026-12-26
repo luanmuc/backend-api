@@ -158,7 +158,7 @@
 ## 汇总
 
 - 文件总数：**271**（`git ls-files` 实测；四轮新增 g-meta + round1~4，五轮新增 round5 + test/mutation/run.js + 第五轮结算报告）
-- 总行数：**89904**（`git ls-files | xargs wc -l` 实测，随改动自动变化）
+- 总行数：**89905**（`git ls-files | xargs wc -l` 实测，随改动自动变化）
 - U：**65/65** 文件全覆盖（U 组逐个 `node --check` / 编码 / 待办 / 密钥 / 调试残留）
 - V/W/X/Y/Z：对应组断言条数（V1~V8 / W1~W9 / X1~X9 / Y1~Y6 / Z1~Z5），不按文件重复计数
 | `docs/SOURCE_CAPABILITY.md` | 300 | .md | ✓ | ✓ | — | — | ✓ | ✓ | — | 13 源逐档实测矩阵（U2~U6/V2/Y1~Y6/Z3） |
@@ -344,4 +344,4 @@ node --expose-gc test/stress-test.js   # 12 断言
 | `src/handlers/xinghaiBackend.js` | 80 | .js | ✓ | — | — | — | — | — | ✓ | xinghaiBackend provider 实现：从 25-handlers 按 provider 抽出；公共常量/助手 ./shared.js，核心工具 ./runtime.js；行为由既有 mock 审计覆盖 |
 | `src/handlers/yunmgeKw.js` | 73 | .js | ✓ | — | — | — | — | — | ✓ | yunmgeKw provider 实现：从 25-handlers 按 provider 抽出；公共常量/助手 ./shared.js，核心工具 ./runtime.js；行为由既有 mock 审计覆盖 |
 | `test/audit/v1014-structure.js` | 67 | .js | ✓ | — | — | ✓ | — | — | ✓ | V1014-1~V1014-5 结构治理回归：25-handlers 收口注册表 / handler 模块可加载 / generated 实现齐全 / 兼容导出面 |
-| `test/audit/playback-cache-repair.js` | 138 | .js | ✓ | — | — | ✓ | — | — | ✓ | C1~C3 播放全流程缓存修复回归：降档交付后跨档缓存命中 / 过期缓存验真不合格丢弃 / 验真通过仍可兜底 |
+| `test/audit/playback-cache-repair.js` | 139 | .js | ✓ | — | — | ✓ | — | — | ✓ | C1~C3 播放全流程缓存修复回归：降档交付后跨档缓存命中 / 过期缓存验真不合格丢弃 / 验真通过仍可兜底 |

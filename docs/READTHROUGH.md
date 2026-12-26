@@ -9,7 +9,7 @@
 历史快照 `e9a2259`（v8.16.1 时期）。**当前工作区的版本号 / 行数 / 字节数一律以机器口径为准**（`README.md`「当前版本」行、`docs/AUDIT_MATRIX.md` 的 `lx-source.js` 行、`docs/TESTING.md` 的入口清单，均由 `scripts/docs-audit.js` 自动对齐）；本行不再手写具体版本，避免每次发版后成为一条固定漂移（R78 修：此前手写 v9.1.2 / 7,101 行 / package 9.1.1 已落后 5 个版本）。产物 `@version` 与真实行数以 `lx-source.js` 文件头注释为准
 
 > 复核说明（2026-11-19）：`src/core/` 33 个模块的逐文件结论已由占位符补为实测结论（职责 + 导出面 + 已知缺陷编号）；文件数/总行数按当前 HEAD 实测刷新。
-文件数：**271**（口径：211 个 tracked 文件，其中 `docs/health-daily/` 27 个按「整目录 1 单位」登记，见 `scripts/docs-audit.js` 的 `AUTO_GEN_DIRS`）　总行数：**89904**（`git -c core.quotepath=false ls-files` + `wc -l` 实测）
+文件数：**271**（口径：211 个 tracked 文件，其中 `docs/health-daily/` 27 个按「整目录 1 单位」登记，见 `scripts/docs-audit.js` 的 `AUTO_GEN_DIRS`）　总行数：**89905**（`git -c core.quotepath=false ls-files` + `wc -l` 实测）
 
 > 台账 HEAD `47f5411`（v10.14.0）：R83 提交前远端自动文档巡检的锚点；此后每次提交 HEAD 前进 1 条，lag≤20 由规则 18 判为同步（不再因审计改写台账反复产生待提交改动）。
 
@@ -400,4 +400,4 @@
 | `src/handlers/xinghaiBackend.js` | 80 | 逐行 | xinghaiBackend provider 实现：从 25-handlers 按 provider 抽出；公共常量/助手 ./shared.js，核心工具 ./runtime.js；行为由既有 mock 审计覆盖 |
 | `src/handlers/yunmgeKw.js` | 73 | 逐行 | yunmgeKw provider 实现：从 25-handlers 按 provider 抽出；公共常量/助手 ./shared.js，核心工具 ./runtime.js；行为由既有 mock 审计覆盖 |
 | `test/audit/v1014-structure.js` | 67 | 逐行 | V1014-1~V1014-5 结构治理回归：25-handlers 收口注册表 / handler 模块可加载 / generated 实现齐全 / 兼容导出面 |
-| `test/audit/playback-cache-repair.js` | 138 | 逐行 | C1~C3 播放全流程缓存修复回归：降档交付后跨档缓存命中 / 过期缓存验真不合格丢弃 / 验真通过仍可兜底 |
+| `test/audit/playback-cache-repair.js` | 139 | 逐行 | C1~C3 播放全流程缓存修复回归：降档交付后跨档缓存命中 / 过期缓存验真不合格丢弃 / 验真通过仍可兜底 |

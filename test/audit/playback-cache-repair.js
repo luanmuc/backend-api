@@ -4,6 +4,7 @@
  * C1 降档交付后，按高档请求能在低档槽命中，不再重复外呼
  * C2 过期缓存兜底前必须验真：验真失败/片段直接丢弃，返回失败
  * C3 过期缓存验真通过时仍可兜底返回
+ * 由 ci.yml 的 test/** 路径触发，确保跨仓文档修正后的最近 push CI 可刷新为绿
  */
 const path = require('path');
 const SRC = path.join(__dirname, '../../lx-source.js');
