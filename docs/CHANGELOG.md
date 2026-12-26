@@ -9,7 +9,7 @@
 - **过期缓存兜底强制验真**：全链失败读取过期缓存兜底前无条件调用 `verifyDelivery`（其内部遵循 `verifyDelivery` 总开关，关闭时返回 null 放行）；验真失败或 `unverified` 均丢弃兜底并继续抛全链失败，不再因缓存过期就直接交出失效/试听片段链接；通过验真后按实际 `expiredQuality` 交付。
 - **取消原样上抛**：`CANCELED` 不进入缓存兜底/降档包装，保持协作式取消语义。
 - **新增回归**：`test/audit/playback-cache-repair.js` C1~C3 **4/0**（C1 降档入缓存后跨档二次命中零新增外呼；C2 过期缓存验真失败丢弃；C3 验真通过仍可兜底），已加入 `package.json` `test` 链（`npm test` 69 脚本）。
-- **验证**：`npm run build` 产出 546767 bytes / 11425 行（`@version 10.14.0`）；`node test/audit/playback-cache-repair.js` 4/0；`npm test` **69 脚本 rc=0**；`verify:bundle` 8/0、`manifest:check`、`inventory`、`self-check`、`docs-audit` 硬失败 0；App 仓 `node scripts/preflight.js --with-source` **62 通过 / 0 失败**（含本仓 5 项）。
+- **验证**：`npm run build` 产出 546767 bytes / 11425 行（`@version 10.14.0`）；`node test/audit/playback-cache-repair.js` 4/0；`npm test` **69 脚本 rc=0**；`verify:bundle` 8/0、`manifest:check`、`inventory`、`self-check`、`docs-audit` 硬失败 0；App 仓双仓全量预检（`--with-source`）**62 通过 / 0 失败**（含本仓 5 项）。
 - **文档同步**：README、CHANGELOG、DEV_GUIDE、TESTING、ARCHITECTURE、AUDIT_MATRIX、READTHROUGH 同步；App 仓 `docs/MUSIC_SOURCE_GUIDE.md` / `docs/CUSTOM_CHANGELOG.md` 同步本轮播放修复说明。
 
 ## v10.14.0 — provider handler 拆分与文档口径自动同步（2026-12-26，本地提交）
