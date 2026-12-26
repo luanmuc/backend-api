@@ -826,7 +826,30 @@
     ],
     "blocked": []
   },
-  "deviceDigest": null,
+  "deviceDigest": {
+    "date": "2026-12-26",
+    "devices": 1,
+    "probe": {
+      "total": 0,
+      "ok": 0
+    },
+    "play": {
+      "total": 9,
+      "ok": 9,
+      "bySource": {
+        "xinghaiBackend": {
+          "total": 9,
+          "ok": 9,
+          "rate": 100
+        }
+      }
+    },
+    "bySource": {},
+    "byQuality": {},
+    "sourceVersions": [
+      "10.14.0 provider handler 拆分与文档口径"
+    ]
+  },
   "prevDate": "2026-12-25",
   "prevDateMode": "uniform",
   "prevDates": {
