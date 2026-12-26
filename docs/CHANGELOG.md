@@ -1,6 +1,6 @@
 # 版本历史（CHANGELOG）
 
-## v10.14.0 同版修订 — 播放全流程审计缓存修复（2026-12-26，本地提交，未推送）
+## v10.14.0 同版修订 — 播放全流程审计缓存修复（2026-12-26，已推送并随 App v1.9.4-b23 发布）
 
 **范围**：承接《播放全流程审计报告》确认的音源仓问题，只改 `src/core/22-chain.js` 的成功缓存查询/验真/兜底路径；不新增登记源、端点、域名或配置键，不改链序、默认开关、版本号（仍 v10.14.0）。契约不变：**19 登记 / 19 上链 / 0 观察，默认开启 16**；端点 34；HostKeeper 26 规则；`lx-source.js` 重建后 **546767 bytes / 11425 行**（此前 544810 / 11393）。
 
@@ -10,6 +10,7 @@
 - **取消原样上抛**：`CANCELED` 不进入缓存兜底/降档包装，保持协作式取消语义。
 - **新增回归**：`test/audit/playback-cache-repair.js` C1~C3 **4/0**（C1 降档入缓存后跨档二次命中零新增外呼；C2 过期缓存验真失败丢弃；C3 验真通过仍可兜底），已加入 `package.json` `test` 链（`npm test` 69 脚本）。
 - **验证**：`npm run build` 产出 546767 bytes / 11425 行（`@version 10.14.0`）；`node test/audit/playback-cache-repair.js` 4/0；`npm test` **69 脚本 rc=0**；`verify:bundle` 8/0、`manifest:check`、`inventory`、`self-check`、`docs-audit` 硬失败 0；App 仓双仓全量预检（`--with-source`）**62 通过 / 0 失败**（含本仓 5 项）。
+- **发布**：源仓修复与文档修正提交已推送 master（`7fe833b` → `eceb6b9`）；`lx-source CI` `51917800600` **success**（`audit-b` 57/0、`sign-release` 重签 manifest `e19f127`：size 546767 / sha256 `03b038e9…` 与产物一致）；App 随 `v1.9.4-b23`（versionCode 395，Build `51918096621`）发布。
 - **文档同步**：README、CHANGELOG、DEV_GUIDE、TESTING、ARCHITECTURE、AUDIT_MATRIX、READTHROUGH 同步；App 仓 `docs/MUSIC_SOURCE_GUIDE.md` / `docs/CUSTOM_CHANGELOG.md` 同步本轮播放修复说明。
 
 ## v10.14.0 — provider handler 拆分与文档口径自动同步（2026-12-26，本地提交）
