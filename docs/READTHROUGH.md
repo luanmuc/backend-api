@@ -304,7 +304,7 @@
 | `scripts/api-surface.js` | 178 | 逐行 | v9.0 起契约面分散在多个模块：公共层在 src/core/，其余仍在 legacy.js |
 | `scripts/equiv-snapshot.js` | 216 | 逐行 | 确定性歌单：名字/歌手/hash/时长都由序号派生，不依赖真实曲库 |
 | `scripts/lib/js-block.js` | 190 | 逐行 | 正则字面量判定：看前一非空白字符 |
-| `scripts/lib/history.js` | 246 | 逐行 | 巡检历史单一读写口：`normalize`（旧 schema 归一化 + `legacy` 标记）/ `load` / `append`（原子写 + 30 天清理）/ `dateWindow` / `wilsonLower` / `prevDataDate` / `consecutiveFailDays`（全历史，跳过 legacy）/ `windowStats`（探测级 + 天级双视图，legacy 整体剔除）/ `dailyAggregate`；probe 与 health-daily 共用，删掉两边各一份约 80 行重复 |
+| `scripts/lib/history.js` | 246 | 逐行 | 巡检历史单一读写口：`normalize`（旧 schema 归一化 + `mixedProviders` 标记）/ `load` / `append`（原子写 + 30 天清理）/ `dateWindow` / `wilsonLower` / `prevDataDate` / `consecutiveFailDays`（全历史，跳过 legacy）/ `windowStats`（探测级 + 天级双视图，legacy 整体剔除）/ `dailyAggregate`；probe 与 health-daily 共用，删掉两边各一份约 80 行重复 |
 | `scripts/lib/probe-songs.js` | 99 | 逐行 | 五平台《晴天》271s 探测歌单一真相（`SONGS` / `songOf` / `idOf` / `EXPECT_SEC`），替代 probe 与 source-audit 各写一份歌单（历史上 wy 出现过 186016 与 2652820720 两种写法） |
 | `scripts/lib/pdone-map.js` | 13 | 逐行 | v9.11.0 pdone 源名→本仓 provider id 单一映射，ecosystem-scan 与 source-pipeline 共用 |
 | `scripts/lib/playable.js` | 17 | 逐行 | v10.10.0 可播口径单一真相：200/206 + 音频/octet-stream 或显式魔数标签才可播，拒绝 HTML/404 假绿；health-daily 与 lifecycle-auto 共用，解开循环依赖 |
@@ -387,7 +387,7 @@
 | `src/handlers/helloworldKw.js` | 65 | 逐行 | helloworldKw provider 实现：从 25-handlers 按 provider 抽出；公共常量/助手 ./shared.js，核心工具 ./runtime.js；行为由既有 mock 审计覆盖 |
 | `src/handlers/kugouOfficial.js` | 155 | 逐行 | kugouOfficial provider 实现：从 25-handlers 按 provider 抽出；公共常量/助手 ./shared.js，核心工具 ./runtime.js；行为由既有 mock 审计覆盖 |
 | `src/handlers/kuwoStream.js` | 41 | 逐行 | kuwoStream provider 实现：从 25-handlers 按 provider 抽出；公共常量/助手 ./shared.js，核心工具 ./runtime.js；行为由既有 mock 审计覆盖 |
-| `src/handlers/legacy.js` | 127 | 逐行 | legacy provider 实现：从 25-handlers 按 provider 抽出；公共常量/助手 ./shared.js，核心工具 ./runtime.js；行为由既有 mock 审计覆盖 |
+| `src/handlers/mixedProviders.js` | 127 | 逐行 | mixedProviders provider 实现：从 25-handlers 按 provider 抽出；公共常量/助手 ./shared.js，核心工具 ./runtime.js；行为由既有 mock 审计覆盖 |
 | `src/handlers/luoyueTx.js` | 44 | 逐行 | luoyueTx provider 实现：从 25-handlers 按 provider 抽出；公共常量/助手 ./shared.js，核心工具 ./runtime.js；行为由既有 mock 审计覆盖 |
 | `src/handlers/miguOfficial.js` | 107 | 逐行 | miguOfficial provider 实现：从 25-handlers 按 provider 抽出；公共常量/助手 ./shared.js，核心工具 ./runtime.js；行为由既有 mock 审计覆盖 |
 | `src/handlers/nanorockyWy.js` | 16 | 逐行 | nanorockyWy provider 实现：从 25-handlers 按 provider 抽出；公共常量/助手 ./shared.js，核心工具 ./runtime.js；行为由既有 mock 审计覆盖 |

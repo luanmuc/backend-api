@@ -26,7 +26,7 @@ const nianxinMcp = require("../handlers/nianxinMcp.js");
 const miguOfficial = require("../handlers/miguOfficial.js");
 const qishuiFallback = require("../handlers/qishuiFallback.js");
 const kugouOfficial = require("../handlers/kugouOfficial.js");
-const legacy = require("../handlers/legacy.js");
+const legacy = require("../handlers/mixedProviders.js");
 
 const PROVIDER_SPEC_BY_ID = Object.fromEntries(
   (PROVIDER_SPECS.all || []).map((spec) => [spec.id, spec])

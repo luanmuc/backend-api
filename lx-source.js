@@ -9246,8 +9246,8 @@ var __lxSourceBundle = (() => {
   });
 
 
-  var require_legacy = __commonJS({
-    "src/handlers/legacy.js"(exports, module) {
+  var require_mixedProviders = __commonJS({
+    "src/handlers/mixedProviders.js"(exports, module) {
       var { USER_CONFIG, ERROR_CODES, httpRequestWithRetry, getMobileUserAgent, cfg, normalizeDurationSec, JUHE_API, upgradeToHttps, httpRequest, IKUN_API, TIMEOUT_CONFIG } = require_runtime();
       var { HUIBQ_API, resolveColdStartTimeout, isHuibqFailMsg, assertProviderPlatform } = require_shared();
       async function huibqGetUrl(platform, songId, quality, songInfo, cancelToken = null) {
@@ -9385,7 +9385,7 @@ var __lxSourceBundle = (() => {
       var miguOfficial = require_miguOfficial2();
       var qishuiFallback = require_qishuiFallback2();
       var kugouOfficial = require_kugouOfficial2();
-      var legacy = require_legacy();
+      var legacy = require_mixedProviders();
       var PROVIDER_SPEC_BY_ID = Object.fromEntries(
         (PROVIDER_SPECS.all || []).map((spec) => [spec.id, spec])
       );
@@ -11121,7 +11121,7 @@ var __lxSourceBundle = (() => {
   });
 
 
-  var require_legacy2 = __commonJS({
+  var require_legacy = __commonJS({
     "src/legacy.js"(exports, module) {
       var { SOURCE_TOGGLES, userEnabled, autoOff, autoOffReason, autoOffAt, isUserEnabled, effectiveEnabled, runtimeToggles, manualOff, manualOffAt } = require_source_switch();
       var { breakerMap, playDeadStreak, playDeadQuality, playDeadDeadline, resolveDeadStreak, resolveDeadDeadline, qualitySkipProbeAt, qualityShortCircuitKey, getBreaker, forceQualityProbe } = require_breaker_state();
@@ -11376,7 +11376,7 @@ var __lxSourceBundle = (() => {
 
   var require_entry = __commonJS({
     "src/80-entry.js"(exports, module) {
-      var core = require_legacy2();
+      var core = require_legacy();
       var specs = require_providers();
       module.exports = core;
       Object.defineProperty(module.exports, "PROVIDER_SPECS", {

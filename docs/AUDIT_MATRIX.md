@@ -331,7 +331,7 @@ node --expose-gc test/stress-test.js   # 12 断言
 | `src/handlers/helloworldKw.js` | 65 | .js | ✓ | — | — | — | — | — | ✓ | helloworldKw provider 实现：从 25-handlers 按 provider 抽出；公共常量/助手 ./shared.js，核心工具 ./runtime.js；行为由既有 mock 审计覆盖 |
 | `src/handlers/kugouOfficial.js` | 155 | .js | ✓ | — | — | — | — | — | ✓ | kugouOfficial provider 实现：从 25-handlers 按 provider 抽出；公共常量/助手 ./shared.js，核心工具 ./runtime.js；行为由既有 mock 审计覆盖 |
 | `src/handlers/kuwoStream.js` | 41 | .js | ✓ | — | — | — | — | — | ✓ | kuwoStream provider 实现：从 25-handlers 按 provider 抽出；公共常量/助手 ./shared.js，核心工具 ./runtime.js；行为由既有 mock 审计覆盖 |
-| `src/handlers/legacy.js` | 127 | .js | ✓ | — | — | — | — | — | ✓ | legacy provider 实现：从 25-handlers 按 provider 抽出；公共常量/助手 ./shared.js，核心工具 ./runtime.js；行为由既有 mock 审计覆盖 |
+| `src/handlers/mixedProviders.js` | 127 | .js | ✓ | — | — | — | — | — | ✓ | mixedProviders provider 实现：从 25-handlers 按 provider 抽出；公共常量/助手 ./shared.js，核心工具 ./runtime.js；行为由既有 mock 审计覆盖 |
 | `src/handlers/luoyueTx.js` | 44 | .js | ✓ | — | — | — | — | — | ✓ | luoyueTx provider 实现：从 25-handlers 按 provider 抽出；公共常量/助手 ./shared.js，核心工具 ./runtime.js；行为由既有 mock 审计覆盖 |
 | `src/handlers/miguOfficial.js` | 107 | .js | ✓ | — | — | — | — | — | ✓ | miguOfficial provider 实现：从 25-handlers 按 provider 抽出；公共常量/助手 ./shared.js，核心工具 ./runtime.js；行为由既有 mock 审计覆盖 |
 | `src/handlers/nanorockyWy.js` | 16 | .js | ✓ | — | — | — | — | — | ✓ | nanorockyWy provider 实现：从 25-handlers 按 provider 抽出；公共常量/助手 ./shared.js，核心工具 ./runtime.js；行为由既有 mock 审计覆盖 |
