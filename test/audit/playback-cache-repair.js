@@ -1,0 +1,139 @@
+#!/usr/bin/env node
+/**
+ * 播放全链路缓存修复回归（音源仓侧）
+ * C1 降档交付后，按高档请求能在低档槽命中，不再重复外呼
+ * C2 过期缓存兜底前必须验真：验真失败/片段直接丢弃，返回失败
+ * C3 过期缓存验真通过时仍可兜底返回
+ */
+const path = require('path');
+const SRC = path.join(__dirname, '../../lx-source.js');
+
+let handler = null;
+let counts = {};
+let fetchFault = null;
+let probeFault = null;
+const resetCounts = () => { counts = {}; };
+const totalCalls = () => Object.values(counts).reduce((a, b) => a + b, 0);
+
+const audio = (body, ct, tot) => ({ statusCode: 206, headers: { 'content-type': ct, ...(tot ? { 'content-range': `bytes 0-1023/${tot}` } : {}) }, body });
+const flac = (sec, sr = 44100) => {
+  const b = Buffer.alloc(64); b.write('fLaC', 0, 'ascii'); b[4] = 0x80; b[7] = 34;
+  b[18] = (sr >> 12) & 0xFF; b[19] = (sr >> 4) & 0xFF; b[20] = (sr & 0x0F) << 4;
+  const t = Math.round(sec * sr);
+  b[21] = Math.floor(t / 4294967296) & 0x0F; b[22] = Math.floor(t / 16777216) & 0xFF;
+  b[23] = Math.floor(t / 65536) & 0xFF; b[24] = Math.floor(t / 256) & 0xFF; b[25] = t & 0xFF;
+  return b;
+};
+const OK_AUDIO = () => audio(flac(269.7), 'audio/flac', 55397039);
+
+const setLx = () => {
+  globalThis.lx = {
+    EVENT_NAMES: { inited: 'inited', request: 'request', updateAlert: 'updateAlert' },
+    version: '2.0.0', env: 'mobile',
+    utils: { buffer: { from: (d, e) => Buffer.from(d, e), bufToString: (b, e) => b.toString(e) } },
+    request(url, opts, cb) {
+      const u = String(url);
+      counts[u] = (counts[u] || 0) + 1;
+      let r;
+      try {
+        if (u.includes('audio.test')) r = probeFault ? probeFault(u, opts) : OK_AUDIO();
+        else r = fetchFault ? fetchFault(u, opts) : { error: 'ECONNREFUSED' };
+      } catch (e) { return setTimeout(() => cb(e, null), 1); }
+      setTimeout(() => {
+        if (r && r.error) return cb(Object.assign(new Error(String(r.error)), { code: r.error }), null);
+        cb(null, { statusCode: r.statusCode, headers: r.headers || {}, body: r.body ?? '', url: u });
+      }, 1);
+    },
+    on(n, h) { if (n === 'request') handler = h; }, send() {},
+  };
+};
+const BASE_CFG = {
+  breakerCooldownMs: 60, breakerThreshold: 3,
+  rateWindowMs: 80, rateWindowMax: 100000,
+  cacheTtlMs: 600000, cacheTtlHighQualityMs: 600000,
+  failCacheExpiredMs: 20, failCacheNotFoundMs: 20, allFailShortTtlMs: 20,
+  verifyTimeoutMs: 400, verifyDelivery: true,
+  fragmentFallback: false, truthfulQuality: true,
+  healthCheckIntervalMs: 3600000,
+  crossPlatformGraceMs: 6000, crossPlatformSearchTimeoutMs: 200,
+  raceBudgetMs: 400, raceBudgetPerQuality: 400, raceBudgetFloorMs: 150,
+  probeSleepAfterDead: 0, probeWakeEveryRound: 0,
+};
+const fresh = (cfg, toggles) => {
+  setLx();
+  resetCounts();
+  probeFault = null; fetchFault = null;
+  globalThis.__lxSourceConfig = Object.assign({}, BASE_CFG, cfg || {});
+  const p = require.resolve(SRC);
+  if (require.cache[p]) delete require.cache[p];
+  const m = require(SRC);
+  if (toggles) for (const k of Object.keys(m.runtimeToggles)) m.runtimeToggles[k] = toggles.includes(k);
+  return m;
+};
+const okJSON = (name) => () => ({
+  statusCode: 200, headers: { 'content-type': 'application/json' },
+  body: JSON.stringify({ message: `音乐链接：https://cdn.test/audio.test/${name}.mp3\n歌名：晴天\n歌手：周杰伦\n时长：269.7` }),
+});
+
+const res = [];
+const check = (id, name, ok, detail = '') => {
+  res.push(!!ok);
+  console.log(`${ok ? '✓' : '✗'} [${id}] ${name}${detail ? ' — ' + detail : ''}`);
+};
+
+async function main() {
+  // C1：请求 flac24bit，实际只交付 flac（降档）→ 再请求 flac24bit 必须命中 flac 槽
+  {
+    resetCounts();
+    const m = fresh(Object.assign({}, BASE_CFG, { verifyOnCacheHit: false }), ['suyinKuwo']);
+    fetchFault = okJSON('c1');
+    probeFault = () => OK_AUDIO();
+    const song = { name: '晴天', singer: '周杰伦', duration: 269700 };
+    const r1 = await m.getUrlWithFallback('kw', song, 'flac24bit').catch(e => ({ err: e }));
+    check('C1a', '首次高档请求成功且按实际交付档标注', !!(r1 && r1.url), r1 && r1.err ? String(r1.err.code) : `type=${r1 && r1.type}`);
+    const n1 = totalCalls();
+    const r2 = await m.getUrlWithFallback('kw', song, 'flac24bit').catch(e => ({ err: e }));
+    const n2 = totalCalls();
+    check('C1b', '二次同请求命中低档缓存，无新增外呼', !!(r2 && r2.url === r1.url) && n2 === n1, `calls ${n1}→${n2} type=${r2 && r2.type}`);
+  }
+
+  // C2：过期缓存验真失败（片段）→ 不得返回死链/片段
+  {
+    resetCounts();
+    const m = fresh(Object.assign({}, BASE_CFG, { cacheTtlMs: 120, cacheTtlHighQualityMs: 120, verifyOnCacheHit: false }), ['suyinKuwo']);
+    fetchFault = okJSON('c2');
+    probeFault = () => OK_AUDIO();
+    const song = { name: '晴天', singer: '周杰伦', duration: 269700 };
+    const r1 = await m.getUrlWithFallback('kw', song, '128k');
+    await new Promise(r => setTimeout(r, 350));
+    fetchFault = () => ({ error: 'ECONNRESET' });
+    probeFault = () => audio(flac(5), 'audio/flac', 55397039); // 5 秒片段，原曲 269.7s
+    let r2 = null, err2 = null;
+    try { r2 = await m.getUrlWithFallback('kw', song, '128k'); } catch (e) { err2 = e; }
+    check('C2', '过期缓存验真不合格被丢弃，不返回坏链', !!(r1 && r1.url) && !r2 && !!err2, `r2=${r2 ? r2.url : '无'} err=${err2 && err2.code}`);
+  }
+
+  // C3：过期缓存验真通过 → 仍可兜底返回
+  {
+    resetCounts();
+    const m = fresh(Object.assign({}, BASE_CFG, { cacheTtlMs: 120, cacheTtlHighQualityMs: 120, verifyOnCacheHit: false }), ['suyinKuwo']);
+    fetchFault = okJSON('c3');
+    probeFault = () => OK_AUDIO();
+    const song = { name: '晴天', singer: '周杰伦', duration: 269700 };
+    const r1 = await m.getUrlWithFallback('kw', song, '128k');
+    await new Promise(r => setTimeout(r, 350));
+    fetchFault = () => ({ error: 'ECONNRESET' });
+    probeFault = () => OK_AUDIO();
+    const r3 = await m.getUrlWithFallback('kw', song, '128k').catch(e => ({ err: e }));
+    check('C3', '过期缓存验真通过仍可兜底', !!(r3 && r3.url === r1.url), r3 && r3.err ? String(r3.err.code) : `type=${r3 && r3.type}`);
+  }
+
+  const failed = res.filter(x => !x).length;
+  console.log(`\n===== 播放缓存修复回归：${res.length - failed} 通过 / ${failed} 失败 =====`);
+  return failed;
+}
+
+if (require.main === module) {
+  main().then(failed => process.exit(failed ? 1 : 0)).catch(e => { console.error(e); process.exit(1); });
+}
+module.exports = { main };

@@ -1,6 +1,6 @@
 # 架构与调用链（ARCHITECTURE）
 
-> 单文件聚合音源：`lx-source.js`（11393 行 / 544810 bytes，v10.14.0）在 App 的 QuickJS 沙箱里运行，不是 Node。
+> 单文件聚合音源：`lx-source.js`（11425 行 / 546767 bytes，v10.14.0）在 App 的 QuickJS 沙箱里运行，不是 Node。
 > 本文只讲**边界、调用顺序、状态机**；逐段职责见 [`DEV_GUIDE.md`](./DEV_GUIDE.md)，历史取舍见 [`AUDIT_RESULTS.md`](./AUDIT_RESULTS.md)。
 
 > **v10.14.0 provider handler 拆分（2026-12-26）**：`src/core/25-handlers.js` 1545→185 行，只保留 `provider()` 工厂、`GENERATED_PROVIDER_ORDER` 装配、`HANDLER_IMPLS` 与兼容导出；各 provider 实现迁到 `src/handlers/*.js`（`wyOuter`/`cxzjaWy`/`bileizhenWy`/`nanorockyWy`/`baimusicWy`/`helloworldKw`/`changqingVip`/`yunmgeKw`/`kuwoStream`/`luoyueTx`/`qingliangTx`/`xinghaiBackend`/`audius`/`nianxinMcp`/`miguOfficial`/`qishuiFallback`/`kugouOfficial`/`mixedProviders`），跨 provider 常量和适配助手收敛到 `src/handlers/shared.js`，核心工具统一从 `src/handlers/runtime.js` 引入；`docs-audit` 规则 20 自动对齐 README/DEV_GUIDE 的端点与 HostKeeper 计数及本文件产物头。运行行为、链序、契约不变。

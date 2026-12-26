@@ -1,5 +1,17 @@
 # 版本历史（CHANGELOG）
 
+## v10.14.0 同版修订 — 播放全流程审计缓存修复（2026-12-26，本地提交，未推送）
+
+**范围**：承接《播放全流程审计报告》确认的音源仓问题，只改 `src/core/22-chain.js` 的成功缓存查询/验真/兜底路径；不新增登记源、端点、域名或配置键，不改链序、默认开关、版本号（仍 v10.14.0）。契约不变：**19 登记 / 19 上链 / 0 观察，默认开启 16**；端点 34；HostKeeper 26 规则；`lx-source.js` 重建后 **546767 bytes / 11425 行**（此前 544810 / 11393）。
+
+- **成功缓存跨档回退**：请求档缓存未命中时，按 `flac24bit→flac→320k→128k` 向低于请求档的最高可用档扫描，命中记 `[缓存跨档降档]`，按 `cached.quality || quality` 进入验真/交付；解决上次协商降档交付写入低档槽后二次同请求反复外呼的问题。
+- **缓存命中按实档验真**：缓存命中传给 `verifyDelivery` 的上下文音质改用 `cached.quality || quality`，避免拿请求高档参数误判实际低档缓存。
+- **过期缓存兜底强制验真**：全链失败读取过期缓存兜底前无条件调用 `verifyDelivery`（其内部遵循 `verifyDelivery` 总开关，关闭时返回 null 放行）；验真失败或 `unverified` 均丢弃兜底并继续抛全链失败，不再因缓存过期就直接交出失效/试听片段链接；通过验真后按实际 `expiredQuality` 交付。
+- **取消原样上抛**：`CANCELED` 不进入缓存兜底/降档包装，保持协作式取消语义。
+- **新增回归**：`test/audit/playback-cache-repair.js` C1~C3 **4/0**（C1 降档入缓存后跨档二次命中零新增外呼；C2 过期缓存验真失败丢弃；C3 验真通过仍可兜底），已加入 `package.json` `test` 链（`npm test` 69 脚本）。
+- **验证**：`npm run build` 产出 546767 bytes / 11425 行（`@version 10.14.0`）；`node test/audit/playback-cache-repair.js` 4/0；`npm test` **69 脚本 rc=0**；`verify:bundle` 8/0、`manifest:check`、`inventory`、`self-check`、`docs-audit` 硬失败 0；App 仓 `node scripts/preflight.js --with-source` **62 通过 / 0 失败**（含本仓 5 项）。
+- **文档同步**：README、CHANGELOG、DEV_GUIDE、TESTING、ARCHITECTURE、AUDIT_MATRIX、READTHROUGH 同步；App 仓 `docs/MUSIC_SOURCE_GUIDE.md` / `docs/CUSTOM_CHANGELOG.md` 同步本轮播放修复说明。
+
 ## v10.14.0 — provider handler 拆分与文档口径自动同步（2026-12-26，本地提交）
 
 **范围**：结构治理版，**运行行为零变化**。把 `src/core/25-handlers.js`（1545 行）按 provider 拆分到 `src/handlers/*.js`（19 个实现/分组模块 + `shared.js` 共享常量与适配助手 + `runtime.js` 核心依赖聚合），25-handlers 收口为 185 行注册表（`provider()` 工厂、顺序装配、兼容导出）；`docs-audit` 新增规则 20 自动同步 README/DEV_GUIDE 的端点与 HostKeeper 计数、ARCHITECTURE 产物头（行数/字节/版本）；新增结构回归 `test/audit/v1014-structure.js`。契约不变：**19 登记 / 19 上链 / 0 观察，默认开启 16**；端点 34；HostKeeper 26 规则；产物 `lx-source.js` **544810 bytes / 11393 行**，`@version 10.14.0`。

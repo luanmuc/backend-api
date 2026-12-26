@@ -6893,6 +6893,20 @@ var __lxSourceBundle = (() => {
             }
           }
         }
+        if (!cached) {
+          const reqQ36 = String(quality || "128k").toLowerCase();
+          for (const lq of QUALITY_PRIORITY) {
+            if (lq === reqQ36 || qualityRank(lq) >= qualityRank(reqQ36)) continue;
+            const kl = buildCacheKey(platform, songInfo, lq);
+            const cl = getCachedUrl(kl);
+            if (cl && cl.url) {
+              cached = cl;
+              matchedCacheKey = kl;
+              logDebug(`[\u7F13\u5B58\u8DE8\u6863\u964D\u6863] ${(songInfo == null ? void 0 : songInfo.name) || ""} \u8BF7\u6C42[${reqQ36}]\u547D\u4E2D\u4F4E\u6863[${lq}]\u69FD`);
+              break;
+            }
+          }
+        }
         const cachedSourceDisabled = !!(cached && cached.url && cached.source && (!effectiveEnabled(cached.source) || manualOff[cached.source]));
         if (cachedSourceDisabled) {
           logInfo(`[\u7F13\u5B58\u5931\u6548] ${(songInfo == null ? void 0 : songInfo.name) || ""} \u7F13\u5B58\u6765\u81EA\u5DF2\u5173\u95ED\u6E90 ${cached.source}\uFF0C\u4E22\u5F03\u5E76\u91CD\u65B0\u89E3\u6790`);
@@ -6905,7 +6919,7 @@ var __lxSourceBundle = (() => {
           let cachedConf = cached.qualityConfidence || "";
           if (cfg("verifyOnCacheHit", true)) {
             try {
-              const v = await verifyDelivery(cached.url, { platform, handlerId: cached.source || "", quality, songInfo, identityStrict: !!(cached.source && SOURCE_HANDLERS[cached.source] && SOURCE_HANDLERS[cached.source].identityStrict) });
+              const v = await verifyDelivery(cached.url, { platform, handlerId: cached.source || "", quality: cached.quality || quality, songInfo, identityStrict: !!(cached.source && SOURCE_HANDLERS[cached.source] && SOURCE_HANDLERS[cached.source].identityStrict) });
               if (v && v.ok === false) {
                 cacheOk = false;
                 logWarn(`[\u7F13\u5B58\u6821\u9A8C] \u5185\u5BB9\u4E0D\u5408\u683C(${v.code})\uFF0C\u6E05\u9664\u8BE5\u6761\u5E76\u91CD\u65B0\u89E3\u6790: ${(songInfo == null ? void 0 : songInfo.name) || ""} \u97F3\u8D28[${quality || "128k"}]`);
@@ -7121,10 +7135,28 @@ var __lxSourceBundle = (() => {
         if (expired) {
           if (expired && expired.url) {
             if (qualityRank(expired.quality || "128k") >= qualityRank(quality)) {
-              logWarn(`\u5168\u90E8\u97F3\u6E90\u5931\u8D25\uFF0C\u8FD4\u56DE\u8FC7\u671F\u7F13\u5B58\u515C\u5E95(\u7F13\u5B58\u97F3\u8D28${expired.quality}, \u8BF7\u6C42${quality})`);
-              return finalizeDelivery({ url: expired.url, type: expired.quality || "128k", subSource: expired.source || "", subSourceName: ((_c = SOURCE_HANDLERS[expired.source]) == null ? void 0 : _c.name) || "", sourcePlatform: actualDeliveryPlatform(expired.source, platform), lowBitrate: !!expired.lowBitrate, qualityConfidence: expired.qualityConfidence || "exact" }, platform);
+              let expiredOk = true;
+              let expiredQuality = expired.quality || "128k";
+              try {
+                const v = await verifyDelivery(expired.url, { platform, handlerId: expired.source || "", quality: expiredQuality, songInfo, identityStrict: !!(expired.source && SOURCE_HANDLERS[expired.source] && SOURCE_HANDLERS[expired.source].identityStrict) }, cancelToken);
+                if (v && (v.ok === false || v.unverified)) {
+                  expiredOk = false;
+                  logWarn(`[\u8FC7\u671F\u7F13\u5B58] ${(songInfo == null ? void 0 : songInfo.name) || ""} \u9A8C\u771F\u4E0D\u5408\u683C(${v.code || "UNVERIFIED"})\uFF0C\u4E22\u5F03\u515C\u5E95`);
+                } else if (v && v.quality) {
+                  expiredQuality = String(v.quality).toLowerCase();
+                }
+              } catch (e) {
+                if (e && e.code === ERROR_CODES.CANCELED) throw e;
+                expiredOk = false;
+                logWarn(`[\u8FC7\u671F\u7F13\u5B58] ${(songInfo == null ? void 0 : songInfo.name) || ""} \u9A8C\u771F\u5F02\u5E38(${(e == null ? void 0 : e.code) || "?"})\uFF0C\u4E22\u5F03\u515C\u5E95: ${(e == null ? void 0 : e.message) || e}`);
+              }
+              if (expiredOk) {
+                logWarn(`\u5168\u90E8\u97F3\u6E90\u5931\u8D25\uFF0C\u8FD4\u56DE\u8FC7\u671F\u7F13\u5B58\u515C\u5E95(\u7F13\u5B58\u97F3\u8D28${expiredQuality}, \u8BF7\u6C42${quality})`);
+                return finalizeDelivery({ url: expired.url, type: expiredQuality, subSource: expired.source || "", subSourceName: ((_c = SOURCE_HANDLERS[expired.source]) == null ? void 0 : _c.name) || "", sourcePlatform: actualDeliveryPlatform(expired.source, platform), lowBitrate: !!expired.lowBitrate, qualityConfidence: expired.qualityConfidence || "exact" }, platform);
+              }
+            } else {
+              logWarn(`\u8FC7\u671F\u7F13\u5B58\u97F3\u8D28(${expired.quality})\u4F4E\u4E8E\u8BF7\u6C42(${quality})\uFF0C\u4E0D\u515C\u5E95`);
             }
-            logWarn(`\u8FC7\u671F\u7F13\u5B58\u97F3\u8D28(${expired.quality})\u4F4E\u4E8E\u8BF7\u6C42(${quality})\uFF0C\u4E0D\u515C\u5E95`);
           }
         }
         const finalAdm = admit({ stage: "fallback", attempts });

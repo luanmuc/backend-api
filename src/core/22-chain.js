@@ -143,6 +143,22 @@ async function getUrlWithFallback(platform, songInfo, quality, cancelToken = nul
       }
     }
   }
+  // 降档交付（请求 flac 实给 320k/128k）按实际交付档写槽；下次仍请求高档时要能在低档槽命中，
+  // 否则每次重播都重跑整条降级链（全片段曲目更会重复失败）。
+  if (!cached) {
+    const reqQ36 = String(quality || "128k").toLowerCase();
+    for (const lq of QUALITY_PRIORITY) {
+      if (lq === reqQ36 || qualityRank(lq) >= qualityRank(reqQ36)) continue;
+      const kl = buildCacheKey(platform, songInfo, lq);
+      const cl = getCachedUrl(kl);
+      if (cl && cl.url) {
+        cached = cl;
+        matchedCacheKey = kl;
+        logDebug(`[缓存跨档降档] ${songInfo?.name || ""} 请求[${reqQ36}]命中低档[${lq}]槽`);
+        break;
+      }
+    }
+  }
   const cachedSourceDisabled = !!(cached && cached.url && cached.source &&
     (!effectiveEnabled(cached.source) || manualOff[cached.source]));
   if (cachedSourceDisabled) {
@@ -158,7 +174,7 @@ async function getUrlWithFallback(platform, songInfo, quality, cancelToken = nul
     let cachedConf = cached.qualityConfidence || "";
     if (cfg("verifyOnCacheHit", true)) {
       try {
-        const v = await verifyDelivery(cached.url, { platform, handlerId: cached.source || "", quality, songInfo, identityStrict: !!(cached.source && SOURCE_HANDLERS[cached.source] && SOURCE_HANDLERS[cached.source].identityStrict) });
+        const v = await verifyDelivery(cached.url, { platform, handlerId: cached.source || "", quality: cached.quality || quality, songInfo, identityStrict: !!(cached.source && SOURCE_HANDLERS[cached.source] && SOURCE_HANDLERS[cached.source].identityStrict) });
         if (v && v.ok === false) {
           cacheOk = false;
           logWarn(`[缓存校验] 内容不合格(${v.code})，清除该条并重新解析: ${songInfo?.name || ""} 音质[${quality || "128k"}]`);
@@ -453,10 +469,31 @@ async function getUrlWithFallback(platform, songInfo, quality, cancelToken = nul
   if (expired) {
     if (expired && expired.url) {
       if (qualityRank(expired.quality || "128k") >= qualityRank(quality)) {
-        logWarn(`全部音源失败，返回过期缓存兜底(缓存音质${expired.quality}, 请求${quality})`);
-        return finalizeDelivery({ url: expired.url, type: expired.quality || "128k", subSource: expired.source || "", subSourceName: SOURCE_HANDLERS[expired.source]?.name || "", sourcePlatform: actualDeliveryPlatform(expired.source, platform), lowBitrate: !!expired.lowBitrate, qualityConfidence: expired.qualityConfidence || "exact" }, platform);
+        // 过期缓存不再直接下发：全源失败时用户唯一能拿到的链，若是死链/试听片段会表现为
+        // 「兜底成功却放不了」。先按交付判据验真；验真失败或未定论都丢弃，宁可如实报错。
+        let expiredOk = true;
+        let expiredQuality = expired.quality || "128k";
+        // verifyDelivery 内部遵循 verifyDelivery 总开关（关闭时返回 null 放行）。
+        try {
+          const v = await verifyDelivery(expired.url, { platform, handlerId: expired.source || "", quality: expiredQuality, songInfo, identityStrict: !!(expired.source && SOURCE_HANDLERS[expired.source] && SOURCE_HANDLERS[expired.source].identityStrict) }, cancelToken);
+          if (v && (v.ok === false || v.unverified)) {
+            expiredOk = false;
+            logWarn(`[过期缓存] ${songInfo?.name || ""} 验真不合格(${v.code || "UNVERIFIED"})，丢弃兜底`);
+          } else if (v && v.quality) {
+            expiredQuality = String(v.quality).toLowerCase();
+          }
+        } catch (e) {
+          if (e && e.code === ERROR_CODES.CANCELED) throw e;
+          expiredOk = false;
+          logWarn(`[过期缓存] ${songInfo?.name || ""} 验真异常(${e?.code || "?"})，丢弃兜底: ${e?.message || e}`);
+        }
+        if (expiredOk) {
+          logWarn(`全部音源失败，返回过期缓存兜底(缓存音质${expiredQuality}, 请求${quality})`);
+          return finalizeDelivery({ url: expired.url, type: expiredQuality, subSource: expired.source || "", subSourceName: SOURCE_HANDLERS[expired.source]?.name || "", sourcePlatform: actualDeliveryPlatform(expired.source, platform), lowBitrate: !!expired.lowBitrate, qualityConfidence: expired.qualityConfidence || "exact" }, platform);
+        }
+      } else {
+        logWarn(`过期缓存音质(${expired.quality})低于请求(${quality})，不兜底`);
       }
-      logWarn(`过期缓存音质(${expired.quality})低于请求(${quality})，不兜底`);
     }
   }
 

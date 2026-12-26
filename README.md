@@ -12,7 +12,7 @@
 
 | 事项 | 说明 |
 |---|---|
-| 当前版本 | **v10.14.0** provider handler 拆分与文档口径自动同步（2026-12-26）：`25-handlers.js` 1545→185 行只保留 provider 注册表/装配/兼容导出；19 个 provider 实现拆分到 `src/handlers/*.js`（`shared.js` 共享常量/助手、`runtime.js` 核心聚合），运行行为不变；`docs-audit` 规则 20 自动对齐端点/HostKeeper 计数与 ARCHITECTURE 产物头；契约 **19 登记源 / 19 上链 / 0 观察，默认开启 16**，端点 **34 条 / HostKeeper 26 规则**，产物 **544810 bytes** / 11393 行，产物内 `@version 10.14.0` |
+| 当前版本 | **v10.14.0** provider handler 拆分与文档口径自动同步（2026-12-26）：`25-handlers.js` 1545→185 行只保留 provider 注册表/装配/兼容导出；19 个 provider 实现拆分到 `src/handlers/*.js`（`shared.js` 共享常量/助手、`runtime.js` 核心聚合），运行行为不变；`docs-audit` 规则 20 自动对齐端点/HostKeeper 计数与 ARCHITECTURE 产物头；**同版修订（本地未推送）**：`22-chain` 修播放全流程审计发现的问题——成功缓存降档回退、命中按实际档验真、过期缓存兜底前强制验真（不合格即丢弃）、`CANCELED` 原样上抛，新增 `test/audit/playback-cache-repair.js` 4/0；契约 **19 登记源 / 19 上链 / 0 观察，默认开启 16**，端点 **34 条 / HostKeeper 26 规则**，产物 **546767 bytes** / 11425 行，产物内 `@version 10.14.0` |
 | 支持平台 | 网易云(wy) / QQ(tx) / 酷我(kw) / 酷狗(kg) / 咪咕(mg) / Audius(au) |
 | 音质能力 | flac24bit / flac / 320k / 128k（按真实来源能力裁剪上报；FLAC 按 STREAMINFO 位深判 flac24bit） |
 | 集成方式 | App CI 用 GitHub Contents API 拉 `luanmuc/backend-api/contents/lx-source.js` |
@@ -58,6 +58,7 @@ https://ghproxy.net/raw.githubusercontent.com/luanmuc/backend-api/master/lx-sour
 
 | 版本 | 核心功能 |
 |---|---|
+| **v10.14.0 修订**（2026-12-26，播放全流程缓存修复，本地未推送） | `src/core/22-chain.js`：成功缓存查询新增「低于请求档的最高可用档」回退并记录 `[缓存跨档降档]`；缓存命中 `verifyDelivery` 改用 `cached.quality || quality`；过期缓存兜底前无条件走 `verifyDelivery`（遵循总开关，失败或 `unverified` 一律丢弃）；`CANCELED` 原样上抛；通过验真后按实际 `expiredQuality` 交付。新增 `test/audit/playback-cache-repair.js` **4/0**（C1 降档缓存二次命中 / C2 过期缓存验真失败丢弃 / C3 验真通过仍可兜底），已加入 `npm test`；产物 546767 bytes / 11425 行；`@version 10.14.0` 不变 |
 | **v10.14.0**（2026-12-26，provider handler 拆分与文档口径自动同步） | `src/core/25-handlers.js` 按 provider 拆到 `src/handlers/*`（18 个实现/分组模块 + shared/runtime）；25-handlers 收口为 185 行注册表并保持 27 项导出/`__debug` 不变；`docs-audit` 新增规则 20 自动同步端点/HostKeeper 计数与 ARCHITECTURE 产物头；新增 `v1014-structure.js` 5/0；`npm test` 68 脚本；产物 544810 bytes / 11393 行；`@version 10.14.0` |
 | **v10.13.0**（2026-12-25，官方备援与汽水 molan 加支） | `helloworldKw` 增 `nmsublist.kuwo.cn/mobi.s` 官方第二主机备援（`HELLOWORLD_KW_CONVERT_FALLBACK_API`，新版 APK 参数 `kwplayer_ar_8.5.5.0_keluze.apk`，128k=128kmp3 / 320k=320kmp3 / flac=2000kflac / flac24bit=4000kflac；nmobi 主通道失败或 410 不可播才切，主通道 LINK_EXPIRED 归因在备援网络失败时保留，取消不切备援）；`qishuiFallback` 搜索命中后优先走 molan 网关（`http://molan.guoyue2010.cn/qishui2.php?id={trackId}&quality={Q08|Q06|Q02}` + `key: molan`，严格校验 `code=0`、`playable!=false`、`encrypted!=true`、`actual_quality=higher/highest/lossless`、URL 合规，返回 HTTPS douyinstatic 直链），失败回落原 qs.php 取链（128k/320k）或官方 `track_v2+vehicle` 原始 WAV（flac），同一 track 跨搜索镜像不重复尝试 molan，取消不回落；`qishuiFallback` 仍 `defaultEnabled:false`，不新增源、不改链序；端点 32→34、HostKeeper 24→26 规则；新增 `test/audit/v1013-sources.js` **8/0**，`v101-sources` V101-3 补 molan 失败回落 mock，smoke T32 改 nmsublist 备援接管；契约 19/19/0、默认开启 16；产物 531569 bytes / 11196 行；`@version 10.13.0` |
 | **v10.12.0**（2026-12-25，生命周期复核与探针样例修正） | 2026-12-25 复核 CI 生命周期草案 9 个候选源全部实测可用，**不执行 demote/sleep**；修 `kugouOfficial`（免费曲）、`wyOuter`（免费整曲，VIP 45s 试听被验真拦截）、`nianxinMcp`（探针改 wy 128k，tx/kg 128k 失效通道收口，仅保留 wy/kw）假失败样例；`source-audit`/`probe-songs` 支持源级样例覆盖；产物 **526759 bytes / 11128 行**，契约 19/19/0、默认开启 16、端点 32、HostKeeper 24 不变；`npm test` 66 脚本全绿 |
