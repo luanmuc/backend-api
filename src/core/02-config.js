@@ -4,7 +4,7 @@
 // 依赖：仅 globalThis.__lxSourceConfig
 // ============================================================
 // v9.2 版本区间语义：唯一真相源 = package.json.version（构建期 define 注入；非 bundle 环境走 fallback）
-const SOURCE_VERSION = typeof __LX_SOURCE_VERSION__ === "string" ? __LX_SOURCE_VERSION__ : "10.13.0";
+const SOURCE_VERSION = typeof __LX_SOURCE_VERSION__ === "string" ? __LX_SOURCE_VERSION__ : "10.14.0";
 const DEFAULT_PROBE_SONG_POOL = ["晴天", "海阔天空", "稻香", "青花瓷", "七里香", "夜曲", "后来", "光年之外", "演员", "平凡之路", "成都", "小幸运"];
 function normalizeProbeSongPool(value) {
   if (!Array.isArray(value)) return null;

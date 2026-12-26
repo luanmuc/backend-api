@@ -507,6 +507,21 @@ function ruleScriptsDoc() {
 // ── 执行 ────────────────────────────────────────────────────────────────
 // v8.15.1（R20）：规则原先在模块顶层无条件执行——被 require（如 g-meta M9b require-safety）
 // 时会真的跑 22 条规则并**改文档**。现整体收进 CLI 分支：require 只导出规则表，不产生副作用。
+
+// ── 规则 20：发布事实自动对齐（README/DEV_GUIDE 端点计数、ARCHITECTURE 产物头）──
+// v10.14.0：把每次发版都要手抄的末端计数/产物行改为从 generated.js 与产物实读派生。
+function ruleReleaseFacts() {
+  const gen = require(path.join(ROOT, 'src/providers/generated.js'));
+  const endpoints = Object.values(gen.endpoints || {}).reduce((n, a) => n + (Array.isArray(a) ? a.length : 0), 0);
+  const hk = Array.isArray(gen.hostkeeperRules) ? gen.hostkeeperRules.length : 0;
+  align('README.md', /端点 \*\*(\d+) 条 \/ HostKeeper (\d+) 规则\*\*/, () => `端点 **${endpoints} 条 / HostKeeper ${hk} 规则**`, 'README 端点/HostKeeper 计数');
+  align('docs/DEV_GUIDE.md', /端点登记 (\d+) 条 \/ HostKeeper (\d+) 规则/, () => `端点登记 ${endpoints} 条 / HostKeeper ${hk} 规则`, 'DEV_GUIDE 端点/HostKeeper 计数');
+  const v = (read('src/legacy.js').match(/@version[: \t]+([\d.]+)/) || [])[1] || '';
+  const lines = execSync('wc -l < lx-source.js', { encoding: 'utf8', cwd: ROOT }).trim();
+  const bytes = execSync('wc -c < lx-source.js', { encoding: 'utf8', cwd: ROOT }).trim();
+  align('docs/ARCHITECTURE.md', /lx-source\.js`（(\d+) 行 \/ (\d+) bytes，v([\d.]+)）/, () => `lx-source.js\`（${lines} 行 / ${bytes} bytes，v${v}）`, 'ARCHITECTURE 产物头');
+}
+
 function runAll() {
   ruleSmokeCount();
 ruleVersion();
@@ -558,6 +573,7 @@ ruleTestEntryCount();
   ruleDefectIdCeiling();
   ruleScriptsDoc();
   ruleGateGroups();
+  ruleReleaseFacts();
 
   console.log(`\n[L4 文档巡检] ${DRY ? 'DRY-RUN（不修改）' : '自动修复'} — ${new Date().toISOString().slice(0, 10)}\n`);
   for (const r of report) console.log(r);

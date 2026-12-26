@@ -1,7 +1,9 @@
 # 架构与调用链（ARCHITECTURE）
 
-> 单文件聚合音源：`lx-source.js`（11196 行 / 531569 bytes，v10.13.0）在 App 的 QuickJS 沙箱里运行，不是 Node。
+> 单文件聚合音源：`lx-source.js`（11393 行 / 544788 bytes，v10.14.0）在 App 的 QuickJS 沙箱里运行，不是 Node。
 > 本文只讲**边界、调用顺序、状态机**；逐段职责见 [`DEV_GUIDE.md`](./DEV_GUIDE.md)，历史取舍见 [`AUDIT_RESULTS.md`](./AUDIT_RESULTS.md)。
+
+> **v10.14.0 provider handler 拆分（2026-12-26）**：`src/core/25-handlers.js` 1545→185 行，只保留 `provider()` 工厂、`GENERATED_PROVIDER_ORDER` 装配、`HANDLER_IMPLS` 与兼容导出；各 provider 实现迁到 `src/handlers/*.js`（`wyOuter`/`cxzjaWy`/`bileizhenWy`/`nanorockyWy`/`baimusicWy`/`helloworldKw`/`changqingVip`/`yunmgeKw`/`kuwoStream`/`luoyueTx`/`qingliangTx`/`xinghaiBackend`/`audius`/`nianxinMcp`/`miguOfficial`/`qishuiFallback`/`kugouOfficial`/`legacy`），跨 provider 常量和适配助手收敛到 `src/handlers/shared.js`，核心工具统一从 `src/handlers/runtime.js` 引入；`docs-audit` 规则 20 自动对齐 README/DEV_GUIDE 的端点与 HostKeeper 计数及本文件产物头。运行行为、链序、契约不变。
 
 > **v10.8.0 源准入体检（2026-12-24）**：`scripts/source-intake.js` 是源仓供应链侧的离线准入工具（不进入 `lx-source.js` 运行时）：候选脚本 → `vm` 沙箱 mock 加载 + 静态提取 → 8 道准入闸门/冲突/名额/HostKeeper 体检 → 报告 + provider 草稿。运行时 19 源/32 端点/24 域名契约不变。
 

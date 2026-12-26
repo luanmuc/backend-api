@@ -209,7 +209,7 @@ run('B10', '契约：reviewAt 写未来日期（用日历绕过宽限）→ CONT
 console.log('C 组：源码静态锚点')
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
 run('C01', 'juhe interval 已走 normalizeDurationSec（P2-02b）', () => {
-  const s = read('src/core/25-handlers.js')
+  const s = read('src/handlers/legacy.js')
   assert.ok(s.includes('interval: normalizeDurationSec(songInfo?.duration ?? songInfo?.interval)'), '未找到修复形态')
 })
 run('C02', '字节保底启发式吃 verifyDurRatio 配置（P2-04）', () => {

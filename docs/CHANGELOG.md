@@ -1,5 +1,15 @@
 # 版本历史（CHANGELOG）
 
+## v10.14.0 — provider handler 拆分与文档口径自动同步（2026-12-26，本地提交）
+
+**范围**：结构治理版，**运行行为零变化**。把 `src/core/25-handlers.js`（1545 行）按 provider 拆分到 `src/handlers/*.js`（19 个实现/分组模块 + `shared.js` 共享常量与适配助手 + `runtime.js` 核心依赖聚合），25-handlers 收口为 185 行注册表（`provider()` 工厂、顺序装配、兼容导出）；`docs-audit` 新增规则 20 自动同步 README/DEV_GUIDE 的端点与 HostKeeper 计数、ARCHITECTURE 产物头（行数/字节/版本）；新增结构回归 `test/audit/v1014-structure.js`。契约不变：**19 登记 / 19 上链 / 0 观察，默认开启 16**；端点 34；HostKeeper 26 规则；产物 `lx-source.js` **544788 bytes / 11393 行**，`@version 10.14.0`。
+
+- **handler 拆分**：`src/handlers/` 覆盖 wyOuter/cxzjaWy/bileizhenWy/nanorockyWy/baimusicWy/helloworldKw/changqingVip/yunmgeKw/kuwoStream/luoyueTx/qingliangTx/xinghaiBackend/audius/nianxinMcp/miguOfficial/qishuiFallback/kugouOfficial/legacy；跨 provider 复用的 `qsNormText` 等常量/助手放 `shared.js`，核心工具从 `runtime.js` 单点引入；`25-handlers` 仅按 `GENERATED_PROVIDER_ORDER` 装配 `HANDLER_IMPLS`，原 27 项导出与 `__debug` 面不变。
+- **文档同步面收缩**：`scripts/docs-audit.js` 规则 20 自动从 `src/providers/generated.js` 派生端点（34）与 HostKeeper 规则（26）计数并回写 README/DEV_GUIDE，从 `lx-source.js` 实读行数/字节/版本回写 ARCHITECTURE 产物头，减少每次发版手抄项。
+- **兼容/测试**：`test/audit/r77-fixes.js` C01 的静态锚点随 `juheGetUrl` 迁到 `src/handlers/legacy.js`；新增 `v1014-structure.js` **5/0**（25-handlers ≤220 行且无 provider 实现、20 个 handler 模块可加载、generated handler 全有实现、兼容导出面与 19 源、文档登记），`npm test` 68 脚本；既有 67 脚本和 smoke 67 组全部通过。
+- **验证**：`npm run build` 产出 544788 bytes / 11393 行（`@version 10.14.0`）；`npm test` **68 脚本 rc=0**；`test:stress` **S12/0 + T14/0 + V138/0（164/0）**；`verify:bundle` 8/0、`manifest:check`、`inventory`、`self-check`、`api-surface --check`（导出 27 / `__debug` 101 / 错误码 19）、`docs-audit` 硬失败 0 全部通过；`test:mutation --strict` **22 killed / 0 survived**。
+- **备注**：本地提交（未推送）；不改源名单/链序/默认开关；不涉及 App 运行时（App 仅同步 MUSIC_SOURCE_GUIDE 版本注记）。
+
 ## v10.13.0 — 官方备援与汽水 molan 加支（2026-12-25，本地提交）
 
 **范围**：吸收 `hebijunge/musicfree-plugins` 评估后的两个小改动：① `helloworldKw` 增加 `nmsublist.kuwo.cn/mobi.s` 同厂官方第二主机备援（nmobi 仍主通道，参数保持旧 APK 不变）；② `qishuiFallback` 在 qs.php 搜索命中后优先尝试 molan 网关取链，失败回落原 qs.php（128k/320k）或官方 `track_v2+vehicle` 原始 WAV（flac）。不新增登记源、不改链序、不改 `qishuiFallback` 默认关闭（`defaultEnabled:false`）。契约不变：**19 登记 / 19 上链 / 0 观察，默认开启 16**；端点 32→**34 条**；HostKeeper 24→**26 规则**；产物 `lx-source.js` **531569 bytes / 11196 行**，`@version 10.13.0`。
