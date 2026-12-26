@@ -512,7 +512,10 @@ function ruleScriptsDoc() {
 // v10.14.0：把每次发版都要手抄的末端计数/产物行改为从 generated.js 与产物实读派生。
 function ruleReleaseFacts() {
   const gen = require(path.join(ROOT, 'src/providers/generated.js'));
-  const endpoints = Object.values(gen.endpoints || {}).reduce((n, a) => n + (Array.isArray(a) ? a.length : 0), 0);
+  // 端点计数以 scripts/endpoint-registry.js 的登记条目为唯一真源（34 条，含 param 变体），
+  // generated.endpoints 按 provider 去重合并后只有 31 个 URL，不能当登记数。
+  const registry = require(path.join(ROOT, 'scripts/endpoint-registry.js'));
+  const endpoints = Array.isArray(registry) ? registry.length : (Array.isArray(registry.ENDPOINTS) ? registry.ENDPOINTS.length : (Array.isArray(registry.endpoints) ? registry.endpoints.length : 0));
   const hk = Array.isArray(gen.hostkeeperRules) ? gen.hostkeeperRules.length : 0;
   align('README.md', /端点 \*\*(\d+) 条 \/ HostKeeper (\d+) 规则\*\*/, () => `端点 **${endpoints} 条 / HostKeeper ${hk} 规则**`, 'README 端点/HostKeeper 计数');
   align('docs/DEV_GUIDE.md', /端点登记 (\d+) 条 \/ HostKeeper (\d+) 规则/, () => `端点登记 ${endpoints} 条 / HostKeeper ${hk} 规则`, 'DEV_GUIDE 端点/HostKeeper 计数');

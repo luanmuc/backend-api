@@ -9,7 +9,7 @@
 历史快照 `e9a2259`（v8.16.1 时期）。**当前工作区的版本号 / 行数 / 字节数一律以机器口径为准**（`README.md`「当前版本」行、`docs/AUDIT_MATRIX.md` 的 `lx-source.js` 行、`docs/TESTING.md` 的入口清单，均由 `scripts/docs-audit.js` 自动对齐）；本行不再手写具体版本，避免每次发版后成为一条固定漂移（R78 修：此前手写 v9.1.2 / 7,101 行 / package 9.1.1 已落后 5 个版本）。产物 `@version` 与真实行数以 `lx-source.js` 文件头注释为准
 
 > 复核说明（2026-11-19）：`src/core/` 33 个模块的逐文件结论已由占位符补为实测结论（职责 + 导出面 + 已知缺陷编号）；文件数/总行数按当前 HEAD 实测刷新。
-文件数：**270**（口径：211 个 tracked 文件，其中 `docs/health-daily/` 27 个按「整目录 1 单位」登记，见 `scripts/docs-audit.js` 的 `AUTO_GEN_DIRS`）　总行数：**89574**（`git -c core.quotepath=false ls-files` + `wc -l` 实测）
+文件数：**270**（口径：211 个 tracked 文件，其中 `docs/health-daily/` 27 个按「整目录 1 单位」登记，见 `scripts/docs-audit.js` 的 `AUTO_GEN_DIRS`）　总行数：**89577**（`git -c core.quotepath=false ls-files` + `wc -l` 实测）
 
 > 台账 HEAD `9001524`（v10.14.0）：R83 提交前远端自动文档巡检的锚点；此后每次提交 HEAD 前进 1 条，lag≤20 由规则 18 判为同步（不再因审计改写台账反复产生待提交改动）。
 
@@ -107,7 +107,7 @@
 | `test/audit/v102-sources.js` | 105 | 断言 | v10.2.0 网易补源与限流 2/0：V102-1 baimusicWy 规格/三档直链/HTTP→HTTPS/非网易 CDN 与 d1 dmusic 拒绝/flac24bit 拒绝 · V102-2 cxzjaWy 429/511/514 归一 RATE_LIMIT 与 200 正常 |
 | `test/audit/v107-sources.js` | 129 | 断言 | v10.7.0 念心 kw 旧直链并回 4/0：V107-1 nianxinMcp 规格/kw7/maxQualityByPlatform.kw=flac/anchors 保持公共键 · V107-2 kw 三档 URL/standard·exhigh·lossless/flac24bit 与缺 ID 拒绝 · V107-3 ID 回退 rid→songmid→id→songId 与 URL 编码 · V107-4 kw 链位（changqingVip 后、kuwoStream 前）/flac24bit 排除/wy·tx·kg 不回退 |
 | `test/audit/v103-sources.js` | 162 | 断言 | v10.3.0 酷我补源 5/0：V103-1 yunmgeKw 规格/kw11 链尾 · V103-2 三档选链/HTTPS/flac 仅 .flac/查询参数 · V103-3 song_id/歌名/歌手/时长拒绝 · V103-4 511/429 归一 RATE_LIMIT · V103-5 档位/平台/必填/片段守卫 |
-| `scripts/docs-audit.js` | 591 | 全文 | **14 条规则**；不校 README 当前版本行 / CI 数字 / 矩阵数字（过时数字的根因） |
+| `scripts/docs-audit.js` | 594 | 全文 | **14 条规则**；不校 README 当前版本行 / CI 数字 / 矩阵数字（过时数字的根因） |
 | `scripts/doc-sync-map.js` | 125 | 全文 | 规则指向 `docs/SYNC_POINTS.md`（两仓均无，悬空） |
 | `scripts/ecosystem-scan.js` | 178 | 全文 | 从 SOURCE_HANDLERS 动态提取，防漂移 |
 | `scripts/source-pipeline.js` | 237 | 逐行 | v9.11.0 源流水线：manifest 生命周期四队列 + ecosystem 候选归队（映射/判否/失效 rejected）；reviewAt+reviewEveryDays 计算 scheduled/due/unscheduled 与 due 优先稳定排序；require 无副作用、CLI 支持 --json/--ecosystem/--now |

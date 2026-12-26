@@ -12,7 +12,7 @@
 
 | 事项 | 说明 |
 |---|---|
-| 当前版本 | **v10.14.0** provider handler 拆分与文档口径自动同步（2026-12-26）：`25-handlers.js` 1545→185 行只保留 provider 注册表/装配/兼容导出；19 个 provider 实现拆分到 `src/handlers/*.js`（`shared.js` 共享常量/助手、`runtime.js` 核心聚合），运行行为不变；`docs-audit` 规则 20 自动对齐端点/HostKeeper 计数与 ARCHITECTURE 产物头；契约 **19 登记源 / 19 上链 / 0 观察，默认开启 16**，端点 **31 条 / HostKeeper 26 规则**，产物 **544788 bytes** / 11393 行，产物内 `@version 10.14.0` |
+| 当前版本 | **v10.14.0** provider handler 拆分与文档口径自动同步（2026-12-26）：`25-handlers.js` 1545→185 行只保留 provider 注册表/装配/兼容导出；19 个 provider 实现拆分到 `src/handlers/*.js`（`shared.js` 共享常量/助手、`runtime.js` 核心聚合），运行行为不变；`docs-audit` 规则 20 自动对齐端点/HostKeeper 计数与 ARCHITECTURE 产物头；契约 **19 登记源 / 19 上链 / 0 观察，默认开启 16**，端点 **34 条 / HostKeeper 26 规则**，产物 **544788 bytes** / 11393 行，产物内 `@version 10.14.0` |
 | 支持平台 | 网易云(wy) / QQ(tx) / 酷我(kw) / 酷狗(kg) / 咪咕(mg) / Audius(au) |
 | 音质能力 | flac24bit / flac / 320k / 128k（按真实来源能力裁剪上报；FLAC 按 STREAMINFO 位深判 flac24bit） |
 | 集成方式 | App CI 用 GitHub Contents API 拉 `luanmuc/backend-api/contents/lx-source.js` |
