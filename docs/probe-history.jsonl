@@ -2728,3 +2728,105 @@
 {"date":"2026-12-27","url":"https://music.163.com/api/search/get/web","ok":true,"httpOk":true,"status":200,"time":235,"reason":"OK","httpReason":"OK"}
 {"date":"2026-12-27","url":"https://music.163.com/api/search/get/web","ok":true,"httpOk":true,"status":200,"time":236,"reason":"OK","httpReason":"OK"}
 {"date":"2026-12-27","url":"https://music.163.com/api/search/get/web","ok":true,"httpOk":true,"status":200,"time":235,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"https://oiapi.net/api/Kuwo","ok":false,"httpOk":true,"status":200,"time":995,"reason":"PAYLOAD_NOT_FOUND","httpReason":"OK","payload":false}
+{"date":"2026-12-28","url":"https://oiapi.net/api/Kuwo","ok":false,"httpOk":true,"status":200,"time":237,"reason":"PAYLOAD_NOT_FOUND","httpReason":"OK","payload":false}
+{"date":"2026-12-28","url":"https://oiapi.net/api/Kuwo","ok":false,"httpOk":true,"status":200,"time":236,"reason":"PAYLOAD_NOT_FOUND","httpReason":"OK","payload":false}
+{"date":"2026-12-28","url":"https://music.lzmhhh.com/api/music/url","ok":false,"httpOk":false,"status":0,"time":4003,"reason":"TIMEOUT","httpReason":"TIMEOUT"}
+{"date":"2026-12-28","url":"https://music.lzmhhh.com/api/music/url","ok":false,"httpOk":false,"status":0,"time":4002,"reason":"TIMEOUT","httpReason":"TIMEOUT"}
+{"date":"2026-12-28","url":"https://music.lzmhhh.com/api/music/url","ok":false,"httpOk":false,"status":0,"time":4002,"reason":"TIMEOUT","httpReason":"TIMEOUT"}
+{"date":"2026-12-28","url":"https://api.xunhuisi.store/API/QQMusic/Song.php","ok":false,"httpOk":false,"status":0,"time":4056,"reason":"TIMEOUT","httpReason":"TIMEOUT"}
+{"date":"2026-12-28","url":"https://api.xunhuisi.store/API/QQMusic/Song.php","ok":true,"httpOk":true,"status":200,"time":772,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"https://api.xunhuisi.store/API/QQMusic/Song.php","ok":true,"httpOk":true,"status":200,"time":717,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"https://api.vkeys.cn/music/tencent/song/link","ok":true,"httpOk":true,"status":200,"time":929,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"https://api.vkeys.cn/music/tencent/song/link","ok":true,"httpOk":true,"status":200,"time":501,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"https://api.vkeys.cn/music/tencent/song/link","ok":true,"httpOk":true,"status":200,"time":533,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"https://api.audius.co/v1/tracks/QJpGKw?app_name=LxSource","ok":true,"httpOk":true,"status":206,"time":438,"reason":"OK","httpReason":"OK","payload":true}
+{"date":"2026-12-28","url":"https://api.audius.co/v1/tracks/QJpGKw?app_name=LxSource","ok":true,"httpOk":true,"status":206,"time":43,"reason":"OK","httpReason":"OK","payload":true}
+{"date":"2026-12-28","url":"https://api.audius.co/v1/tracks/QJpGKw?app_name=LxSource","ok":true,"httpOk":true,"status":206,"time":14,"reason":"OK","httpReason":"OK","payload":true}
+{"date":"2026-12-28","url":"https://api.audius.co/v1/tracks/QJpGKw/stream?app_name=LxSource","ok":true,"httpOk":true,"status":302,"time":25,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"https://api.audius.co/v1/tracks/QJpGKw/stream?app_name=LxSource","ok":true,"httpOk":true,"status":302,"time":15,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"https://api.audius.co/v1/tracks/QJpGKw/stream?app_name=LxSource","ok":true,"httpOk":true,"status":302,"time":19,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"https://yy.kxwa.top/lx/api/","ok":false,"httpOk":false,"status":0,"time":4001,"reason":"TIMEOUT","httpReason":"TIMEOUT"}
+{"date":"2026-12-28","url":"https://yy.kxwa.top/lx/api/","ok":false,"httpOk":false,"status":0,"time":4002,"reason":"TIMEOUT","httpReason":"TIMEOUT"}
+{"date":"2026-12-28","url":"https://yy.kxwa.top/lx/api/","ok":false,"httpOk":false,"status":0,"time":4003,"reason":"TIMEOUT","httpReason":"TIMEOUT"}
+{"date":"2026-12-28","url":"https://yy.kxwa.top/lx/api/qs.php","ok":false,"httpOk":false,"status":0,"time":11917,"reason":"TIMEOUT","httpReason":"TIMEOUT"}
+{"date":"2026-12-28","url":"https://yy.kxwa.top/lx/api/qs.php","ok":false,"httpOk":false,"status":0,"time":4003,"reason":"TIMEOUT","httpReason":"TIMEOUT"}
+{"date":"2026-12-28","url":"https://yy.kxwa.top/lx/api/qs.php","ok":false,"httpOk":false,"status":0,"time":4001,"reason":"TIMEOUT","httpReason":"TIMEOUT"}
+{"date":"2026-12-28","url":"https://zrcdy.dpdns.org/lx/api/qs.php","ok":false,"httpOk":false,"status":0,"time":11896,"reason":"TIMEOUT","httpReason":"TIMEOUT"}
+{"date":"2026-12-28","url":"https://zrcdy.dpdns.org/lx/api/qs.php","ok":false,"httpOk":false,"status":0,"time":4002,"reason":"TIMEOUT","httpReason":"TIMEOUT"}
+{"date":"2026-12-28","url":"https://zrcdy.dpdns.org/lx/api/qs.php","ok":false,"httpOk":false,"status":0,"time":9306,"reason":"TIMEOUT","httpReason":"TIMEOUT"}
+{"date":"2026-12-28","url":"http://molan.guoyue2010.cn/qishui2.php","ok":false,"httpOk":false,"status":401,"time":525,"reason":"HTTP 401","httpReason":"HTTP 401"}
+{"date":"2026-12-28","url":"http://molan.guoyue2010.cn/qishui2.php","ok":false,"httpOk":false,"status":401,"time":217,"reason":"HTTP 401","httpReason":"HTTP 401"}
+{"date":"2026-12-28","url":"http://molan.guoyue2010.cn/qishui2.php","ok":false,"httpOk":false,"status":401,"time":217,"reason":"HTTP 401","httpReason":"HTTP 401"}
+{"date":"2026-12-28","url":"https://beta-luna.douyin.com/luna/h5/track_v2","ok":true,"httpOk":true,"status":200,"time":718,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"https://beta-luna.douyin.com/luna/h5/track_v2","ok":true,"httpOk":true,"status":200,"time":301,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"https://beta-luna.douyin.com/luna/h5/track_v2","ok":true,"httpOk":true,"status":200,"time":287,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"https://api-vehicle.volcengine.com/v1/video/url","ok":true,"httpOk":true,"status":200,"time":629,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"https://api-vehicle.volcengine.com/v1/video/url","ok":true,"httpOk":true,"status":200,"time":726,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"https://api-vehicle.volcengine.com/v1/video/url","ok":true,"httpOk":true,"status":200,"time":298,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"https://songsearch.kugou.com/song_search_v2","ok":true,"httpOk":true,"status":200,"time":1044,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"https://songsearch.kugou.com/song_search_v2","ok":true,"httpOk":true,"status":200,"time":234,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"https://songsearch.kugou.com/song_search_v2","ok":true,"httpOk":true,"status":200,"time":232,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"https://trackercdn.kugou.com/i/v2/","ok":true,"httpOk":true,"status":200,"time":1221,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"https://trackercdn.kugou.com/i/v2/","ok":true,"httpOk":true,"status":200,"time":400,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"https://trackercdn.kugou.com/i/v2/","ok":true,"httpOk":true,"status":200,"time":401,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"https://mcp.nianxinxz.com/share/ceshi/kg.php?id={id}&level={level}&type=mp3","ok":false,"httpOk":false,"status":0,"time":4055,"reason":"TIMEOUT","httpReason":"TIMEOUT"}
+{"date":"2026-12-28","url":"https://mcp.nianxinxz.com/share/ceshi/kg.php?id={id}&level={level}&type=mp3","ok":false,"httpOk":false,"status":0,"time":4054,"reason":"TIMEOUT","httpReason":"TIMEOUT"}
+{"date":"2026-12-28","url":"https://mcp.nianxinxz.com/share/ceshi/kg.php?id={id}&level={level}&type=mp3","ok":false,"httpOk":false,"status":0,"time":4057,"reason":"TIMEOUT","httpReason":"TIMEOUT"}
+{"date":"2026-12-28","url":"https://music.nxinxz.com/kw.php?id={id}&level={level}&type=mp3","ok":false,"httpOk":false,"status":0,"time":4055,"reason":"TIMEOUT","httpReason":"TIMEOUT"}
+{"date":"2026-12-28","url":"https://music.nxinxz.com/kw.php?id={id}&level={level}&type=mp3","ok":true,"httpOk":true,"status":200,"time":379,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"https://music.nxinxz.com/kw.php?id={id}&level={level}&type=mp3","ok":true,"httpOk":true,"status":200,"time":358,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"https://app.c.nf.migu.cn/MIGUM2.0/v1.0/content/search_all.do","ok":false,"httpOk":false,"status":0,"time":251,"reason":"ETIMEDOUT","httpReason":"ETIMEDOUT"}
+{"date":"2026-12-28","url":"https://app.c.nf.migu.cn/MIGUM2.0/v1.0/content/search_all.do","ok":false,"httpOk":false,"status":0,"time":252,"reason":"ETIMEDOUT","httpReason":"ETIMEDOUT"}
+{"date":"2026-12-28","url":"https://app.c.nf.migu.cn/MIGUM2.0/v1.0/content/search_all.do","ok":false,"httpOk":false,"status":0,"time":250,"reason":"ETIMEDOUT","httpReason":"ETIMEDOUT"}
+{"date":"2026-12-28","url":"https://app.c.vip.migu.cn/MIGUM3.0/strategy/pc/listen/v1.0","ok":false,"httpOk":false,"status":0,"time":252,"reason":"ETIMEDOUT","httpReason":"ETIMEDOUT"}
+{"date":"2026-12-28","url":"https://app.c.vip.migu.cn/MIGUM3.0/strategy/pc/listen/v1.0","ok":false,"httpOk":false,"status":0,"time":251,"reason":"ETIMEDOUT","httpReason":"ETIMEDOUT"}
+{"date":"2026-12-28","url":"https://app.c.vip.migu.cn/MIGUM3.0/strategy/pc/listen/v1.0","ok":false,"httpOk":false,"status":0,"time":250,"reason":"ETIMEDOUT","httpReason":"ETIMEDOUT"}
+{"date":"2026-12-28","url":"http://175.27.166.236:8928/kwstream","ok":false,"httpOk":false,"status":400,"time":471,"reason":"HTTP 400","httpReason":"HTTP 400"}
+{"date":"2026-12-28","url":"http://175.27.166.236:8928/kwstream","ok":false,"httpOk":false,"status":400,"time":235,"reason":"HTTP 400","httpReason":"HTTP 400"}
+{"date":"2026-12-28","url":"http://175.27.166.236:8928/kwstream","ok":false,"httpOk":false,"status":400,"time":235,"reason":"HTTP 400","httpReason":"HTTP 400"}
+{"date":"2026-12-28","url":"https://antiserver.kuwo.cn/anti.s","ok":true,"httpOk":true,"status":206,"time":1395,"reason":"OK","httpReason":"OK","payload":true}
+{"date":"2026-12-28","url":"https://antiserver.kuwo.cn/anti.s","ok":true,"httpOk":true,"status":206,"time":221,"reason":"OK","httpReason":"OK","payload":true}
+{"date":"2026-12-28","url":"https://antiserver.kuwo.cn/anti.s","ok":true,"httpOk":true,"status":206,"time":218,"reason":"OK","httpReason":"OK","payload":true}
+{"date":"2026-12-28","url":"https://nmobi.kuwo.cn/mobi.s","ok":false,"httpOk":false,"status":404,"time":1172,"reason":"HTTP 404","httpReason":"HTTP 404"}
+{"date":"2026-12-28","url":"https://nmobi.kuwo.cn/mobi.s","ok":false,"httpOk":false,"status":404,"time":239,"reason":"HTTP 404","httpReason":"HTTP 404"}
+{"date":"2026-12-28","url":"https://nmobi.kuwo.cn/mobi.s","ok":false,"httpOk":false,"status":404,"time":238,"reason":"HTTP 404","httpReason":"HTTP 404"}
+{"date":"2026-12-28","url":"https://nmsublist.kuwo.cn/mobi.s","ok":false,"httpOk":false,"status":404,"time":887,"reason":"HTTP 404","httpReason":"HTTP 404"}
+{"date":"2026-12-28","url":"https://nmsublist.kuwo.cn/mobi.s","ok":false,"httpOk":false,"status":404,"time":217,"reason":"HTTP 404","httpReason":"HTTP 404"}
+{"date":"2026-12-28","url":"https://nmsublist.kuwo.cn/mobi.s","ok":false,"httpOk":false,"status":404,"time":219,"reason":"HTTP 404","httpReason":"HTTP 404"}
+{"date":"2026-12-28","url":"https://musicapi.haitangw.net/music/kw.php?type=mp3&id={id}&level={level}","ok":true,"httpOk":true,"status":200,"time":906,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"https://musicapi.haitangw.net/music/kw.php?type=mp3&id={id}&level={level}","ok":true,"httpOk":true,"status":200,"time":202,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"https://musicapi.haitangw.net/music/kw.php?type=mp3&id={id}&level={level}","ok":true,"httpOk":true,"status":200,"time":202,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"https://music.163.com/song/media/outer/url?id={id}.mp3","ok":true,"httpOk":true,"status":302,"time":1526,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"https://music.163.com/song/media/outer/url?id={id}.mp3","ok":true,"httpOk":true,"status":302,"time":280,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"https://music.163.com/song/media/outer/url?id={id}.mp3","ok":true,"httpOk":true,"status":302,"time":283,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"https://api.cxzja.cn/api/wymusic","ok":false,"httpOk":false,"status":0,"time":4002,"reason":"TIMEOUT","httpReason":"TIMEOUT"}
+{"date":"2026-12-28","url":"https://api.cxzja.cn/api/wymusic","ok":false,"httpOk":false,"status":0,"time":4003,"reason":"TIMEOUT","httpReason":"TIMEOUT"}
+{"date":"2026-12-28","url":"https://api.cxzja.cn/api/wymusic","ok":true,"httpOk":true,"status":200,"time":3085,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"https://api.bileizhen.top/api/netease","ok":false,"httpOk":false,"status":400,"time":2913,"reason":"HTTP 400","httpReason":"HTTP 400"}
+{"date":"2026-12-28","url":"https://api.bileizhen.top/api/netease","ok":false,"httpOk":false,"status":400,"time":755,"reason":"HTTP 400","httpReason":"HTTP 400"}
+{"date":"2026-12-28","url":"https://api.bileizhen.top/api/netease","ok":false,"httpOk":false,"status":400,"time":769,"reason":"HTTP 400","httpReason":"HTTP 400"}
+{"date":"2026-12-28","url":"https://metingapi.nanorocky.top/","ok":false,"httpOk":false,"status":403,"time":366,"reason":"HTTP 403","httpReason":"HTTP 403"}
+{"date":"2026-12-28","url":"https://metingapi.nanorocky.top/","ok":false,"httpOk":false,"status":403,"time":35,"reason":"HTTP 403","httpReason":"HTTP 403"}
+{"date":"2026-12-28","url":"https://metingapi.nanorocky.top/","ok":false,"httpOk":false,"status":403,"time":28,"reason":"HTTP 403","httpReason":"HTTP 403"}
+{"date":"2026-12-28","url":"http://106.55.0.102/baimusic/musicurl.php","ok":true,"httpOk":true,"status":200,"time":454,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"http://106.55.0.102/baimusic/musicurl.php","ok":true,"httpOk":true,"status":200,"time":226,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"http://106.55.0.102/baimusic/musicurl.php","ok":true,"httpOk":true,"status":200,"time":226,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"https://api.yunmge.com/api/song_kuwo","ok":true,"httpOk":true,"status":200,"time":1678,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"https://api.yunmge.com/api/song_kuwo","ok":true,"httpOk":true,"status":200,"time":660,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"https://api.yunmge.com/api/song_kuwo","ok":true,"httpOk":true,"status":200,"time":397,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"https://music.163.com/api/song/lyric","ok":true,"httpOk":true,"status":200,"time":273,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"https://music.163.com/api/song/lyric","ok":true,"httpOk":true,"status":200,"time":272,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"https://music.163.com/api/song/lyric","ok":true,"httpOk":true,"status":200,"time":273,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"https://music.163.com/api/song/detail","ok":true,"httpOk":true,"status":200,"time":274,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"https://music.163.com/api/song/detail","ok":true,"httpOk":true,"status":200,"time":273,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"https://music.163.com/api/song/detail","ok":true,"httpOk":true,"status":200,"time":273,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"https://search.kuwo.cn/r.s","ok":true,"httpOk":true,"status":206,"time":1139,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"https://search.kuwo.cn/r.s","ok":true,"httpOk":true,"status":206,"time":216,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"https://search.kuwo.cn/r.s","ok":true,"httpOk":true,"status":206,"time":219,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"https://c.y.qq.com/soso/fcgi-bin/client_search_cp","ok":true,"httpOk":true,"status":200,"time":3744,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"https://c.y.qq.com/soso/fcgi-bin/client_search_cp","ok":true,"httpOk":true,"status":200,"time":1242,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"https://c.y.qq.com/soso/fcgi-bin/client_search_cp","ok":true,"httpOk":true,"status":200,"time":2386,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"https://music.163.com/api/search/get/web","ok":true,"httpOk":true,"status":200,"time":273,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"https://music.163.com/api/search/get/web","ok":true,"httpOk":true,"status":200,"time":274,"reason":"OK","httpReason":"OK"}
+{"date":"2026-12-28","url":"https://music.163.com/api/search/get/web","ok":true,"httpOk":true,"status":200,"time":274,"reason":"OK","httpReason":"OK"}
