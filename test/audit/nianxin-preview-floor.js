@@ -60,6 +60,22 @@ function buildMp3(seconds) {
   return buf
 }
 
+// v10.14.1：酷我 lx 试听实测形态——裸 ADTS AAC（44.1kHz，约 51kbps，12.04s ≈ 76,766B）。
+// 单帧 148B = 7B 固定头 + 141B 负载；帧头按 ADTS 规范构造，足够让解析器量出时长。
+function buildAac(seconds) {
+  const frameLen = 148
+  const frames = Math.max(1, Math.round((seconds * 44100) / 1024))
+  const buf = Buffer.alloc(frames * frameLen)
+  for (let i = 0; i < frames; i++) {
+    const o = i * frameLen
+    buf[o] = 0xff; buf[o + 1] = 0xf1; buf[o + 2] = 0x50; buf[o + 3] = 0x80
+    buf[o + 4] = (frameLen >> 3) & 0xff
+    buf[o + 5] = ((frameLen & 7) << 5) | 0x1f
+    buf[o + 6] = 0xfc
+  }
+  return buf
+}
+
 function serve(buf, delayMs) {
   return new Promise((resolve) => {
     const server = http.createServer((req, res) => {
@@ -153,6 +169,71 @@ const urlOf = (server) => `http://127.0.0.1:${server.address().port}/f.mp3`
     rec('P5', '两次探针均无结论 → ok:true + unverified:true（放行但标记未验真）', [parsed.ok, parsed.unverified], [true, true])
   }
 
+  // P12~P15（v10.14.1）：裸 ADTS AAC 12 秒试听——旧实现嗅探落 content-type 兜底 durationSec=null，
+  // 无 interval 时三条判据全跳过直接 ok:true 交付无「试听」标（2026-12-27 真机截图《后海里没有海》）。
+  {
+    const aac = buildAac(12)
+    const server = await new Promise((resolve) => {
+      const s = http.createServer((req, res) => {
+        const range = req.headers.range
+        const m = range && /bytes=(\d+)-(\d*)/.exec(range)
+        const start = m ? Number(m[1]) : 0
+        const end = m && m[2] ? Math.min(Number(m[2]), aac.length - 1) : aac.length - 1
+        res.writeHead(m ? 206 : 200, {
+          'Content-Type': 'audio/x-aac',
+          'Content-Range': `bytes ${start}-${end}/${aac.length}`,
+          'Content-Length': end - start + 1,
+        })
+        res.end(aac.slice(start, end + 1))
+      })
+      s.listen(0, '127.0.0.1', () => resolve(s))
+    })
+    const url = `http://127.0.0.1:${server.address().port}/preview.aac`
+    const outNoInterval = await verify.verifyDelivery(url, { songInfo: { name: '后海里没有海 (DJ河马版)', singer: '何小北' }, quality: 'flac' })
+    rec('P12', '12s ADTS AAC + 无 interval → PREVIEW_FRAGMENT（不再无标记放行）', [outNoInterval.ok, outNoInterval.code, outNoInterval.evidence, Math.round(outNoInterval.realDurationSec)], [false, 'PREVIEW_FRAGMENT', 'medium', 12])
+    const outWithInterval = await verify.verifyDelivery(url, { songInfo: { name: '后海里没有海 (DJ河马版)', singer: '何小北', interval: '03:19' }, quality: 'flac' })
+    rec('P13', '12s ADTS AAC + interval 03:19 → PREVIEW_FRAGMENT 并带真实时长', [outWithInterval.ok, outWithInterval.code, /原曲 199s/.test(outWithInterval.reason), Math.round(outWithInterval.realDurationSec)], [false, 'PREVIEW_FRAGMENT', true, 12])
+    server.close()
+  }
+
+  // P14：200s 整曲 ADTS AAC（同样无 interval）→ 放行，不误杀
+  {
+    const aac = buildAac(200)
+    const server = await new Promise((resolve) => {
+      const s = http.createServer((req, res) => {
+        const range = req.headers.range
+        const m = range && /bytes=(\d+)-(\d*)/.exec(range)
+        const start = m ? Number(m[1]) : 0
+        const end = m && m[2] ? Math.min(Number(m[2]), aac.length - 1) : aac.length - 1
+        res.writeHead(m ? 206 : 200, {
+          'Content-Type': 'audio/x-aac',
+          'Content-Range': `bytes ${start}-${end}/${aac.length}`,
+          'Content-Length': end - start + 1,
+        })
+        res.end(aac.slice(start, end + 1))
+      })
+      s.listen(0, '127.0.0.1', () => resolve(s))
+    })
+    const out = await verify.verifyDelivery(`http://127.0.0.1:${server.address().port}/full.aac`, { songInfo: { name: '海阔天空', singer: 'Beyond' }, quality: 'flac' })
+    server.close()
+    rec('P14', '200s 整曲 ADTS AAC + 无 interval → 放行且时长≈200s', [out.ok, Math.round(out.realDurationSec)], [true, 200])
+  }
+
+  // P15：无原曲时长 + 无法解析容器但体积仅 76KB（内容头声称 audio/x-aac）→ 字节保底仍拦
+  {
+    const tiny = Buffer.alloc(76766, 0x41)
+    const server = await new Promise((resolve) => {
+      const s = http.createServer((req, res) => {
+        res.writeHead(206, { 'Content-Type': 'audio/x-aac', 'Content-Range': `bytes 0-${tiny.length - 1}/${tiny.length}`, 'Content-Length': tiny.length })
+        res.end(tiny)
+      })
+      s.listen(0, '127.0.0.1', () => resolve(s))
+    })
+    const out = await verify.verifyDelivery(`http://127.0.0.1:${server.address().port}/tiny.aac`, { songInfo: { name: '海阔天空', singer: 'Beyond' }, quality: 'flac' })
+    server.close()
+    rec('P15', '无原曲时长 + 76,766B 无法解析流（audio/x-aac）→ 体积保底拦 PREVIEW_FRAGMENT', [out.ok, out.code, out.evidence], [false, 'PREVIEW_FRAGMENT', 'medium'])
+  }
+
   // P6：产物静态锚点（防回退到旧实现）
   {
     const bundle = fs.readFileSync(path.join(ROOT, 'lx-source.js'), 'utf8')
@@ -183,7 +264,10 @@ const urlOf = (server) => `http://127.0.0.1:${server.address().port}/f.mp3`
       const AUDIO_SEC = ${o.audioSec};
       const MODE = ${JSON.stringify(o.mode)};
       const json = (x) => ({ statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify(x) });
+      const aac = (sec) => { const len = 148, n = Math.max(1, Math.round(sec * 44100 / 1024)); const b = Buffer.alloc(n * len); for (let i = 0; i < n; i++) { const o = i * len; b[o]=0xFF; b[o+1]=0xF1; b[o+2]=0x50; b[o+3]=0x80; b[o+4]=(len>>3)&0xFF; b[o+5]=((len&7)<<5)|0x1F; b[o+6]=0xFC; } return b; };
       const audioResp = () => ({ statusCode: 206, headers: { 'content-type': 'audio/mpeg', 'content-range': 'bytes 0-1023/' + Math.max(84972, Math.round(AUDIO_SEC * 16000)) }, body: mp3(AUDIO_SEC) });
+      const aacPreview = () => { const b = aac(12); return { statusCode: 206, headers: { 'content-type': 'audio/x-aac', 'content-range': 'bytes 0-32767/' + b.length }, body: b.slice(0, 32768) }; };
+      const full320 = () => { const b = mp3(199); return { statusCode: 206, headers: { 'content-type': 'audio/mpeg', 'content-range': 'bytes 0-1023/7989495' }, body: b }; };
       globalThis.lx = {
         EVENT_NAMES: { inited: 'inited', request: 'request', updateAlert: 'updateAlert' },
         version: '2.0.0', env: 'mobile',
@@ -192,6 +276,7 @@ const urlOf = (server) => `http://127.0.0.1:${server.address().port}/f.mp3`
           const u = String(url);
           let r;
           if (u.includes('audio.test')) r = audioResp();
+          else if (MODE === 'nianxin' && u.includes('music.nxinxz.com/kw.php')) r = /level=lossless/.test(u) ? aacPreview() : full320();
           else if (MODE === 'hw') r = json({ code: 200, data: { url: 'https://audio.test/a.mp3', format: 'mp3', bitrate: 128 } });
           else if (MODE === 'luoyue') r = json({ code: 0, message: '访问成功', data: { songMID: '0039MnYb0qxYhV', kbps: 128, link: 'https://audio.test/preview_demo.mp3', url: 'https://audio.test/preview_demo.mp3' } });
           else r = json({ code: 200, data: { url: 'https://audio.test/a.mp3' } });
@@ -239,6 +324,16 @@ const urlOf = (server) => `http://127.0.0.1:${server.address().port}/f.mp3`
   {
     const out = runChain({ audioSec: 12, cfg: { fragmentFallbackMinSec: 0 }, toggles: ['helloworldKw'], mode: 'hw' })
     rec('P10', 'fragmentFallbackMinSec=0（关闭下限）→ 12s 片段仍按旧行为标「试听版」交付', [out.ok, /试听版/.test(String(out.subSourceName || ''))], [true, true])
+  }
+
+  // P16（v10.14.1）：完整链路复现真机路径——仅念心源、无 interval、请求 FLAC，念心 FLAC 返回 12s AAC 试听，
+  // 验真识别并拒收 → 自动降档 320k 拿到整曲；不再把 12 秒试听标成 FLAC 交付。
+  {
+    const out = runChain({
+      mode: 'nianxin', toggles: ['nianxinMcp'], platform: 'kw', quality: 'flac', audioSec: 12,
+      song: { name: '后海里没有海 (DJ河马版)', singer: '何小北', songmid: '676726381', rid: '676726381' },
+    })
+    rec('P16', '无 interval + 念心 FLAC 给 12s AAC 试听 → 拒收并降档 320k 整曲（fragment=false）', [out.ok, out.type, out.subSourceName, out.fragment], [true, '320k', '念心MCP', false])
   }
 
   // P11：时长未知的片段（handler 侧试听标记，如落月 tx 试听链）→ 不误杀，仍按试听版交付

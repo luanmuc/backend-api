@@ -308,6 +308,47 @@ function parseMp3Info(buf) {
   return { bitrateKbps: h.bitrateKbps, sampleRate: h.sampleRate, durationSec };
 }
 
+// v10.14.1：ADTS AAC 解析（念心酷我 12 秒试听为 audio/x-aac 裸 ADTS，旧 sniff 落到 content-type 兜底后
+// durationSec=null；当 App 未传 interval 时三条片段判据全部跳过，12s 片段被当整曲放行且无「试听」标）。
+// ADTS 固定头 7 字节（有 CRC 时 9 字节，frame_length 已包含头部）：从首帧起按 frame_length 扫描完整帧，
+// 用平均每帧字节数 × 总字节估算流时长；探测窗口只有 32KB 时也能凭 Content-Range 总大小算出时长。
+const ADTS_SR = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350];
+function parseAdtsAacInfo(buf, totalBytes) {
+  if (!buf || buf.length < 7) return null;
+  let start = 0;
+  if (buf.length >= 10 && asciiAt(buf, 0, "ID3")) start = 10 + id3Synchsafe(buf, 6);
+  if (start < 0 || start + 7 > buf.length) return null;
+  if (bAt(buf, start) !== 0xFF || (bAt(buf, start + 1) & 0xF6) !== 0xF0) return null;
+  let p = start, frames = 0, bytes = 0, samples = 0, sampleRate = 0, channels = 0;
+  while (p + 7 <= buf.length && frames < 20000) {
+    if (bAt(buf, p) !== 0xFF || (bAt(buf, p + 1) & 0xF6) !== 0xF0) break;
+    const b2 = bAt(buf, p + 2), b3 = bAt(buf, p + 3);
+    const sr = ADTS_SR[(b2 >> 2) & 0x0F];
+    if (!sr) break;
+    const frameLength = ((b3 & 0x03) << 11) | (bAt(buf, p + 4) << 3) | ((bAt(buf, p + 5) >> 5) & 0x07);
+    if (frameLength < 7 || p + frameLength > buf.length) break;
+    if (!sampleRate) {
+      sampleRate = sr;
+      channels = ((b2 & 0x01) << 2) | ((b3 >> 6) & 0x03);
+    }
+    const blocks = (bAt(buf, p + 6) & 0x03) + 1;
+    frames++;
+    bytes += frameLength;
+    samples += 1024 * blocks;
+    p += frameLength;
+  }
+  if (!frames || !sampleRate || !samples) return null;
+  const streamSec = samples / sampleRate;
+  const total = Number(totalBytes) || 0;
+  let durationSec = null;
+  if (total >= bytes && total > 0) {
+    const sec = total === bytes ? streamSec : (total / bytes) * streamSec;
+    if (sec > 0 && sec < 86400) durationSec = +sec.toFixed(1);
+  }
+  const bitrateKbps = streamSec > 0 ? Math.round((bytes * 8) / streamSec / 1000) : 0;
+  return { sampleRate, channels, durationSec, bitrateKbps };
+}
+
 function readU64Le(buf, o) {
   return u32Le(buf, o) + u32Le(buf, o + 4) * 4294967296;
 }
@@ -409,6 +450,7 @@ module.exports = {
   parseAudioTags,
   parseMp4Duration,
   parseMp3Info,
+  parseAdtsAacInfo,
   readU64Le,
   parseOggInfo,
   parseOggLastGranule,

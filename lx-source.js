@@ -1,7 +1,7 @@
 /*!
  * @name 豆包定制[聚合音源]
- * @description v10.14.0 provider handler 拆分与文档口径自动同步（19 登记源 / 19 上链 / 0 观察）
- * @version 10.14.0 provider handler 拆分与文档口径自动同步
+ * @description v10.14.1 ADTS AAC 12 秒试听识别修复（19 登记源 / 19 上链 / 0 观察）
+ * @version 10.14.1 ADTS AAC 12 秒试听识别修复
  * @author 豆包定制
  */
 var __lxSourceBundle = (() => {
@@ -846,7 +846,7 @@ var __lxSourceBundle = (() => {
 
   var require_config = __commonJS({
     "src/core/02-config.js"(exports, module) {
-      var SOURCE_VERSION = true ? "10.14.0" : "10.14.0";
+      var SOURCE_VERSION = true ? "10.14.1" : "10.14.1";
       var DEFAULT_PROBE_SONG_POOL = ["\u6674\u5929", "\u6D77\u9614\u5929\u7A7A", "\u7A3B\u9999", "\u9752\u82B1\u74F7", "\u4E03\u91CC\u9999", "\u591C\u66F2", "\u540E\u6765", "\u5149\u5E74\u4E4B\u5916", "\u6F14\u5458", "\u5E73\u51E1\u4E4B\u8DEF", "\u6210\u90FD", "\u5C0F\u5E78\u8FD0"];
       function normalizeProbeSongPool(value) {
         if (!Array.isArray(value)) return null;
@@ -2634,6 +2634,42 @@ var __lxSourceBundle = (() => {
         }
         return { bitrateKbps: h.bitrateKbps, sampleRate: h.sampleRate, durationSec };
       }
+      var ADTS_SR = [96e3, 88200, 64e3, 48e3, 44100, 32e3, 24e3, 22050, 16e3, 12e3, 11025, 8e3, 7350];
+      function parseAdtsAacInfo(buf, totalBytes) {
+        if (!buf || buf.length < 7) return null;
+        let start = 0;
+        if (buf.length >= 10 && asciiAt(buf, 0, "ID3")) start = 10 + id3Synchsafe(buf, 6);
+        if (start < 0 || start + 7 > buf.length) return null;
+        if (bAt(buf, start) !== 255 || (bAt(buf, start + 1) & 246) !== 240) return null;
+        let p = start, frames = 0, bytes = 0, samples = 0, sampleRate = 0, channels = 0;
+        while (p + 7 <= buf.length && frames < 2e4) {
+          if (bAt(buf, p) !== 255 || (bAt(buf, p + 1) & 246) !== 240) break;
+          const b2 = bAt(buf, p + 2), b3 = bAt(buf, p + 3);
+          const sr = ADTS_SR[b2 >> 2 & 15];
+          if (!sr) break;
+          const frameLength = (b3 & 3) << 11 | bAt(buf, p + 4) << 3 | bAt(buf, p + 5) >> 5 & 7;
+          if (frameLength < 7 || p + frameLength > buf.length) break;
+          if (!sampleRate) {
+            sampleRate = sr;
+            channels = (b2 & 1) << 2 | b3 >> 6 & 3;
+          }
+          const blocks = (bAt(buf, p + 6) & 3) + 1;
+          frames++;
+          bytes += frameLength;
+          samples += 1024 * blocks;
+          p += frameLength;
+        }
+        if (!frames || !sampleRate || !samples) return null;
+        const streamSec = samples / sampleRate;
+        const total = Number(totalBytes) || 0;
+        let durationSec = null;
+        if (total >= bytes && total > 0) {
+          const sec = total === bytes ? streamSec : total / bytes * streamSec;
+          if (sec > 0 && sec < 86400) durationSec = +sec.toFixed(1);
+        }
+        const bitrateKbps = streamSec > 0 ? Math.round(bytes * 8 / streamSec / 1e3) : 0;
+        return { sampleRate, channels, durationSec, bitrateKbps };
+      }
       function readU64Le(buf, o) {
         return u32Le(buf, o) + u32Le(buf, o + 4) * 4294967296;
       }
@@ -2728,6 +2764,7 @@ var __lxSourceBundle = (() => {
         parseAudioTags,
         parseMp4Duration,
         parseMp3Info,
+        parseAdtsAacInfo,
         readU64Le,
         parseOggInfo,
         parseOggLastGranule,
@@ -2761,6 +2798,7 @@ var __lxSourceBundle = (() => {
         parseAudioTags,
         parseMp4Duration,
         parseMp3Info,
+        parseAdtsAacInfo,
         parseOggInfo,
         parseOggLastGranule,
         parseWavInfo
@@ -2840,6 +2878,16 @@ var __lxSourceBundle = (() => {
             out.durationSec = wav.durationSec;
             out.bitrateKbps = wav.bitrateKbps;
           }
+          return out;
+        }
+        const aac = parseAdtsAacInfo(body, out.totalBytes);
+        if (aac) {
+          out.kind = "audio";
+          out.format = "aac";
+          out.durationSec = aac.durationSec;
+          out.bitrateKbps = aac.bitrateKbps;
+          out.aacSampleRate = aac.sampleRate;
+          out.aacChannels = aac.channels;
           return out;
         }
         const mp3 = parseMp3Info(body);
@@ -3282,6 +3330,16 @@ var __lxSourceBundle = (() => {
             };
           }
         }
+        if (!realDur && !origDur && probe.totalBytes && probe.totalBytes < 128e3) {
+          return {
+            ok: false,
+            code: ERROR_CODES.PREVIEW_FRAGMENT,
+            reason: `\u4F53\u79EF\u4EC5 ${probe.totalBytes} \u5B57\u8282\uFF08< 128000\uFF09\uFF0C\u65E0\u539F\u66F2\u65F6\u957F\u4E14\u4E0D\u8DB3\u4EE5\u5224\u4E3A\u6574\u66F2`,
+            quality: qualityFromDelivery(probe.info, ctx.quality, 0),
+            qualityConfidence: qualityConfidenceOf(probe.info, 0),
+            evidence: "medium"
+          };
+        }
         const delivered = qualityFromDelivery(probe.info, ctx.quality, originalDurationSec(ctx.songInfo));
         const brKbps = Number((_b = probe.info) == null ? void 0 : _b.bitrateKbps) || 0;
         const lowBitrate = ((_c = probe.info) == null ? void 0 : _c.format) === "m4a" && brKbps > 0 && brKbps < M4A_LOW_BITRATE_KBPS;
@@ -3324,6 +3382,11 @@ var __lxSourceBundle = (() => {
         }
         if (fmt === "ogg") {
           if (br >= 256) return "320k";
+          if (br > 0) return "128k";
+          return requestedQuality || "128k";
+        }
+        if (fmt === "aac") {
+          if (br >= 160) return "320k";
           if (br > 0) return "128k";
           return requestedQuality || "128k";
         }
@@ -11206,7 +11269,7 @@ var __lxSourceBundle = (() => {
         mediaEnvelope: 2,
         sources: SOURCE_CONFIG
       });
-      logInfo(`\u8C46\u5305\u5B9A\u5236\u805A\u5408\u97F3\u6E90 v10.14.0 \u5DF2\u52A0\u8F7D\uFF0819 \u767B\u8BB0 / 19 \u4E0A\u94FE / 0 \u89C2\u5BDF\uFF0C\u9ED8\u8BA4\u5F00\u542F 16\uFF1BcxzjaWy/yunmgeKw \u53EF\u5728 App \u914D\u7F6E token \u540E\u624B\u52A8\u5F00\u542F\uFF0CqishuiFallback \u9ED8\u8BA4\u5173\u95ED\u53EF\u5728\u6E90\u7BA1\u7406\u624B\u52A8\u5F00\u542F\uFF09\uFF1BProvider Contract + \u751F\u547D\u5468\u671F\u6CBB\u7406 + \u771F\u53D6\u6D88\uFF1B\u5355\u6587\u4EF6\u6784\u5EFA\uFF09\uFF0C\u4E0A\u62A5 ${Object.keys(SOURCE_CONFIG).length} \u4E2A\u97F3\u6E90\uFF08\u5386\u53F2\u7248\u672C\u89C1 docs/CHANGELOG.md\uFF09`);
+      logInfo(`\u8C46\u5305\u5B9A\u5236\u805A\u5408\u97F3\u6E90 v10.14.1 \u5DF2\u52A0\u8F7D\uFF0819 \u767B\u8BB0 / 19 \u4E0A\u94FE / 0 \u89C2\u5BDF\uFF0C\u9ED8\u8BA4\u5F00\u542F 16\uFF1BcxzjaWy/yunmgeKw \u53EF\u5728 App \u914D\u7F6E token \u540E\u624B\u52A8\u5F00\u542F\uFF0CqishuiFallback \u9ED8\u8BA4\u5173\u95ED\u53EF\u5728\u6E90\u7BA1\u7406\u624B\u52A8\u5F00\u542F\uFF09\uFF1BProvider Contract + \u751F\u547D\u5468\u671F\u6CBB\u7406 + \u771F\u53D6\u6D88\uFF1B\u5355\u6587\u4EF6\u6784\u5EFA\uFF09\uFF0C\u4E0A\u62A5 ${Object.keys(SOURCE_CONFIG).length} \u4E2A\u97F3\u6E90\uFF08\u5386\u53F2\u7248\u672C\u89C1 docs/CHANGELOG.md\uFF09`);
       startHealthCheck();
       if (typeof module !== "undefined" && module.exports) {
         module.exports = {

@@ -24,6 +24,7 @@ const {
   parseAudioTags,
   parseMp4Duration,
   parseMp3Info,
+  parseAdtsAacInfo,
   parseOggInfo,
   parseOggLastGranule,
   parseWavInfo,
@@ -104,6 +105,18 @@ function sniffAudioBytes(body, headers, totalBytes, fullBody = false) {
     out.kind = "audio"; out.format = "wav";
     const wav = parseWavInfo(body, out.totalBytes);
     if (wav) { out.durationSec = wav.durationSec; out.bitrateKbps = wav.bitrateKbps; }
+    return out;
+  }
+
+  // 2.5 ADTS AAC（裸流，无 ftyp 容器；念心 kw 试听片段 audio/x-aac 走这里）
+  const aac = parseAdtsAacInfo(body, out.totalBytes);
+  if (aac) {
+    out.kind = "audio";
+    out.format = "aac";
+    out.durationSec = aac.durationSec;
+    out.bitrateKbps = aac.bitrateKbps;
+    out.aacSampleRate = aac.sampleRate;
+    out.aacChannels = aac.channels;
     return out;
   }
 

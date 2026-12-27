@@ -1,11 +1,11 @@
 {
   "name": "lx-music-source",
-  "version": "10.14.0",
+  "version": "10.14.1",
   "engines": {
     "node": ">= 18"
   },
   "private": true,
-  "description": "豆包定制聚合音源：19 登记源 / 19 上链 / 0 观察，v10.14.0（provider handler 拆分到 src/handlers，25-handlers 收口注册表；运行行为不变）",
+  "description": "豆包定制聚合音源：19 登记源 / 19 上链 / 0 观察，v10.14.1（ADTS AAC 12 秒试听识别修复：08-media 解析裸 AAC 时长，无 interval 也能拦片段并降档整曲）",
   "scripts": {
     "build": "node scripts/build-source.js",
     "verify:bundle": "node scripts/verify-bundle.js",

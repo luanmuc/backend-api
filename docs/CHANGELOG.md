@@ -1,5 +1,17 @@
 # 版本历史（CHANGELOG）
 
+## v10.14.1 — ADTS AAC 12 秒试听识别修复（2026-12-27，本地提交）
+
+**范围**：复现并修复真机截图《后海里没有海 (DJ河马版)》何小北在「酷我音乐 · 念心 MCP / FLAC」只播 12 秒且无「试听」标的问题。只改 `src/core/08-media-parse.js` / `08-media.js` / `15-verify.js` 与 `test/audit/nianxin-preview-floor.js`；不新增登记源、端点、域名或配置键，不改链序与默认开关。契约不变：**19 登记 / 19 上链 / 0 观察，默认开启 16**；端点 34；HostKeeper 26 规则；产物 `lx-source.js` **549676 bytes / 11488 行**，`@version 10.14.1`。
+
+- **真实取证（2026-12-27）**：酷我 rid `676726381` 为付费/VIP 曲（`DURATION=199s`，`PAY=16711935`、`fpay=1`）；念心 `kw.php?level=lossless` 实测一次返回 `Content-Range bytes 0-76765/76766`、`audio/x-aac`、落地 `.../lx/resource/...aac`（12 秒试听），`level=exhigh`（320k，7,989,495B）与 `level=standard`（128k，3,195,921B）为整曲。故 12 秒**是酷我付费曲试听片段**，不是整曲。
+- **根因**：`sniffAudioBytes` 只解析 FLAC/MP3/MP4/OGG/WAV，不解析裸 ADTS AAC，`audio/x-aac` 落 content-type 兜底为 `format:"audio"`、`durationSec=null`；App 传入 `songInfo` 缺 `interval`（如专辑/榜单/历史列表或检索无 durationHint）时，`verifyDelivery` 的比例判据与无原曲绝对下限（要求 `realDur`）跳过，字节保底又要求 `origDur`，最终 `ok:true` 直接交付、无 `fragment` 标记，App 不显示「试听」。
+- **修复**：`08-media-parse.js` 新增 `parseAdtsAacInfo(buf,totalBytes)`（ID3 跳转、ADTS 同步头/layer=00、采样率表、frame_length 13bit、1024×raw_blocks 采样数；32KB Range 探针用平均帧字节 × `Content-Range` 总量估算时长与平均码率，总字节未知不伪造）；`08-media.js` 在 MP3 前识别 `format:"aac"` 并写入 `durationSec/bitrateKbps/aacSampleRate/aacChannels`；`15-verify.js` 的 `qualityFromDelivery` 为 `aac` 按实际码率落 320k/128k，并新增「`!realDur && !origDur && totalBytes < 128000`」体积保底返回 `PREVIEW_FRAGMENT`（medium），防止其他不可解析小容器再漏过。
+- **回归**：`test/audit/nianxin-preview-floor.js` 新增 P12~P16，总计 **22/0**：12s ADTS AAC + 无 `interval` → `PREVIEW_FRAGMENT`（不再无标记放行）；12s + `interval 03:19` → `PREVIEW_FRAGMENT` 且 `realDurationSec≈12`；200s 整曲 AAC + 无 interval → 放行不误杀；无 interval + 76,766B 不可解析流（`audio/x-aac`）→ 体积保底拦截；完整链路「仅念心 + 无 interval + 请求 FLAC + FLAC 返回 12s AAC 试听 + 320k 返回整曲」→ 自动降档 320k 交付、`fragment=false`。
+- **验证**：`node --check lx-source.js`；`node test/audit/nianxin-preview-floor.js` **22/0**；`npm run build` → 549676 bytes / 11488 行；`npm run golden` 更新版本夹具；`npm test` 全绿；`verify:bundle`、`manifest:check`、`inventory`、`self-check`、`docs-audit` 硬失败 0。
+- **文档同步**：README、CHANGELOG、DEV_GUIDE、ARCHITECTURE、ITERATION_ROADMAP、TESTING、AUDIT_MATRIX、READTHROUGH 更新；App 仓 `docs/MUSIC_SOURCE_GUIDE.md` / `docs/CUSTOM_CHANGELOG.md` 版本注记同步。
+- **备注**：本地提交（未推送）；App 本地 URL 缓存高音质 TTL 30min，若真机此前已缓存旧的 12s 链接，更新音源后需清该歌曲缓存或等缓存过期/刷新后重试。
+
 ## v10.14.0 同版修订 — 播放全流程审计缓存修复（2026-12-26，已推送并随 App v1.9.4-b23 发布）
 
 **范围**：承接《播放全流程审计报告》确认的音源仓问题，只改 `src/core/22-chain.js` 的成功缓存查询/验真/兜底路径；不新增登记源、端点、域名或配置键，不改链序、默认开关、版本号（仍 v10.14.0）。契约不变：**19 登记 / 19 上链 / 0 观察，默认开启 16**；端点 34；HostKeeper 26 规则；`lx-source.js` 重建后 **546767 bytes / 11425 行**（此前 544810 / 11393）。

@@ -220,6 +220,18 @@ async function verifyDelivery(audioUrl, ctx = {}, cancelToken = null) {
       };
     }
   }
+  // v10.14.1：连原曲时长也没有、容器又解析不出时长时，体积保底兜底。
+  // 实测酷我 lx 试听 76,766B；旧实现此时直接 ok:true 交付出无「试听」标的 12 秒片段。
+  // 保守下限 128,000B（沿用上文最小值；128kbps 仅 8 秒，64kbps 约 16 秒），只拦明显不可能为整曲的极小文件。
+  if (!realDur && !origDur && probe.totalBytes && probe.totalBytes < 128000) {
+    return {
+      ok: false, code: ERROR_CODES.PREVIEW_FRAGMENT,
+      reason: `体积仅 ${probe.totalBytes} 字节（< 128000），无原曲时长且不足以判为整曲`,
+      quality: qualityFromDelivery(probe.info, ctx.quality, 0),
+      qualityConfidence: qualityConfidenceOf(probe.info, 0),
+      evidence: "medium",
+    };
+  }
   const delivered = qualityFromDelivery(probe.info, ctx.quality, originalDurationSec(ctx.songInfo));
   // K48：低码率只做"标记 + 日志"，不改判定结论（能放就放，薄不薄交给上层展示/健康分）。
   const brKbps = Number(probe.info?.bitrateKbps) || 0;
@@ -268,6 +280,12 @@ function qualityFromDelivery(info, requestedQuality, durationSec) {
   }
   if (fmt === "ogg") {
     if (br >= 256) return "320k";
+    if (br > 0) return "128k";
+    return requestedQuality || "128k";
+  }
+  if (fmt === "aac") {
+    // 裸 ADTS 常见于酷我 lx 试听/低码率链路；按实际码率落档，未知时保留请求档（不凭猜测改标签）
+    if (br >= 160) return "320k";
     if (br > 0) return "128k";
     return requestedQuality || "128k";
   }

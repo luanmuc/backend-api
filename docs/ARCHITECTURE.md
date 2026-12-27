@@ -1,7 +1,9 @@
 # 架构与调用链（ARCHITECTURE）
 
-> 单文件聚合音源：`lx-source.js`（11425 行 / 546767 bytes，v10.14.0）在 App 的 QuickJS 沙箱里运行，不是 Node。
+> 单文件聚合音源：`lx-source.js`（11488 行 / 549676 bytes，v10.14.1）在 App 的 QuickJS 沙箱里运行，不是 Node。
 > 本文只讲**边界、调用顺序、状态机**；逐段职责见 [`DEV_GUIDE.md`](./DEV_GUIDE.md)，历史取舍见 [`AUDIT_RESULTS.md`](./AUDIT_RESULTS.md)。
+
+> **v10.14.1 ADTS AAC 12 秒试听识别（2026-12-27，本地未推送）**：`src/core/08-media-parse.js` 新增 `parseAdtsAacInfo`（裸 ADTS AAC：ID3 跳转、采样率表、frame_length 13bit、1024×raw_blocks 采样数，32KB Range 探针按平均帧字节 × `Content-Range` 总量估算时长与码率）；`08-media.js` 在 `sniffAudioBytes` 中先于 MP3 识别 `aac`；`15-verify.js` 为 `aac` 补码率档位映射，并新增「无原曲时长 + 无真实时长 + 总字节 <128,000」体积保底 `PREVIEW_FRAGMENT`。用途：拦截念心酷我 FLAC 链路返回的 76,766B/12.04s 裸 AAC 试听（App 缺 `interval` 也不漏放），自动降档 320k/128k 交付整曲。产物 549676 bytes / 11488 行，`@version 10.14.1`，19 源/34 端点/26 HostKeeper 规则不变。
 
 > **v10.14.0 provider handler 拆分（2026-12-26）**：`src/core/25-handlers.js` 1545→185 行，只保留 `provider()` 工厂、`GENERATED_PROVIDER_ORDER` 装配、`HANDLER_IMPLS` 与兼容导出；各 provider 实现迁到 `src/handlers/*.js`（`wyOuter`/`cxzjaWy`/`bileizhenWy`/`nanorockyWy`/`baimusicWy`/`helloworldKw`/`changqingVip`/`yunmgeKw`/`kuwoStream`/`luoyueTx`/`qingliangTx`/`xinghaiBackend`/`audius`/`nianxinMcp`/`miguOfficial`/`qishuiFallback`/`kugouOfficial`/`mixedProviders`），跨 provider 常量和适配助手收敛到 `src/handlers/shared.js`，核心工具统一从 `src/handlers/runtime.js` 引入；`docs-audit` 规则 20 自动对齐 README/DEV_GUIDE 的端点与 HostKeeper 计数及本文件产物头。运行行为、链序、契约不变。
 
