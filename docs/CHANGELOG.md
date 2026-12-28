@@ -1,5 +1,24 @@
 # 版本历史（CHANGELOG）
 
+## v10.16.0 — 机制吸收：体积一致性校验 + 加密容器/试听早拒 + URL 过期感知缓存 TTL + 精确试听词根（2026-12-29，本地提交）
+
+**范围**：吸收第三方音源（洛雪大佬 22 脚本反混淆分析）中筛选出的 4 项处理机制，只改 `src/core/07-net.js` / `09-match.js` / `15-verify.js` / `19-dispatch.js` / `05-verdict.js` 与新增审计测试；不新增登记源、端点、域名或配置键，不改链序/默认开关/契约。契约不变：**19 登记 / 19 上链 / 0 观察，默认开启 16**；端点 34；HostKeeper 26 规则；产物 `lx-source.js` **561032 bytes / 11696 行**，`@version 10.16.0`。
+
+- **体积—时长/期望体积一致性校验**：
+  - `15-verify.js` 新增 `MIN_PLAUSIBLE_AVG_KBPS=24`、`SIZE_TOLERANCE_MIN_BYTES=2MB`、`SIZE_TOLERANCE_RATIO=0.25`、`QUALITY_SIZE_KEYS`（hires↔flac24bit、master/atmos/atmos_plus/sky/jyeffect 等别名）、`parseSizeBytes`（数字/`K/M/G/T`/`KB/MB/GiB`/逗号）、`expectedSizeBytes`（依次查 `meta._qualitys`、`meta._types`、`_qualitys`、`_types`、`meta.types`、`types`）、`checkMediaSizeConsistency`：先以 `totalBytes*8/dur/1000 < 24kbps` 拒严重截断，再按**实际交付档**查期望体积，低于 `expected - max(2MB, 25%)` 拒；在 `verifyDelivery` 算出 `delivered` 后、`lowBitrate` 返回前调用；返回 `{ok:false, code:'TRUNCATED_MEDIA', reason, evidence:'strong'}`；请求 flac 实得 320k 时按 320k 期望校验，不误杀既有降档候选。
+  - `05-verdict.js`：`CODE_HINT[TRUNCATED_MEDIA]` 更新为「音频数据不完整（文件截断或体积与时长明显不符）」。
+- **加密容器/解密接口后缀与精确试听早拒**：
+  - `19-dispatch.js`：新增 `ENCRYPTED_CONTAINER_EXT_RE`（`mflac*/mgg*/qmc*/tkm/mmp4/kgma?/ofl(_en)?`）、`DECRYPT_ACTION_RE`（`action=decrypt`）、`EXACT_TRIAL_URL_RE`（与 `09-match` 同口径）；`wrapExecute` 在 `validateUrl` 后依次调用 `assertNotEncryptedAudioUrl`（抛 `NOT_AUDIO`，带 `deliveryCheck=true`/`evidence:"strong"`）与 `assertNotExactTrialUrl`（仅 `cfg("previewUrlPreFilter", false)` 为真时生效，抛 `PREVIEW_FRAGMENT`，带 `fragmentUrl`/`fragmentQuality`；默认关闭保持 V23a 旧语义）。只拦加密容器，不全局 ban `.mp3`/`.m4a`。
+- **URL 过期时间感知缓存 TTL**：
+  - `07-net.js`：新增 `URL_EXPIRY_MIN_REMAIN_MS=30000`、显式参数 `expires/expire/exp/deadline`、歧义参数 `time/ts/t`、`parseUrlExpiresAt(url)`（0=无信息、>0=未来过期毫秒、-1=显式已过期或 ≤30s；歧义参数仅未来且≤24h 才当过期）；`successEntryTtlMs(entry)` 取 `min(档位 TTL, expiresAt - entry.ts)`；`getCachedUrl` 用 `>=` 判过期；`setCachedUrl` 对 `-1` 不写入、对 >0 记 `item.expiresAt`；未新增导出。
+- **精确试听 URL 词根补充**：
+  - `09-match.js`：`PREVIEW_URL_RE` 扩充 `trial`/`audition`（词边界）与 `_30|30s|short` 音频扩展名精确后缀；不加入 `outer/url` 宽规则，词边界避免命中 `industrial`。
+- **回归与验证**：
+  - 新增 `test/audit/v1016-mechanisms.js`（N1~N12，**12/0**）：截断 FLAC/正常 FLAC/降档 mp3 按交付档校验/无期望体积 300KB 12kbps 拒/普通 mp3 放行/过期或遗漏期望不误杀/加密容器与 `action=decrypt` 早拒/精确试听词根与 `industrial` 不误杀/`expires` 与歧义 `time` 的缓存 TTL 边界/普通 URL 维持原档位 TTL。
+  - `package.json` `test` 链接入 `v1016-mechanisms.js`（71 个脚本）。
+  - `test/audit/b-logic.js` C1 片段比例用例的假总字节改为按 128kbps×实测时长配比，避免被新体积闸门误伤（只考比例判据）；`test/fixtures/chain-golden.json` 版本随 10.16.0 同步。
+- **验证**：`node test/audit/v1016-mechanisms.js` **12/0**；`npm test` 全量通过（含 `b-logic` 30/0、`stress-round4` 138/0、`tg-truth` 入口 74/脚本 71 一致）；`docs-audit` 硬失败 0；`self-check`、`verify:bundle` 8/0、`api-surface`、`source-inventory --check` 全通过；`test:mutation --full --strict` **22 killed / 0 survived**。
+
 ## v10.15.0 — 机制吸收：降档候选延迟结算 + 全冷却应急探测 + 酷我试听标记早拒（2026-12-28，本地提交）
 
 **范围**：吸收竞品音源（墨澜 v2.5.0、拾光「夏·小满」、杰翔 v2.4.9）中值得借鉴的 3 项处理机制，只改 `src/core/09-match.js` / `19-dispatch.js` / `20-race-first.js` / `22-chain.js` 与对应审计测试；不新增登记源、端点、域名或配置键，不改链序/默认开关/契约。契约不变：**19 登记 / 19 上链 / 0 观察，默认开启 16**；端点 34；HostKeeper 26 规则；产物 `lx-source.js` **553463 bytes / 11544 行**，`@version 10.15.0`。

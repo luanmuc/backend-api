@@ -40,6 +40,104 @@ const VERIFY_DUR_MAX_GAP_SEC = 180;
 const M4A_TIER_320_KBPS = 160;
 const M4A_LOW_BITRATE_KBPS = 96;
 
+// v10.16.0（星尘 + 六源合一吸收）：体积—时长/期望体积一致性。
+// 依据：
+//  - App 的 musicInfo 实际携带 meta._qualitys（旧结构为 _types/types），每个档位带搜索期 size；
+//  - 探针已经拿到 totalBytes 与真实时长：先按「总字节÷时长」挡极低平均码率（严重截断），
+//    再按「交付档」的期望体积做宽松下界校验（假无损/截断；降档候选按降档自身期望查，不误杀）。
+// 不照搬星尘无期望时的盲测硬阈值（短歌/低码率无损误杀），也不照搬六源合一严格拒绝降档。
+const MIN_PLAUSIBLE_AVG_KBPS = 24;
+const SIZE_TOLERANCE_MIN_BYTES = 2 * 1024 * 1024;
+const SIZE_TOLERANCE_RATIO = 0.25;
+const QUALITY_SIZE_KEYS = {
+  hires: ["hires", "flac24bit"],
+  flac24bit: ["flac24bit", "hires"],
+  master: ["master", "flac24bit", "hires"],
+  atmos: ["atmos", "flac24bit", "hires"],
+  atmos_plus: ["atmos_plus", "flac24bit", "hires"],
+  sky: ["sky", "flac24bit", "hires"],
+  jyeffect: ["jyeffect", "flac24bit", "hires"],
+};
+
+function parseSizeBytes(raw) {
+  if (raw === undefined || raw === null) return 0;
+  if (typeof raw === "number") return Number.isFinite(raw) && raw > 0 ? Math.round(raw) : 0;
+  const m = String(raw).trim().replace(/,/g, "").match(/^([\d.]+)\s*([KMGT]?)i?B?$/i);
+  if (!m) return 0;
+  const n = parseFloat(m[1]);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  const unit = (m[2] || "").toUpperCase();
+  const mul = { "": 1, K: 1024, M: 1048576, G: 1073741824, T: 1099511627776 }[unit] || 1;
+  return Math.round(n * mul);
+}
+
+function expectedSizeBytes(songInfo, quality) {
+  if (!songInfo || typeof songInfo !== "object") return 0;
+  const q = String(quality || "").toLowerCase();
+  if (!q) return 0;
+  const keys = QUALITY_SIZE_KEYS[q] || [q];
+  const maps = [
+    songInfo.meta && songInfo.meta._qualitys,
+    songInfo.meta && songInfo.meta._types,
+    songInfo._qualitys,
+    songInfo._types,
+  ];
+  for (const map of maps) {
+    if (!map || typeof map !== "object" || Array.isArray(map)) continue;
+    for (const k of keys) {
+      const ent = map[k];
+      if (ent === undefined || ent === null) continue;
+      const bytes = parseSizeBytes(typeof ent === "object" ? ent.size : ent);
+      if (bytes > 0) return bytes;
+    }
+  }
+  const lists = [songInfo.meta && songInfo.meta.types, songInfo.types];
+  for (const list of lists) {
+    if (!Array.isArray(list)) continue;
+    for (const k of keys) {
+      for (const item of list) {
+        if (!item || item.type !== k) continue;
+        const bytes = parseSizeBytes(item.size);
+        if (bytes > 0) return bytes;
+      }
+    }
+  }
+  return 0;
+}
+
+function checkMediaSizeConsistency(probe, ctx, deliveredQuality, realDur) {
+  const info = (probe && probe.info) || {};
+  const totalBytes = Number(probe && probe.totalBytes) || Number(info.totalBytes) || 0;
+  if (!totalBytes) return null;
+  const dur = Number(realDur) || Number(info.durationSec) || 0;
+  const avgKbps = dur > 0 ? (totalBytes * 8) / dur / 1000 : (Number(info.bitrateKbps) || 0);
+  if (dur > 0 && avgKbps > 0 && avgKbps < MIN_PLAUSIBLE_AVG_KBPS) {
+    return {
+      ok: false,
+      code: ERROR_CODES.TRUNCATED_MEDIA,
+      reason: `整曲体积 ${totalBytes} 字节 ÷ 时长 ${dur}s 仅 ${avgKbps.toFixed(1)}kbps（< ${MIN_PLAUSIBLE_AVG_KBPS}kbps），疑似文件截断/数据不完整`,
+      evidence: "strong",
+      realDurationSec: dur,
+    };
+  }
+  // 期望体积按「实际交付档」查（例如请求 flac 实得 320k 时按 320k 的期望核对），
+  // 这样降档候选仍可被 v10.15 延迟结算机制保留；只有交付档自己的体积严重不足才拒。
+  const expected = expectedSizeBytes(ctx.songInfo, deliveredQuality);
+  if (expected > 0) {
+    const tolerance = Math.max(SIZE_TOLERANCE_MIN_BYTES, expected * SIZE_TOLERANCE_RATIO);
+    if (totalBytes + tolerance < expected) {
+      return {
+        ok: false,
+        code: ERROR_CODES.TRUNCATED_MEDIA,
+        reason: `交付体积 ${(totalBytes / 1048576).toFixed(1)}MB 明显低于 ${deliveredQuality} 期望 ${(expected / 1048576).toFixed(1)}MB（容差 ${(tolerance / 1048576).toFixed(1)}MB），疑似截断/假无损`,
+        evidence: "strong",
+        realDurationSec: dur || undefined,
+      };
+    }
+  }
+  return null;
+}
+
 function originalDurationSec(songInfo) {
   const raw = songInfo?.duration ?? songInfo?.dt ?? songInfo?.interval ?? songInfo?.songDuration;
   // 调用方没给时长时，用子源解析出的旁路提示（D-39 修复的等价实现，无跨桥副作用）
@@ -233,6 +331,9 @@ async function verifyDelivery(audioUrl, ctx = {}, cancelToken = null) {
     };
   }
   const delivered = qualityFromDelivery(probe.info, ctx.quality, originalDurationSec(ctx.songInfo));
+  // v10.16.0（星尘 + 六源合一吸收）：体积—时长/期望体积一致性校验（按实交付档，避免误杀降档候选）
+  const sizeIssue = checkMediaSizeConsistency(probe, ctx, delivered, realDur);
+  if (sizeIssue) return sizeIssue;
   // K48：低码率只做"标记 + 日志"，不改判定结论（能放就放，薄不薄交给上层展示/健康分）。
   const brKbps = Number(probe.info?.bitrateKbps) || 0;
   const lowBitrate = probe.info?.format === "m4a" && brKbps > 0 && brKbps < M4A_LOW_BITRATE_KBPS;

@@ -163,3 +163,10 @@
 - **状态**：✅ FIXED（R83，2026-11-23）
 
 
+## K44 · 体积校验/早拒的设计边界（v10.16.0，DEFERRED 取舍登记）
+
+- **状态**：DEFERRED（不是缺陷，刻意保持保守）。
+- **体积校验**：期望体积取自 App 传入的 `musicInfo.meta._qualitys`/`_types`；缺失时不猜测期望值，只按 `totalBytes*8/时长/1000 < 24kbps` 的极低码率下界拦严重截断；容差 `max(2MB, 25%)` 用于吸收码率波动，避免误杀正常整曲或既有降档候选。
+- **早拒范围**：只拦明确加密容器后缀（`mflac*/mgg*/qmc*/tkm/mmp4/kgma?/ofl(_en)?`）与 `action=decrypt`、`previewUrlPreFilter=true` 时的精确试听词根（`trial`/`audition`/`_30`/`30s`/`short`）；不全局封 `.mp3/.m4a`，也不把 `outer/url` 等宽泛字段加入试听黑名单，以免误伤正常直链。
+- **缓存 TTL**：不带 `expires` 语义的普通 URL 维持原档位 TTL；歧义 `time/ts/t` 仅在未来且 ≤24h 时视为过期时间，避免把普通时间戳参数误当签名过期。
+- **验证**：`test/audit/v1016-mechanisms.js` **12/0**；`npm test`、`docs-audit`、`self-check`、`verify:bundle` 全绿。

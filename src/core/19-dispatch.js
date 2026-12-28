@@ -26,6 +26,44 @@ const { recordFaultDomainFailure, recordFaultDomainSuccess } = require("./38-fau
 // 128k mp3/m4a/aac 抢胜，把同一轮仍在跑的真无损源挤掉；其它源与 1KB 验真兜底保持原行为。
 const LOSSY_URL_EXT_RE = /\.(?:mp3|m4a|aac|ogg|opus|wma)$/i;
 const LOSSY_URL_GUARD_SOURCES = new Set(["helloworldKw", "changqingVip", "yunmgeKw"]);
+
+// v10.16.0（星尘 + fish 吸收）：加密/DRM 容器与解密接口无法由播放器直接播放，
+// 在 Range 探针前统一早拒（NOT_AUDIO，交付类失败），避免白耗探针或把加密容器误交付。
+// 只拦加密容器后缀，不把 .mp3/.m4a 等有损后缀全局一刀切，保留 v10.15 降档候选兜底。
+const ENCRYPTED_CONTAINER_EXT_RE = /\.(?:mflac\w*|mgg\w*|qmc\w*|tkm|mmp4|kgma?|ofl(?:_en)?)$/i;
+const DECRYPT_ACTION_RE = /(?:^|[?&])action=decrypt(?:&|#|$)/i;
+// v10.16.0（星尘吸收）：精确试听词根/文件名（与 09-match PREVIEW_URL_RE 同口径）。
+// 只匹配词边界上的 trial/audition 与 _30/30s/short 文件名，不误伤 industrial 等子串。
+const EXACT_TRIAL_URL_RE = /(?:(?:^|[^a-z])(?:trial|audition)(?:[^a-z]|$))|(?:(?:_30|30s|short)\.(?:mp3|flac|m4a|aac)(?=$|[?#&]))/i;
+
+function assertNotEncryptedAudioUrl(url) {
+  const raw = String(url || "");
+  const pathOnly = raw.split("#")[0].split("?")[0];
+  const extMatch = ENCRYPTED_CONTAINER_EXT_RE.exec(pathOnly);
+  const decrypt = DECRYPT_ACTION_RE.test(raw);
+  if (!extMatch && !decrypt) return;
+  const kind = extMatch ? extMatch[0].slice(1) : "action=decrypt";
+  const err = new Error(`${ERROR_CODES.NOT_AUDIO}: 上游返回加密/DRM 容器或解密接口（${kind}），无法直接交付`);
+  err.code = ERROR_CODES.NOT_AUDIO;
+  err.deliveryCheck = true;
+  err.evidence = "strong";
+  throw err;
+}
+
+function assertNotExactTrialUrl(url, quality) {
+  // 尊重既有 previewUrlPreFilter 开关：默认关闭时保持原行为（交给 handler/验真层），
+  // 打开时把精确试听词根也纳入 0 探针早拒；不改变现有配置语义（V23a 守）。
+  if (!cfg("previewUrlPreFilter", false)) return;
+  if (!EXACT_TRIAL_URL_RE.test(String(url || ""))) return;
+  const err = new Error(`${ERROR_CODES.PREVIEW_FRAGMENT}: ${CODE_HINT[ERROR_CODES.PREVIEW_FRAGMENT] || "试听片段"}（URL 含精确试听标记）`);
+  err.code = ERROR_CODES.PREVIEW_FRAGMENT;
+  err.deliveryCheck = true;
+  err.evidence = "strong";
+  err.fragmentUrl = url;
+  err.fragmentQuality = String(quality || "128k").toLowerCase();
+  throw err;
+}
+
 function assertLosslessUrlNotObviousLossy(url, quality, sourceId) {
   const reqQ = String(quality || "").toLowerCase();
   if (reqQ !== "flac" && reqQ !== "flac24bit") return;
@@ -242,6 +280,8 @@ async function wrapExecute(handler, platform, songInfo, quality, cancelToken) {
     // v8.10.2：先验后记——validateUrl 抛错时不再"既记成功又记业务失败"（旧顺序同一请求双记账，
     // 成功率分子分母各被记一次，健康分失真；也掩盖了真失败）
     const finalUrl = validateUrl(url, handler.name);
+    assertNotEncryptedAudioUrl(finalUrl);
+    assertNotExactTrialUrl(finalUrl, quality);
     assertLosslessUrlNotObviousLossy(finalUrl, quality, handler.id);
     // v10.15.0（拾光吸收）：酷我 bitrate$0/$1 是明确的试听档标记，直接按片段拒绝（保留 fragmentUrl 供全档兜底），
     // 不再为已知片段浪费一次 1KB Range 探针。只认精确标记，不扩成宽泛关键字。

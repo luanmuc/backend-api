@@ -1,7 +1,9 @@
 # 架构与调用链（ARCHITECTURE）
 
-> 单文件聚合音源：`lx-source.js`（11544 行 / 553463 bytes，v10.15.0）在 App 的 QuickJS 沙箱里运行，不是 Node。
+> 单文件聚合音源：`lx-source.js`（11696 行 / 561032 bytes，v10.16.0）在 App 的 QuickJS 沙箱里运行，不是 Node。
 > 本文只讲**边界、调用顺序、状态机**；逐段职责见 [`DEV_GUIDE.md`](./DEV_GUIDE.md)，历史取舍见 [`AUDIT_RESULTS.md`](./AUDIT_RESULTS.md)。
+
+> **v10.16.0 机制吸收（2026-12-29，本地未推送）**：①体积一致性校验——`15-verify` 交付判定先按 `totalBytes*8/时长/1000<24kbps` 拒严重截断，再按实际交付档从 `meta._qualitys`/`_types` 取期望体积，低于 `expected - max(2MB,25%)` 判 `TRUNCATED_MEDIA`（strong）；②加密容器/精确试听早拒——`19-dispatch` 探针前拒 `mflac*/mgg*/qmc*/tkm/mmp4/kgma?/ofl(_en)?` 与 `action=decrypt`（`NOT_AUDIO`）、精确试听词根（`previewUrlPreFilter=true` 时 `PREVIEW_FRAGMENT`），不全局封 mp3/m4a；③URL 过期感知缓存——`07-net` 解析显式 `expires/expire/exp/deadline` 与未来≤24h 的 `time/ts/t`，缓存 TTL 收敛到 `min(档位 TTL, 剩余)`，≤30s/过期不缓存；④`09-match` 精确试听词根补充。新增 `v1016-mechanisms.js` 12/0；产物 561032 bytes / 11696 行，`@version 10.16.0`，19 源/34 端点/26 HostKeeper 规则不变。
 
 > **v10.15.0 机制吸收（2026-12-28，本地未推送）**：①降档候选延迟结算——`wrapExecute` 成功 meta 写 `deliveredQuality`，`fallbackRace` 返回 `deliveredQuality/exactQuality`，`raceFirst` 仅 `ID+精确档` 直接首胜，其余候选按 `ID+精确(3) > ID+降档(2) > 搜索+精确(1) > 搜索+降档(0)` 保留并在 `raceMatchWaitMs` 窗口等待剩余主源；②全冷却应急探测——整档链为空且 `skipped` 为 `open`/`resolve-dead`/`play-dead` 时每平台 30s 一次选健康最优源注入 `escapeProbe`，跳过资格/熔断/dead 门禁但保留预览冷却与限流，成功正常 `recordSuccess`、失败只记事件不经 `admit/applyAdmission`；③酷我 `bitrate$0/$1` 试听标记在 `verifyDelivery` 前早拒 `PREVIEW_FRAGMENT`（0 次 Range 探针，保留 `fragmentUrl` 兜底资格）。新增 `v1015-mechanisms.js` 10/0、`e-extra` 92/0；产物 553463 bytes / 11544 行，`@version 10.15.0`，19 源/34 端点/26 HostKeeper 规则不变。
 

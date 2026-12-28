@@ -16,6 +16,12 @@ const CACHE_MAX_SIZE = 500;
 
 const FAIL_CACHE_MAX_SIZE = 300;
 
+// v10.16.0（星尘/fish 吸收）：带签名过期参数的直链，缓存命中也只是马上过期；
+// 写入时按 URL 自带 expires 收敛 TTL，剩余不足 30s 不缓存（仍可按需实时取链）。
+const URL_EXPIRY_MIN_REMAIN_MS = 30000;
+const URL_EXPIRY_EXPLICIT_KEYS = new Set(["expires", "expire", "exp", "deadline"]);
+const URL_EXPIRY_AMBIGUOUS_KEYS = new Set(["time", "ts", "t"]);
+
 const HTTP_URL_REGEX = /^https?:\/\//i;
 
 const RETRY_TIMES = 1;                  // 网络错误重试次数(v1.0:2→1，避免重试放大)
@@ -71,12 +77,47 @@ function createLRUCache(maxSize, ttl) {
   };
 }
 
+// 返回 0=无过期信息；>0=未来的过期时间(ms)；-1=显式过期参数已过期/临近过期（不缓存）。
+// 显式 expires/expire/exp/deadline 生效；time/ts/t 可能是生成时间而非过期时间，只在
+// 「未来且 24h 内」才当作过期时间，避免把普通时间戳参数误判成过期而丢掉缓存。
+function parseUrlExpiresAt(url) {
+  if (!url || typeof url !== "string") return 0;
+  const re = /(?:^|[?&])(expires|expire|exp|deadline|time|ts|t)=(\d{10}|\d{13})(?=&|#|$)/gi;
+  let explicit = 0;
+  let ambiguous = 0;
+  let m;
+  while ((m = re.exec(url))) {
+    const key = m[1].toLowerCase();
+    const digits = m[2];
+    const raw = Number(digits);
+    if (!Number.isFinite(raw) || raw <= 0) continue;
+    const ms = digits.length === 13 ? raw : raw * 1000;
+    const remain = ms - Date.now();
+    if (URL_EXPIRY_EXPLICIT_KEYS.has(key)) {
+      if (remain <= URL_EXPIRY_MIN_REMAIN_MS) return -1;
+      if (!explicit || ms < explicit) explicit = ms;
+    } else if (URL_EXPIRY_AMBIGUOUS_KEYS.has(key)) {
+      if (remain > URL_EXPIRY_MIN_REMAIN_MS && remain <= 24 * 3600 * 1000) {
+        if (!ambiguous || ms < ambiguous) ambiguous = ms;
+      }
+    }
+  }
+  return explicit || ambiguous || 0;
+}
+
 // v9.8：按条目音质决定 TTL（高音质 30min / 普通 6h），get/hasExpired/过期兜底同口径；
 // 旧实现 hasExpired 只看 6h，高音质 30min 后在 30min~6h 空窗被当作“未过期”走了错误兜底。
+// v10.16.0：有 URL 自带 expiresAt 时再取 min(档位 TTL, expiresAt - 写入时刻)。
 function successEntryTtlMs(entry) {
   const q = String((entry && entry.quality) || "128k").toLowerCase();
   const high = q === "flac" || q === "320k" || q === "flac24bit" || q === "hires" || q === "24bit";
-  return high ? cfg('cacheTtlHighQualityMs', 1800000) : cfg('cacheTtlMs', CACHE_TTL_MS);
+  const base = high ? cfg('cacheTtlHighQualityMs', 1800000) : cfg('cacheTtlMs', CACHE_TTL_MS);
+  const expiresAt = Number(entry && entry.expiresAt) || 0;
+  if (expiresAt > 0) {
+    const remain = expiresAt - (Number(entry && entry.ts) || Date.now());
+    return Math.max(0, Math.min(base, remain));
+  }
+  return base;
 }
 
 const successCache = createLRUCache(CACHE_MAX_SIZE, successEntryTtlMs);
@@ -226,10 +267,10 @@ function getCachedUrl(cacheKey) {
   const entry = successCache.get(cacheKey);
   if (!entry) return null;
   // v8.10：按音质判断是否过期（LRU 总 TTL 仍由 cacheTtlMs 兜底，但高音质提前判 miss）
-  const q = String(entry.quality || "128k").toLowerCase();
-  const isHighQuality = q === "flac" || q === "320k" || q === "flac24bit" || q === "hires";
-  const ttl = isHighQuality ? cfg('cacheTtlHighQualityMs', 1800000) : cfg('cacheTtlMs', 21600000);
-  if (entry.ts && (Date.now() - entry.ts) > ttl) {
+  // v10.16.0：与 LRU 同口径，过期参数收敛后的 TTL 也在写入时已记录到 expiresAt。
+  const ttl = successEntryTtlMs(entry);
+  if (ttl <= 0) return null;
+  if (entry.ts && (Date.now() - entry.ts) >= ttl) {
     // v8.11.2（D-32）：不删除，仅视为 miss（删除会让过期兜底查不到）
     return null;
   }
@@ -237,7 +278,10 @@ function getCachedUrl(cacheKey) {
 }
 
 function setCachedUrl(cacheKey, url, quality, source, platform, extra) {
+  const expiresAt = parseUrlExpiresAt(url);
+  if (expiresAt < 0) return; // 显式过期参数已到期/不足 30s：不写缓存，下一次重新取链
   const item = { url, quality: quality || "128k", source, platform: platform || "", ts: Date.now() }; // v8.10：存 ts 用于分级 TTL 判断；v8.12：存实际平台
+  if (expiresAt > 0) item.expiresAt = expiresAt;
   if (extra && typeof extra === "object") {
     if (extra.lowBitrate === true) item.lowBitrate = true;
     if (typeof extra.qualityConfidence === "string" && extra.qualityConfidence) item.qualityConfidence = extra.qualityConfidence;

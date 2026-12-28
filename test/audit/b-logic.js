@@ -83,7 +83,9 @@ const restoreTime = () => { Date.now = REAL; };
   ];
   for (const [name, durMs, realSec, want] of cases) {
     fresh(['suyinKuwo']); scene = oneSource('https://audio.test/a.mp3');
-    probeFn = () => audio(mp3(realSec), 'audio/mpeg', 84972);
+    // v10.16.0：总字节按 128kbps 与实测时长配比，避免触发体积—码率一致性闸门（此处只考片段比例判据）
+    const probeBytes = Math.max(84972, Math.round(realSec * 16000));
+    probeFn = () => audio(mp3(realSec), 'audio/mpeg', probeBytes);
     reset();
     let pass = false, detail = '';
     try { const r = await req('flac', { name: '判据歌', singer: 'x', duration: durMs, songmid: 'c1' + durMs + realSec }); pass = true; detail = `交付 ${r.type}`; }

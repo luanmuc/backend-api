@@ -1,7 +1,7 @@
 /*!
  * @name 豆包定制[聚合音源]
- * @description v10.15.0 机制吸收：降档候选延迟结算 + 全冷却应急探测 + 酷我 bitrate$0/$1 试听早拒（19 登记源 / 19 上链 / 0 观察）
- * @version 10.15.0 机制吸收：降档候选延迟结算 + 全冷却应急探测 + 酷我 bitrate$0/$1 试听早拒
+ * @description v10.16.0 机制吸收：体积一致性校验 + 加密容器早拒 + 过期感知缓存 + 精确试听词根（19 登记源 / 19 上链 / 0 观察）
+ * @version 10.16.0 机制吸收：体积一致性校验 + 加密容器早拒 + 过期感知缓存 + 精确试听词根
  * @author 豆包定制
  */
 var __lxSourceBundle = (() => {
@@ -846,7 +846,7 @@ var __lxSourceBundle = (() => {
 
   var require_config = __commonJS({
     "src/core/02-config.js"(exports, module) {
-      var SOURCE_VERSION = true ? "10.15.0" : "10.15.0";
+      var SOURCE_VERSION = true ? "10.16.0" : "10.16.0";
       var DEFAULT_PROBE_SONG_POOL = ["\u6674\u5929", "\u6D77\u9614\u5929\u7A7A", "\u7A3B\u9999", "\u9752\u82B1\u74F7", "\u4E03\u91CC\u9999", "\u591C\u66F2", "\u540E\u6765", "\u5149\u5E74\u4E4B\u5916", "\u6F14\u5458", "\u5E73\u51E1\u4E4B\u8DEF", "\u6210\u90FD", "\u5C0F\u5E78\u8FD0"];
       function normalizeProbeSongPool(value) {
         if (!Array.isArray(value)) return null;
@@ -1001,7 +1001,7 @@ var __lxSourceBundle = (() => {
         [ERROR_CODES.PREVIEW_FRAGMENT]: "\u8BE5\u66F2\u76EE\u53EA\u63D0\u4F9B\u8BD5\u542C\u7247\u6BB5\uFF08\u5DF2\u5C3D\u91CF\u7ED9\u51FA\u53EF\u7528\u7247\u6BB5\uFF09",
         [ERROR_CODES.NOT_AUDIO]: "\u63A5\u53E3\u8FD4\u56DE\u7684\u4E0D\u662F\u6709\u6548\u97F3\u9891\u5185\u5BB9",
         [ERROR_CODES.STREAM_PLAYLIST]: "\u63A5\u53E3\u8FD4\u56DE\u7684\u662F\u6D41\u64AD\u653E\u5217\u8868\uFF0C\u64AD\u653E\u5668\u4E0D\u652F\u6301",
-        [ERROR_CODES.TRUNCATED_MEDIA]: "\u6865\u5A92\u4F53\u4FE1\u5C01\u5206\u7247\u7F3A\u5931\u6216\u88AB\u622A\u65AD",
+        [ERROR_CODES.TRUNCATED_MEDIA]: "\u97F3\u9891\u6570\u636E\u4E0D\u5B8C\u6574\uFF08\u6587\u4EF6\u622A\u65AD\u6216\u4F53\u79EF\u4E0E\u65F6\u957F\u660E\u663E\u4E0D\u7B26\uFF09",
         [ERROR_CODES.BAD_ENVELOPE]: "\u6865\u5A92\u4F53\u4FE1\u5C01\u7ED3\u6784\u6216\u957F\u5EA6\u4E0D\u7B26",
         [ERROR_CODES.BUDGET_EXHAUSTED]: "\u672C\u5730\u53D6\u94FE\u9884\u7B97\u8017\u5C3D\uFF08\u4E0D\u662F\u4E0A\u6E38\u8D85\u65F6\uFF09",
         [ERROR_CODES.PLAYBACK_FAILED]: "\u8BE5\u97F3\u6E90\u6B63\u5728\u6458\u9664\u671F\u6216\u534A\u5F00\u540D\u989D\u5DF2\u88AB\u5360\u7528\uFF08\u672C\u5730\u62E6\u622A\uFF0C\u672A\u8BF7\u6C42\u4E0A\u6E38\uFF09",
@@ -1469,6 +1469,9 @@ var __lxSourceBundle = (() => {
       var FAIL_CACHE_TTL_MS = 3e5;
       var CACHE_MAX_SIZE = 500;
       var FAIL_CACHE_MAX_SIZE = 300;
+      var URL_EXPIRY_MIN_REMAIN_MS = 3e4;
+      var URL_EXPIRY_EXPLICIT_KEYS = new Set(["expires", "expire", "exp", "deadline"]);
+      var URL_EXPIRY_AMBIGUOUS_KEYS = new Set(["time", "ts", "t"]);
       var HTTP_URL_REGEX = /^https?:\/\//i;
       var RETRY_TIMES = 1;
       var TIMEOUT_CONFIG = { search: 3e3, parse: 5e3, default: 5e3 };
@@ -1524,10 +1527,40 @@ var __lxSourceBundle = (() => {
           }
         };
       }
+      function parseUrlExpiresAt(url) {
+        if (!url || typeof url !== "string") return 0;
+        const re = /(?:^|[?&])(expires|expire|exp|deadline|time|ts|t)=(\d{10}|\d{13})(?=&|#|$)/gi;
+        let explicit = 0;
+        let ambiguous = 0;
+        let m;
+        while (m = re.exec(url)) {
+          const key = m[1].toLowerCase();
+          const digits = m[2];
+          const raw = Number(digits);
+          if (!Number.isFinite(raw) || raw <= 0) continue;
+          const ms = digits.length === 13 ? raw : raw * 1e3;
+          const remain = ms - Date.now();
+          if (URL_EXPIRY_EXPLICIT_KEYS.has(key)) {
+            if (remain <= URL_EXPIRY_MIN_REMAIN_MS) return -1;
+            if (!explicit || ms < explicit) explicit = ms;
+          } else if (URL_EXPIRY_AMBIGUOUS_KEYS.has(key)) {
+            if (remain > URL_EXPIRY_MIN_REMAIN_MS && remain <= 24 * 3600 * 1e3) {
+              if (!ambiguous || ms < ambiguous) ambiguous = ms;
+            }
+          }
+        }
+        return explicit || ambiguous || 0;
+      }
       function successEntryTtlMs(entry) {
         const q = String(entry && entry.quality || "128k").toLowerCase();
         const high = q === "flac" || q === "320k" || q === "flac24bit" || q === "hires" || q === "24bit";
-        return high ? cfg("cacheTtlHighQualityMs", 18e5) : cfg("cacheTtlMs", CACHE_TTL_MS);
+        const base = high ? cfg("cacheTtlHighQualityMs", 18e5) : cfg("cacheTtlMs", CACHE_TTL_MS);
+        const expiresAt = Number(entry && entry.expiresAt) || 0;
+        if (expiresAt > 0) {
+          const remain = expiresAt - (Number(entry && entry.ts) || Date.now());
+          return Math.max(0, Math.min(base, remain));
+        }
+        return base;
       }
       var successCache = createLRUCache(CACHE_MAX_SIZE, successEntryTtlMs);
       var failCache = createLRUCache(FAIL_CACHE_MAX_SIZE, Number.MAX_SAFE_INTEGER);
@@ -1671,16 +1704,18 @@ var __lxSourceBundle = (() => {
       function getCachedUrl(cacheKey) {
         const entry = successCache.get(cacheKey);
         if (!entry) return null;
-        const q = String(entry.quality || "128k").toLowerCase();
-        const isHighQuality = q === "flac" || q === "320k" || q === "flac24bit" || q === "hires";
-        const ttl = isHighQuality ? cfg("cacheTtlHighQualityMs", 18e5) : cfg("cacheTtlMs", 216e5);
-        if (entry.ts && Date.now() - entry.ts > ttl) {
+        const ttl = successEntryTtlMs(entry);
+        if (ttl <= 0) return null;
+        if (entry.ts && Date.now() - entry.ts >= ttl) {
           return null;
         }
         return entry;
       }
       function setCachedUrl(cacheKey, url, quality, source, platform, extra) {
+        const expiresAt = parseUrlExpiresAt(url);
+        if (expiresAt < 0) return;
         const item = { url, quality: quality || "128k", source, platform: platform || "", ts: Date.now() };
+        if (expiresAt > 0) item.expiresAt = expiresAt;
         if (extra && typeof extra === "object") {
           if (extra.lowBitrate === true) item.lowBitrate = true;
           if (typeof extra.qualityConfidence === "string" && extra.qualityConfidence) item.qualityConfidence = extra.qualityConfidence;
@@ -2168,7 +2203,7 @@ var __lxSourceBundle = (() => {
         return tt.some((x) => ct.includes(x) || ct.some((y) => y.includes(x)));
       }
       var FRAGMENT_RE = /(15\s*秒|0\.?\s*8x|片段|试听|demo|preview|teaser)/i;
-      var PREVIEW_URL_RE = /(preview|test|sample|试听|片段|demo|teaser|clip|\/RS\d|bitrate\$[01])/i;
+      var PREVIEW_URL_RE = /(preview|test|sample|试听|片段|demo|teaser|clip|\/RS\d|bitrate\$[01]|(?:^|[^a-z])(?:trial|audition)(?:[^a-z]|$)|(?:_30|30s|short)\.(?:mp3|flac|m4a|aac)(?=$|[?#&]))/i;
       function isPreviewFragmentUrl(url) {
         if (!url || typeof url !== "string") return false;
         return PREVIEW_URL_RE.test(url);
@@ -3194,6 +3229,92 @@ var __lxSourceBundle = (() => {
       var VERIFY_DUR_MAX_GAP_SEC = 180;
       var M4A_TIER_320_KBPS = 160;
       var M4A_LOW_BITRATE_KBPS = 96;
+      var MIN_PLAUSIBLE_AVG_KBPS = 24;
+      var SIZE_TOLERANCE_MIN_BYTES = 2 * 1024 * 1024;
+      var SIZE_TOLERANCE_RATIO = 0.25;
+      var QUALITY_SIZE_KEYS = {
+        hires: ["hires", "flac24bit"],
+        flac24bit: ["flac24bit", "hires"],
+        master: ["master", "flac24bit", "hires"],
+        atmos: ["atmos", "flac24bit", "hires"],
+        atmos_plus: ["atmos_plus", "flac24bit", "hires"],
+        sky: ["sky", "flac24bit", "hires"],
+        jyeffect: ["jyeffect", "flac24bit", "hires"]
+      };
+      function parseSizeBytes(raw) {
+        if (raw === void 0 || raw === null) return 0;
+        if (typeof raw === "number") return Number.isFinite(raw) && raw > 0 ? Math.round(raw) : 0;
+        const m = String(raw).trim().replace(/,/g, "").match(/^([\d.]+)\s*([KMGT]?)i?B?$/i);
+        if (!m) return 0;
+        const n = parseFloat(m[1]);
+        if (!Number.isFinite(n) || n <= 0) return 0;
+        const unit = (m[2] || "").toUpperCase();
+        const mul = { "": 1, K: 1024, M: 1048576, G: 1073741824, T: 1099511627776 }[unit] || 1;
+        return Math.round(n * mul);
+      }
+      function expectedSizeBytes(songInfo, quality) {
+        if (!songInfo || typeof songInfo !== "object") return 0;
+        const q = String(quality || "").toLowerCase();
+        if (!q) return 0;
+        const keys = QUALITY_SIZE_KEYS[q] || [q];
+        const maps = [
+          songInfo.meta && songInfo.meta._qualitys,
+          songInfo.meta && songInfo.meta._types,
+          songInfo._qualitys,
+          songInfo._types
+        ];
+        for (const map of maps) {
+          if (!map || typeof map !== "object" || Array.isArray(map)) continue;
+          for (const k of keys) {
+            const ent = map[k];
+            if (ent === void 0 || ent === null) continue;
+            const bytes = parseSizeBytes(typeof ent === "object" ? ent.size : ent);
+            if (bytes > 0) return bytes;
+          }
+        }
+        const lists = [songInfo.meta && songInfo.meta.types, songInfo.types];
+        for (const list of lists) {
+          if (!Array.isArray(list)) continue;
+          for (const k of keys) {
+            for (const item of list) {
+              if (!item || item.type !== k) continue;
+              const bytes = parseSizeBytes(item.size);
+              if (bytes > 0) return bytes;
+            }
+          }
+        }
+        return 0;
+      }
+      function checkMediaSizeConsistency(probe, ctx, deliveredQuality, realDur) {
+        const info = probe && probe.info || {};
+        const totalBytes = Number(probe && probe.totalBytes) || Number(info.totalBytes) || 0;
+        if (!totalBytes) return null;
+        const dur = Number(realDur) || Number(info.durationSec) || 0;
+        const avgKbps = dur > 0 ? totalBytes * 8 / dur / 1e3 : Number(info.bitrateKbps) || 0;
+        if (dur > 0 && avgKbps > 0 && avgKbps < MIN_PLAUSIBLE_AVG_KBPS) {
+          return {
+            ok: false,
+            code: ERROR_CODES.TRUNCATED_MEDIA,
+            reason: `\u6574\u66F2\u4F53\u79EF ${totalBytes} \u5B57\u8282 \xF7 \u65F6\u957F ${dur}s \u4EC5 ${avgKbps.toFixed(1)}kbps\uFF08< ${MIN_PLAUSIBLE_AVG_KBPS}kbps\uFF09\uFF0C\u7591\u4F3C\u6587\u4EF6\u622A\u65AD/\u6570\u636E\u4E0D\u5B8C\u6574`,
+            evidence: "strong",
+            realDurationSec: dur
+          };
+        }
+        const expected = expectedSizeBytes(ctx.songInfo, deliveredQuality);
+        if (expected > 0) {
+          const tolerance = Math.max(SIZE_TOLERANCE_MIN_BYTES, expected * SIZE_TOLERANCE_RATIO);
+          if (totalBytes + tolerance < expected) {
+            return {
+              ok: false,
+              code: ERROR_CODES.TRUNCATED_MEDIA,
+              reason: `\u4EA4\u4ED8\u4F53\u79EF ${(totalBytes / 1048576).toFixed(1)}MB \u660E\u663E\u4F4E\u4E8E ${deliveredQuality} \u671F\u671B ${(expected / 1048576).toFixed(1)}MB\uFF08\u5BB9\u5DEE ${(tolerance / 1048576).toFixed(1)}MB\uFF09\uFF0C\u7591\u4F3C\u622A\u65AD/\u5047\u65E0\u635F`,
+              evidence: "strong",
+              realDurationSec: dur || void 0
+            };
+          }
+        }
+        return null;
+      }
       function originalDurationSec(songInfo) {
         var _a, _b, _c, _d, _e, _f;
         const raw = (_c = (_b = (_a = songInfo == null ? void 0 : songInfo.duration) != null ? _a : songInfo == null ? void 0 : songInfo.dt) != null ? _b : songInfo == null ? void 0 : songInfo.interval) != null ? _c : songInfo == null ? void 0 : songInfo.songDuration;
@@ -3341,6 +3462,8 @@ var __lxSourceBundle = (() => {
           };
         }
         const delivered = qualityFromDelivery(probe.info, ctx.quality, originalDurationSec(ctx.songInfo));
+        const sizeIssue = checkMediaSizeConsistency(probe, ctx, delivered, realDur);
+        if (sizeIssue) return sizeIssue;
         const brKbps = Number((_b = probe.info) == null ? void 0 : _b.bitrateKbps) || 0;
         const lowBitrate = ((_c = probe.info) == null ? void 0 : _c.format) === "m4a" && brKbps > 0 && brKbps < M4A_LOW_BITRATE_KBPS;
         if (lowBitrate) logInfo(`[\u9A8C\u771F] \u4F4E\u7801\u7387\u4EA4\u4ED8\uFF1A${brKbps}kbps HE-AAC \u4E00\u7C7B\uFF0C\u6309 128k \u6863\u8BB0\u8D26\u5E76\u6807\u8BB0 lowBitrate`);
@@ -6011,6 +6134,33 @@ var __lxSourceBundle = (() => {
       var { recordFaultDomainFailure, recordFaultDomainSuccess } = require_fault_domain();
       var LOSSY_URL_EXT_RE = /\.(?:mp3|m4a|aac|ogg|opus|wma)$/i;
       var LOSSY_URL_GUARD_SOURCES = new Set(["helloworldKw", "changqingVip", "yunmgeKw"]);
+      var ENCRYPTED_CONTAINER_EXT_RE = /\.(?:mflac\w*|mgg\w*|qmc\w*|tkm|mmp4|kgma?|ofl(?:_en)?)$/i;
+      var DECRYPT_ACTION_RE = /(?:^|[?&])action=decrypt(?:&|#|$)/i;
+      var EXACT_TRIAL_URL_RE = /(?:(?:^|[^a-z])(?:trial|audition)(?:[^a-z]|$))|(?:(?:_30|30s|short)\.(?:mp3|flac|m4a|aac)(?=$|[?#&]))/i;
+      function assertNotEncryptedAudioUrl(url) {
+        const raw = String(url || "");
+        const pathOnly = raw.split("#")[0].split("?")[0];
+        const extMatch = ENCRYPTED_CONTAINER_EXT_RE.exec(pathOnly);
+        const decrypt = DECRYPT_ACTION_RE.test(raw);
+        if (!extMatch && !decrypt) return;
+        const kind = extMatch ? extMatch[0].slice(1) : "action=decrypt";
+        const err = new Error(`${ERROR_CODES.NOT_AUDIO}: \u4E0A\u6E38\u8FD4\u56DE\u52A0\u5BC6/DRM \u5BB9\u5668\u6216\u89E3\u5BC6\u63A5\u53E3\uFF08${kind}\uFF09\uFF0C\u65E0\u6CD5\u76F4\u63A5\u4EA4\u4ED8`);
+        err.code = ERROR_CODES.NOT_AUDIO;
+        err.deliveryCheck = true;
+        err.evidence = "strong";
+        throw err;
+      }
+      function assertNotExactTrialUrl(url, quality) {
+        if (!cfg("previewUrlPreFilter", false)) return;
+        if (!EXACT_TRIAL_URL_RE.test(String(url || ""))) return;
+        const err = new Error(`${ERROR_CODES.PREVIEW_FRAGMENT}: ${CODE_HINT[ERROR_CODES.PREVIEW_FRAGMENT] || "\u8BD5\u542C\u7247\u6BB5"}\uFF08URL \u542B\u7CBE\u786E\u8BD5\u542C\u6807\u8BB0\uFF09`);
+        err.code = ERROR_CODES.PREVIEW_FRAGMENT;
+        err.deliveryCheck = true;
+        err.evidence = "strong";
+        err.fragmentUrl = url;
+        err.fragmentQuality = String(quality || "128k").toLowerCase();
+        throw err;
+      }
       function assertLosslessUrlNotObviousLossy(url, quality, sourceId) {
         const reqQ = String(quality || "").toLowerCase();
         if (reqQ !== "flac" && reqQ !== "flac24bit") return;
@@ -6187,6 +6337,8 @@ var __lxSourceBundle = (() => {
           const url = cancelToken ? await raceWithCancel(Promise.resolve().then(() => handler.fn(platform, mid, quality, songInfo, cancelToken)), cancelToken) : await handler.fn(platform, mid, quality, songInfo, cancelToken);
           throwIfCanceled(cancelToken);
           const finalUrl = validateUrl(url, handler.name);
+          assertNotEncryptedAudioUrl(finalUrl);
+          assertNotExactTrialUrl(finalUrl, quality);
           assertLosslessUrlNotObviousLossy(finalUrl, quality, handler.id);
           if (/bitrate\$[01]/i.test(finalUrl)) {
             const pvErr = new Error(`${ERROR_CODES.PREVIEW_FRAGMENT}: ${CODE_HINT[ERROR_CODES.PREVIEW_FRAGMENT] || "\u8BD5\u542C\u7247\u6BB5"}\uFF08URL \u542B bitrate$0/$1 \u8BD5\u542C\u6807\u8BB0\uFF09`);
@@ -11325,7 +11477,7 @@ var __lxSourceBundle = (() => {
         mediaEnvelope: 2,
         sources: SOURCE_CONFIG
       });
-      logInfo(`\u8C46\u5305\u5B9A\u5236\u805A\u5408\u97F3\u6E90 v10.15.0 \u5DF2\u52A0\u8F7D\uFF0819 \u767B\u8BB0 / 19 \u4E0A\u94FE / 0 \u89C2\u5BDF\uFF0C\u9ED8\u8BA4\u5F00\u542F 16\uFF1BcxzjaWy/yunmgeKw \u53EF\u5728 App \u914D\u7F6E token \u540E\u624B\u52A8\u5F00\u542F\uFF0CqishuiFallback \u9ED8\u8BA4\u5173\u95ED\u53EF\u5728\u6E90\u7BA1\u7406\u624B\u52A8\u5F00\u542F\uFF09\uFF1BProvider Contract + \u751F\u547D\u5468\u671F\u6CBB\u7406 + \u771F\u53D6\u6D88\uFF1B\u5355\u6587\u4EF6\u6784\u5EFA\uFF09\uFF0C\u4E0A\u62A5 ${Object.keys(SOURCE_CONFIG).length} \u4E2A\u97F3\u6E90\uFF08\u5386\u53F2\u7248\u672C\u89C1 docs/CHANGELOG.md\uFF09`);
+      logInfo(`\u8C46\u5305\u5B9A\u5236\u805A\u5408\u97F3\u6E90 v10.16.0 \u5DF2\u52A0\u8F7D\uFF0819 \u767B\u8BB0 / 19 \u4E0A\u94FE / 0 \u89C2\u5BDF\uFF0C\u9ED8\u8BA4\u5F00\u542F 16\uFF1BcxzjaWy/yunmgeKw \u53EF\u5728 App \u914D\u7F6E token \u540E\u624B\u52A8\u5F00\u542F\uFF0CqishuiFallback \u9ED8\u8BA4\u5173\u95ED\u53EF\u5728\u6E90\u7BA1\u7406\u624B\u52A8\u5F00\u542F\uFF09\uFF1BProvider Contract + \u751F\u547D\u5468\u671F\u6CBB\u7406 + \u771F\u53D6\u6D88\uFF1B\u5355\u6587\u4EF6\u6784\u5EFA\uFF09\uFF0C\u4E0A\u62A5 ${Object.keys(SOURCE_CONFIG).length} \u4E2A\u97F3\u6E90\uFF08\u5386\u53F2\u7248\u672C\u89C1 docs/CHANGELOG.md\uFF09`);
       startHealthCheck();
       if (typeof module !== "undefined" && module.exports) {
         module.exports = {

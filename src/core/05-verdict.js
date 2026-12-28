@@ -26,7 +26,7 @@ const CODE_HINT = {
   [ERROR_CODES.PREVIEW_FRAGMENT]: "该曲目只提供试听片段（已尽量给出可用片段）",
   [ERROR_CODES.NOT_AUDIO]: "接口返回的不是有效音频内容",
   [ERROR_CODES.STREAM_PLAYLIST]: "接口返回的是流播放列表，播放器不支持",
-  [ERROR_CODES.TRUNCATED_MEDIA]: "桥媒体信封分片缺失或被截断",
+  [ERROR_CODES.TRUNCATED_MEDIA]: "音频数据不完整（文件截断或体积与时长明显不符）",
   [ERROR_CODES.BAD_ENVELOPE]: "桥媒体信封结构或长度不符",
   [ERROR_CODES.BUDGET_EXHAUSTED]: "本地取链预算耗尽（不是上游超时）",
   [ERROR_CODES.PLAYBACK_FAILED]: "该音源正在摘除期或半开名额已被占用（本地拦截，未请求上游）",

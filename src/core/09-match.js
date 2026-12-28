@@ -156,8 +156,9 @@ function artistMatch(target, candidate) {
 
 const FRAGMENT_RE = /(15\s*秒|0\.?\s*8x|片段|试听|demo|preview|teaser)/i;
 
-// v10.15.0（拾光吸收）：补酷我 `bitrate$0/$1` 精确试听标记（URL 语义早拒，省一次 1KB Range 探针）。
-const PREVIEW_URL_RE = /(preview|test|sample|试听|片段|demo|teaser|clip|\/RS\d|bitrate\$[01])/i;
+// v10.16.0（星尘吸收）：补精确试听词根 trial/audition、_30/30s/short 文件名；
+// 用词边界避免命中 industrial 等含 trial 子串的普通路径，不纳入 outer/url 等宽跳转器规则。
+const PREVIEW_URL_RE = /(preview|test|sample|试听|片段|demo|teaser|clip|\/RS\d|bitrate\$[01]|(?:^|[^a-z])(?:trial|audition)(?:[^a-z]|$)|(?:_30|30s|short)\.(?:mp3|flac|m4a|aac)(?=$|[?#&]))/i;
 
 function isPreviewFragmentUrl(url) {
   if (!url || typeof url !== "string") return false;
