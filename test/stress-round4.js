@@ -262,7 +262,7 @@ const SONG = (i) => ({ name: `压力测试歌${i}`, singer: '周杰伦', duratio
   }
 
   // ============ V5 熔断全周期：closed → open → 冷却 → 半开 → 恢复 ============
-  console.log('\n[V5] 熔断一整圈：open → 冷却期不外呼 → 半开试探 → 成功回 closed');
+  console.log('\n[V5] 熔断一整圈：open → 冷却期首次应急探测 → 半开试探 → 成功回 closed');
   {
     // 用导出面 recordFailure 直接造 open（真实连败驱动依赖源失败归因，容易测成「不算失败」而空转）
     const m = fresh({ breakerThreshold: 2, breakerCooldownMs: 70 }, ['suyinKuwo']);
@@ -273,7 +273,8 @@ const SONG = (i) => ({ name: `压力测试歌${i}`, singer: '周杰伦', duratio
 
     const c0 = callsOf('oiapi');
     await invoke('kw', '128k', SONG(2001), 'v5-cooling');
-    rec('V5b', callsOf('oiapi') === c0, `冷却期内 suyinKuwo 外呼 ${callsOf('oiapi') - c0} 次（应为 0：被熔断跳过）`);
+    // v10.15.0：整档全冷却时首次请求允许 1 次低成本应急探测（成功会正常关闭熔断）；后续 30s 内不重复由 v1015 M7 覆盖。
+    rec('V5b', callsOf('oiapi') === c0 + 1, `冷却期内首次请求走应急探测 ${callsOf('oiapi') - c0} 次（应为 1：不绕过、不重复）`);
 
     await sleep(90);
     const c1 = callsOf('oiapi');

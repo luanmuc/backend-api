@@ -43,7 +43,8 @@ function assertLosslessUrlNotObviousLossy(url, quality, sourceId) {
   throw err;
 }
 
-async function fallbackRace(chain, platform, songInfo, quality, deadline) {
+async function fallbackRace(chain, platform, songInfo, quality, deadline, opts = {}) {
+  const escapeProbe = !!(opts && opts.escapeProbe === true);
   // v8.8：预算耗尽快速失败（跨音质档共享）
   if (deadline && Date.now() >= deadline) {
     const budgetErr = new Error(`${ERROR_CODES.BUDGET_EXHAUSTED}: 竞速预算耗尽（本档已到期），跳过本档`);
@@ -63,6 +64,7 @@ async function fallbackRace(chain, platform, songInfo, quality, deadline) {
     if (budgetLeft <= 0) throw Object.assign(new Error(`${ERROR_CODES.BUDGET_EXHAUSTED}: 单源超出预算(0ms)`), { code: ERROR_CODES.BUDGET_EXHAUSTED });
     let singleTimer = null;
     const singleToken = createCancelToken();
+    if (escapeProbe) singleToken.escapeProbe = true;
     try {
       const url = await Promise.race([
         wrapExecute(chain[0], platform, songInfo, quality, singleToken),
@@ -74,7 +76,8 @@ async function fallbackRace(chain, platform, songInfo, quality, deadline) {
         }),
       ]);
       const meta = getDeliveryMeta(chain[0].id, platform, songInfo, quality) || {};
-      return { url, source: chain[0].id, lowBitrate: !!meta.lowBitrate, qualityConfidence: meta.qualityConfidence || "" };
+      const dq = meta.deliveredQuality || quality;
+      return { url, source: chain[0].id, lowBitrate: !!meta.lowBitrate, qualityConfidence: meta.qualityConfidence || "", deliveredQuality: dq, exactQuality: qualityRank(dq) >= qualityRank(quality) };
     } catch (e) {
       const code = extractErrorCode(e);
       const aggErr = new Error(`${chain[0].name}: ${e.message}`);
@@ -100,7 +103,14 @@ async function fallbackRace(chain, platform, songInfo, quality, deadline) {
   const secondary = chain.filter(h => (h.batch || 1) > 1);
   const launchers = [...primary, ...secondary].map(h => ({
     handler: h,
-    run: (cancelToken) => wrapExecute(h, platform, songInfo, quality, cancelToken).then(url => ({ url, source: h.id })),
+    run: (cancelToken) => {
+      if (escapeProbe) cancelToken.escapeProbe = true;
+      return wrapExecute(h, platform, songInfo, quality, cancelToken).then(url => {
+        const meta = getDeliveryMeta(h.id, platform, songInfo, quality) || {};
+        const dq = meta.deliveredQuality || quality;
+        return { url, source: h.id, deliveredQuality: dq, exactQuality: qualityRank(dq) >= qualityRank(quality) };
+      });
+    },
   }));
   const batchSize = Math.min(cfg('raceBatchSize', 3), Math.max(primary.length, 1));
   const errors = [];
@@ -137,10 +147,12 @@ async function fallbackRace(chain, platform, songInfo, quality, deadline) {
 async function wrapExecute(handler, platform, songInfo, quality, cancelToken) {
   throwIfCanceled(cancelToken);
   const traceId = healthTraceOf(songInfo);
+  // v10.15.0：全冷却应急探测标记——只跳过资格/熔断/摘除门禁，成功正常复位账本，失败不刷新冷却。
+  const escapeProbe = !!(cancelToken && cancelToken.escapeProbe === true);
   // v8.14（F64）：建链到真正发请求之间可能发生用户关源/自动关闭/休眠/播放摘除。
   // 在发请求前重取一次结构资格，避免拿旧链继续打已失效源；运行期 breaker/限流仍由下面 canExecute 复核。
   // 合成 handler（测试哨兵/外部临时源）不在注册表里，不参与本仓的资格门禁。
-  const preGate = SOURCE_HANDLERS[handler.id]
+  const preGate = (!escapeProbe && SOURCE_HANDLERS[handler.id])
     ? dep('computeEligibility')(handler.id, platform, quality, { runtime: false, consumePlayDeadTrial: false })
     : { eligible: true, code: 'ELIGIBLE', reason: null };
   if (!preGate.eligible) {
@@ -163,7 +175,7 @@ async function wrapExecute(handler, platform, songInfo, quality, cancelToken) {
     coolErr.isThrottleSkip = true;
     throw coolErr;
   }
-  if (!canExecute(handler.id, quality)) {
+  if (!escapeProbe && !canExecute(handler.id, quality)) {
     recordHealthEvent({ event: "source_skip", traceId, sourceId: handler.id, platform, quality, reason: "breaker" });
     logDebug(`[断路器] ${handler.id} ${quality || "128k"} 处于${(getBreaker(handler.id).byQuality[String(quality || "default")] || {}).breaker?.state || getBreaker(handler.id).state}状态，跳过`);
     // v6.0：熔断跳过打 isThrottleSkip 标记——catch 短路抛出，不再误记 recordRateLimit
@@ -191,7 +203,7 @@ async function wrapExecute(handler, platform, songInfo, quality, cancelToken) {
   // v8.16.2（R-06）：半开名额只在这里消费——preGate / canExecute / throttleCheck 任一拦截都不会
   // 提前吃掉它（旧实现 preGate 用 consumePlayDeadTrial:true，放行后被后面任一门拦下，名额就白烧了，
   // 请求没发出、60s 内该源再也放不出半开试探）。此处是「确定要打上游」的最后一步，独占消费。
-  if (SOURCE_HANDLERS[handler.id]) {
+  if (SOURCE_HANDLERS[handler.id] && !escapeProbe) {
     // v9.8：先无消耗判断 dead，再按需消费半开名额。旧实现 isResolveDead(...,true) 先吃掉试探名额，
     // 紧接着 isPlayDead 拦下时名额白烧；且 canExecute 已置 half-open 后直接 throw 未 revert，永久卡死。
     const rd = isResolveDead(handler.id, quality, false);
@@ -231,6 +243,17 @@ async function wrapExecute(handler, platform, songInfo, quality, cancelToken) {
     // 成功率分子分母各被记一次，健康分失真；也掩盖了真失败）
     const finalUrl = validateUrl(url, handler.name);
     assertLosslessUrlNotObviousLossy(finalUrl, quality, handler.id);
+    // v10.15.0（拾光吸收）：酷我 bitrate$0/$1 是明确的试听档标记，直接按片段拒绝（保留 fragmentUrl 供全档兜底），
+    // 不再为已知片段浪费一次 1KB Range 探针。只认精确标记，不扩成宽泛关键字。
+    if (/bitrate\$[01]/i.test(finalUrl)) {
+      const pvErr = new Error(`${ERROR_CODES.PREVIEW_FRAGMENT}: ${CODE_HINT[ERROR_CODES.PREVIEW_FRAGMENT] || "试听片段"}（URL 含 bitrate$0/$1 试听标记）`);
+      pvErr.code = ERROR_CODES.PREVIEW_FRAGMENT;
+      pvErr.deliveryCheck = true;
+      pvErr.evidence = "strong";
+      pvErr.fragmentUrl = finalUrl;
+      pvErr.fragmentQuality = String(quality || "128k").toLowerCase();
+      throw pvErr;
+    }
     // v8.11：交付前真实性闸门——一次 Range(1KB) 拿真实字节判定「是不是音频 / 是不是只有试听片段」
     const verdict = await verifyDelivery(finalUrl, { platform, handlerId: handler.id, quality, songInfo, identityStrict: handler.identityStrict === true }, cancelToken);
     // 验真期间可能被竞速取消（verifyDelivery 内部也会检查并抛 CANCELED）；这里兜底，取消请求不得进入 admit/记账
@@ -261,6 +284,7 @@ async function wrapExecute(handler, platform, songInfo, quality, cancelToken) {
       lowBitrate: !!(verdict && verdict.lowBitrate),
       qualityConfidence: realConfidence,
       unverified: !!(verdict && verdict.unverified),
+      deliveredQuality: realQuality || reqQ0,
     });
     if (realQuality) {
       const reqQ = reqQ0;
@@ -303,6 +327,12 @@ async function wrapExecute(handler, platform, songInfo, quality, cancelToken) {
       throw e;
     }
     recordHealthEvent({ event: "source_result", traceId, sourceId: handler.id, platform, quality, ok: false, code: extractErrorCode(e), latencyMs: Date.now() - startTime });
+    // v10.15.0：应急探测失败不改熔断/健康账本，避免刷新 open 冷却或重复累积摘除；仅保留事件便于诊断。
+    if (escapeProbe) {
+      if (e && typeof e === "object" && !e.sourceId) e.sourceId = handler.id;
+      logDebug(`[应急探测] ${handler.name} 失败 code=${e && e.code || "?"}（不改账本）`);
+      throw e;
+    }
     // v6.0：删除 catch 里的 inflightCount 递减——finally 已统一释放；
     // 旧实现 catch+finally 双递减会把并发中其他请求的计数也归零，单源并发保护(2)失效
     // v3.0：失败原因结构化透出——给错误附加源 id，供聚合 detail 关联具体子源

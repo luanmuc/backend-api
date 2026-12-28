@@ -189,13 +189,16 @@ const GOOD = { name: '晴天', singer: '周杰伦', duration: 271000, songmid: '
     fresh(['suyinKuwo'], { breakerThreshold: 1, breakerCooldownMs: 400, playDeadReviveMs: 300 });
     scene = () => ({ error: 'ECONNRESET' }); probeFn = () => ({ error: 'ECONNRESET' });
     try { await req('flac', { ...GOOD, songmid: 'l3a' }); } catch (e) { }
+    // v10.15.0：全冷却首次请求允许 1 次低频应急探测；紧接的第二次应被 30s 应急冷却挡住。
     reset(); try { await req('flac', { ...GOOD, songmid: 'l3b' }); } catch (e) { }
-    const blocked = total() === 0;
+    const escapeCalls = total();
+    reset(); try { await req('flac', { ...GOOD, songmid: 'l3b2' }); } catch (e) { }
+    const blockedAgain = total() === 0;
     await new Promise(r => setTimeout(r, 500));
     scene = () => json({ data: { url: 'https://audio.test/a.mp3' } });
     probeFn = okAudio;
     reset(); let r3 = null; try { r3 = await req('flac', { ...GOOD, songmid: 'l3c' }); } catch (e) { }
-    rec('L3', '冷却后半开试探并恢复', blocked && (total() > 0 && (r3 ? true : total() > 0)), `熔断期外呼=${blocked ? 0 : '非0'}；冷却后外呼=${total()}`);
+    rec('L3', '冷却后半开试探并恢复', escapeCalls > 0 && blockedAgain && (total() > 0 && (r3 ? true : total() > 0)), `首轮应急外呼=${escapeCalls}；30s 内再请求外呼=${blockedAgain ? 0 : '非0'}；冷却后外呼=${total()}`);
 
     // L4 半开失败 → 回开路
     fresh(['suyinKuwo'], { breakerThreshold: 1, breakerCooldownMs: 300, playDeadReviveMs: 300 });
@@ -775,9 +778,14 @@ const GOOD = { name: '晴天', singer: '周杰伦', duration: 271000, songmid: '
     catch (e) { seq6 = String((e && e.code) || 'NOCODE'); }
     const after = counts[KW] || 0;
     const snap4 = MOD4.getHealthSnapshot()['suyinKuwo'] || {};
-    rec('FAULT4b', '三首不同歌连续 5xx 后该源被断路器熔断（state=open 且不再外呼）',
-      after === before && String(snap4.state) === 'open',
-      `外呼 ${before}→${after}，state=${snap4.state}，reqCount=${snap4.reqCount}，playDead=${snap4.playDead}，结果码 ${seq6}`);
+    // v10.15.0：熔断后首次请求可触发 1 次全冷却应急探测；30s 应急冷却内的下一次必须不再外呼。
+    let seq6b = 'NOCODE';
+    try { const r = await req('128k', { ...GOOD, songmid: 'f5y2' }); seq6b = r && r.url ? 'OK' : 'EMPTY'; }
+    catch (e) { seq6b = String((e && e.code) || 'NOCODE'); }
+    const after2 = counts[KW] || 0;
+    rec('FAULT4b', '三首不同歌连续 5xx 后该源被断路器熔断（首轮允许一次应急探测，随后不再外呼）',
+      after > before && after2 === after && String(snap4.state) === 'open',
+      `外呼 ${before}→${after}→${after2}，state=${snap4.state}，reqCount=${snap4.reqCount}，playDead=${snap4.playDead}，结果码 ${seq6}/${seq6b}`);
 
     // 雪崩保护：同一首歌 30s 内重复请求只打一次上游（短缓存生效），这是设计不是缺陷。
     const MOD6 = fresh(['suyinKuwo'], { breakerThreshold: 999, rateWindowMax: 1e6 });

@@ -156,7 +156,8 @@ function artistMatch(target, candidate) {
 
 const FRAGMENT_RE = /(15\s*秒|0\.?\s*8x|片段|试听|demo|preview|teaser)/i;
 
-const PREVIEW_URL_RE = /(preview|test|sample|试听|片段|demo|teaser|clip|\/RS\d)/i;
+// v10.15.0（拾光吸收）：补酷我 `bitrate$0/$1` 精确试听标记（URL 语义早拒，省一次 1KB Range 探针）。
+const PREVIEW_URL_RE = /(preview|test|sample|试听|片段|demo|teaser|clip|\/RS\d|bitrate\$[01])/i;
 
 function isPreviewFragmentUrl(url) {
   if (!url || typeof url !== "string") return false;

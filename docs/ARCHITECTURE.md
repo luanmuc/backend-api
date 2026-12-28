@@ -1,7 +1,9 @@
 # 架构与调用链（ARCHITECTURE）
 
-> 单文件聚合音源：`lx-source.js`（11488 行 / 549676 bytes，v10.14.1）在 App 的 QuickJS 沙箱里运行，不是 Node。
+> 单文件聚合音源：`lx-source.js`（11544 行 / 553463 bytes，v10.15.0）在 App 的 QuickJS 沙箱里运行，不是 Node。
 > 本文只讲**边界、调用顺序、状态机**；逐段职责见 [`DEV_GUIDE.md`](./DEV_GUIDE.md)，历史取舍见 [`AUDIT_RESULTS.md`](./AUDIT_RESULTS.md)。
+
+> **v10.15.0 机制吸收（2026-12-28，本地未推送）**：①降档候选延迟结算——`wrapExecute` 成功 meta 写 `deliveredQuality`，`fallbackRace` 返回 `deliveredQuality/exactQuality`，`raceFirst` 仅 `ID+精确档` 直接首胜，其余候选按 `ID+精确(3) > ID+降档(2) > 搜索+精确(1) > 搜索+降档(0)` 保留并在 `raceMatchWaitMs` 窗口等待剩余主源；②全冷却应急探测——整档链为空且 `skipped` 为 `open`/`resolve-dead`/`play-dead` 时每平台 30s 一次选健康最优源注入 `escapeProbe`，跳过资格/熔断/dead 门禁但保留预览冷却与限流，成功正常 `recordSuccess`、失败只记事件不经 `admit/applyAdmission`；③酷我 `bitrate$0/$1` 试听标记在 `verifyDelivery` 前早拒 `PREVIEW_FRAGMENT`（0 次 Range 探针，保留 `fragmentUrl` 兜底资格）。新增 `v1015-mechanisms.js` 10/0、`e-extra` 92/0；产物 553463 bytes / 11544 行，`@version 10.15.0`，19 源/34 端点/26 HostKeeper 规则不变。
 
 > **v10.14.1 ADTS AAC 12 秒试听识别（2026-12-27，本地未推送）**：`src/core/08-media-parse.js` 新增 `parseAdtsAacInfo`（裸 ADTS AAC：ID3 跳转、采样率表、frame_length 13bit、1024×raw_blocks 采样数，32KB Range 探针按平均帧字节 × `Content-Range` 总量估算时长与码率）；`08-media.js` 在 `sniffAudioBytes` 中先于 MP3 识别 `aac`；`15-verify.js` 为 `aac` 补码率档位映射，并新增「无原曲时长 + 无真实时长 + 总字节 <128,000」体积保底 `PREVIEW_FRAGMENT`。用途：拦截念心酷我 FLAC 链路返回的 76,766B/12.04s 裸 AAC 试听（App 缺 `interval` 也不漏放），自动降档 320k/128k 交付整曲。产物 549676 bytes / 11488 行，`@version 10.14.1`，19 源/34 端点/26 HostKeeper 规则不变。
 
@@ -90,9 +92,9 @@ App → lx.on(EVENT_NAMES.request)
       │             ↓ 按 chain[platform] 升序，再按健康分排序（无样本/冷启动保持 buildSourceChain 顺序，不分差或同分保持链序；v9.15 起无 verified 静态偏置）
       │             ↓ fallbackRace：单链预算 max(deadline-now,0)，≤0 直接抛 BUDGET_EXHAUSTED；
       │             ↓              多链 primary/secondary 合并为 launchers 交给 raceFirst
-      │             ↓ raceFirst：批大小 3、批间错峰 300ms；matchMode=id 源成功立即结算；search 源成功只写候选，仍有 id 源在飞/未启时等 raceMatchWaitMs(600ms)，无剩余 id 源时立即结算候选
+      │             ↓ raceFirst：批大小 3、批间错峰 300ms；仅 ID+精确档直接结算；ID+降档/搜索源成功只写候选（ID+精确(3)>ID+降档(2)>搜索+精确(1)>搜索+降档(0)），仍有未完成主源时等 raceMatchWaitMs(600ms)，无剩余主源时立即结算最高候选
       │             ↓ 预算到期且已有候选 → 交付候选；否则抛 BUDGET_EXHAUSTED 并记录实际 budgetMs
-      │             ↓ wrapExecute：冷却/熔断/限流检查 → handler.getUrl → validateUrl → isAudioPlayable
+      │             ↓ wrapExecute：冷却/熔断/限流检查（escapeProbe 应急探测跳过资格/熔断/dead，保留预览冷却/限流）→ handler.getUrl → validateUrl → 有损早拒/bitrate$0/$1 试听早拒 → isAudioPlayable
       │             ↓             → verifyDelivery（verifyDelivery=true 时；1KB Range 读真实时长/字节）
       │             ↓             时长比例 < verifyDurRatio 且差值 > verifyDurGapSec → PREVIEW_FRAGMENT
       │             ↓ 成功 → 按实交付档回填 quality → 写 successCache（按实际音质分槽）→ recordSuccess
@@ -117,6 +119,7 @@ App → lx.on(EVENT_NAMES.request)
 | 状态机 | 状态/阈值 | 迁移条件 |
 |---|---|---|
 | 源级 + 档级断路器 | `closed → open → half-open → closed/open` | 连续失败 ≥ `breakerThreshold`（默认 3）→ 该档 open；`syncSourceBreaker` 聚合：所有档 open 才源级 open，任一档 half-open 则源级 half-open；半开成功 → closed；半开遇 429 直接重熔 |
+| 全冷却应急探测（v10.15.0） | 每平台 30s 最多 1 次 | 某档链空且 `skipped` 含 `open`/`resolve-dead`/`play-dead` 注册源 → 健康最优源 `escapeProbe` 一次；成功 `recordSuccess` 复位；失败只记 `source_result`，不增失败计数/不刷冷却；429/关源/短路不参与 |
 | 播放摘除 `playDead` | 连续 3 次真实播放失败 | 5 分钟（`playDeadReviveMs`）后半开试探；只由 `reportPlayback` 累计 |
 | 取链摘除 `resolveDead` | 连续 3 次取链/准入失败 | 与 `playDead` 共用 5 分钟复活窗口；**预算耗尽 BUDGET 不累计** |
 | 源级限流 | 连续 3 次 429 → `rateLimited` | 退避 `rateLimitBackoffMs` 默认 30s；半开试探遇 429 直接重熔；`sourceCooldownMs=0` 表示使用配置退避 |

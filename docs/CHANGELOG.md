@@ -1,5 +1,28 @@
 # 版本历史（CHANGELOG）
 
+## v10.15.0 — 机制吸收：降档候选延迟结算 + 全冷却应急探测 + 酷我试听标记早拒（2026-12-28，本地提交）
+
+**范围**：吸收竞品音源（墨澜 v2.5.0、拾光「夏·小满」、杰翔 v2.4.9）中值得借鉴的 3 项处理机制，只改 `src/core/09-match.js` / `19-dispatch.js` / `20-race-first.js` / `22-chain.js` 与对应审计测试；不新增登记源、端点、域名或配置键，不改链序/默认开关/契约。契约不变：**19 登记 / 19 上链 / 0 观察，默认开启 16**；端点 34；HostKeeper 26 规则；产物 `lx-source.js` **553463 bytes / 11544 行**，`@version 10.15.0`。
+
+- **降档候选延迟结算（请求高音质时不让降档抢跑）**：
+  - `19-dispatch.js`：`fallbackRace(chain, platform, songInfo, quality, deadline, opts={})` 增加 `escapeProbe` 选项；单链成功返回补 `deliveredQuality`（取 `getDeliveryMeta(...).deliveredQuality || 请求档`）与 `exactQuality`；多链 launcher 的 `wrapExecute` 成功后读取 delivery meta 并计算 `exactQuality = qualityRank(dq) >= qualityRank(quality)`；`wrapExecute` 成功时 `setDeliveryMeta` 写入 `deliveredQuality: realQuality || reqQ0`。
+  - `20-race-first.js`：`publicResult()` 透传 `deliveredQuality`/`exactQuality`；候选排序为 **ID+精确档(3) > ID+降档(2) > 搜索+精确档(1) > 搜索+降档(0)**；只有 rank 3 直接首胜，其余先写入候选；只要 `primaryPending > 0 || primaryStarted < primaryTotal` 且 `matchWaitMs > 0` 就等待窗口，候选只在排名更高时替换，窗口到期/无剩余主源时交付最高排名候选（窗口内低排名不覆盖高排名，避免更低质量抢答）。
+  - 产品取舍：ID 身份优先不倒退——ID 降档仍优先于搜索精确档（M3 已固化注释与断言）。
+- **全冷却应急探测（整档候选被瞬态保护全挡时低频放一个健康最优源）**：
+  - `22-chain.js`：新增 `EMERGENCY_ESCAPE_REASONS = new Set(["open","resolve-dead","play-dead"])`、`EMERGENCY_PROBE_COOLDOWN_MS = 30000` 与模块级 `emergencyProbeAt` Map（按平台 30s 一次）；`if (!chain.length)` 计算 `skipped` 后筛出 `EMERGENCY_ESCAPE_REASONS` 且注册表存在的源，用 `sortChainByHealth(...)[0]` 选健康最优源，置 `emergencyProbe=true`、`chain=[best]`、写 `emergencyProbeAt` 并记录 `[应急探测]` 日志；无候选再走原「无可用音源」跳过报告；预算计算后调用 `fallbackRace(..., { escapeProbe: true })`（仅应急探测时）。
+  - `19-dispatch.js`：`wrapExecute` 读取 `cancelToken.escapeProbe`；应急探测时跳过 `preGate`、`canExecute` 与 dead 检查（`isResolveDead`/`isPlayDead` 及半开名额消费），**仍保留** `previewCooldown` / `throttleCheck`；成功正常 `recordSuccess`（会关闭 open 熔断）；失败在记录 `source_result` 后直接 `throw`，**不进入** `admit`/`applyAdmission`，不增 `failureCount`、不刷新 `lastFailureTime`、不刷新 180s 冷却。应急候选只来自 `open`/`resolve-dead`/`play-dead`；429 限流、用户/默认关闭、能力不足、档位短路不参与。
+  - 实测语义：M7 `flac` open 时应急探测只打 flac 一次且成功、breaker 次日恢复 closed，30s 内再次全冷却不再打 flac 直接降 320k；M8 应急失败后 calls=`['flac','320k','128k']`，flac 仍只试一次、`state=open`、`failureCount=3`、`lastFailureTime` 不变；M9 全档 429 不触发应急探测。
+- **酷我 `bitrate$0/$1` 试听标记早拒（探针前 0 外呼）**：
+  - `09-match.js`：`PREVIEW_URL_RE` 追加 `bitrate\$[01]`（保留原 preview/test/sample/试听/片段/demo/teaser/clip/RS 判据）。
+  - `19-dispatch.js`：在 `validateUrl` 与 `assertLosslessUrlNotObviousLossy` 之后、`verifyDelivery` 之前增加精确 `/bitrate\$[01]/i` 检查，命中即抛 `PREVIEW_FRAGMENT`，带 `deliveryCheck=true`、`evidence="strong"`、`fragmentUrl=finalUrl`、`fragmentQuality=请求档`，保留全档片段兜底资格；只认精确标记，不扩宽泛 `vip/会员` 关键字；M6 实测 0 次探针、M6b 验证 `bitrate$0` 也拒、`?bitrate=1` 不误杀且进入探针。
+- **回归与测试适配**：
+  - 新增 `test/audit/v1015-mechanisms.js`（M1~M9，含 M6b，共 **10/0**）：降档候选延迟结算、ID 降档优先于搜索精确档、无剩余主源快速结算、应急探测成功/失败/冷却/429 排除、`bitrate$0/$1` 早拒与 `?bitrate=1` 不误杀。
+  - 更新 `test/audit/e-extra.js`：L3 旧断言「熔断期外呼=0」改为「首轮允许一次应急外呼 + 30s 内再请求外呼=0 + 冷却后半开恢复」；FAULT4b 旧断言「熔断后立即不再外呼」改为「首轮应急一次后 `after2===after` 且 state=open」；实跑 **92/0**。`test/stress-round4.js` V5b 旧断言「冷却期外呼=0」改为「全冷却首次允许 1 次应急探测（`c0+1`）」，V 组 **138/0**。
+  - `package.json` `test` 链接入 `v1015-mechanisms.js`（70 个脚本）。
+- **验证**：`npm run build` 产出 553463 bytes / 11544 行；`node test/audit/v1015-mechanisms.js` **10/0**；`node test/audit/e-extra.js` **92/0**；`npm test` 全量通过；`verify:bundle`、`manifest:check`、`source-inventory --check`、`self-check`、`docs-audit` 硬失败 0；`test:stress` **S12/0 + T14/0 + V138/0（164/0）**；`test:mutation --full --strict` **22 killed / 0 survived**。
+- **文档同步**：README、CHANGELOG、DEV_GUIDE、ARCHITECTURE、ITERATION_ROADMAP、TESTING、AUDIT_MATRIX、READTHROUGH 与 App 仓 `docs/MUSIC_SOURCE_GUIDE.md` 同步。
+- **备注**：本地单提交（未推送）；不改源名单/链序/默认开关；不涉及 App 运行时。
+
 ## v10.14.1 — ADTS AAC 12 秒试听识别修复（2026-12-27，本地提交）
 
 **范围**：复现并修复真机截图《后海里没有海 (DJ河马版)》何小北在「酷我音乐 · 念心 MCP / FLAC」只播 12 秒且无「试听」标的问题。只改 `src/core/08-media-parse.js` / `08-media.js` / `15-verify.js` 与 `test/audit/nianxin-preview-floor.js`；不新增登记源、端点、域名或配置键，不改链序与默认开关。契约不变：**19 登记 / 19 上链 / 0 观察，默认开启 16**；端点 34；HostKeeper 26 规则；产物 `lx-source.js` **549676 bytes / 11488 行**，`@version 10.14.1`。

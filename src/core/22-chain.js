@@ -34,6 +34,12 @@ const TRANSIENT_QUALITY_SKIP_CODES = new Set([
   ERROR_CODES.SERVER_ERROR,
 ]);
 
+// v10.15.0（拾光/杰翔机制吸收）：整档候选都因瞬态熔断/摘除被挡时，低频放一个健康最优源做应急探测。
+// 只允许 open/resolve-dead/play-dead；限流 429、用户关闭、默认关闭、能力/档位短路不参与。
+const EMERGENCY_ESCAPE_REASONS = new Set(["open", "resolve-dead", "play-dead"]);
+const EMERGENCY_PROBE_COOLDOWN_MS = 30000;
+const emergencyProbeAt = new Map();
+
 async function tryCrossPlatformFallback(primaryPlatform, songInfo, quality, primaryErr, traceId, cancelToken = null) {
   throwIfCanceled(cancelToken);
   // au（Audius）没有跨平台兜底语义：主平台失败就直接失败，绝不向其他平台发搜索请求
@@ -266,6 +272,7 @@ async function getUrlWithFallback(platform, songInfo, quality, cancelToken = nul
     // 这里不再二次过滤，避免短路配置被两处各判一次。
     const chainAll = sortChainByHealth(buildSourceChain(platform, selectedQuality, songInfo), selectedQuality);
     let chain = chainAll;
+    let emergencyProbe = false;
     // 2026-12-23（拾光吸收）：本轮已因网络/超时/限流失败的源，非末档不再重试，把预算留给新候选；
     // 末档（128k 保底）保持全候选，避免把临时网络失败误当成本轮无解。
     if (!isLast && transientFailedSources.size) {
@@ -316,23 +323,38 @@ async function getUrlWithFallback(platform, songInfo, quality, cancelToken = nul
           return e.eligible ? null : { id: h.id, reason: e.reason, code: e.code, untilMs: e.untilMs };
         })
         .filter(Boolean);
-      const chosen = skipped.find(s => s.code === ERROR_CODES.RATE_LIMIT || s.code === "RATE_LIMITED") || skipped[0];
-      if (chosen) {
-        const untilText = chosen.untilMs ? `，至 ${chosen.untilMs}` : "";
-        // 限流是唯一需要把失败码升级成 RATE_LIMIT 的跳过原因；其余本地保护态
-        // （熔断/摘除/冷却/档位短路）沿用 NETWORK_ERROR 代表码，避免改变既有调用方契约。
-        const isRateLimited = chosen.code === ERROR_CODES.RATE_LIMIT || chosen.code === "RATE_LIMITED";
-        const code = isRateLimited ? ERROR_CODES.RATE_LIMIT : ERROR_CODES.NETWORK_ERROR;
-        if (["rate-limited", "open", "half-open", "resolve-dead", "play-dead", "preview_cooldown", "quality-short-circuit"].includes(chosen.reason)) {
-          localProtect = true;
+      // v10.15.0：全冷却应急探测——只从瞬态原因里选一个健康最优源，每平台 30s 最多一次。
+      const nowProbe = Date.now();
+      const escapeCandidates = skipped.filter(s => EMERGENCY_ESCAPE_REASONS.has(s.reason) && SOURCE_HANDLERS[s.id]);
+      const lastProbe = emergencyProbeAt.get(platform) || 0;
+      if (escapeCandidates.length && nowProbe - lastProbe >= EMERGENCY_PROBE_COOLDOWN_MS) {
+        const best = sortChainByHealth(escapeCandidates.map(x => SOURCE_HANDLERS[x.id]), q)[0];
+        if (best) {
+          emergencyProbeAt.set(platform, nowProbe);
+          emergencyProbe = true;
+          chain = [best];
+          logWarn(`[应急探测] ${platform} ${q} 全档候选处于瞬态保护（${escapeCandidates.map(x => x.id + ":" + x.reason).join(",")}），低频尝试 ${best.id}`);
         }
-        errors.push(`[${q}] 无可用音源（${chosen.id}: ${chosen.reason}${untilText}）`);
-        details.push({ source: chosen.id, quality: q, code, reason: `无可用音源：${chosen.reason}` });
-        noteAttempt(code, "weak");
-      } else {
-        errors.push(`[${q}] 无可用音源`);
       }
-      continue;
+      if (!emergencyProbe) {
+        const chosen = skipped.find(s => s.code === ERROR_CODES.RATE_LIMIT || s.code === "RATE_LIMITED") || skipped[0];
+        if (chosen) {
+          const untilText = chosen.untilMs ? `，至 ${chosen.untilMs}` : "";
+          // 限流是唯一需要把失败码升级成 RATE_LIMIT 的跳过原因；其余本地保护态
+          // （熔断/摘除/冷却/档位短路）沿用 NETWORK_ERROR 代表码，避免改变既有调用方契约。
+          const isRateLimited = chosen.code === ERROR_CODES.RATE_LIMIT || chosen.code === "RATE_LIMITED";
+          const code = isRateLimited ? ERROR_CODES.RATE_LIMIT : ERROR_CODES.NETWORK_ERROR;
+          if (["rate-limited", "open", "half-open", "resolve-dead", "play-dead", "preview_cooldown", "quality-short-circuit"].includes(chosen.reason)) {
+            localProtect = true;
+          }
+          errors.push(`[${q}] 无可用音源（${chosen.id}: ${chosen.reason}${untilText}）`);
+          details.push({ source: chosen.id, quality: q, code, reason: `无可用音源：${chosen.reason}` });
+          noteAttempt(code, "weak");
+        } else {
+          errors.push(`[${q}] 无可用音源`);
+        }
+        continue;
+      }
     }
     // v8.10.3：分档 deadline —— 单档 = min(该档预算, 剩余总预算)；
     // 末档保底 floor 允许突破总预算（否则前两档吃满预算时末档 0ms 必败 → 点歌无声），
@@ -346,9 +368,9 @@ async function getUrlWithFallback(platform, songInfo, quality, cancelToken = nul
       : qBudget;
     if (chain.length) attemptedQualities.add(q);
     const raceDeadline = Date.now() + budget;
-    logDebug(`[${platform}][${q}] 音源链: ${chain.map(h => h.id).join(">")} (按健康排序)，预算 ${Math.round(raceDeadline - Date.now())}ms${isLast ? '（末档保底，可溢出总预算至' + Math.round((totalBudgetMs + floorMs) / 1000) + 's）' : ''}`);
+    logDebug(`[${platform}][${q}] 音源链: ${chain.map(h => h.id).join(">")} (按健康排序)，预算 ${Math.round(raceDeadline - Date.now())}ms${isLast ? '（末档保底，可溢出总预算至' + Math.round((totalBudgetMs + floorMs) / 1000) + 's）' : ''}${emergencyProbe ? ' [应急探测]' : ''}`);
     try {
-      const raceRes = await fallbackRace(chain, platform, songInfo, selectedQuality, raceDeadline);
+      const raceRes = await fallbackRace(chain, platform, songInfo, selectedQuality, raceDeadline, emergencyProbe ? { escapeProbe: true } : undefined);
       const { url, source } = raceRes;
       // v8.10.3：缓存槽必须与"实交付音质"一致——旧实现用请求音质的 key 写实交付音质的值，
       // 导致请求 flac 实给 128k 时，这条 128k 被存进 flac 槽并按 128k 的 6h TTL 生效，

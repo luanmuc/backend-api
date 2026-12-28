@@ -2,6 +2,8 @@
 // v9.10.0 业务层 · 20-race-first（竞速首胜：分批启动 / 搜索匹配等待 ID 匹配 / 预算硬截止 / 取消落败）
 // v9.15.0：移除静态 verified 优先；改为 matchMode="search" 源即使先成功也只做候选，
 //          在 raceMatchWaitMs 窗口内等待尚未结束/尚未启动的 ID 匹配源，避免跨平台搜索兜底抢答。
+// v10.15.0（墨澜/拾光/杰翔机制吸收）：实际交付档低于请求档的结果也只做候选，
+//          在窗口内等待仍在飞/尚未启动的同档 ID 源，避免 128k 抢跑本可交付的 FLAC。
 // 从 19-dispatch 按职责拆出：纯并发竞速调度，不读写熔断/健康账本；由 19-dispatch 再导出。
 // ============================================================
 const { ERROR_CODES } = require("./02-error-codes.js");
@@ -38,10 +40,19 @@ function raceFirst(launchers, opts = {}) {
     const primaryTotal = launchers.filter(isPrimaryLauncher).length;
     let batchTimer = null;
     let candidate = null;
+    let candidateRank = -1;
     let waiter = null;
     let budgetTimer = null;
     const errs = [];
     const total = launchers.length;
+    const publicResult = (res, url, source) => {
+      const out = { url, source: source || "" };
+      if (res && typeof res === "object") {
+        if (res.deliveredQuality) out.deliveredQuality = res.deliveredQuality;
+        if (typeof res.exactQuality === "boolean") out.exactQuality = res.exactQuality;
+      }
+      return out;
+    };
     const settle = (val) => {
       if (settled) return;
       settled = true;
@@ -75,17 +86,21 @@ function raceFirst(launchers, opts = {}) {
           if (settled) return;
           const url = (res && typeof res === "object" && res.url) ? res.url : res;
           const source = (res && typeof res === "object" && res.source) ? res.source : ((h && h.id) || "");
-          logDebug(`[竞速] 候选成功: 源=${source || "未知"} matchMode=${isPrimary ? "id" : "search"}`);
-          if (isPrimary) return settle({ url, source: source || "" });
-          // 搜索匹配先成功：只保存候选，给仍在飞/尚未启动的 ID 匹配源一个窗口。
-          if (!candidate) {
-            candidate = { url, source: source || "" };
-            const primaryRemaining = primaryPending > 0 || primaryStarted < primaryTotal;
-            if (matchWaitMs > 0 && primaryRemaining) {
-              waiter = setTimeout(() => { waiter = null; if (!settled && candidate) settle(candidate); }, matchWaitMs);
-            } else {
-              settle(candidate);
-            }
+          const exactQuality = !(res && typeof res === "object" && res.exactQuality === false);
+          // 排序：ID 身份优先，其次实交付档：ID+精确档(3) > ID+降档(2) > 搜索+精确档(1) > 搜索+降档(0)。
+          // 只有 ID+精确档可以直接首胜；其余先做候选，给能交同档的主源留窗口。
+          const rank = (isPrimary ? 2 : 0) + (exactQuality ? 1 : 0);
+          logDebug(`[竞速] 候选成功: 源=${source || "未知"} matchMode=${isPrimary ? "id" : "search"} 实交付档=${exactQuality ? "精确" : "降档"}`);
+          const settledResult = publicResult(res, url, source);
+          if (rank === 3) return settle(settledResult);
+          if (rank <= candidateRank) return;
+          candidate = settledResult;
+          candidateRank = rank;
+          const primaryRemaining = primaryPending > 0 || primaryStarted < primaryTotal;
+          if (matchWaitMs > 0 && primaryRemaining) {
+            if (!waiter) waiter = setTimeout(() => { waiter = null; if (!settled && candidate) settle(candidate); }, matchWaitMs);
+          } else {
+            settle(candidate);
           }
         },
         (e) => {
