@@ -1,5 +1,24 @@
 # 版本历史（CHANGELOG）
 
+## v10.17.0 — 机制吸收：fish_music kg 备援 + 杰翔咪咕 H5 v2.4 兜底 + URL 最小清洗/限定 HTTPS（2026-12-31，本地提交）
+
+**范围**：吸收 fish_music（大鱼吃小鱼）v1.10.5 与杰翔音乐源 v2.5.0 中可落地且已实测的 4 项机制；不整体接入任何第三方脚本，不引入登录 Cookie、内嵌 key 或裸 IP 通道，不新增登记源/配置键，不改默认开关。契约不变：**19 登记 / 19 上链 / 0 观察，默认开启 16**；端点 **34→37**；HostKeeper 生成 **26→27** 规则（新增 `music.haitangw.cc`，HostKeeper 既有 `*.haitangw.cc` 通配已覆盖）；产物 `lx-source.js` **571865 bytes / 11882 行**，`@version 10.17.0`。
+
+- **长青海棠 kg 备援**：
+  - `src/handlers/shared.js` 新增 `CHANGQING_KG_URLS`（主 `https://musicapi.haitangw.net/music/kg_song_kw.php?type=json&id={id}&level={level}`、备 `https://music.haitangw.cc/music/kg_song_kw.php?...`）与 `CHANGQING_KG_LEVEL`（128k→standard、320k→exhigh、flac→lossless）。
+  - `src/handlers/changqingVip.js` 新增 `resolveChangqingKgHash`（hash/mainHash/songId/songmid/id/songId/rid）、`changqingKgBodyErrorCode`（429→RATE_LIMIT、≥500→SERVER_ERROR、其余 NOT_FOUND）、`changqingKgGetUrl`；`changqingGetUrl` 支持 `kg`；回显 `data.hash || data.rid` 与请求 hash 大小写不敏感一致、歌名/歌手匹配，不匹配抛 `SONG_MISMATCH` 不切备主机；仅网络/超时/5xx 切备主机；URL 过 `HTTP_URL_REGEX` + `upgradeToHttps` + 试听片段预检。
+  - `src/providers/changqingVip.js` 平台改 `["kw","kg"]`、链位 `{kw:6, kg:6}`、endpoints 3 条、reviewAt 2026-12-31；`scripts/endpoint-registry.js` 增 2 条 kg param 端点。
+- **咪咕官方 H5 v2.4 加密响应兜底**：
+  - `src/handlers/shared.js` 新增 `MIGU_H5_LISTEN_API`、`MIGU_H5_SECURE_KEY`；`src/handlers/miguOfficial.js` 新增 `miguH5DeviceId`、`miguExtractH5Url`（支持对象或加密 Buffer；magic `0xAB 0xCD 0x01`，按 `(cipher + t - key[i%len]) & 0xff` 解密，percent-encode→decodeURIComponent→JSON.parse→`data.url`）、`miguH5FallbackGetUrl`（H5 请求头 + `binary:true` + 0 重试）；PC listen 返回 code=000000 但无 out 且请求 `128k` 时尝试，失败吞错保留原 NOT_FOUND；320k/flac/flac24bit 不走 H5。`runtime.js` re-export `toBytes`。
+  - `src/providers/miguOfficial.js` reviewAt 2026-12-31、endpoints 增 H5 URL；`scripts/endpoint-registry.js` 增 1 条 H5 param 端点。
+- **交付 URL 最小清洗 + 限定 CDN HTTPS**：
+  - `src/core/07-net.js` 新增 `HTTPS_UPGRADE_HOST_RE` 与 `normalizeDeliverableUrl`：trim、`/\u0026/gi`→`&`、`/\&/g`→`&`、`/\$([A-Za-z_][\w-]*=)/g`→`&$1`，仅 host 去端口后匹配 `(?:^|\.)(?:kuwo\.cn|music\.126\.net)$` 时 `http://`→`https://`；保留查询串，不截断签名参数。
+  - `src/core/19-dispatch.js` `validateUrl(url, sourceName)` 空值判断后调用 `normalizeDeliverableUrl`，再用 `HTTP_URL_REGEX` 校验并返回清洗结果。
+- **回归与文档**：
+  - 新增 `test/audit/v1017-sources.js`（V1017-1~8，**8/0**）：规格/链序、kg 三档与主备切换、缺 hash/档位/换源错歌/空链、H5 binary 解密兜底、320k 不调用 H5、坏加密响应拒绝、URL 清洗、统一 validateUrl。
+  - 更新 `test/audit/v101-sources.js` kg 默认链期待（末尾增 `changqingVip`）、`test/audit/v1013-sources.js` 端点 37、`test/audit/f-repo.js` W5 端点 37、`test/fixtures/chain-golden.json` 版本与 kg 链、`docs/TESTING.md` 75 入口/72 脚本；`package.json` test 链接入 `v1017-sources.js`。
+- **验证**：`node test/audit/v1017-sources.js` **8/0**；`npm test` 全量通过（含 `v1017-sources` 8/0、`anchors-contract` 19/0、冒烟/审计/压力）；`node scripts/verify-bundle.js` **8 passed / 0 failed**；`npm run api-surface` E0 契约面一致；`npm run inventory` 通过；`node scripts/self-check.js` 通过；`node scripts/docs-audit.js --dry-run` **硬失败 0**；`bash scripts/v9-gate.sh --group fast` 通过；`node scripts/equiv-snapshot.js --fast --sample 5` 120 例差异 0；`node test/candidate-audit-test.js` **6/0**；`node scripts/probe.js --selftest-duration` **4/4**；`npm run test:mutation -- --full --strict` **22 killed / 0 survived（100%）**；产物 `571865 bytes / 11882 行`。
+
 ## v10.16.0 — 机制吸收：体积一致性校验 + 加密容器/试听早拒 + URL 过期感知缓存 TTL + 精确试听词根（2026-12-29，本地提交）
 
 **范围**：吸收第三方音源（洛雪大佬 22 脚本反混淆分析）中筛选出的 4 项处理机制，只改 `src/core/07-net.js` / `09-match.js` / `15-verify.js` / `19-dispatch.js` / `05-verdict.js` 与新增审计测试；不新增登记源、端点、域名或配置键，不改链序/默认开关/契约。契约不变：**19 登记 / 19 上链 / 0 观察，默认开启 16**；端点 34；HostKeeper 26 规则；产物 `lx-source.js` **561032 bytes / 11696 行**，`@version 10.16.0`。

@@ -1,4 +1,4 @@
-// changqingVip: 长青海棠（kw-only；wy 上游 404 已下线）
+// changqingVip: 长青海棠（kw + kg 备援；wy 上游 404 已下线）
 
 module.exports = {
   "id": "changqingVip",
@@ -6,10 +6,12 @@ module.exports = {
   "lifecycle": "active",
   "defaultEnabled": true,
   "platforms": [
-    "kw"
+    "kw",
+    "kg"
   ],
   "chain": {
-    "kw": 6
+    "kw": 6,
+    "kg": 6
   },
   "upstreamGroup": "changqing-haitang",
   "auth": "none",
@@ -32,9 +34,9 @@ module.exports = {
   "minQuality": null,
   "maxQualityByPlatform": null,
   "identityStrict": false,
-  "reviewAt": "2026-12-20",
+  "reviewAt": "2026-12-31",
   "reviewEveryDays": 30,
-  "note": "v10.3.1：kw 走 /music/kw.php（standard/higher/lossless，302 落 M500/M800/F000，上限 flac）；wy 主备 JSON 接口 2026-12-23 实测 404 已删除平台声明与链位",
+  "note": "v10.17.0：kw 走 /music/kw.php（standard/higher/lossless，上限 flac）；新增 kg 备援 /music/kg_song_kw.php?type=json&id={hash}&level=standard|exhigh|lossless 主备双主机（musicapi.haitangw.net / music.haitangw.cc），实测 128k/320k/flac 均可出链（flac 真 FLAC 206）；校验回显 hash/歌名/歌手，不交付换源错歌；wy 上游 404 已下线",
   "probe": {
     "tier": "secondary",
     "quality": "128k",
@@ -50,7 +52,9 @@ module.exports = {
     }
   },
   "endpoints": [
-    "https://musicapi.haitangw.net/music/kw.php?type=mp3&id={id}&level={level}"
+    "https://musicapi.haitangw.net/music/kw.php?type=mp3&id={id}&level={level}",
+    "https://musicapi.haitangw.net/music/kg_song_kw.php?type=json&id={id}&level={level}",
+    "https://music.haitangw.cc/music/kg_song_kw.php?type=json&id={id}&level={level}"
   ],
   "faultDomain": "haitangw",
   "order": 7,

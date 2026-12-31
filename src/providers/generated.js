@@ -461,7 +461,9 @@ module.exports = {
       "https://nmsublist.kuwo.cn/mobi.s"
     ],
     "changqingVip": [
-      "https://musicapi.haitangw.net/music/kw.php?type=mp3&id={id}&level={level}"
+      "https://musicapi.haitangw.net/music/kw.php?type=mp3&id={id}&level={level}",
+      "https://musicapi.haitangw.net/music/kg_song_kw.php?type=json&id={id}&level={level}",
+      "https://music.haitangw.cc/music/kg_song_kw.php?type=json&id={id}&level={level}"
     ],
     "qingliangTx": [
       "https://music.lzmhhh.com/api/music/url",
@@ -479,7 +481,8 @@ module.exports = {
     ],
     "miguOfficial": [
       "https://app.c.nf.migu.cn/MIGUM2.0/v1.0/content/search_all.do",
-      "https://app.c.vip.migu.cn/MIGUM3.0/strategy/pc/listen/v1.0"
+      "https://app.c.vip.migu.cn/MIGUM3.0/strategy/pc/listen/v1.0",
+      "https://app.c.nf.migu.cn/strategy/listen-url/h5/v2.4"
     ],
     "qishuiFallback": [
       "https://yy.kxwa.top/lx/api/qs.php",
@@ -532,6 +535,7 @@ module.exports = {
     "metingapi.nanorocky.top",
     "molan.guoyue2010.cn",
     "music.163.com",
+    "music.haitangw.cc",
     "music.lzmhhh.com",
     "music.nxinxz.com",
     "musicapi.haitangw.net",

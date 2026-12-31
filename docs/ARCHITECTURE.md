@@ -1,7 +1,9 @@
 # 架构与调用链（ARCHITECTURE）
 
-> 单文件聚合音源：`lx-source.js`（11696 行 / 561032 bytes，v10.16.0）在 App 的 QuickJS 沙箱里运行，不是 Node。
+> 单文件聚合音源：`lx-source.js`（11882 行 / 571865 bytes，v10.17.0）在 App 的 QuickJS 沙箱里运行，不是 Node。
 > 本文只讲**边界、调用顺序、状态机**；逐段职责见 [`DEV_GUIDE.md`](./DEV_GUIDE.md)，历史取舍见 [`AUDIT_RESULTS.md`](./AUDIT_RESULTS.md)。
+
+> **v10.17.0 机制吸收（2026-12-31，本地未推送）**：①长青海棠 `changqingVip` 增 `kg` 平台/kg6 链位：海阔天空 `kg_song_kw.php` 主备双主机（`musicapi.haitangw.net`→`music.haitangw.cc`，仅网络/5xx 切换），128k/320k/flac→standard/exhigh/lossless，校验回显 hash/歌名/歌手防换源错歌；②咪咕官方 `miguOfficial` 增 H5 `strategy/listen-url/h5/v2.4` 加密二进制响应兜底（`0xAB 0xCD 0x01` + 固定 key 解密），仅 PC listen 无 url 且请求 128k 时尝试，高音质不降格；③`07-net.normalizeDeliverableUrl` 统一清洗转义 URL（`\u0026`/`\&`/`$param=`，保留签名 query），仅 `.kuwo.cn`/`.music.126.net` 升 HTTPS，`19-dispatch.validateUrl` 统一调用；端点 34→37、HostKeeper 26→27 规则（新增 `music.haitangw.cc`）；新增 `v1017-sources.js` 8/0；产物 571865 bytes / 11882 行，`@version 10.17.0`，契约 19/19/0、默认开启 16。
 
 > **v10.16.0 机制吸收（2026-12-29，本地未推送）**：①体积一致性校验——`15-verify` 交付判定先按 `totalBytes*8/时长/1000<24kbps` 拒严重截断，再按实际交付档从 `meta._qualitys`/`_types` 取期望体积，低于 `expected - max(2MB,25%)` 判 `TRUNCATED_MEDIA`（strong）；②加密容器/精确试听早拒——`19-dispatch` 探针前拒 `mflac*/mgg*/qmc*/tkm/mmp4/kgma?/ofl(_en)?` 与 `action=decrypt`（`NOT_AUDIO`）、精确试听词根（`previewUrlPreFilter=true` 时 `PREVIEW_FRAGMENT`），不全局封 mp3/m4a；③URL 过期感知缓存——`07-net` 解析显式 `expires/expire/exp/deadline` 与未来≤24h 的 `time/ts/t`，缓存 TTL 收敛到 `min(档位 TTL, 剩余)`，≤30s/过期不缓存；④`09-match` 精确试听词根补充。新增 `v1016-mechanisms.js` 12/0；产物 561032 bytes / 11696 行，`@version 10.16.0`，19 源/34 端点/26 HostKeeper 规则不变。
 

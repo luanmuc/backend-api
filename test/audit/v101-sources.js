@@ -209,14 +209,14 @@ async function recAsync(id, name, fn) {
   await recAsync('V101-4', '链序契约：qishuiFallback 默认关闭不入链（v10.6.0）；手动开启后 kg 链 kugouOfficial→suyinKuwo→qishuiFallback→xinghaiBackend；tx flac24bit 含 luoyueTx', async () => {
     // v10.6.0：qishuiFallback 默认关闭，默认 kg 链不包含它；开启后恢复原链序与探针
     const kgDefault = mod.buildSourceChain('kg', '128k').map(h => h.id);
-    assert.deepStrictEqual(kgDefault, ['kugouOfficial', 'suyinKuwo', 'xinghaiBackend']);
+    assert.deepStrictEqual(kgDefault, ['kugouOfficial', 'suyinKuwo', 'xinghaiBackend', 'changqingVip']);
     const prevToggle = mod.runtimeToggles.qishuiFallback;
     mod.runtimeToggles.qishuiFallback = true;
     try {
       const kg128 = mod.buildSourceChain('kg', '128k').map(h => h.id);
-      assert.deepStrictEqual(kg128, ['kugouOfficial', 'suyinKuwo', 'qishuiFallback', 'xinghaiBackend']);
+      assert.deepStrictEqual(kg128, ['kugouOfficial', 'suyinKuwo', 'qishuiFallback', 'xinghaiBackend', 'changqingVip']);
       const kgFlac = mod.buildSourceChain('kg', 'flac').map(h => h.id);
-      assert.deepStrictEqual(kgFlac, ['kugouOfficial', 'suyinKuwo', 'qishuiFallback', 'xinghaiBackend']);
+      assert.deepStrictEqual(kgFlac, ['kugouOfficial', 'suyinKuwo', 'qishuiFallback', 'xinghaiBackend', 'changqingVip']);
       const qf = mod.buildProbeConfig().qishuiFallback;
       assert.deepStrictEqual(qf.probes.map(p => p.quality), ['flac', '128k']);
     } finally {

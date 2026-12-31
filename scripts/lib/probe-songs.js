@@ -31,7 +31,7 @@ const SONGS = {
   // v9.9：mg 改用咪咕官方可实测的《海阔天空》/Beyond（contentId 600914000002098075 + copyrightId 6005751RNVE）
   mg: { name: '海阔天空', singer: 'Beyond', album: '', duration: 324830, interval: 325, songmid: '600914000002098075', id: '600914000002098075', copyrightId: '6005751RNVE' },
   // v9.9：kg 改用真实酷狗 FileHash（《海阔天空》/Beyond，基础 hash 可出全曲 16/24bit），并补 id
-  kg: { name: '海阔天空', singer: 'Beyond', album: '', duration: 324860, interval: 325, hash: 'C41E80A18D1448FA47086372999C7F43', songmid: 'C41E80A18D1448FA47086372999C7F43', id: 'C41E80A18D1448FA47086372999C7F43' },
+  kg: { name: '海阔天空', singer: 'Beyond', album: '', duration: 324860, interval: 325, hash: 'C41E80A18D1448FA47086372999C7F43', songmid: 'C41E80A18D1448FA47086372999C7F43', id: 'C41E80A18D1448FA47086372999C7F43', songId: 'C41E80A18D1448FA47086372999C7F43', rid: 'C41E80A18D1448FA47086372999C7F43' },
   // R80：Audius 只有 mp3，QJpGKw（YAN MI - HELLO，192s）为实测可流式曲；
   // qRgvP 实测 is_streamable=false（/stream 404），不可当探针。songmid 与 id 同值，供 audiusGetUrl 读取。
   au: { name: 'HELLO', singer: 'YAN MI', album: '', duration: 192000, interval: 192, songmid: 'QJpGKw', id: 'QJpGKw' },

@@ -1,6 +1,6 @@
 {
-  "version": "10.16.0",
-  "sourceHead": "3a4cb7c",
+  "version": "10.17.0",
+  "sourceHead": "584a624",
   "platforms": {
     "kw": {
       "128k": [
@@ -124,19 +124,22 @@
         "kugouOfficial",
         "suyinKuwo",
         "qishuiFallback",
-        "xinghaiBackend"
+        "xinghaiBackend",
+        "changqingVip"
       ],
       "320k": [
         "kugouOfficial",
         "suyinKuwo",
         "qishuiFallback",
-        "xinghaiBackend"
+        "xinghaiBackend",
+        "changqingVip"
       ],
       "flac": [
         "kugouOfficial",
         "suyinKuwo",
         "qishuiFallback",
-        "xinghaiBackend"
+        "xinghaiBackend",
+        "changqingVip"
       ],
       "flac24bit": [
         "xinghaiBackend"

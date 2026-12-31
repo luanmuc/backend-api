@@ -1,6 +1,6 @@
-# 源登记表（v10.11.0）
+# 源登记表（v10.17.0）
 
-> 单一真相：运行时 `PROVIDER_CONTRACT` / `SOURCE_HANDLERS`。本表由 `scripts/source-inventory.js` 校验；任何增删源先改契约，再同步本表。v10.11.0 不新增源，修复源本体通读确认的 B1~B12 与 7 项次级风险（固定 ID 探针、分片时长、交付验真/取消、跨平台与 half-open 并发、统计口径等），预算维持 19 登记 / 19 上链 / 0 观察、默认开启 16。
+> 单一真相：运行时 `PROVIDER_CONTRACT` / `SOURCE_HANDLERS`。本表由 `scripts/source-inventory.js` 校验；任何增删源先改契约，再同步本表。v10.17.0 仍 19 登记 / 19 上链 / 0 观察、默认开启 16；`changqingVip` 增 `kg` 平台/kg6 链位（海阔天空主备双主机 + 回显 hash/歌名/歌手校验），`miguOfficial` 增 H5 v2.4 加密响应 128k 兜底（高音质不走 H5），端点 37 / HostKeeper 27 规则。
 
 ## 预算
 
@@ -23,12 +23,12 @@
 | 3 | `kuwoOfficial` | 酷我官方直连 | active | kw | kw5 | kuwo-official | none | 128k | 官方接口全链路 https（search/antiserver/nmobi）；`reviewAt 2026-12-22 / 90天` |
 | 4 | `xinghaiBackend` | 星海后端 | active | kw/wy/kg | kw2, wy7, kg5 | xinghai-backend | none | flac24bit（kw 上限 flac） | v9.13（2026-12-20）扩 wy/kg：官方域 `yy.kxwa.top/lx/api/`，wy flac24bit→master 192kHz/24bit、kg flac24bit→hires 44.1kHz/24bit（`mainHash`）、kw 上限 flac；tx 403 不接；429→RATE_LIMIT；同域 `/lx/api/` 也承载 `qishuiFallback` 的 qs 取链 |
 | 5 | `helloworldKw` | helloworld(kw) | active | kw | kw4 | kuwo-convert | none | flac | **v10.13.0（2026-12-25 实测）**：`https://nmobi.kuwo.cn/mobi.s` 主通道（旧 APK 参数）+ `https://nmsublist.kuwo.cn/mobi.s` 同厂官方第二主机备援（新版 APK 参数 `kwplayer_ar_8.5.5.0_keluze.apk`）；两通道均 `convert_url_with_sign`，128k/320k/flac 规格一致（实测 4,317,292 / 10,792,943 / 55,397,039B），主通道失败或 410 不可播才切，主通道 `LINK_EXPIRED` 归因优先保留、取消不切备援；已停服 htw `resolve-url` 不复活；可能只给片段，靠验真闸门 |
-| 6 | `changqingVip` | 长青海棠 | active | kw | kw6 | changqing-haitang | none | flac | **v10.3.1**：wy 主备 `wy_song_kw.php` 均 404，收口 kw-only（删 wy 平台/链位/档位声明）；kw 走 `https://musicapi.haitangw.net/music/kw.php`（standard/higher/lossless 302→M500/M800/F000，上限 flac） |
+| 6 | `changqingVip` | 长青海棠 | active | kw/kg | kw6, kg6 | changqing-haitang | none | flac | **v10.17.0（2026-12-31 实测）**：kw 沿用 `https://musicapi.haitangw.net/music/kw.php`（standard/higher/lossless，上限 flac）；**新增 kg 备援** `kg_song_kw.php?type=json&id={hash}&level=standard\|exhigh\|lossless` 主备双主机 `musicapi.haitangw.net`/`music.haitangw.cc`（仅网络/5xx 切备），海阔天空 128k/320k/flac 实测可出链（flac 真 `fLaC` 32.88MB），校验回显 hash/歌名/歌手防换源错歌；wy 上游 404 已下线 |
 | 7 | `qingliangTx` | 晴亮(tx) | active | tx | tx2 | qingliang-tx | none | 320k | 主线路 `music.lzmhhh.com` 401 NEED_PASS（实测不可匿名用）；v10.3.1 起命中 `LINK_EXPIRED` 后进程内冷却 10min 直走备用 `api.xunhuisi.store/API/QQMusic/Song.php`，冷却到期再探主域 |
 | 8 | `luoyueTx` | 落月(tx) | active | tx | tx3 | vkeys-luoyue | none | flac24bit | **v10.1（2026-12-22 实测）**：`api.vkeys.cn/music/tencent/song/link` 增 flac24bit→quality=14（192kHz/24bit FLAC，《晴天》~187MB），flac 仍用 quality=10（44.1kHz/24bit 55.4MB）；quality=13 实测 44.1/16 不接；只接 v3，v2 geturl 只给 960KB 片段；复核 2026-12-22 窗口 60 天 |
 | 9 | `audius` | Audius | active | au | au1 | audius | none | 320k | `api.audius.co/v1`，免 key；`is_streamable` 校验 + `/stream` 302→206 audio/mpeg；au 独立平台（仅 mp3） |
 | 10 | `nianxinMcp` | 念心MCP | active | wy/kw | wy2, kw7 | nianxin-mcp | none | flac24bit（kw 上限 flac） | **v10.12.0（2026-12-25 实测复核）**：收口为 wy/kw（原 tx/kg 因 128k 档 404 移出链与 handler；tx/kg 其余档虽可用但链上缺 128k 档）。wy 沿用 `mcp.nianxinxz.com/share/ceshi/wy.php`（128/320/flac/flac24bit 四档整曲，5.2/13.0/32.5/112.3MB）；kw 走旧直链 `music.nxinxz.com/kw.php?id={rid}&level=standard\|exhigh\|lossless&type=mp3`（128/flac 整曲，320 偶发 76,766B/12s 试听由验真闸门拦截；kw 上限 flac，不接 flac24bit）；mg.php 空 body 不接入 |
-| 11 | `miguOfficial` | 咪咕官方 | active | mg | mg1 | migu-official | none | flac24bit | **v9.9（2026-12-18 实测）**：`app.c.vip.migu.cn/MIGUM3.0/strategy/pc/listen/v1.0`（Channel 014X031）取 PQ 后按请求档位替换路径：320k→`标清高清/MP3_320_16_Stero`，flac→`歌曲下载/flac`，flac24bit→`歌曲下载/flac_24bit`；海阔天空/起风了/晴天Live 四档 206；VIP 受限无 url；搜索 `content/search_all.do` 补 copyrightId |
+| 11 | `miguOfficial` | 咪咕官方 | active | mg | mg1 | migu-official | none | flac24bit | **v10.17.0（2026-12-31 实测）**：PC `app.c.vip.migu.cn/MIGUM3.0/strategy/pc/listen/v1.0`（Channel 014X031）取 PQ 后按请求档位替换路径：320k→`标清高清/MP3_320_16_Stero`，flac→`歌曲下载/flac`，flac24bit→`歌曲下载/flac_24bit`；PC 返回 `code=000000` 但无 url 的免费曲（晴天/孤勇者/夜曲等）由 H5 `app.c.nf.migu.cn/strategy/listen-url/h5/v2.4` 加密二进制响应解密兜底，**仅 128k**（实测三 toneFlag 均只回 PQ/128k，路径改写 404；高音质先 PC + 降档链）；VIP 受限曲仍无 url；搜索 `content/search_all.do` 补 copyrightId |
 | 12 | `qishuiFallback` | 汽水兜底 | active | kw/wy/tx/mg/kg | kw10, wy9, tx6, mg3, kg4 | xinghai-qs | none | flac | **v10.13.0（2026-12-25 实测）**：qs.php 搜索命中后优先走 molan 网关 `http://molan.guoyue2010.cn/qishui2.php?id={trackId}&quality={Q08|Q06|Q02}` + 请求头 `key: molan`（128k=Q08/higher、320k=Q06/highest、flac=Q02/lossless；严格校验 code=0/playable!=false/encrypted!=true/actual_quality/URL 后 HTTPS 返回，CDN douyinstatic）；失败回落原 **qs.php 取链**（128k/320k，`/lx/api/?source=qs`）或 **官方 WAV 分支**（flac：`track_v2` 校验 `track.id` → `api-vehicle.volcengine.com` codec_type=6 取 `data.video_list[].main_url`，44.1kHz/16bit 57,924,324B）；同一 track 跨搜索镜像不重复打 molan、取消不回落；flac 失败不回落 320k AAC；同名未命中 `noRetryHost` 不重复 zrcdy；v10.6.0 起 `defaultEnabled:false` 保持 |
 | 13 | `kuwoStream` | 酷我高音质 | active | kw | kw9 | kwstream | none | flac24bit | **v9.9（2026-12-18 实测）**：`http://175.27.166.236:8928/kwstream?id=&level=&stream=1`，仅 master(192kHz/24bit FLAC)/atmos_plus(6ch 44.1/16)/atmos(2ch 44.1/16)；128k/320k/flac 参数 400；handler 逐档 `Range bytes=0-0` 找 206；127/320 请求由外层回填实际 flac/flac24bit |
 | 14 | `cxzjaWy` | CXZJA 网易 | active | wy | wy11 | cxzja-wy | optional | flac | **v9.14（2026-12-20 实测）**：`https://api.cxzja.cn/api/wymusic?token=…&mode=json&rid={wyid}&br={standard\|exhigh\|lossless}`；128k 5.2MB mp3 / 320k 13MB mp3 / flac 32.5MB FLAC 44.1kHz/16bit（206 出 126 CDN）；hires 同 lossless 不映射 flac24bit；**v10.2 补：429/511/514 统一归一 RATE_LIMIT；2026-12-22 实测上游返 514 今日上限**；上游公开 token 失效需复核 |
@@ -38,6 +38,8 @@
 | 18 | `baimusicWy` | baimusic 网易 | active | wy | wy14 | baimusic-wy | none | flac | **v10.2（2026-12-22 实测）**：墨澜 v2.4.1 新增 wy 主接口 `http://106.55.0.102/baimusic/musicurl.php?source=wy&musicId={wyid}&quality={128k\|320k\|flac}` 返回 `code=0` + `music.126.net` 直链（Range 206 音频流）；`flac24bit` 实测回退 128k mp3 不映射、`master` 未验真不映射；前置校验仅接受 `music.126.net` 并拒绝 `d1.music.126.net/dmusic/`；接口为明文 HTTP 裸 IP，仅作 wy 链尾候选；复核 2026-12-22 |
 | 19 | `yunmgeKw` | 云萌阁酷我 | active | kw | kw11 | yunmge-kw | optional | flac | **v10.3.1 补充**：511/517/429/508/514→`RATE_LIMIT`，503/530→`SERVER_ERROR`；**v10.3（2026-12-23 实测）**：`https://api.yunmge.com/api/song_kuwo?token=…&name={歌名 歌手}&n=1&num=10`（必须按 name 查询，不能传 id 直查；1 req/s 限流 code 511）；晴天 228908 / 七里香 94237 / 稻香 440613 / 海阔天空 5886682 实测 128k 4.8-5.2MB、320k 12-13MB、flac 32.8-35.8MB 真 `fLaC` 全曲（Range 206）；只接 128k/320k/flac，`4000kflac/hires` 同 flac 或 209MB 异常魔数不映射；返回 `song_id` 必须等于请求 rid，并校验歌名/歌手/时长 ±5s；上游 HTTP 链升级 HTTPS；token 来自公开脚本可能失效；复核 2026-12-23 |
 
+> **v10.17.0 变更**：`changqingVip` 增 `kg` 平台/kg6 链位（kg 链尾：`changqingVip`），`miguOfficial` 增 H5 v2.4 128k 兜底；端点 34→37（+changqing kg 主备、+migu H5），HostKeeper 生成 26→27 规则（新增 `music.haitangw.cc`，既有 `*.haitangw.cc` 通配已覆盖）；契约仍 19/19/0、默认开启 16。
+>
 > **v10.7.0 变更**：`nianxinMcp` 增 kw 平台与 kw7 链位（wy/tx/kg 通道不变），kw 上限 flac；端点登记 31→32、HostKeeper 23→24（新增 `music.nxinxz.com`）；契约仍 19/19/0、默认开启 16。
 >
 > **v10.6.0 变更**：登记/链位不变；`qishuiFallback` 默认关闭（defaultEnabled=false，能力保留可手动开启），默认开启 17→16、默认关闭 3（qishuiFallback/cxzjaWy/yunmgeKw）。
@@ -46,7 +48,7 @@
 >
 > **v10.4.0 退役（6 源）**：`suyin163`、`huibq`、`juheTx`、`ikun`（原 active，长期关闭）、`suyinQQ`、`suyinMigu`（原 probation，长期 404/502）已从登记表、链位、探测与生成物移除；`cxzjaWy`/`yunmgeKw` 改凭据源默认关闭（`__lxSourceConfig` 注入 token）。
 
-## 平台链（v10.7.0 golden，全 active 开着口径；默认关闭源运行期不进链）
+## 平台链（v10.17.0 golden，全 active 开着口径；默认关闭源运行期不进链）
 
 | 平台 | 128k 链 | 320k 链 | flac 链 | flac24bit 链 |
 |---|---|---|---|---|
@@ -54,7 +56,7 @@
 | wy | nianxinMcp → wyOuter → suyinKuwo → xinghaiBackend → qishuiFallback → cxzjaWy → bileizhenWy → nanorockyWy → baimusicWy | nianxinMcp → suyinKuwo → xinghaiBackend → qishuiFallback → cxzjaWy → bileizhenWy → nanorockyWy → baimusicWy | nianxinMcp → suyinKuwo → xinghaiBackend → qishuiFallback → cxzjaWy → bileizhenWy → nanorockyWy → baimusicWy | nianxinMcp → xinghaiBackend → bileizhenWy → nanorockyWy |
 | tx | suyinKuwo → qingliangTx → luoyueTx → qishuiFallback | suyinKuwo → qingliangTx → luoyueTx → qishuiFallback | suyinKuwo → luoyueTx → qishuiFallback | luoyueTx |
 | mg | miguOfficial → suyinKuwo → qishuiFallback | miguOfficial → suyinKuwo → qishuiFallback | miguOfficial → suyinKuwo → qishuiFallback | miguOfficial |
-| kg | kugouOfficial → suyinKuwo → qishuiFallback → xinghaiBackend | kugouOfficial → suyinKuwo → qishuiFallback → xinghaiBackend | kugouOfficial → suyinKuwo → qishuiFallback → xinghaiBackend | xinghaiBackend |
+| kg | kugouOfficial → suyinKuwo → qishuiFallback → xinghaiBackend → changqingVip | kugouOfficial → suyinKuwo → qishuiFallback → xinghaiBackend → changqingVip | kugouOfficial → suyinKuwo → qishuiFallback → xinghaiBackend → changqingVip | xinghaiBackend |
 | au | audius | audius | —（仅 mp3） | —（仅 mp3） |
 
 > **v10.12.0 变更**：`nianxinMcp` 收口 wy/kw，tx/kg 移出 platforms/chain/handler；tx 链变为 `suyinKuwo → qingliangTx → luoyueTx → qishuiFallback`（flac24bit 仅 `luoyueTx`），kg 链变为 `kugouOfficial → suyinKuwo → qishuiFallback → xinghaiBackend`（flac24bit 仅 `xinghaiBackend`）。
@@ -156,7 +158,7 @@ v9.9（2026-12-18）起 mg/kg 已接入原生源 + 汽水 qs 兜底，缺口解�
 
 本仓所有源用到的域名，必须同步登记在 HostKeeper 的内置放行清单 `allow-default.list`（仓库 `luanmuc/hostkeeper`，`v1.1.1` 起随包分发）。HostKeeper 按后缀通配匹配，因此新增源时按“域名族”登记，而不是逐个域名登记。
 
-当前登记清单（v9.14 新增 `api.cxzja.cn` / `api.bileizhen.top` / `metingapi.nanorocky.top`；v10.3 新增 `api.yunmge.com`；v10.7.0 新增 `music.nxinxz.com`；v10.13.0 新增 `molan.guoyue2010.cn`，`nmsublist.kuwo.cn` 由既有 `*.kuwo.cn` 覆盖；生成清单 26 条域名规则；v10.2 的 `baimusicWy` 为裸 IP `106.55.0.102`，HostKeeper 只支持域名，生成清单不新增域名规则，裸 IP 记入 `rawIpEndpoints`），对应 `src/providers/*` 与 `src/core/25-handlers.js` 中的全部外部端点：
+当前登记清单（v9.14 新增 `api.cxzja.cn` / `api.bileizhen.top` / `metingapi.nanorocky.top`；v10.3 新增 `api.yunmge.com`；v10.7.0 新增 `music.nxinxz.com`；v10.13.0 新增 `molan.guoyue2010.cn`，`nmsublist.kuwo.cn` 由既有 `*.kuwo.cn` 覆盖；生成清单 27 条域名规则（v10.17.0 新增 `music.haitangw.cc`，`*.haitangw.cc` 已在 HostKeeper `allow-default.list` 通配放行；v10.2 的 `baimusicWy` 为裸 IP `106.55.0.102`，HostKeeper 只支持域名，生成清单不新增域名规则，裸 IP 记入 `rawIpEndpoints`），对应 `src/providers/*` 与 `src/core/25-handlers.js` 中的全部外部端点：
 
 | 类别 | 规则 |
 |---|---|
@@ -166,7 +168,7 @@ v9.9（2026-12-18）起 mg/kg 已接入原生源 + 汽水 qs 兜底，缺口解�
 
 维护要求：
 
-- **新增源**：先把域名补进 `allow-default.list`，再重跑 HostKeeper 的 `check.sh`（当前断言规则数 ≥ 26，v10.13.0 为 26 条）。
+- **新增源**：先把域名补进 `allow-default.list`，再重跑 HostKeeper 的 `check.sh`（当前断言规则数 ≥ 26；v10.17.0 生成清单 27 条，HostKeeper `allow-default.list` 36 条已含 `*.haitangw.cc`）。
 - **退役源**：规则可保留（代价极低），避免上游复活时还要回滚两边。
 - **通配边界**：`*.kuwo.cn` 只覆盖子域，不会放行 `notkuwo.cn` —— 逐级剥离前缀匹配，同名子串不误伤。
 - **不要指望它修网络故障**：放行清单只防“被拦截列表误杀”，App 侧连接失败、DNS、代理等问题不在其覆盖范围。

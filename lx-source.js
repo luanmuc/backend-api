@@ -1,7 +1,7 @@
 /*!
  * @name 豆包定制[聚合音源]
- * @description v10.16.0 机制吸收：体积一致性校验 + 加密容器早拒 + 过期感知缓存 + 精确试听词根（19 登记源 / 19 上链 / 0 观察）
- * @version 10.16.0 机制吸收：体积一致性校验 + 加密容器早拒 + 过期感知缓存 + 精确试听词根
+ * @description v10.17.0 机制吸收：fish kg 备援 + 咪咕 H5 v2.4 兜底 + URL 清洗/限定 HTTPS（19 登记源 / 19 上链 / 0 观察）
+ * @version 10.17.0 机制吸收：fish kg 备援 + 咪咕 H5 v2.4 兜底 + URL 清洗/限定 HTTPS
  * @author 豆包定制
  */
 var __lxSourceBundle = (() => {
@@ -510,7 +510,9 @@ var __lxSourceBundle = (() => {
             "https://nmsublist.kuwo.cn/mobi.s"
           ],
           "changqingVip": [
-            "https://musicapi.haitangw.net/music/kw.php?type=mp3&id={id}&level={level}"
+            "https://musicapi.haitangw.net/music/kw.php?type=mp3&id={id}&level={level}",
+            "https://musicapi.haitangw.net/music/kg_song_kw.php?type=json&id={id}&level={level}",
+            "https://music.haitangw.cc/music/kg_song_kw.php?type=json&id={id}&level={level}"
           ],
           "qingliangTx": [
             "https://music.lzmhhh.com/api/music/url",
@@ -528,7 +530,8 @@ var __lxSourceBundle = (() => {
           ],
           "miguOfficial": [
             "https://app.c.nf.migu.cn/MIGUM2.0/v1.0/content/search_all.do",
-            "https://app.c.vip.migu.cn/MIGUM3.0/strategy/pc/listen/v1.0"
+            "https://app.c.vip.migu.cn/MIGUM3.0/strategy/pc/listen/v1.0",
+            "https://app.c.nf.migu.cn/strategy/listen-url/h5/v2.4"
           ],
           "qishuiFallback": [
             "https://yy.kxwa.top/lx/api/qs.php",
@@ -581,6 +584,7 @@ var __lxSourceBundle = (() => {
           "metingapi.nanorocky.top",
           "molan.guoyue2010.cn",
           "music.163.com",
+          "music.haitangw.cc",
           "music.lzmhhh.com",
           "music.nxinxz.com",
           "musicapi.haitangw.net",
@@ -846,7 +850,7 @@ var __lxSourceBundle = (() => {
 
   var require_config = __commonJS({
     "src/core/02-config.js"(exports, module) {
-      var SOURCE_VERSION = true ? "10.16.0" : "10.16.0";
+      var SOURCE_VERSION = true ? "10.17.0" : "10.17.0";
       var DEFAULT_PROBE_SONG_POOL = ["\u6674\u5929", "\u6D77\u9614\u5929\u7A7A", "\u7A3B\u9999", "\u9752\u82B1\u74F7", "\u4E03\u91CC\u9999", "\u591C\u66F2", "\u540E\u6765", "\u5149\u5E74\u4E4B\u5916", "\u6F14\u5458", "\u5E73\u51E1\u4E4B\u8DEF", "\u6210\u90FD", "\u5C0F\u5E78\u8FD0"];
       function normalizeProbeSongPool(value) {
         if (!Array.isArray(value)) return null;
@@ -1691,6 +1695,17 @@ var __lxSourceBundle = (() => {
         if (!url || typeof url !== "string") return url;
         return url.replace(/^http:\/\//i, "https://");
       }
+      var HTTPS_UPGRADE_HOST_RE = /(?:^|\.)(?:kuwo\.cn|music\.126\.net)$/i;
+      function normalizeDeliverableUrl(url) {
+        if (!url || typeof url !== "string") return url;
+        let s = url.trim().replace(/\\+u0026/gi, "&").replace(/\\&/g, "&").replace(/\$([A-Za-z_][\w-]*=)/g, "&$1");
+        const m = /^http:\/\/([^/?#]+)(?=[/?#]|$)/i.exec(s);
+        if (m) {
+          const host = m[1].split(":")[0].toLowerCase();
+          if (HTTPS_UPGRADE_HOST_RE.test(host)) s = "https://" + s.slice(7);
+        }
+        return s;
+      }
       function buildCacheKey(prefix, songInfo, quality = "") {
         var _a, _b;
         const id = (songInfo == null ? void 0 : songInfo.id) || (songInfo == null ? void 0 : songInfo.songmid) || (songInfo == null ? void 0 : songInfo.hash) || (songInfo == null ? void 0 : songInfo.rid) || "";
@@ -1754,6 +1769,7 @@ var __lxSourceBundle = (() => {
         MOBILE_UA_POOL,
         __uaCounter,
         upgradeToHttps,
+        normalizeDeliverableUrl,
         HTTP_URL_REGEX,
         buildQueryString,
         successCache,
@@ -4409,10 +4425,12 @@ var __lxSourceBundle = (() => {
         "lifecycle": "active",
         "defaultEnabled": true,
         "platforms": [
-          "kw"
+          "kw",
+          "kg"
         ],
         "chain": {
-          "kw": 6
+          "kw": 6,
+          "kg": 6
         },
         "upstreamGroup": "changqing-haitang",
         "auth": "none",
@@ -4435,9 +4453,9 @@ var __lxSourceBundle = (() => {
         "minQuality": null,
         "maxQualityByPlatform": null,
         "identityStrict": false,
-        "reviewAt": "2026-12-20",
+        "reviewAt": "2026-12-31",
         "reviewEveryDays": 30,
-        "note": "v10.3.1\uFF1Akw \u8D70 /music/kw.php\uFF08standard/higher/lossless\uFF0C302 \u843D M500/M800/F000\uFF0C\u4E0A\u9650 flac\uFF09\uFF1Bwy \u4E3B\u5907 JSON \u63A5\u53E3 2026-12-23 \u5B9E\u6D4B 404 \u5DF2\u5220\u9664\u5E73\u53F0\u58F0\u660E\u4E0E\u94FE\u4F4D",
+        "note": "v10.17.0\uFF1Akw \u8D70 /music/kw.php\uFF08standard/higher/lossless\uFF0C\u4E0A\u9650 flac\uFF09\uFF1B\u65B0\u589E kg \u5907\u63F4 /music/kg_song_kw.php?type=json&id={hash}&level=standard|exhigh|lossless \u4E3B\u5907\u53CC\u4E3B\u673A\uFF08musicapi.haitangw.net / music.haitangw.cc\uFF09\uFF0C\u5B9E\u6D4B 128k/320k/flac \u5747\u53EF\u51FA\u94FE\uFF08flac \u771F FLAC 206\uFF09\uFF1B\u6821\u9A8C\u56DE\u663E hash/\u6B4C\u540D/\u6B4C\u624B\uFF0C\u4E0D\u4EA4\u4ED8\u6362\u6E90\u9519\u6B4C\uFF1Bwy \u4E0A\u6E38 404 \u5DF2\u4E0B\u7EBF",
         "probe": {
           "tier": "secondary",
           "quality": "128k",
@@ -4453,7 +4471,9 @@ var __lxSourceBundle = (() => {
           }
         },
         "endpoints": [
-          "https://musicapi.haitangw.net/music/kw.php?type=mp3&id={id}&level={level}"
+          "https://musicapi.haitangw.net/music/kw.php?type=mp3&id={id}&level={level}",
+          "https://musicapi.haitangw.net/music/kg_song_kw.php?type=json&id={id}&level={level}",
+          "https://music.haitangw.cc/music/kg_song_kw.php?type=json&id={id}&level={level}"
         ],
         "faultDomain": "haitangw",
         "order": 7,
@@ -4769,9 +4789,9 @@ var __lxSourceBundle = (() => {
         "minQuality": null,
         "maxQualityByPlatform": null,
         "identityStrict": false,
-        "reviewAt": "2026-12-18",
+        "reviewAt": "2026-12-31",
         "reviewEveryDays": 30,
-        "note": "v9.9\uFF082026-12-18 \u5B9E\u6D4B\uFF09\uFF1APC listen v1.0\uFF08Channel 014X031\uFF09\u53D6 PQ \u540E\u8DEF\u5F84\u66FF\u6362 HQ/SQ/ZQ24\uFF1B\u6D77\u9614\u5929\u7A7A/\u8D77\u98CE\u4E86/\u6674\u5929Live \u56DB\u6863 206\uFF1BVIP \u53D7\u9650\u66F2\u65E0 url\uFF1B\u641C\u7D22\u7528 content/search_all.do \u8865 copyrightId",
+        "note": "v10.17.0\uFF08\u6770\u7FD4 v2.5.0 \u5438\u6536\uFF09\uFF1APC listen v1.0\uFF08Channel 014X031\uFF09\u53D6 PQ \u540E\u8DEF\u5F84\u66FF\u6362 HQ/SQ/ZQ24\uFF1BPC \u8FD4\u56DE code=000000 \u4F46\u65E0 url \u7684\u514D\u8D39\u66F2\uFF08\u6674\u5929/\u5B64\u52C7\u8005/\u591C\u66F2\u7B49\uFF09\u7531 H5 listen-url v2.4 \u52A0\u5BC6\u4E8C\u8FDB\u5236\u89E3\u5BC6\u515C\u5E95\uFF0C\u4EC5 128k\uFF08H5 \u5B9E\u6D4B\u53EA\u56DE PQ/128k\uFF0C\u8DEF\u5F84\u6539\u5199 404\uFF0C\u9AD8\u97F3\u8D28\u5148\u8D70 PC+\u964D\u7EA7\u94FE\uFF09\uFF1BVIP \u53D7\u9650\u66F2\u4ECD\u65E0 url\uFF1B\u641C\u7D22\u7528 content/search_all.do \u8865 copyrightId",
         "probe": {
           "tier": "core",
           "quality": "128k",
@@ -4788,7 +4808,8 @@ var __lxSourceBundle = (() => {
         },
         "endpoints": [
           "https://app.c.nf.migu.cn/MIGUM2.0/v1.0/content/search_all.do",
-          "https://app.c.vip.migu.cn/MIGUM3.0/strategy/pc/listen/v1.0"
+          "https://app.c.vip.migu.cn/MIGUM3.0/strategy/pc/listen/v1.0",
+          "https://app.c.nf.migu.cn/strategy/listen-url/h5/v2.4"
         ],
         "faultDomain": "migu-official",
         "order": 15,
@@ -6116,7 +6137,7 @@ var __lxSourceBundle = (() => {
       var { verifyDelivery } = require_verify();
       var { deliveryConfidenceMap, getDeliveryMeta, setDeliveryMeta } = require_chain_misc();
       var { qualityRank, getHashOrMid } = require_match();
-      var { HTTP_URL_REGEX } = require_net();
+      var { HTTP_URL_REGEX, normalizeDeliverableUrl } = require_net();
       var { CODE_HINT, CODE_RANK, extractErrorCode, classifyQualityFailureCode, isPreviewCooldownActive } = require_verdict();
       var { createCancelToken, throwIfCanceled, raceWithCancel } = require_cancel();
       var { recordHealthEvent, healthTraceOf } = require_events();
@@ -6462,8 +6483,9 @@ var __lxSourceBundle = (() => {
       }
       function validateUrl(url, sourceName) {
         if (!url || typeof url !== "string" || !url.trim()) throw new Error(`${ERROR_CODES.NOT_FOUND}: ${sourceName}\u8FD4\u56DE\u7A7AURL`);
-        if (!HTTP_URL_REGEX.test(url.trim())) throw new Error(`${ERROR_CODES.PARAM_ERROR}: ${sourceName}\u975E\u6CD5URL\u683C\u5F0F`);
-        return url.trim();
+        const cleaned = normalizeDeliverableUrl(url);
+        if (!cleaned || !HTTP_URL_REGEX.test(cleaned.trim())) throw new Error(`${ERROR_CODES.PARAM_ERROR}: ${sourceName}\u975E\u6CD5URL\u683C\u5F0F`);
+        return cleaned.trim();
       }
       function recordSuccess(sourceId, duration, quality, opts = {}) {
         const b = getBreaker(sourceId);
@@ -8223,7 +8245,7 @@ var __lxSourceBundle = (() => {
       var { getUrlWithFallback } = require_chain();
       var { ERROR_CODES } = require_error_codes();
       var { HTTP_URL_REGEX, TIMEOUT_CONFIG, getMobileUserAgent, httpRequest, httpRequestWithRetry, upgradeToHttps, RETRY_TIMES } = require_net();
-      var { assertDeliverableUrl, isAudioPlayable, notAudioError } = require_media();
+      var { assertDeliverableUrl, isAudioPlayable, notAudioError, toBytes } = require_media();
       var { getHashOrMid, isPreviewFragmentUrl, normalizeDurationSec, titleMatch, artistMatch } = require_match();
       var { HELLOWORLD_KW_CONVERT_API, HELLOWORLD_KW_CONVERT_FALLBACK_API, IKUN_API, JUHE_API, XINGHAI_BACKEND_APIS } = require_vendors();
       var { USER_CONFIG, cfg } = require_config();
@@ -8232,7 +8254,7 @@ var __lxSourceBundle = (() => {
       var { kuwoOfficialGetUrl } = require_kuwo_official();
       var { PROVIDER_AUTH, PROVIDER_LIFECYCLE } = require_provider_meta();
       var { getQQSongId } = require_suyin_qq();
-      module.exports = { wrapExecute, getUrlWithFallback, ERROR_CODES, HTTP_URL_REGEX, TIMEOUT_CONFIG, getMobileUserAgent, httpRequest, httpRequestWithRetry, upgradeToHttps, RETRY_TIMES, assertDeliverableUrl, isAudioPlayable, notAudioError, getHashOrMid, isPreviewFragmentUrl, normalizeDurationSec, titleMatch, artistMatch, HELLOWORLD_KW_CONVERT_API, HELLOWORLD_KW_CONVERT_FALLBACK_API, IKUN_API, JUHE_API, XINGHAI_BACKEND_APIS, USER_CONFIG, cfg, createTemplateVipSource, suyinGetUrl, suyinKuwoGetUrl, kuwoOfficialGetUrl, PROVIDER_AUTH, PROVIDER_LIFECYCLE, getQQSongId };
+      module.exports = { wrapExecute, getUrlWithFallback, ERROR_CODES, HTTP_URL_REGEX, TIMEOUT_CONFIG, getMobileUserAgent, httpRequest, httpRequestWithRetry, upgradeToHttps, RETRY_TIMES, assertDeliverableUrl, isAudioPlayable, notAudioError, toBytes, getHashOrMid, isPreviewFragmentUrl, normalizeDurationSec, titleMatch, artistMatch, HELLOWORLD_KW_CONVERT_API, HELLOWORLD_KW_CONVERT_FALLBACK_API, IKUN_API, JUHE_API, XINGHAI_BACKEND_APIS, USER_CONFIG, cfg, createTemplateVipSource, suyinGetUrl, suyinKuwoGetUrl, kuwoOfficialGetUrl, PROVIDER_AUTH, PROVIDER_LIFECYCLE, getQQSongId };
     }
   });
 
@@ -8242,6 +8264,11 @@ var __lxSourceBundle = (() => {
       var { USER_CONFIG, wrapExecute, getUrlWithFallback, ERROR_CODES, HTTP_URL_REGEX, TIMEOUT_CONFIG, getMobileUserAgent, httpRequest, httpRequestWithRetry, upgradeToHttps, RETRY_TIMES, assertDeliverableUrl, isAudioPlayable, notAudioError, getHashOrMid, isPreviewFragmentUrl, normalizeDurationSec, titleMatch, artistMatch, HELLOWORLD_KW_CONVERT_API, HELLOWORLD_KW_CONVERT_FALLBACK_API, IKUN_API, JUHE_API, XINGHAI_BACKEND_APIS, cfg, createTemplateVipSource, suyinGetUrl, suyinKuwoGetUrl, kuwoOfficialGetUrl, PROVIDER_AUTH, PROVIDER_LIFECYCLE, getQQSongId } = require_runtime();
       var PROVIDER_QUALITY_ORDER = ["128k", "320k", "flac", "flac24bit"];
       var CHANGQING_KW_URL_TEMPLATE = "https://musicapi.haitangw.net/music/kw.php?type=mp3&id={id}&level={level}";
+      var CHANGQING_KG_URLS = [
+        "https://musicapi.haitangw.net/music/kg_song_kw.php?type=json&id={id}&level={level}",
+        "https://music.haitangw.cc/music/kg_song_kw.php?type=json&id={id}&level={level}"
+      ];
+      var CHANGQING_KG_LEVEL = { "128k": "standard", "320k": "exhigh", flac: "lossless" };
       var XINGHAI_BACKEND_QUALITY = {
         kw: { "128k": "128k", "320k": "320k", flac: "flac", flac24bit: "flac" },
         wy: { "128k": "128k", "320k": "320k", flac: "flac", flac24bit: "master" },
@@ -8260,6 +8287,8 @@ var __lxSourceBundle = (() => {
       var NIANXIN_MCP_LEVELS = { "128k": "standard", "320k": "exhigh", flac: "lossless", flac24bit: "jymaster" };
       var MIGU_SEARCH_API = "https://app.c.nf.migu.cn/MIGUM2.0/v1.0/content/search_all.do";
       var MIGU_LISTEN_API = "https://app.c.vip.migu.cn/MIGUM3.0/strategy/pc/listen/v1.0";
+      var MIGU_H5_LISTEN_API = "https://app.c.nf.migu.cn/strategy/listen-url/h5/v2.4";
+      var MIGU_H5_SECURE_KEY = "Jk8qzuePiJ1qE3mDYhLQ3T73DtDoAhLP";
       var QISHUI_QS_SEARCH_API = "https://yy.kxwa.top/lx/api/qs.php";
       var QISHUI_QS_HOSTS = ["yy.kxwa.top", "zrcdy.dpdns.org"];
       var QISHUI_QS_QUALITY = { "128k": "higher", "320k": "highest" };
@@ -8378,7 +8407,7 @@ var __lxSourceBundle = (() => {
       function qsNormText(v) {
         return String(v || "").replace(/[\s()\[\]（）【】·\-_.,!！，。、'"“”‘’~～:：;；/\\|]/g, "").toLowerCase();
       }
-      module.exports = { qsNormText, PROVIDER_QUALITY_ORDER, CHANGQING_KW_URL_TEMPLATE, XINGHAI_BACKEND_QUALITY, QINGLIANG_TX_TIMEOUT_MS, LUOYUE_TX_API, LUOYUE_TX_QUALITY, LUOYUE_TX_TIMEOUT_MS, AUDIUS_API, AUDIUS_APP_NAME, AUDIUS_TIMEOUT_MS, WY_OUTER_API, NIANXIN_MCP_BASE, NIANXIN_KW_BASE, NIANXIN_MCP_LEVELS, MIGU_SEARCH_API, MIGU_LISTEN_API, QISHUI_QS_SEARCH_API, QISHUI_QS_HOSTS, QISHUI_QS_QUALITY, QISHUI_MOLAN_API, QISHUI_MOLAN_QUALITY, QISHUI_MOLAN_EXPECT, QISHUI_MOLAN_TIMEOUT_MS, QISHUI_MOLAN_UA, QISHUI_TRACK_V2_API, QISHUI_VEHICLE_API, QISHUI_OFFICIAL_TIMEOUT_MS, KUGOU_SEARCH_API, KUGOU_TRACKER_API, KUGOU_TIMEOUT_MS, KUGOU_QUALITY_FIELD, KUGOU_QUALITY_PRIV, QISHUI_OFFICIAL_UA, KUWOSTREAM_API, KUWOSTREAM_LEVELS, CXZJA_WY_API, CXZJA_WY_LEVEL, BILEIZHEN_WY_API, BILEIZHEN_WY_LEVEL, NANOROCKY_WY_API, NANOROCKY_WY_BR, BAIMUSIC_WY_API, BAIMUSIC_WY_QUALITY, YUNMGE_KW_API, YUNMGE_KW_LABEL, HELLOWORLD_KW_BR, assertProviderPlatform, previewFragmentError, resolveTxSongMid, suyinPlatformProvider, resolveWyExtraSongId, isWyCdnDirectUrl, resolveKwSongRid, providerQualitys, HUIBQ_API, resolveColdStartTimeout, isHuibqFailMsg, QINGLIANG_TX_URL, QINGLIANG_TX_BACKUP_URL, trialMarkOf, HUIBQ_FAIL_MSG_REGEX };
+      module.exports = { qsNormText, PROVIDER_QUALITY_ORDER, CHANGQING_KW_URL_TEMPLATE, CHANGQING_KG_URLS, CHANGQING_KG_LEVEL, XINGHAI_BACKEND_QUALITY, QINGLIANG_TX_TIMEOUT_MS, LUOYUE_TX_API, LUOYUE_TX_QUALITY, LUOYUE_TX_TIMEOUT_MS, AUDIUS_API, AUDIUS_APP_NAME, AUDIUS_TIMEOUT_MS, WY_OUTER_API, NIANXIN_MCP_BASE, NIANXIN_KW_BASE, NIANXIN_MCP_LEVELS, MIGU_SEARCH_API, MIGU_LISTEN_API, MIGU_H5_LISTEN_API, MIGU_H5_SECURE_KEY, QISHUI_QS_SEARCH_API, QISHUI_QS_HOSTS, QISHUI_QS_QUALITY, QISHUI_MOLAN_API, QISHUI_MOLAN_QUALITY, QISHUI_MOLAN_EXPECT, QISHUI_MOLAN_TIMEOUT_MS, QISHUI_MOLAN_UA, QISHUI_TRACK_V2_API, QISHUI_VEHICLE_API, QISHUI_OFFICIAL_TIMEOUT_MS, KUGOU_SEARCH_API, KUGOU_TRACKER_API, KUGOU_TIMEOUT_MS, KUGOU_QUALITY_FIELD, KUGOU_QUALITY_PRIV, QISHUI_OFFICIAL_UA, KUWOSTREAM_API, KUWOSTREAM_LEVELS, CXZJA_WY_API, CXZJA_WY_LEVEL, BILEIZHEN_WY_API, BILEIZHEN_WY_LEVEL, NANOROCKY_WY_API, NANOROCKY_WY_BR, BAIMUSIC_WY_API, BAIMUSIC_WY_QUALITY, YUNMGE_KW_API, YUNMGE_KW_LABEL, HELLOWORLD_KW_BR, assertProviderPlatform, previewFragmentError, resolveTxSongMid, suyinPlatformProvider, resolveWyExtraSongId, isWyCdnDirectUrl, resolveKwSongRid, providerQualitys, HUIBQ_API, resolveColdStartTimeout, isHuibqFailMsg, QINGLIANG_TX_URL, QINGLIANG_TX_BACKUP_URL, trialMarkOf, HUIBQ_FAIL_MSG_REGEX };
     }
   });
 
@@ -8585,18 +8614,100 @@ var __lxSourceBundle = (() => {
 
   var require_changqingVip2 = __commonJS({
     "src/handlers/changqingVip.js"(exports, module) {
-      var { createTemplateVipSource, ERROR_CODES } = require_runtime();
-      var { CHANGQING_KW_URL_TEMPLATE } = require_shared();
+      var { createTemplateVipSource, ERROR_CODES, httpRequestWithRetry, TIMEOUT_CONFIG, getMobileUserAgent, HTTP_URL_REGEX, upgradeToHttps, isPreviewFragmentUrl, titleMatch, artistMatch } = require_runtime();
+      var { CHANGQING_KW_URL_TEMPLATE, CHANGQING_KG_URLS, CHANGQING_KG_LEVEL } = require_shared();
       var changqingKwGetUrl = createTemplateVipSource(CHANGQING_KW_URL_TEMPLATE, /kw\.php/, "\u957F\u9752");
+      function resolveChangqingKgHash(songId, songInfo, label) {
+        const info = songInfo || {};
+        const vals = [info.hash, info.mainHash, songId, info.songmid, info.id, info.songId, info.rid];
+        for (const v of vals) {
+          if (v !== void 0 && v !== null && String(v).trim() !== "") return String(v).trim();
+        }
+        throw new Error(`${ERROR_CODES.PARAM_ERROR}: ${label}\u7F3A\u5C11kg hash`);
+      }
+      function changqingKgBodyErrorCode(body) {
+        var _a;
+        const code = Number(body && ((_a = body.code) != null ? _a : body.status));
+        if (code === 429) return ERROR_CODES.RATE_LIMIT;
+        if (code >= 500) return ERROR_CODES.SERVER_ERROR;
+        return ERROR_CODES.NOT_FOUND;
+      }
+      async function changqingKgGetUrl(platform, songId, quality, songInfo, cancelToken = null) {
+        const q = String(quality || "128k").toLowerCase();
+        const level = CHANGQING_KG_LEVEL[q];
+        if (!level) throw new Error(`${ERROR_CODES.PARAM_ERROR}: \u957F\u9752\u6D77\u68E0kg\u4E0D\u652F\u6301\u97F3\u8D28 ${q}`);
+        const hash = resolveChangqingKgHash(songId, songInfo, "\u957F\u9752\u6D77\u68E0kg");
+        const info = songInfo || {};
+        let lastErr = null;
+        for (let i = 0; i < CHANGQING_KG_URLS.length; i++) {
+          const isLast = i === CHANGQING_KG_URLS.length - 1;
+          const url = CHANGQING_KG_URLS[i].replace("{id}", encodeURIComponent(hash)).replace("{level}", encodeURIComponent(level));
+          try {
+            const res = await httpRequestWithRetry(url, {
+              method: "GET",
+              headers: { "User-Agent": getMobileUserAgent(), "Accept": "application/json" },
+              timeout: TIMEOUT_CONFIG.parse,
+              cancelToken
+            }, isLast ? 1 : 0);
+            let body = res && res.body;
+            if (typeof body === "string") {
+              try {
+                body = JSON.parse(body);
+              } catch (e) {
+                throw new Error(`${ERROR_CODES.SERVER_ERROR}: \u957F\u9752\u6D77\u68E0kg\u8FD4\u56DE\u975EJSON`);
+              }
+            }
+            if (!body || typeof body !== "object") throw new Error(`${ERROR_CODES.SERVER_ERROR}: \u957F\u9752\u6D77\u68E0kg\u8FD4\u56DE\u65E0\u6548`);
+            const code = Number(body.code);
+            if (code !== 200) {
+              const ec = changqingKgBodyErrorCode(body);
+              const e = new Error(`${ec}: \u957F\u9752\u6D77\u68E0kg\u65E0\u53EF\u7528\u94FE\u63A5${body.msg ? `(${String(body.msg).slice(0, 40)})` : ""}`);
+              e.code = ec;
+              throw e;
+            }
+            const data = body.data && typeof body.data === "object" ? body.data : {};
+            const gotHash = String(data.hash || data.rid || "").trim();
+            const mismatchErr = (msg) => {
+              const e = new Error(`${ERROR_CODES.MISMATCH}: ${msg}`);
+              e.code = ERROR_CODES.MISMATCH;
+              return e;
+            };
+            if (gotHash && gotHash.toLowerCase() !== hash.toLowerCase()) {
+              throw mismatchErr(`\u957F\u9752\u6D77\u68E0kg\u8FD4\u56DEhash\u4E0D\u5339\u914D(${gotHash} != ${hash})`);
+            }
+            if (info.name && data.name && !titleMatch(data.name, info.name)) {
+              throw mismatchErr(`\u957F\u9752\u6D77\u68E0kg\u8FD4\u56DE\u6B4C\u540D\u4E0D\u5339\u914D(${data.name})`);
+            }
+            if (info.singer && data.artist && !artistMatch(info.singer, data.artist)) {
+              throw mismatchErr(`\u957F\u9752\u6D77\u68E0kg\u8FD4\u56DE\u6B4C\u624B\u4E0D\u5339\u914D(${data.artist})`);
+            }
+            const raw = String(data.url || "").trim();
+            if (!raw || !HTTP_URL_REGEX.test(raw)) throw new Error(`${ERROR_CODES.NOT_FOUND}: \u957F\u9752\u6D77\u68E0kg\u672A\u8FD4\u56DE\u76F4\u94FE`);
+            const out = upgradeToHttps(raw);
+            if (isPreviewFragmentUrl(out)) throw new Error(`${ERROR_CODES.PREVIEW_FRAGMENT}: \u957F\u9752\u6D77\u68E0kg\u53EA\u8FD4\u56DE\u8BD5\u542C\u7247\u6BB5`);
+            return out;
+          } catch (e) {
+            lastErr = e;
+            if (e && (e.canceled || e.code === ERROR_CODES.CANCELED)) throw e;
+            const mismatch = e && (String(e.code) === ERROR_CODES.MISMATCH || String(e.message || "").startsWith(ERROR_CODES.MISMATCH + ":"));
+            if (mismatch || e && e.code === ERROR_CODES.PREVIEW_FRAGMENT) throw e;
+            if (isLast) throw e;
+            const switchable = e && (e.code === ERROR_CODES.NETWORK_ERROR || e.code === ERROR_CODES.NETWORK_TIMEOUT || e.code === ERROR_CODES.SERVER_ERROR);
+            if (!switchable) throw e;
+          }
+        }
+        throw lastErr || new Error(`${ERROR_CODES.NOT_FOUND}: \u957F\u9752\u6D77\u68E0kg\u4E0D\u53EF\u7528`);
+      }
       async function changqingGetUrl(platform, songId, quality, songInfo, cancelToken = null) {
+        if (platform === "kg") return changqingKgGetUrl(platform, songId, quality, songInfo, cancelToken);
         if (platform !== "kw") {
-          const e = new Error(`${ERROR_CODES.PARAM_ERROR}: \u957F\u9752\u6D77\u68E0\u4EC5\u652F\u6301kw\u5E73\u53F0`);
+          const e = new Error(`${ERROR_CODES.PARAM_ERROR}: \u957F\u9752\u6D77\u68E0\u4EC5\u652F\u6301kw/kg\u5E73\u53F0`);
           e.code = ERROR_CODES.PARAM_ERROR;
           throw e;
         }
         return changqingKwGetUrl(platform, songId, quality, songInfo, cancelToken);
       }
-      module.exports = { changqingKwGetUrl, changqingGetUrl };
+      module.exports = { changqingKwGetUrl, changqingKgGetUrl, changqingGetUrl };
     }
   });
 
@@ -8962,8 +9073,8 @@ var __lxSourceBundle = (() => {
 
   var require_miguOfficial2 = __commonJS({
     "src/handlers/miguOfficial.js"(exports, module) {
-      var { httpRequestWithRetry, getMobileUserAgent, TIMEOUT_CONFIG, titleMatch, artistMatch, normalizeDurationSec, ERROR_CODES } = require_runtime();
-      var { MIGU_SEARCH_API, assertProviderPlatform, MIGU_LISTEN_API } = require_shared();
+      var { httpRequestWithRetry, getMobileUserAgent, TIMEOUT_CONFIG, titleMatch, artistMatch, normalizeDurationSec, ERROR_CODES, toBytes, upgradeToHttps } = require_runtime();
+      var { MIGU_SEARCH_API, assertProviderPlatform, MIGU_LISTEN_API, MIGU_H5_LISTEN_API, MIGU_H5_SECURE_KEY } = require_shared();
       async function miguSearchOnce(keyword, name, singer, wantSec, cancelToken = null) {
         const searchSwitch = encodeURIComponent(JSON.stringify({ song: 1 }));
         const url = `${MIGU_SEARCH_API}?text=${encodeURIComponent(String(keyword))}&pageNo=1&pageSize=12&searchSwitch=${searchSwitch}`;
@@ -9026,6 +9137,74 @@ var __lxSourceBundle = (() => {
         }
         return encodeURI(u).replace(/^http:\/\//i, "https://");
       }
+      function miguH5DeviceId() {
+        let hex = "";
+        for (let i = 0; i < 32; i++) hex += "0123456789abcdef"[Math.floor(Math.random() * 16)];
+        return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`.toUpperCase();
+      }
+      function miguExtractH5Url(body) {
+        if (!body) return "";
+        if (typeof body === "object" && !Array.isArray(body) && body.data && typeof body.data.url === "string") return body.data.url;
+        const bytes = toBytes(body);
+        if (!bytes || bytes.length < 5 || bytes[0] !== 171 || bytes[1] !== 205 || bytes[2] !== 1) return "";
+        const key = [];
+        for (let i = 0; i < MIGU_H5_SECURE_KEY.length; i++) key.push(MIGU_H5_SECURE_KEY.charCodeAt(i) & 255);
+        const t = bytes[3];
+        const out = new Uint8Array(bytes.length - 4);
+        for (let s = 0, c = 4; c < bytes.length; c++, s++) out[s] = bytes[c] + t - key[s % key.length] & 255;
+        let pct = "";
+        for (let i = 0; i < out.length; i++) pct += "%" + (out[i] < 16 ? "0" : "") + out[i].toString(16);
+        let json = "";
+        try {
+          json = decodeURIComponent(pct);
+        } catch (e) {
+          return "";
+        }
+        try {
+          const obj = json ? JSON.parse(json) : null;
+          if (obj && obj.data && typeof obj.data.url === "string") return obj.data.url;
+        } catch (e) {
+        }
+        return "";
+      }
+      async function miguH5FallbackGetUrl(contentId, copyrightId, cancelToken = null) {
+        const query = [
+          "contentId=" + encodeURIComponent(contentId),
+          "copyrightId=" + encodeURIComponent(copyrightId || ""),
+          "resourceType=2",
+          "netType=01",
+          "toneFlag=PQ",
+          "scene=",
+          "lowerQualityContentId=" + encodeURIComponent(contentId)
+        ].join("&");
+        const url = `${MIGU_H5_LISTEN_API}?${query}`;
+        const res = await httpRequestWithRetry(url, {
+          method: "GET",
+          binary: true,
+          headers: {
+            "birth": "h5page",
+            "channel": "014X031",
+            "subchannel": "014X031",
+            "mgm-network-operators": "02",
+            "mgm-user-agent": "",
+            "recommendstatus": "1",
+            "signature": "1",
+            "test": "00",
+            "ua": "Android_migu",
+            "uid": "",
+            "version": "6.8.8",
+            "deviceId": miguH5DeviceId(),
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
+            "Referer": "https://y.migu.cn/",
+            "Accept": "application/json, text/plain, " + String.fromCharCode(42, 47, 42)
+          },
+          timeout: TIMEOUT_CONFIG.parse,
+          cancelToken
+        }, 0);
+        const rawUrl = miguExtractH5Url(res && res.body);
+        if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) throw new Error(`${ERROR_CODES.NOT_FOUND}: \u54AA\u5495H5 v2.4 \u89E3\u5BC6\u540E\u65E0\u64AD\u653E\u5730\u5740`);
+        return upgradeToHttps(rawUrl);
+      }
       async function miguOfficialGetUrl(platform, songId, quality, songInfo, cancelToken = null) {
         var _a;
         assertProviderPlatform(platform, ["mg"], "\u54AA\u5495\u5B98\u65B9\u4EC5\u652F\u6301mg\u5E73\u53F0");
@@ -9054,14 +9233,21 @@ var __lxSourceBundle = (() => {
         }, 1);
         const body = res && res.body;
         const baseUrl = body && body.data && body.data.url;
-        if (!body || String(body.code) !== "000000" || !baseUrl) {
+        let out = "";
+        if (body && String(body.code) === "000000" && baseUrl) out = miguRewriteQualityUrl(baseUrl, quality);
+        if (!out && String(quality || "128k").toLowerCase() === "128k") {
+          try {
+            out = await miguH5FallbackGetUrl(contentId, copyrightId, cancelToken);
+          } catch (e) {
+            if (e && (e.canceled || e.code === ERROR_CODES.CANCELED)) throw e;
+          }
+        }
+        if (!out) {
           throw new Error(`${ERROR_CODES.NOT_FOUND}: \u54AA\u5495\u5B98\u65B9\u672A\u8FD4\u56DE\u53EF\u7528URL${body && body.info ? `(${String(body.info).slice(0, 30)})` : ""}`);
         }
-        const out = miguRewriteQualityUrl(baseUrl, quality);
-        if (!out) throw new Error(`${ERROR_CODES.NOT_FOUND}: \u54AA\u5495\u5B98\u65B9URL\u6539\u5199\u5931\u8D25`);
         return out;
       }
-      module.exports = { miguSearchOnce, miguSearchSong, miguRewriteQualityUrl, miguOfficialGetUrl };
+      module.exports = { miguSearchOnce, miguSearchSong, miguRewriteQualityUrl, miguExtractH5Url, miguH5FallbackGetUrl, miguOfficialGetUrl };
     }
   });
 
@@ -11477,7 +11663,7 @@ var __lxSourceBundle = (() => {
         mediaEnvelope: 2,
         sources: SOURCE_CONFIG
       });
-      logInfo(`\u8C46\u5305\u5B9A\u5236\u805A\u5408\u97F3\u6E90 v10.16.0 \u5DF2\u52A0\u8F7D\uFF0819 \u767B\u8BB0 / 19 \u4E0A\u94FE / 0 \u89C2\u5BDF\uFF0C\u9ED8\u8BA4\u5F00\u542F 16\uFF1BcxzjaWy/yunmgeKw \u53EF\u5728 App \u914D\u7F6E token \u540E\u624B\u52A8\u5F00\u542F\uFF0CqishuiFallback \u9ED8\u8BA4\u5173\u95ED\u53EF\u5728\u6E90\u7BA1\u7406\u624B\u52A8\u5F00\u542F\uFF09\uFF1BProvider Contract + \u751F\u547D\u5468\u671F\u6CBB\u7406 + \u771F\u53D6\u6D88\uFF1B\u5355\u6587\u4EF6\u6784\u5EFA\uFF09\uFF0C\u4E0A\u62A5 ${Object.keys(SOURCE_CONFIG).length} \u4E2A\u97F3\u6E90\uFF08\u5386\u53F2\u7248\u672C\u89C1 docs/CHANGELOG.md\uFF09`);
+      logInfo(`\u8C46\u5305\u5B9A\u5236\u805A\u5408\u97F3\u6E90 v10.17.0 \u5DF2\u52A0\u8F7D\uFF0819 \u767B\u8BB0 / 19 \u4E0A\u94FE / 0 \u89C2\u5BDF\uFF0C\u9ED8\u8BA4\u5F00\u542F 16\uFF1BcxzjaWy/yunmgeKw \u53EF\u5728 App \u914D\u7F6E token \u540E\u624B\u52A8\u5F00\u542F\uFF0CqishuiFallback \u9ED8\u8BA4\u5173\u95ED\u53EF\u5728\u6E90\u7BA1\u7406\u624B\u52A8\u5F00\u542F\uFF09\uFF1BProvider Contract + \u751F\u547D\u5468\u671F\u6CBB\u7406 + \u771F\u53D6\u6D88\uFF1B\u5355\u6587\u4EF6\u6784\u5EFA\uFF09\uFF0C\u4E0A\u62A5 ${Object.keys(SOURCE_CONFIG).length} \u4E2A\u97F3\u6E90\uFF08\u5386\u53F2\u7248\u672C\u89C1 docs/CHANGELOG.md\uFF09`);
       startHealthCheck();
       if (typeof module !== "undefined" && module.exports) {
         module.exports = {

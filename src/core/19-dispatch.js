@@ -4,7 +4,7 @@
 const { verifyDelivery } = require("./15-verify.js");
 const { deliveryConfidenceMap, getDeliveryMeta, setDeliveryMeta } = require("./16-chain-misc.js");
 const { qualityRank, getHashOrMid } = require("./09-match.js");
-const { HTTP_URL_REGEX } = require("./07-net.js");
+const { HTTP_URL_REGEX, normalizeDeliverableUrl } = require("./07-net.js");
 const { CODE_HINT, CODE_RANK, extractErrorCode, classifyQualityFailureCode, isPreviewCooldownActive } = require("./05-verdict.js");
 const { createCancelToken, throwIfCanceled, raceWithCancel } = require("./04-cancel.js");
 const { recordHealthEvent, healthTraceOf } = require("./03-events.js");
@@ -432,9 +432,12 @@ function throttleCheck(sourceId) {
 
 function validateUrl(url, sourceName) {
   if (!url || typeof url !== "string" || !url.trim()) throw new Error(`${ERROR_CODES.NOT_FOUND}: ${sourceName}返回空URL`);
-  if (!HTTP_URL_REGEX.test(url.trim())) throw new Error(`${ERROR_CODES.PARAM_ERROR}: ${sourceName}非法URL格式`);
+  // v10.17.0：所有子源出口统一做 URL 最小清洗（转义 & / $param= 粘连）与已知 CDN 的 HTTPS 升级；
+  // 清洗后再跑原白名单校验，非法协议仍按原错误码拒绝。
+  const cleaned = normalizeDeliverableUrl(url);
+  if (!cleaned || !HTTP_URL_REGEX.test(cleaned.trim())) throw new Error(`${ERROR_CODES.PARAM_ERROR}: ${sourceName}非法URL格式`);
   // v8.10.3：校验用 trim 后的串，返回也必须 trim——旧实现返回原串，带首尾空白/换行的 URL 会直达播放器
-  return url.trim();
+  return cleaned.trim();
 }
 
 function recordSuccess(sourceId, duration, quality, opts = {}) {

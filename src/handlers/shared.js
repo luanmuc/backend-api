@@ -5,6 +5,14 @@ const PROVIDER_QUALITY_ORDER = ["128k", "320k", "flac", "flac24bit"];
 
 const CHANGQING_KW_URL_TEMPLATE = "https://musicapi.haitangw.net/music/kw.php?type=mp3&id={id}&level={level}";
 
+// v10.17.0（fish_music v1.10.5 吸收）：海阔天空 haitang 同域 kg 备援，主备两主机同路径、同参数。
+// level 实测映射：standard=128k MP3 / exhigh=320k MP3 / lossless=FLAC；响应 data.hash 可校验回源曲目。
+const CHANGQING_KG_URLS = [
+  "https://musicapi.haitangw.net/music/kg_song_kw.php?type=json&id={id}&level={level}",
+  "https://music.haitangw.cc/music/kg_song_kw.php?type=json&id={id}&level={level}"
+];
+const CHANGQING_KG_LEVEL = { "128k": "standard", "320k": "exhigh", flac: "lossless" };
+
 // 2026-12-20 实测：长青家族 wy 走独立 JSON 接口，主备主机同路径；sky=96kHz/24bit FLAC（其余档位 standard/exhigh/lossless）
 // 星海后端多平台档位映射（2026-12-20 实测）：wy flac24bit→master(192kHz/24bit)；kg flac24bit→hires(44.1kHz/24bit)；kw 上限 flac
 const XINGHAI_BACKEND_QUALITY = {
@@ -45,6 +53,11 @@ const NIANXIN_MCP_LEVELS = { "128k": "standard", "320k": "exhigh", flac: "lossle
 const MIGU_SEARCH_API = "https://app.c.nf.migu.cn/MIGUM2.0/v1.0/content/search_all.do";
 
 const MIGU_LISTEN_API = "https://app.c.vip.migu.cn/MIGUM3.0/strategy/pc/listen/v1.0";
+
+// v10.17.0（杰翔 v2.5.0 吸收）：咪咕官方 H5 listen-url v2.4，响应为 0xAB 0xCD 0x01 开头的加密二进制，
+// 按固定密钥做字节级回滚解密后取 data.url；实测返回的是 PQ/128k 链路，只做 128k 取链兜底。
+const MIGU_H5_LISTEN_API = "https://app.c.nf.migu.cn/strategy/listen-url/h5/v2.4";
+const MIGU_H5_SECURE_KEY = "Jk8qzuePiJ1qE3mDYhLQ3T73DtDoAhLP";
 
 const QISHUI_QS_SEARCH_API = "https://yy.kxwa.top/lx/api/qs.php";
 
@@ -224,4 +237,4 @@ function qsNormText(v) {
     .toLowerCase();
 }
 
-module.exports = { qsNormText, PROVIDER_QUALITY_ORDER, CHANGQING_KW_URL_TEMPLATE, XINGHAI_BACKEND_QUALITY, QINGLIANG_TX_TIMEOUT_MS, LUOYUE_TX_API, LUOYUE_TX_QUALITY, LUOYUE_TX_TIMEOUT_MS, AUDIUS_API, AUDIUS_APP_NAME, AUDIUS_TIMEOUT_MS, WY_OUTER_API, NIANXIN_MCP_BASE, NIANXIN_KW_BASE, NIANXIN_MCP_LEVELS, MIGU_SEARCH_API, MIGU_LISTEN_API, QISHUI_QS_SEARCH_API, QISHUI_QS_HOSTS, QISHUI_QS_QUALITY, QISHUI_MOLAN_API, QISHUI_MOLAN_QUALITY, QISHUI_MOLAN_EXPECT, QISHUI_MOLAN_TIMEOUT_MS, QISHUI_MOLAN_UA, QISHUI_TRACK_V2_API, QISHUI_VEHICLE_API, QISHUI_OFFICIAL_TIMEOUT_MS, KUGOU_SEARCH_API, KUGOU_TRACKER_API, KUGOU_TIMEOUT_MS, KUGOU_QUALITY_FIELD, KUGOU_QUALITY_PRIV, QISHUI_OFFICIAL_UA, KUWOSTREAM_API, KUWOSTREAM_LEVELS, CXZJA_WY_API, CXZJA_WY_LEVEL, BILEIZHEN_WY_API, BILEIZHEN_WY_LEVEL, NANOROCKY_WY_API, NANOROCKY_WY_BR, BAIMUSIC_WY_API, BAIMUSIC_WY_QUALITY, YUNMGE_KW_API, YUNMGE_KW_LABEL, HELLOWORLD_KW_BR, assertProviderPlatform, previewFragmentError, resolveTxSongMid, suyinPlatformProvider, resolveWyExtraSongId, isWyCdnDirectUrl, resolveKwSongRid, providerQualitys, HUIBQ_API, resolveColdStartTimeout, isHuibqFailMsg, QINGLIANG_TX_URL, QINGLIANG_TX_BACKUP_URL, trialMarkOf, HUIBQ_FAIL_MSG_REGEX };
+module.exports = { qsNormText, PROVIDER_QUALITY_ORDER, CHANGQING_KW_URL_TEMPLATE, CHANGQING_KG_URLS, CHANGQING_KG_LEVEL, XINGHAI_BACKEND_QUALITY, QINGLIANG_TX_TIMEOUT_MS, LUOYUE_TX_API, LUOYUE_TX_QUALITY, LUOYUE_TX_TIMEOUT_MS, AUDIUS_API, AUDIUS_APP_NAME, AUDIUS_TIMEOUT_MS, WY_OUTER_API, NIANXIN_MCP_BASE, NIANXIN_KW_BASE, NIANXIN_MCP_LEVELS, MIGU_SEARCH_API, MIGU_LISTEN_API, MIGU_H5_LISTEN_API, MIGU_H5_SECURE_KEY, QISHUI_QS_SEARCH_API, QISHUI_QS_HOSTS, QISHUI_QS_QUALITY, QISHUI_MOLAN_API, QISHUI_MOLAN_QUALITY, QISHUI_MOLAN_EXPECT, QISHUI_MOLAN_TIMEOUT_MS, QISHUI_MOLAN_UA, QISHUI_TRACK_V2_API, QISHUI_VEHICLE_API, QISHUI_OFFICIAL_TIMEOUT_MS, KUGOU_SEARCH_API, KUGOU_TRACKER_API, KUGOU_TIMEOUT_MS, KUGOU_QUALITY_FIELD, KUGOU_QUALITY_PRIV, QISHUI_OFFICIAL_UA, KUWOSTREAM_API, KUWOSTREAM_LEVELS, CXZJA_WY_API, CXZJA_WY_LEVEL, BILEIZHEN_WY_API, BILEIZHEN_WY_LEVEL, NANOROCKY_WY_API, NANOROCKY_WY_BR, BAIMUSIC_WY_API, BAIMUSIC_WY_QUALITY, YUNMGE_KW_API, YUNMGE_KW_LABEL, HELLOWORLD_KW_BR, assertProviderPlatform, previewFragmentError, resolveTxSongMid, suyinPlatformProvider, resolveWyExtraSongId, isWyCdnDirectUrl, resolveKwSongRid, providerQualitys, HUIBQ_API, resolveColdStartTimeout, isHuibqFailMsg, QINGLIANG_TX_URL, QINGLIANG_TX_BACKUP_URL, trialMarkOf, HUIBQ_FAIL_MSG_REGEX };

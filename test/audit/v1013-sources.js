@@ -77,7 +77,7 @@ const mediaOk = (u) => {
 };
 
 (async () => {
-  await rec('V1013-1', '清单与登记表：helloworldKw 登记 nmsublist、qishuiFallback 登记 molan；qishuiFallback 仍默认关闭；端点 34 条', async () => {
+  await rec('V1013-1', '清单与登记表：helloworldKw 登记 nmsublist、qishuiFallback 登记 molan；qishuiFallback 仍默认关闭；端点 37 条（v10.17.0 增海阔天空 kg 主备与咪咕 H5）', async () => {
     const hw = PROVIDER_SPECS_ALL.find((s) => s.id === 'helloworldKw');
     assert.deepStrictEqual(hw.endpoints, ['https://nmobi.kuwo.cn/mobi.s', 'https://nmsublist.kuwo.cn/mobi.s']);
     assert.strictEqual(hw.reviewAt, '2026-12-25');
@@ -86,9 +86,12 @@ const mediaOk = (u) => {
     assert.ok(qs.endpoints.includes('http://molan.guoyue2010.cn/qishui2.php'), 'qishuiFallback 应登记 molan HTTP 入口');
     assert.strictEqual(qs.defaultEnabled, false, 'qishuiFallback 必须保持默认关闭');
     assert.strictEqual(qs.reviewAt, '2026-12-25');
-    assert.strictEqual(ENDPOINTS.length, 34, `endpoint-registry 应 34 条，实际 ${ENDPOINTS.length}`);
+    assert.strictEqual(ENDPOINTS.length, 37, `endpoint-registry 应 37 条，实际 ${ENDPOINTS.length}`);
     assert.ok(ENDPOINTS.some((e) => e.url === 'https://nmsublist.kuwo.cn/mobi.s' && e.sources.includes('helloworldKw')));
     assert.ok(ENDPOINTS.some((e) => e.url === 'http://molan.guoyue2010.cn/qishui2.php' && e.sources.includes('qishuiFallback')));
+    assert.ok(ENDPOINTS.some((e) => e.url.includes('musicapi.haitangw.net/music/kg_song_kw.php') && e.sources.includes('changqingVip')));
+    assert.ok(ENDPOINTS.some((e) => e.url.includes('music.haitangw.cc/music/kg_song_kw.php') && e.sources.includes('changqingVip')));
+    assert.ok(ENDPOINTS.some((e) => e.url === 'https://app.c.nf.migu.cn/strategy/listen-url/h5/v2.4' && e.sources.includes('miguOfficial')));
     assert.ok(mod.buildSourceChain('kw', 'flac').some((h) => h.id === 'helloworldKw'));
     assert.ok(!mod.buildSourceChain('kw', '128k').some((h) => h.id === 'qishuiFallback'), '默认链不应包含默认关闭的 qishuiFallback');
   });

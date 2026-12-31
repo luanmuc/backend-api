@@ -1,6 +1,6 @@
 module.exports = String.raw`/*!
  * @name 豆包定制[聚合音源]
- * @description v10.16.0 机制吸收：体积一致性校验 + 加密容器早拒 + 过期感知缓存 + 精确试听词根（19 登记源 / 19 上链 / 0 观察）
- * @version 10.16.0 机制吸收：体积一致性校验 + 加密容器早拒 + 过期感知缓存 + 精确试听词根
+ * @description v10.17.0 机制吸收：fish kg 备援 + 咪咕 H5 v2.4 兜底 + URL 清洗/限定 HTTPS（19 登记源 / 19 上链 / 0 观察）
+ * @version 10.17.0 机制吸收：fish kg 备援 + 咪咕 H5 v2.4 兜底 + URL 清洗/限定 HTTPS
  * @author 豆包定制
  */`;

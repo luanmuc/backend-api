@@ -251,6 +251,24 @@ function upgradeToHttps(url) {
   return url.replace(/^http:\/\//i, "https://");
 }
 
+// v10.17.0（杰翔 v2.5.0 + fish_music 1.10.5 吸收）：交付 URL 进入统一校验前先做最小清洗：
+// 1) 解掉 JSON/模板常见的 \\u0026、\\& 与 $param= 粘连；2) 仅对已知支持 HTTPS 的 CDN 域名升 https。
+// 不删查询串（前面 cleanUrl 直接截 ? 会把签名 CDN 直链弄坏），也不对未知域名全局强升 HTTPS。
+const HTTPS_UPGRADE_HOST_RE = /(?:^|\.)(?:kuwo\.cn|music\.126\.net)$/i;
+function normalizeDeliverableUrl(url) {
+  if (!url || typeof url !== "string") return url;
+  let s = url.trim()
+    .replace(/\\+u0026/gi, "&")
+    .replace(/\\&/g, "&")
+    .replace(/\$([A-Za-z_][\w-]*=)/g, "&$1");
+  const m = /^http:\/\/([^/?#]+)(?=[/?#]|$)/i.exec(s);
+  if (m) {
+    const host = m[1].split(":")[0].toLowerCase();
+    if (HTTPS_UPGRADE_HOST_RE.test(host)) s = "https://" + s.slice(7);
+  }
+  return s;
+}
+
 function buildCacheKey(prefix, songInfo, quality = "") {
   const id = songInfo?.id || songInfo?.songmid || songInfo?.hash || songInfo?.rid || "";
   const name = songInfo?.name || "";
@@ -324,6 +342,7 @@ module.exports = {
   MOBILE_UA_POOL,
   __uaCounter,
   upgradeToHttps,
+  normalizeDeliverableUrl,
   HTTP_URL_REGEX,
   buildQueryString,
   successCache,

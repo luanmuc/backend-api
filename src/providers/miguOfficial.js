@@ -31,9 +31,9 @@ module.exports = {
   "minQuality": null,
   "maxQualityByPlatform": null,
   "identityStrict": false,
-  "reviewAt": "2026-12-18",
+  "reviewAt": "2026-12-31",
   "reviewEveryDays": 30,
-  "note": "v9.9（2026-12-18 实测）：PC listen v1.0（Channel 014X031）取 PQ 后路径替换 HQ/SQ/ZQ24；海阔天空/起风了/晴天Live 四档 206；VIP 受限曲无 url；搜索用 content/search_all.do 补 copyrightId",
+  "note": "v10.17.0（杰翔 v2.5.0 吸收）：PC listen v1.0（Channel 014X031）取 PQ 后路径替换 HQ/SQ/ZQ24；PC 返回 code=000000 但无 url 的免费曲（晴天/孤勇者/夜曲等）由 H5 listen-url v2.4 加密二进制解密兜底，仅 128k（H5 实测只回 PQ/128k，路径改写 404，高音质先走 PC+降级链）；VIP 受限曲仍无 url；搜索用 content/search_all.do 补 copyrightId",
   "probe": {
     "tier": "core",
     "quality": "128k",
@@ -50,7 +50,8 @@ module.exports = {
   },
   "endpoints": [
     "https://app.c.nf.migu.cn/MIGUM2.0/v1.0/content/search_all.do",
-    "https://app.c.vip.migu.cn/MIGUM3.0/strategy/pc/listen/v1.0"
+    "https://app.c.vip.migu.cn/MIGUM3.0/strategy/pc/listen/v1.0",
+    "https://app.c.nf.migu.cn/strategy/listen-url/h5/v2.4"
   ],
   "faultDomain": "migu-official",
   "order": 15,

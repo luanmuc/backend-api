@@ -18,7 +18,7 @@
  * sources：对应 lx-source.js 的 SOURCE_HANDLERS 键；多源共用端点时给数组（任一启用即参与判定）。
  */
 const ENDPOINTS = [
-  // ---- 源端点：v10.4.0 退役 suyinQQ/suyin163/suyinMigu/huibq/juheTx/ikun 后 31 条；v10.7.0 补念心 kw 1 条为 32 条；v10.13.0 补 nmsublist + molan 2 条为 34 条（含工具类） ----
+  // ---- 源端点：v10.4.0 退役 suyinQQ/suyin163/suyinMigu/huibq/juheTx/ikun 后 31 条；v10.7.0 补念心 kw 1 条为 32 条；v10.13.0 补 nmsublist + molan 2 条为 34 条；v10.17.0 补海阔天空 kg 主备与咪咕 H5 共 3 条为 37 条（含工具类） ----
   { url: 'https://oiapi.net/api/Kuwo', sources: ['suyinKuwo'], kind: 'payload', note: 'v8.5 实锤：端点 100% 可用但源曾返回 CDN 410 死链' },
   { url: 'https://music.lzmhhh.com/api/music/url', sources: ['qingliangTx'], kind: 'param', note: '晴亮 tx 主线路；POST id+type=qq 且必带 Referer，裸 GET 恒 405/404；2026-12-17 主线路 401 NEED_PASS 时切备用' },
   { url: 'https://api.xunhuisi.store/API/QQMusic/Song.php', sources: ['qingliangTx'], kind: 'param', note: '晴亮 tx 备用线路（2026-12-17 实测 code 200 + music_url、m4a 206）；主线路结构化失败才切' },
@@ -39,11 +39,14 @@ const ENDPOINTS = [
   { url: 'https://music.nxinxz.com/kw.php?id={id}&level={level}&type=mp3', sources: ['nianxinMcp'], kind: 'param', note: 'v10.7.0 念心 kw 补位（旧直链；128k/320k/flac，偶发 76,766B 12s 试听片段由验真拦截；kw 链 7）' },
   { url: 'https://app.c.nf.migu.cn/MIGUM2.0/v1.0/content/search_all.do', sources: ['miguOfficial'], kind: 'param', note: 'v9.9 咪咕官方搜索（需 text/searchSwitch 参数）' },
   { url: 'https://app.c.vip.migu.cn/MIGUM3.0/strategy/pc/listen/v1.0', sources: ['miguOfficial'], kind: 'param', note: 'v9.9 咪咕官方 PC listen（需 contentId/copyrightId/toneFlag，Channel 014X031）' },
+  { url: 'https://app.c.nf.migu.cn/strategy/listen-url/h5/v2.4', sources: ['miguOfficial'], kind: 'param', note: 'v10.17.0 咪咕官方 H5 listen v2.4（binary 加密响应，固定 key 解密取 data.url；仅 128k 兜底）' },
   { url: 'http://175.27.166.236:8928/kwstream', sources: ['kuwoStream'], kind: 'param', note: 'v9.9 酷我 kwstream（需 id+level+stream=1，仅 master/atmos_plus/atmos）' },
   { url: 'https://antiserver.kuwo.cn/anti.s', sources: ['kuwoOfficial'], kind: 'payload', note: '需带参 convert_url 取链才可判活' },
   { url: 'https://nmobi.kuwo.cn/mobi.s', sources: ['helloworldKw'], kind: 'param', note: 'helloworldKw 主通道（HTTPS），真实调用为带参 convert_url_with_sign，裸 GET 恒 404；haitangw 备用已停服移除' },
   { url: 'https://nmsublist.kuwo.cn/mobi.s', sources: ['helloworldKw'], kind: 'param', note: 'v10.13.0 helloworldKw 官方第二主机备援（HTTPS，新版 APK 参数 convert_url_with_sign，裸 GET 恒 404；与 nmobi 规格一致）' },
   { url: 'https://musicapi.haitangw.net/music/kw.php?type=mp3&id={id}&level={level}', sources: ['changqingVip'], kind: 'param', note: '长青 kw 模板；需 {id}/{level}' },
+  { url: 'https://musicapi.haitangw.net/music/kg_song_kw.php?type=json&id={id}&level={level}', sources: ['changqingVip'], kind: 'param', note: 'v10.17.0 长青海棠 kg 备援主主机；需 hash+level=standard|exhigh|lossless，校验回显 hash/歌名/歌手' },
+  { url: 'https://music.haitangw.cc/music/kg_song_kw.php?type=json&id={id}&level={level}', sources: ['changqingVip'], kind: 'param', note: 'v10.17.0 长青海棠 kg 备援备主机；与主主机同参数，仅网络/5xx 时切换' },
   { url: 'https://music.163.com/song/media/outer/url?id={id}.mp3', sources: ['wyOuter'], kind: 'param', note: 'wyOuter 官方 outer 直连模板；需真实歌曲 id，裸探测恒 404' },
   { url: 'https://api.cxzja.cn/api/wymusic', sources: ['cxzjaWy'], kind: 'param', note: 'v9.14 CXZJA 网易；需 token+mode=json+rid+br，裸 GET 4xx；wy 链 11' },
   { url: 'https://api.bileizhen.top/api/netease', sources: ['bileizhenWy'], kind: 'param', note: 'v9.14 LeiZ 网易；需 id+level，直出音频流 206；wy 链 12' },
