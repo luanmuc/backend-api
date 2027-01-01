@@ -542,3 +542,27 @@
 {"date":"2026-12-31","src":"xinghaiBackend","plat":"kw","ok":true,"code":"OK","playable":"206 audio/mpeg [ID3]","ms":6900,"msg":""}
 {"date":"2026-12-31","src":"xinghaiBackend","plat":"wy","ok":true,"code":"OK","playable":"206 audio/mpeg [ID3]","ms":1329,"msg":""}
 {"date":"2026-12-31","src":"xinghaiBackend","plat":"kg","ok":true,"code":"OK","playable":"206 application/octet-stream [ID3]","ms":2882,"msg":""}
+{"date":"2027-01-01","src":"audius","plat":"au","ok":true,"code":"OK","playable":"206 audio/mpeg [ID3]","ms":448,"msg":""}
+{"date":"2027-01-01","src":"baimusicWy","plat":"wy","ok":false,"code":"NOT_FOUND","playable":"","ms":429,"msg":"NOT_FOUND: baimusic网易返回非 music.126.net 直链"}
+{"date":"2027-01-01","src":"bileizhenWy","plat":"wy","ok":true,"code":"OK","playable":"206 audio/mpeg [ID3]","ms":1059,"msg":""}
+{"date":"2027-01-01","src":"changqingVip","plat":"kw","ok":true,"code":"OK","playable":"206 audio/mpeg [ID3]","ms":1328,"msg":""}
+{"date":"2027-01-01","src":"changqingVip","plat":"kg","ok":true,"code":"OK","playable":"206 audio/mpeg [ID3]","ms":1371,"msg":""}
+{"date":"2027-01-01","src":"helloworldKw","plat":"kw","ok":false,"code":"NOT_FOUND","playable":"","ms":2474,"msg":"NOT_FOUND: helloworld convert_url未返回有效链接"}
+{"date":"2027-01-01","src":"kugouOfficial","plat":"kg","ok":false,"code":"NOT_FOUND","playable":"","ms":803,"msg":"NOT_FOUND: 酷狗搜索无结果"}
+{"date":"2027-01-01","src":"kuwoOfficial","plat":"kw","ok":true,"code":"OK","playable":"206 audio/mpeg [ID3]","ms":2647,"msg":""}
+{"date":"2027-01-01","src":"kuwoStream","plat":"kw","ok":true,"code":"OK","playable":"206 application/octet-stream [fLaC]","ms":1178,"msg":""}
+{"date":"2027-01-01","src":"luoyueTx","plat":"tx","ok":false,"code":"NETWORK_TIMEOUT","playable":"","ms":18351,"msg":"NETWORK_TIMEOUT: timeout"}
+{"date":"2027-01-01","src":"miguOfficial","plat":"mg","ok":false,"code":"NOT_FOUND","playable":"","ms":1285,"msg":"NOT_FOUND: 咪咕官方未返回可用URL(操作成功)"}
+{"date":"2027-01-01","src":"nanorockyWy","plat":"wy","ok":false,"code":"NOT_PLAYABLE","playable":"403 text/html","ms":44,"msg":"可播校验失败(403 text/html)"}
+{"date":"2027-01-01","src":"nianxinMcp","plat":"wy","ok":false,"code":"NOT_PLAYABLE","playable":"TIMEOUT","ms":6654,"msg":"可播校验失败(TIMEOUT)"}
+{"date":"2027-01-01","src":"nianxinMcp","plat":"kw","ok":true,"code":"OK","playable":"206 audio/mpeg [ID3]","ms":2013,"msg":""}
+{"date":"2027-01-01","src":"qingliangTx","plat":"tx","ok":true,"code":"OK","playable":"206 application/x-www-form-urlencoded [MP4]","ms":2722,"msg":""}
+{"date":"2027-01-01","src":"suyinKuwo","plat":"kw","ok":true,"code":"OK","playable":"206 audio/mpeg [ID3]","ms":1345,"msg":""}
+{"date":"2027-01-01","src":"suyinKuwo","plat":"wy","ok":true,"code":"OK","playable":"206 audio/mpeg [ID3]","ms":1126,"msg":""}
+{"date":"2027-01-01","src":"suyinKuwo","plat":"tx","ok":true,"code":"OK","playable":"206 audio/mpeg [ID3]","ms":324,"msg":""}
+{"date":"2027-01-01","src":"suyinKuwo","plat":"mg","ok":true,"code":"OK","playable":"206 audio/mpeg [ID3]","ms":1300,"msg":""}
+{"date":"2027-01-01","src":"suyinKuwo","plat":"kg","ok":true,"code":"OK","playable":"206 audio/mpeg [ID3]","ms":1282,"msg":""}
+{"date":"2027-01-01","src":"wyOuter","plat":"wy","ok":false,"code":"NOT_FOUND","playable":"","ms":2666,"msg":"NOT_FOUND: 网易云该歌曲不可试听(可能需VIP)，跳过"}
+{"date":"2027-01-01","src":"xinghaiBackend","plat":"kw","ok":true,"code":"OK","playable":"206 audio/mpeg [ID3]","ms":1072,"msg":""}
+{"date":"2027-01-01","src":"xinghaiBackend","plat":"wy","ok":true,"code":"OK","playable":"206 audio/mpeg [ID3]","ms":824,"msg":""}
+{"date":"2027-01-01","src":"xinghaiBackend","plat":"kg","ok":true,"code":"OK","playable":"206 application/octet-stream [ID3]","ms":1174,"msg":""}
