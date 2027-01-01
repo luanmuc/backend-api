@@ -247,8 +247,9 @@ async function verifyDelivery(audioUrl, ctx = {}, cancelToken = null) {
   if (probe.ok === null) {
     // 拿不准就放行（误杀代价高于听到片段）。v9.9.1：放行要带 unverified 标记，
     // 让调度层知道「这条没验过」——它不许进 6h 成功缓存，避免片段被缓存复用。
+    // v10.18.0（R165）：未验真没有真实档位证据，置信度明确给 unknown，不回落 exact。
     logDebug(`[验真] 放行(未验真): ${probe.reason}`);
-    return { ok: true, unverified: true, reason: probe.reason || "" };
+    return { ok: true, unverified: true, qualityConfidence: "unknown", reason: probe.reason || "" };
   }
   if (probe.ok === false && probe.code) {
     const err = new Error(`${probe.code}: ${probe.reason}`);
@@ -352,11 +353,19 @@ async function verifyDelivery(audioUrl, ctx = {}, cancelToken = null) {
 
 function qualityConfidenceOf(info, durationSec) {
   const fmt = info && info.format;
-  if (fmt !== "m4a" && fmt !== "ogg") return "exact";
-  if (Number(info && info.bitrateKbps) > 0) return "exact";
-  const bytes = Number(info && info.totalBytes) || 0;
-  const dur = Number(durationSec) || 0;
-  return bytes && dur ? "estimated" : "unknown";
+  const br = Number(info && info.bitrateKbps) || 0;
+  // v10.18.0（R165）：只有拿到实际码率/容器位深证据才允许 exact；
+  // mp3/audio/aac 等无字节、仅响应头且码率未知时必须 unknown（旧实现恒 exact，会把请求档伪称精确档）。
+  if (fmt === "flac" || fmt === "wav") {
+    return (br > 0 || Number(info && info.bitsPerSample) > 0) ? "exact" : "unknown";
+  }
+  if (fmt === "m4a" || fmt === "ogg") {
+    if (br > 0) return "exact";
+    const bytes = Number(info && info.totalBytes) || 0;
+    const dur = Number(durationSec) || 0;
+    return bytes && dur ? "estimated" : "unknown";
+  }
+  return br > 0 ? "exact" : "unknown";
 }
 
 function qualityFromDelivery(info, requestedQuality, durationSec) {

@@ -1,5 +1,5 @@
 /*!
- * @version 10.17.0 机制吸收：fish kg 备援 + 咪咕 H5 v2.4 兜底 + URL 清洗/限定 HTTPS
+ * @version 10.18.0 音质全流程修复：严格同档缓存 + 降档候选等真无损 + 未验真未知置信度
  */
 
 // ============================================================
@@ -78,7 +78,7 @@ send(EVENT_NAMES.inited, {
 // `/豆包定制聚合音源\s+v(\S+)/` 取第一个匹配并与 @version 比对，App 内置升级正则同理。
 // 因此：①不能改成模板变量；②本注释也不要写出被该正则命中的完整串（否则注释先于 logInfo
 // 被匹配到，会报「版本串不同步」）。升版本时这里和 `src/00-header.js` 的 @version 一起改。
-logInfo(`豆包定制聚合音源 v10.17.0 已加载（19 登记 / 19 上链 / 0 观察，默认开启 16；cxzjaWy/yunmgeKw 可在 App 配置 token 后手动开启，qishuiFallback 默认关闭可在源管理手动开启）；Provider Contract + 生命周期治理 + 真取消；单文件构建），上报 ${Object.keys(SOURCE_CONFIG).length} 个音源（历史版本见 docs/CHANGELOG.md）`);
+logInfo(`豆包定制聚合音源 v10.18.0 已加载（19 登记 / 19 上链 / 0 观察，默认开启 16；cxzjaWy/yunmgeKw 可在 App 配置 token 后手动开启，qishuiFallback 默认关闭可在源管理手动开启）；Provider Contract + 生命周期治理 + 真取消；单文件构建），上报 ${Object.keys(SOURCE_CONFIG).length} 个音源（历史版本见 docs/CHANGELOG.md）`);
 
 // 启动健康探测（全自动自愈）
 startHealthCheck();

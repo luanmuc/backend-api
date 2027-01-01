@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 /**
  * 播放全链路缓存修复回归（音源仓侧）
- * C1 降档交付后，按高档请求能在低档槽命中，不再重复外呼
+ * v10.18.0（R165）：缓存严格同档命中——只有实交付档槽（含合理降档写入的实际档）可被同档复用；
+ * 请求高档不得命中低档槽，请求低档也不得命中高档槽（双向取消跨档缓存）。
+ * C1 降档交付后重新请求高档必须重新外呼；请求自己实际交付档可命中同档缓存
  * C2 过期缓存兜底前必须验真：验真失败/片段直接丢弃，返回失败
- * C3 过期缓存验真通过时仍可兜底返回
+ * C3 过期缓存验真通过且档位一致时仍可兜底返回
  * 由 ci.yml 的 test/** 路径触发，确保跨仓文档修正后的最近 push CI 可刷新为绿
  */
 const path = require('path');
@@ -83,7 +85,8 @@ const check = (id, name, ok, detail = '') => {
 };
 
 async function main() {
-  // C1：请求 flac24bit，实际只交付 flac（降档）→ 再请求 flac24bit 必须命中 flac 槽
+  // C1：请求 flac24bit，实际只交付 flac（降档）→ 再次请求 flac24bit 不得命中 flac 槽；
+  // 请求 flac 可命中 flac 槽；请求 128k 不得命中 flac 槽。
   {
     resetCounts();
     const m = fresh(Object.assign({}, BASE_CFG, { verifyOnCacheHit: false }), ['suyinKuwo']);
@@ -91,11 +94,17 @@ async function main() {
     probeFault = () => OK_AUDIO();
     const song = { name: '晴天', singer: '周杰伦', duration: 269700 };
     const r1 = await m.getUrlWithFallback('kw', song, 'flac24bit').catch(e => ({ err: e }));
-    check('C1a', '首次高档请求成功且按实际交付档标注', !!(r1 && r1.url), r1 && r1.err ? String(r1.err.code) : `type=${r1 && r1.type}`);
+    check('C1a', '首次高档请求成功且按实际交付档标注', !!(r1 && r1.url), r1 && r1.err ? String(r1.err.code) : `type=${r1 && r1.type} conf=${r1 && r1.qualityConfidence}`);
     const n1 = totalCalls();
     const r2 = await m.getUrlWithFallback('kw', song, 'flac24bit').catch(e => ({ err: e }));
     const n2 = totalCalls();
-    check('C1b', '二次同请求命中低档缓存，无新增外呼', !!(r2 && r2.url === r1.url) && n2 === n1, `calls ${n1}→${n2} type=${r2 && r2.type}`);
+    check('C1b', '再次请求高档不得命中低档槽（重新外呼）', !!(r2 && r2.url) && n2 > n1, `calls ${n1}→${n2} type=${r2 && r2.type}`);
+    const r3 = await m.getUrlWithFallback('kw', song, 'flac').catch(e => ({ err: e }));
+    const n3 = totalCalls();
+    check('C1c', '请求实际交付档可命中同档缓存（无新增外呼）', !!(r3 && r3.url === r1.url) && n3 === n2, `calls ${n2}→${n3} type=${r3 && r3.type}`);
+    const r4 = await m.getUrlWithFallback('kw', song, '128k').catch(e => ({ err: e }));
+    const n4 = totalCalls();
+    check('C1d', '请求低档不得命中高档缓存（反向不跨档）', !!(r4 && r4.url) && n4 > n3, `calls ${n3}→${n4} type=${r4 && r4.type}`);
   }
 
   // C2：过期缓存验真失败（片段）→ 不得返回死链/片段
@@ -105,12 +114,12 @@ async function main() {
     fetchFault = okJSON('c2');
     probeFault = () => OK_AUDIO();
     const song = { name: '晴天', singer: '周杰伦', duration: 269700 };
-    const r1 = await m.getUrlWithFallback('kw', song, '128k');
+    const r1 = await m.getUrlWithFallback('kw', song, 'flac');
     await new Promise(r => setTimeout(r, 350));
     fetchFault = () => ({ error: 'ECONNRESET' });
     probeFault = () => audio(flac(5), 'audio/flac', 55397039); // 5 秒片段，原曲 269.7s
     let r2 = null, err2 = null;
-    try { r2 = await m.getUrlWithFallback('kw', song, '128k'); } catch (e) { err2 = e; }
+    try { r2 = await m.getUrlWithFallback('kw', song, 'flac'); } catch (e) { err2 = e; }
     check('C2', '过期缓存验真不合格被丢弃，不返回坏链', !!(r1 && r1.url) && !r2 && !!err2, `r2=${r2 ? r2.url : '无'} err=${err2 && err2.code}`);
   }
 
@@ -121,11 +130,11 @@ async function main() {
     fetchFault = okJSON('c3');
     probeFault = () => OK_AUDIO();
     const song = { name: '晴天', singer: '周杰伦', duration: 269700 };
-    const r1 = await m.getUrlWithFallback('kw', song, '128k');
+    const r1 = await m.getUrlWithFallback('kw', song, 'flac');
     await new Promise(r => setTimeout(r, 350));
     fetchFault = () => ({ error: 'ECONNRESET' });
     probeFault = () => OK_AUDIO();
-    const r3 = await m.getUrlWithFallback('kw', song, '128k').catch(e => ({ err: e }));
+    const r3 = await m.getUrlWithFallback('kw', song, 'flac').catch(e => ({ err: e }));
     check('C3', '过期缓存验真通过仍可兜底', !!(r3 && r3.url === r1.url), r3 && r3.err ? String(r3.err.code) : `type=${r3 && r3.type}`);
   }
 

@@ -1,7 +1,7 @@
 /*!
  * @name 豆包定制[聚合音源]
- * @description v10.17.0 机制吸收：fish kg 备援 + 咪咕 H5 v2.4 兜底 + URL 清洗/限定 HTTPS（19 登记源 / 19 上链 / 0 观察）
- * @version 10.17.0 机制吸收：fish kg 备援 + 咪咕 H5 v2.4 兜底 + URL 清洗/限定 HTTPS
+ * @description v10.18.0 音质全流程修复：严格同档缓存 + 降档候选等真无损 + 未验真未知置信度（19 登记源 / 19 上链 / 0 观察）
+ * @version 10.18.0 音质全流程修复：严格同档缓存 + 降档候选等真无损 + 未验真未知置信度
  * @author 豆包定制
  */
 var __lxSourceBundle = (() => {
@@ -850,7 +850,7 @@ var __lxSourceBundle = (() => {
 
   var require_config = __commonJS({
     "src/core/02-config.js"(exports, module) {
-      var SOURCE_VERSION = true ? "10.17.0" : "10.17.0";
+      var SOURCE_VERSION = true ? "10.18.0" : "10.18.0";
       var DEFAULT_PROBE_SONG_POOL = ["\u6674\u5929", "\u6D77\u9614\u5929\u7A7A", "\u7A3B\u9999", "\u9752\u82B1\u74F7", "\u4E03\u91CC\u9999", "\u591C\u66F2", "\u540E\u6765", "\u5149\u5E74\u4E4B\u5916", "\u6F14\u5458", "\u5E73\u51E1\u4E4B\u8DEF", "\u6210\u90FD", "\u5C0F\u5E78\u8FD0"];
       function normalizeProbeSongPool(value) {
         if (!Array.isArray(value)) return null;
@@ -3416,7 +3416,7 @@ var __lxSourceBundle = (() => {
         }
         if (probe.ok === null) {
           logDebug(`[\u9A8C\u771F] \u653E\u884C(\u672A\u9A8C\u771F): ${probe.reason}`);
-          return { ok: true, unverified: true, reason: probe.reason || "" };
+          return { ok: true, unverified: true, qualityConfidence: "unknown", reason: probe.reason || "" };
         }
         if (probe.ok === false && probe.code) {
           const err = new Error(`${probe.code}: ${probe.reason}`);
@@ -3496,11 +3496,17 @@ var __lxSourceBundle = (() => {
       }
       function qualityConfidenceOf(info, durationSec) {
         const fmt = info && info.format;
-        if (fmt !== "m4a" && fmt !== "ogg") return "exact";
-        if (Number(info && info.bitrateKbps) > 0) return "exact";
-        const bytes = Number(info && info.totalBytes) || 0;
-        const dur = Number(durationSec) || 0;
-        return bytes && dur ? "estimated" : "unknown";
+        const br = Number(info && info.bitrateKbps) || 0;
+        if (fmt === "flac" || fmt === "wav") {
+          return br > 0 || Number(info && info.bitsPerSample) > 0 ? "exact" : "unknown";
+        }
+        if (fmt === "m4a" || fmt === "ogg") {
+          if (br > 0) return "exact";
+          const bytes = Number(info && info.totalBytes) || 0;
+          const dur = Number(durationSec) || 0;
+          return bytes && dur ? "estimated" : "unknown";
+        }
+        return br > 0 ? "exact" : "unknown";
       }
       function qualityFromDelivery(info, requestedQuality, durationSec) {
         const fmt = info == null ? void 0 : info.format;
@@ -5703,6 +5709,31 @@ var __lxSourceBundle = (() => {
           let waiter = null;
           let budgetTimer = null;
           const errs = [];
+          const clearWaiter = () => {
+            if (waiter) {
+              clearTimeout(waiter);
+              waiter = null;
+            }
+          };
+          const primaryRemainingNow = () => primaryPending > 0 || primaryStarted < primaryTotal;
+          const settleCandidateIfReady = () => {
+            if (settled || !candidate) return;
+            if (candidateRank === 2) {
+              if (!primaryRemainingNow()) settle(candidate);
+              return;
+            }
+            if (candidateRank === 1) {
+              if (!primaryRemainingNow() || matchWaitMs <= 0) return settle(candidate);
+              if (!waiter) {
+                waiter = setTimeout(() => {
+                  waiter = null;
+                  if (!settled && candidate) settle(candidate);
+                }, matchWaitMs);
+              }
+              return;
+            }
+            if (pending === 0 && started >= total) settle(candidate);
+          };
           const total = launchers.length;
           const publicResult = (res, url, source) => {
             const out = { url, source: source || "" };
@@ -5771,18 +5802,12 @@ var __lxSourceBundle = (() => {
                 logDebug(`[\u7ADE\u901F] \u5019\u9009\u6210\u529F: \u6E90=${source || "\u672A\u77E5"} matchMode=${isPrimary ? "id" : "search"} \u5B9E\u4EA4\u4ED8\u6863=${exactQuality ? "\u7CBE\u786E" : "\u964D\u6863"}`);
                 const settledResult = publicResult(res, url, source);
                 if (rank === 3) return settle(settledResult);
-                if (rank <= candidateRank) return;
-                candidate = settledResult;
-                candidateRank = rank;
-                const primaryRemaining = primaryPending > 0 || primaryStarted < primaryTotal;
-                if (matchWaitMs > 0 && primaryRemaining) {
-                  if (!waiter) waiter = setTimeout(() => {
-                    waiter = null;
-                    if (!settled && candidate) settle(candidate);
-                  }, matchWaitMs);
-                } else {
-                  settle(candidate);
+                if (rank > candidateRank) {
+                  candidate = settledResult;
+                  candidateRank = rank;
+                  if (candidateRank === 2) clearWaiter();
                 }
+                settleCandidateIfReady();
               },
               (e) => {
                 pending -= 1;
@@ -5790,8 +5815,13 @@ var __lxSourceBundle = (() => {
                 errs.push(e);
                 if (settled) return;
                 if (candidate) {
-                  const primaryRemaining = primaryPending > 0 || primaryStarted < primaryTotal;
-                  if (matchWaitMs <= 0 || !primaryRemaining) return settle(candidate);
+                  if (candidateRank === 2) {
+                    if (!primaryRemainingNow()) return settle(candidate);
+                  } else if (candidateRank === 1) {
+                    if (matchWaitMs <= 0 || !primaryRemainingNow()) return settle(candidate);
+                  } else if (pending === 0 && started >= total) {
+                    return settle(candidate);
+                  }
                 }
                 if (pending === 0 && started >= total) {
                   logDebug(`[\u7ADE\u901F] \u5019\u9009\u5168\u8D25: ${errs.length} \u4E2A: ${errs.map((x) => String(x && x.message || "")).join(" | ")}`);
@@ -6386,7 +6416,8 @@ var __lxSourceBundle = (() => {
           }
           const adm = dep("admit")({ probe: verdict, songInfo, quality });
           const realQuality = adm.quality || verdict && verdict.quality || "";
-          const realConfidence = adm.qualityConfidence || verdict && verdict.qualityConfidence || "exact";
+          const realConfidence = adm.qualityConfidence || verdict && verdict.qualityConfidence || "unknown";
+          const unverified = !!(verdict && verdict.unverified);
           const reqQ0 = String(quality || "").toLowerCase();
           setDeliveryMeta(handler.id, platform, songInfo, reqQ0, {
             lowBitrate: !!(verdict && verdict.lowBitrate),
@@ -6394,16 +6425,16 @@ var __lxSourceBundle = (() => {
             unverified: !!(verdict && verdict.unverified),
             deliveredQuality: realQuality || reqQ0
           });
+          const deliveryKey = `${handler.id}|${platform}|${mid}|${reqQ0}`;
+          boundedMapSet(deliveryConfidenceMap, deliveryKey, realConfidence);
           if (realQuality) {
-            const reqQ = reqQ0;
-            if (realQuality !== reqQ) {
-              boundedMapSet(deliveryQualityMap, `${handler.id}|${platform}|${mid}|${reqQ}`, realQuality);
-              boundedMapSet(deliveryConfidenceMap, `${handler.id}|${platform}|${mid}|${reqQ}`, realConfidence);
+            boundedMapSet(deliveryQualityMap, deliveryKey, realQuality);
+            if (realQuality !== reqQ0) {
               logInfo(`[${handler.name}] \u5B9E\u4EA4\u4ED8\u97F3\u8D28\u4E0E\u8BF7\u6C42\u6863\u4E0D\u7B26: \u8BF7\u6C42[${quality || "128k"}] \u2192 \u5B9E\u5F97[${realQuality}]\uFF08\u7F6E\u4FE1${realConfidence}\uFF09`);
-            } else {
-              boundedMapSet(deliveryQualityMap, `${handler.id}|${platform}|${mid}|${reqQ}`, realQuality);
-              boundedMapSet(deliveryConfidenceMap, `${handler.id}|${platform}|${mid}|${reqQ}`, realConfidence);
             }
+          } else if (unverified) {
+            deliveryQualityMap.delete(deliveryKey);
+            logInfo(`[${handler.name}] \u4EA4\u4ED8\u672A\u9A8C\u771F\uFF0C\u7F6E\u4FE1\u5EA6\u6807 unknown\uFF08\u4E0D\u6807\u7CBE\u786E\u6863\uFF09`);
           }
           const deliveredQuality = realQuality || String(quality || "128k").toLowerCase();
           recordSuccess(handler.id, Date.now() - startTime, deliveredQuality, { requestedQuality: quality });
@@ -7156,35 +7187,7 @@ var __lxSourceBundle = (() => {
         songInfo = flattenSongInfo(songInfo);
         const cacheKey = buildCacheKey(platform, songInfo, quality);
         let matchedCacheKey = cacheKey;
-        let cached = getCachedUrl(cacheKey);
-        if (!cached) {
-          const reqQ36 = String(quality || "128k").toLowerCase();
-          for (const eq of QUALITY_PRIORITY) {
-            if (eq === reqQ36 || qualityRank(eq) < qualityRank(reqQ36)) continue;
-            const k36 = buildCacheKey(platform, songInfo, eq);
-            const c36 = getCachedUrl(k36);
-            if (c36 && c36.url) {
-              cached = c36;
-              matchedCacheKey = k36;
-              logDebug(`[\u7F13\u5B58\u8DE8\u6863] ${(songInfo == null ? void 0 : songInfo.name) || ""} \u8BF7\u6C42[${reqQ36}]\u547D\u4E2D[${eq}]\u69FD`);
-              break;
-            }
-          }
-        }
-        if (!cached) {
-          const reqQ36 = String(quality || "128k").toLowerCase();
-          for (const lq of QUALITY_PRIORITY) {
-            if (lq === reqQ36 || qualityRank(lq) >= qualityRank(reqQ36)) continue;
-            const kl = buildCacheKey(platform, songInfo, lq);
-            const cl = getCachedUrl(kl);
-            if (cl && cl.url) {
-              cached = cl;
-              matchedCacheKey = kl;
-              logDebug(`[\u7F13\u5B58\u8DE8\u6863\u964D\u6863] ${(songInfo == null ? void 0 : songInfo.name) || ""} \u8BF7\u6C42[${reqQ36}]\u547D\u4E2D\u4F4E\u6863[${lq}]\u69FD`);
-              break;
-            }
-          }
-        }
+        const cached = getCachedUrl(cacheKey);
         const cachedSourceDisabled = !!(cached && cached.url && cached.source && (!effectiveEnabled(cached.source) || manualOff[cached.source]));
         if (cachedSourceDisabled) {
           logInfo(`[\u7F13\u5B58\u5931\u6548] ${(songInfo == null ? void 0 : songInfo.name) || ""} \u7F13\u5B58\u6765\u81EA\u5DF2\u5173\u95ED\u6E90 ${cached.source}\uFF0C\u4E22\u5F03\u5E76\u91CD\u65B0\u89E3\u6790`);
@@ -7194,32 +7197,41 @@ var __lxSourceBundle = (() => {
           let cacheOk = true;
           let realQ = "";
           let cachedLow = !!cached.lowBitrate;
-          let cachedConf = cached.qualityConfidence || "";
+          let cachedConf = cached.qualityConfidence || "unknown";
+          let cacheUnverified = false;
           if (cfg("verifyOnCacheHit", true)) {
             try {
               const v = await verifyDelivery(cached.url, { platform, handlerId: cached.source || "", quality: cached.quality || quality, songInfo, identityStrict: !!(cached.source && SOURCE_HANDLERS[cached.source] && SOURCE_HANDLERS[cached.source].identityStrict) });
               if (v && v.ok === false) {
                 cacheOk = false;
                 logWarn(`[\u7F13\u5B58\u6821\u9A8C] \u5185\u5BB9\u4E0D\u5408\u683C(${v.code})\uFF0C\u6E05\u9664\u8BE5\u6761\u5E76\u91CD\u65B0\u89E3\u6790: ${(songInfo == null ? void 0 : songInfo.name) || ""} \u97F3\u8D28[${quality || "128k"}]`);
-              } else if (v && v.quality) {
-                realQ = String(v.quality).toLowerCase();
+              } else {
+                if (v && v.unverified) cacheUnverified = true;
+                if (v && v.quality) realQ = String(v.quality).toLowerCase();
+                if (v && v.lowBitrate) cachedLow = true;
+                if (v && v.qualityConfidence) cachedConf = v.qualityConfidence;
               }
-              if (v && v.lowBitrate) cachedLow = true;
-              if (v && v.qualityConfidence) cachedConf = v.qualityConfidence;
             } catch (e) {
               cacheOk = false;
               logDebug(`[\u7F13\u5B58\u6821\u9A8C] \u6821\u9A8C\u5F02\u5E38(${e.code || "?"})\uFF0C\u6E05\u9664\u8BE5\u6761: ${e.message}`);
             }
           }
           if (cacheOk) {
-            const tagQ = realQ || cached.quality || "128k";
-            const slotQ = String(cached.quality || "").toLowerCase();
-            if (realQ && slotQ && realQ !== slotQ) {
-              logInfo(`[\u7F13\u5B58\u56DE\u586B] ${(songInfo == null ? void 0 : songInfo.name) || ""} \u69FD\u4F4D[${cached.quality}]\u2192\u5B9E\u4EA4\u4ED8[${realQ}]\uFF0C\u6807\u7B7E\u6309\u771F\u5B9E\u6863\u663E\u793A`);
+            const slotQ = String(cached.quality || quality || "128k").toLowerCase();
+            const tagQ = realQ || slotQ;
+            if (realQ && realQ !== slotQ) {
+              cacheOk = false;
+              logInfo(`[\u7F13\u5B58\u6821\u9A8C] \u69FD\u4F4D[${slotQ}]\u4E0E\u5B9E\u4EA4\u4ED8[${realQ}]\u4E0D\u4E00\u81F4\uFF0C\u6E05\u9664\u8BE5\u6761\u5E76\u91CD\u65B0\u89E3\u6790: ${(songInfo == null ? void 0 : songInfo.name) || ""}`);
+            } else if (cacheUnverified) {
+              cachedConf = "unknown";
+              logInfo(`[\u7F13\u5B58\u6821\u9A8C] ${(songInfo == null ? void 0 : songInfo.name) || ""} \u9A8C\u771F\u672A\u5B9A\u8BBA\uFF0C\u6309\u672A\u77E5\u7F6E\u4FE1\u5EA6\u8FD4\u56DE\u7F13\u5B58\u4E14\u4E0D\u6807\u7CBE\u786E\u6863`);
+            } else {
             }
-            return finalizeDelivery({ url: cached.url, type: tagQ, subSource: cached.source || "", subSourceName: ((_a = SOURCE_HANDLERS[cached.source]) == null ? void 0 : _a.name) || "", sourcePlatform: actualDeliveryPlatform(cached.source, cached.platform || platform), lowBitrate: cachedLow, qualityConfidence: cachedConf || "exact" }, platform);
+            if (cacheOk) {
+              return finalizeDelivery({ url: cached.url, type: tagQ, subSource: cached.source || "", subSourceName: ((_a = SOURCE_HANDLERS[cached.source]) == null ? void 0 : _a.name) || "", sourcePlatform: actualDeliveryPlatform(cached.source, cached.platform || platform), lowBitrate: cachedLow, qualityConfidence: cachedConf || "unknown" }, platform);
+            }
           }
-          successCache.delete(matchedCacheKey);
+          successCache.delete(cacheKey);
         }
         const failKey = buildCacheKey(`fail_${platform}`, songInfo, quality);
         const failEntry = getFailCachedEntry(failKey);
@@ -7338,7 +7350,7 @@ var __lxSourceBundle = (() => {
             const truthQ = cfg("truthfulQuality", true) && getDeliveryQuality(source, platform, songInfo, selectedQuality) || deliverQ;
             const delMeta = getDeliveryMeta(source, platform, songInfo, selectedQuality) || {};
             const lowBitrate = !!(raceRes.lowBitrate || delMeta.lowBitrate);
-            const truthConfidence = cfg("truthfulQuality", true) && getDeliveryConfidence(source, platform, songInfo, selectedQuality) || delMeta.qualityConfidence || "exact";
+            const truthConfidence = cfg("truthfulQuality", true) && getDeliveryConfidence(source, platform, songInfo, selectedQuality) || delMeta.qualityConfidence || "unknown";
             const writeKey = truthQ === reqQ ? cacheKey : buildCacheKey(platform, songInfo, truthQ);
             if (delMeta.unverified) {
               logInfo(`[${platform}] ${(songInfo == null ? void 0 : songInfo.name) || ""} \u4EA4\u4ED8\u672A\u9A8C\u771F\uFF08\u63A2\u9488\u65E0\u7ED3\u8BBA\uFF09\uFF0C\u8DF3\u8FC7\u6210\u529F\u7F13\u5B58`);
@@ -7409,34 +7421,30 @@ var __lxSourceBundle = (() => {
         }
         let expired = null;
         if (successCache.hasExpired(cacheKey)) expired = successCache.getExpired(cacheKey);
-        if (!expired) {
-          for (const eq of QUALITY_PRIORITY) {
-            if (qualityRank(eq) < qualityRank(quality)) continue;
-            const ek = buildCacheKey(platform, songInfo, eq);
-            if (!successCache.hasExpired(ek)) continue;
-            const e = successCache.getExpired(ek);
-            if (e && e.url) {
-              expired = e;
-              break;
-            }
-          }
-        }
+        const expiredReqQ = String(quality || "128k").toLowerCase();
         if (expired && expired.source && (!effectiveEnabled(expired.source) || manualOff[expired.source])) {
           logInfo(`[\u8FC7\u671F\u7F13\u5B58] ${(songInfo == null ? void 0 : songInfo.name) || ""} \u7F13\u5B58\u6765\u81EA\u5DF2\u5173\u95ED\u6E90 ${expired.source}\uFF0C\u4E0D\u515C\u5E95`);
           expired = null;
         }
         if (expired) {
           if (expired && expired.url) {
-            if (qualityRank(expired.quality || "128k") >= qualityRank(quality)) {
+            const expiredSlotQ = String(expired.quality || expiredReqQ).toLowerCase();
+            if (expiredSlotQ === expiredReqQ) {
               let expiredOk = true;
-              let expiredQuality = expired.quality || "128k";
+              let expiredQuality = expiredSlotQ;
+              let expiredConf = expired.qualityConfidence || "unknown";
               try {
                 const v = await verifyDelivery(expired.url, { platform, handlerId: expired.source || "", quality: expiredQuality, songInfo, identityStrict: !!(expired.source && SOURCE_HANDLERS[expired.source] && SOURCE_HANDLERS[expired.source].identityStrict) }, cancelToken);
                 if (v && (v.ok === false || v.unverified)) {
                   expiredOk = false;
                   logWarn(`[\u8FC7\u671F\u7F13\u5B58] ${(songInfo == null ? void 0 : songInfo.name) || ""} \u9A8C\u771F\u4E0D\u5408\u683C(${v.code || "UNVERIFIED"})\uFF0C\u4E22\u5F03\u515C\u5E95`);
-                } else if (v && v.quality) {
-                  expiredQuality = String(v.quality).toLowerCase();
+                } else {
+                  if (v && v.quality) expiredQuality = String(v.quality).toLowerCase();
+                  if (v && v.qualityConfidence) expiredConf = v.qualityConfidence;
+                  if (expiredQuality !== expiredReqQ) {
+                    expiredOk = false;
+                    logWarn(`[\u8FC7\u671F\u7F13\u5B58] ${(songInfo == null ? void 0 : songInfo.name) || ""} \u69FD\u4F4D[${expiredSlotQ}]\u9A8C\u771F\u4E3A[${expiredQuality}]\uFF0C\u4E0E\u8BF7\u6C42\u6863\u4E0D\u7B26\uFF0C\u4E22\u5F03\u515C\u5E95`);
+                  }
                 }
               } catch (e) {
                 if (e && e.code === ERROR_CODES.CANCELED) throw e;
@@ -7445,10 +7453,10 @@ var __lxSourceBundle = (() => {
               }
               if (expiredOk) {
                 logWarn(`\u5168\u90E8\u97F3\u6E90\u5931\u8D25\uFF0C\u8FD4\u56DE\u8FC7\u671F\u7F13\u5B58\u515C\u5E95(\u7F13\u5B58\u97F3\u8D28${expiredQuality}, \u8BF7\u6C42${quality})`);
-                return finalizeDelivery({ url: expired.url, type: expiredQuality, subSource: expired.source || "", subSourceName: ((_c = SOURCE_HANDLERS[expired.source]) == null ? void 0 : _c.name) || "", sourcePlatform: actualDeliveryPlatform(expired.source, platform), lowBitrate: !!expired.lowBitrate, qualityConfidence: expired.qualityConfidence || "exact" }, platform);
+                return finalizeDelivery({ url: expired.url, type: expiredQuality, subSource: expired.source || "", subSourceName: ((_c = SOURCE_HANDLERS[expired.source]) == null ? void 0 : _c.name) || "", sourcePlatform: actualDeliveryPlatform(expired.source, platform), lowBitrate: !!expired.lowBitrate, qualityConfidence: expiredConf || "unknown" }, platform);
               }
             } else {
-              logWarn(`\u8FC7\u671F\u7F13\u5B58\u97F3\u8D28(${expired.quality})\u4F4E\u4E8E\u8BF7\u6C42(${quality})\uFF0C\u4E0D\u515C\u5E95`);
+              logWarn(`\u8FC7\u671F\u7F13\u5B58\u69FD\u4F4D\u97F3\u8D28(${expiredSlotQ})\u4E0E\u8BF7\u6C42(${expiredReqQ})\u4E0D\u7B26\uFF0C\u4E0D\u515C\u5E95`);
             }
           }
         }
@@ -7661,7 +7669,7 @@ var __lxSourceBundle = (() => {
           evidence = ctx.probe.evidence || "strong";
           deliverable = true;
           quality = ctx.probe.quality || "";
-          qualityConfidence = ctx.probe.qualityConfidence || "";
+          qualityConfidence = ctx.probe.qualityConfidence || (ctx.probe.unverified ? "unknown" : "");
           reason = "\u63A2\u9488\u5DF2\u5224\u53EF\u4EA4\u4ED8";
         } else if (stage === "fallback" && Array.isArray(ctx.attempts) && ctx.attempts.length) {
           const picked = adjudicateAttempts(ctx.attempts);
@@ -11663,7 +11671,7 @@ var __lxSourceBundle = (() => {
         mediaEnvelope: 2,
         sources: SOURCE_CONFIG
       });
-      logInfo(`\u8C46\u5305\u5B9A\u5236\u805A\u5408\u97F3\u6E90 v10.17.0 \u5DF2\u52A0\u8F7D\uFF0819 \u767B\u8BB0 / 19 \u4E0A\u94FE / 0 \u89C2\u5BDF\uFF0C\u9ED8\u8BA4\u5F00\u542F 16\uFF1BcxzjaWy/yunmgeKw \u53EF\u5728 App \u914D\u7F6E token \u540E\u624B\u52A8\u5F00\u542F\uFF0CqishuiFallback \u9ED8\u8BA4\u5173\u95ED\u53EF\u5728\u6E90\u7BA1\u7406\u624B\u52A8\u5F00\u542F\uFF09\uFF1BProvider Contract + \u751F\u547D\u5468\u671F\u6CBB\u7406 + \u771F\u53D6\u6D88\uFF1B\u5355\u6587\u4EF6\u6784\u5EFA\uFF09\uFF0C\u4E0A\u62A5 ${Object.keys(SOURCE_CONFIG).length} \u4E2A\u97F3\u6E90\uFF08\u5386\u53F2\u7248\u672C\u89C1 docs/CHANGELOG.md\uFF09`);
+      logInfo(`\u8C46\u5305\u5B9A\u5236\u805A\u5408\u97F3\u6E90 v10.18.0 \u5DF2\u52A0\u8F7D\uFF0819 \u767B\u8BB0 / 19 \u4E0A\u94FE / 0 \u89C2\u5BDF\uFF0C\u9ED8\u8BA4\u5F00\u542F 16\uFF1BcxzjaWy/yunmgeKw \u53EF\u5728 App \u914D\u7F6E token \u540E\u624B\u52A8\u5F00\u542F\uFF0CqishuiFallback \u9ED8\u8BA4\u5173\u95ED\u53EF\u5728\u6E90\u7BA1\u7406\u624B\u52A8\u5F00\u542F\uFF09\uFF1BProvider Contract + \u751F\u547D\u5468\u671F\u6CBB\u7406 + \u771F\u53D6\u6D88\uFF1B\u5355\u6587\u4EF6\u6784\u5EFA\uFF09\uFF0C\u4E0A\u62A5 ${Object.keys(SOURCE_CONFIG).length} \u4E2A\u97F3\u6E90\uFF08\u5386\u53F2\u7248\u672C\u89C1 docs/CHANGELOG.md\uFF09`);
       startHealthCheck();
       if (typeof module !== "undefined" && module.exports) {
         module.exports = {

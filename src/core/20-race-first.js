@@ -4,6 +4,8 @@
 //          在 raceMatchWaitMs 窗口内等待尚未结束/尚未启动的 ID 匹配源，避免跨平台搜索兜底抢答。
 // v10.15.0（墨澜/拾光/杰翔机制吸收）：实际交付档低于请求档的结果也只做候选，
 //          在窗口内等待仍在飞/尚未启动的同档 ID 源，避免 128k 抢跑本可交付的 FLAC。
+// v10.18.0（R165 音质全流程修复）：显式请求档的降档候选不得在 600ms 窗口后抢跑——
+//          必须等同档主源全部结束失败（或预算截止）；否则慢速真无损会被快降档取消。
 // 从 19-dispatch 按职责拆出：纯并发竞速调度，不读写熔断/健康账本；由 19-dispatch 再导出。
 // ============================================================
 const { ERROR_CODES } = require("./02-error-codes.js");
@@ -38,12 +40,37 @@ function raceFirst(launchers, opts = {}) {
     // 旧实现用静态 verified 字段做同一件事，导致仅 suyinKuwo 带 verified=true 就全平台插队。
     const isPrimaryLauncher = (item) => !(item && item.handler && item.handler.matchMode === "search");
     const primaryTotal = launchers.filter(isPrimaryLauncher).length;
-    let batchTimer = null;
-    let candidate = null;
-    let candidateRank = -1;
-    let waiter = null;
-    let budgetTimer = null;
-    const errs = [];
+    let batchTimer = null
+    let candidate = null
+    let candidateRank = -1
+    let waiter = null
+    let budgetTimer = null
+    const errs = []
+    const clearWaiter = () => { if (waiter) { clearTimeout(waiter); waiter = null } }
+    const primaryRemainingNow = () => primaryPending > 0 || primaryStarted < primaryTotal
+    // v10.18.0：候选结算时机按档位质量与身份分级：
+    // - rank 3（ID+精确）立即首胜；
+    // - rank 2（ID+降档）等同档主源全部结束/未启动批次跑完，绝不按 matchWaitMs 抢跑；
+    // - rank 1（搜索+精确）保留 matchWaitMs 窗口等 ID 主源，保证身份优先；
+    // - rank 0（搜索+降档）等全部候选结束，避免抢跑仍在飞的搜索精确源。
+    const settleCandidateIfReady = () => {
+      if (settled || !candidate) return
+      if (candidateRank === 2) {
+        if (!primaryRemainingNow()) settle(candidate)
+        return
+      }
+      if (candidateRank === 1) {
+        if (!primaryRemainingNow() || matchWaitMs <= 0) return settle(candidate)
+        if (!waiter) {
+          waiter = setTimeout(() => {
+            waiter = null
+            if (!settled && candidate) settle(candidate)
+          }, matchWaitMs)
+        }
+        return
+      }
+      if (pending === 0 && started >= total) settle(candidate)
+    }
     const total = launchers.length;
     const publicResult = (res, url, source) => {
       const out = { url, source: source || "" };
@@ -93,15 +120,12 @@ function raceFirst(launchers, opts = {}) {
           logDebug(`[竞速] 候选成功: 源=${source || "未知"} matchMode=${isPrimary ? "id" : "search"} 实交付档=${exactQuality ? "精确" : "降档"}`);
           const settledResult = publicResult(res, url, source);
           if (rank === 3) return settle(settledResult);
-          if (rank <= candidateRank) return;
-          candidate = settledResult;
-          candidateRank = rank;
-          const primaryRemaining = primaryPending > 0 || primaryStarted < primaryTotal;
-          if (matchWaitMs > 0 && primaryRemaining) {
-            if (!waiter) waiter = setTimeout(() => { waiter = null; if (!settled && candidate) settle(candidate); }, matchWaitMs);
-          } else {
-            settle(candidate);
+          if (rank > candidateRank) {
+            candidate = settledResult;
+            candidateRank = rank;
+            if (candidateRank === 2) clearWaiter();
           }
+          settleCandidateIfReady();
         },
         (e) => {
           pending -= 1;
@@ -109,8 +133,13 @@ function raceFirst(launchers, opts = {}) {
           errs.push(e);
           if (settled) return;
           if (candidate) {
-            const primaryRemaining = primaryPending > 0 || primaryStarted < primaryTotal;
-            if (matchWaitMs <= 0 || !primaryRemaining) return settle(candidate);
+            if (candidateRank === 2) {
+              if (!primaryRemainingNow()) return settle(candidate);
+            } else if (candidateRank === 1) {
+              if (matchWaitMs <= 0 || !primaryRemainingNow()) return settle(candidate);
+            } else if (pending === 0 && started >= total) {
+              return settle(candidate);
+            }
           }
           if (pending === 0 && started >= total) {
             logDebug(`[竞速] 候选全败: ${errs.length} 个: ${errs.map(x => String((x && x.message) || "")).join(" | ")}`);

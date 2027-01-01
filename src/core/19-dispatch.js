@@ -316,7 +316,9 @@ async function wrapExecute(handler, platform, songInfo, quality, cancelToken) {
     }
     const adm = dep('admit')({ probe: verdict, songInfo, quality });
     const realQuality = adm.quality || (verdict && verdict.quality) || "";
-    const realConfidence = adm.qualityConfidence || (verdict && verdict.qualityConfidence) || "exact";
+    // v10.18.0（R165）：未验真放行/无码率证据不得回落 exact —— 无证据一律 unknown。
+    const realConfidence = adm.qualityConfidence || (verdict && verdict.qualityConfidence) || "unknown";
+    const unverified = !!(verdict && verdict.unverified);
     const reqQ0 = String(quality || "").toLowerCase();
     // v9.8：lowBitrate/qualityConfidence 旁路回传（含实交付音质等于请求档的情况）。
     // v9.9.1：unverified=探针始终没定论（放行但没验过），链层据此拒绝写 6h 成功缓存。
@@ -326,17 +328,19 @@ async function wrapExecute(handler, platform, songInfo, quality, cancelToken) {
       unverified: !!(verdict && verdict.unverified),
       deliveredQuality: realQuality || reqQ0,
     });
+    const deliveryKey = `${handler.id}|${platform}|${mid}|${reqQ0}`;
+    boundedMapSet(deliveryConfidenceMap, deliveryKey, realConfidence);
     if (realQuality) {
-      const reqQ = reqQ0;
-      if (realQuality !== reqQ) {
+      boundedMapSet(deliveryQualityMap, deliveryKey, realQuality);
+      if (realQuality !== reqQ0) {
         // 旁路记录实交付音质，供 getUrlWithFallback 把标签改成真话（请求 flac 实得 128k 时界面不能写 FLAC）
-        boundedMapSet(deliveryQualityMap, `${handler.id}|${platform}|${mid}|${reqQ}`, realQuality);
-        boundedMapSet(deliveryConfidenceMap, `${handler.id}|${platform}|${mid}|${reqQ}`, realConfidence);
         logInfo(`[${handler.name}] 实交付音质与请求档不符: 请求[${quality || "128k"}] → 实得[${realQuality}]（置信${realConfidence}）`);
-      } else {
-        boundedMapSet(deliveryQualityMap, `${handler.id}|${platform}|${mid}|${reqQ}`, realQuality);
-        boundedMapSet(deliveryConfidenceMap, `${handler.id}|${platform}|${mid}|${reqQ}`, realConfidence);
       }
+    } else if (unverified) {
+      // 未验真交付没有真实档位证据：清掉该键可能残留的旧交付档，链层标签回落请求档但置信度为 unknown，
+      // App 据此显示「待确认」而不是精确 FLAC/128K。
+      deliveryQualityMap.delete(deliveryKey);
+      logInfo(`[${handler.name}] 交付未验真，置信度标 unknown（不标精确档）`);
     }
     // v8.16.2（R-02）：按真实交付音质入账。旧实现用请求档 quality 记账——请求 flac 实得 128k 时
     // byQuality 只增 flac.success，128k 档永远没有样本，isQualityHopeless(flac) 因 success>0 恒为 false，

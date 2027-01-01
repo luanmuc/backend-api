@@ -691,10 +691,10 @@ const SONG = (i) => ({ name: `压力测试歌${i}`, singer: '周杰伦', duratio
     rec('V19b', tSlow > tFast * 3 && tSlow > 600, `coldStartProbeTimeoutMs=800 → 探针 ${tSlow}ms 才放弃（应远大于 ${tFast}ms，证明该键真的可配）`);
   }
 
-  // ============ V20 缓存命中的音质标签必须回填真实档（T33） ============
-  // 历史脏条目：修复前按"请求档"写缓存槽，请求 flac 实给 128k 时这条 128k 被存进 flac 槽。
-  // 旧实现命中后直接信 cached.quality，于是把 128k 标成 FLAC，直到 6h TTL 到期。
-  console.log('\n[V20] 缓存命中回填真实音质：脏缓存不能继续说谎');
+  // ============ V20 缓存命中严格同档：脏缓存必须清条重取（R165） ============
+  // R165 起成功缓存严格同档：flac 槽里的脏条目（实为 128k）命中验真不一致时必须清条重新取链，
+  // 不再把低档缓存当 flac 交付，也不再信任旧缓存里的 quality 标签。
+  console.log('\n[V20] 缓存命中严格同档：脏缓存必须清条重取');
   {
     const mp3128 = (sec) => {
       const b = Buffer.alloc(64);
@@ -703,16 +703,17 @@ const SONG = (i) => ({ name: `压力测试歌${i}`, singer: '周杰伦', duratio
       b.writeUInt32BE(Math.round((sec * 44100) / 1152), 44);
       return b;
     };
-    const m = fresh(Object.assign({}, BASE_CFG, { verifyOnCacheHit: true }), ['kuwoOfficial']);
+    const m = fresh(Object.assign({}, BASE_CFG, { verifyOnCacheHit: true }), ['helloworldKw']);
     const S = SONG(9431);
     const dirtyUrl = 'https://cdn.test/audio.test/dirty-128.mp3';
+    const FRESH_URL = 'https://audio.test/fresh.flac';
     // 脏条目：flac 槽里存 128k 的内容，quality 却记成 flac
-    m.__debug.setCachedUrl(m.__debug.buildCacheKey('kw', S, 'flac'), dirtyUrl, 'flac', 'kuwoOfficial');
+    m.__debug.setCachedUrl(m.__debug.buildCacheKey('kw', S, 'flac'), dirtyUrl, 'flac', 'helloworldKw');
     probeFault = () => audio(mp3128(269.7), 'audio/mpeg', 4315200);
-    fetchFault = () => { throw new Error('脏缓存命中后不应再外呼'); };
+    fetchFault = () => ({ statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: 200, data: { url: FRESH_URL } }) });
     const r = await m.getUrlWithFallback('kw', S, 'flac');
-    rec('V20a', !!(r && r.url === dirtyUrl), `命中脏缓存（不走外呼），实得 url=${r && r.url ? 'ok' : '空'}`);
-    rec('V20b', !!(r && r.type === '128k'), `槽位=flac 但内容=128k → type 必须回填成 128k，实得 ${r && r.type}`);
+    rec('V20a', !!(r && r.url === FRESH_URL), `脏缓存被清条并重取新链，实得 ${r && r.url === FRESH_URL ? '新链' : (r && r.url === dirtyUrl ? '仍返回脏链' : '空')}`);
+    rec('V20b', !!(r && r.url !== dirtyUrl), `脏 128k 缓存不得再作为 flac 槽交付，实得 url=${r && r.url === dirtyUrl ? '脏链' : '非脏链'}`);
   }
 
   // ============ V21 D-31：兜底档丢 singer 的实际后果（先把证据跑出来，再决定改不改） ============
@@ -770,6 +771,14 @@ const SONG = (i) => ({ name: `压力测试歌${i}`, singer: '周杰伦', duratio
   {
     const m = fresh(Object.assign({}, BASE_CFG, { cacheTtlMs: 120, cacheTtlHighQualityMs: 120, verifyOnCacheHit: false }), ['suyinKuwo']);
     const S22 = { name: '晴天', singer: '周杰伦', duration: 269700 };
+    const mp3128 = (sec) => {
+      const b = Buffer.alloc(64);
+      b[0] = 0xFF; b[1] = 0xFB; b[2] = 0x90; b[3] = 0x64;
+      b.write('Xing', 36, 'ascii'); b.writeUInt32BE(1, 40);
+      b.writeUInt32BE(Math.round((sec * 44100) / 1152), 44);
+      return b;
+    };
+    probeFault = () => audio(mp3128(269.7), 'audio/mpeg', 4315200);   // 真实交付 128k，缓存写入 128k 同档槽
     fetchFault = () => ({ statusCode: 200, headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ message: `音乐链接：https://cdn.test/audio.test/v22.mp3\n歌名：晴天\n歌手：周杰伦\n时长：269.7` }) });
     const r1 = await m.getUrlWithFallback('kw', S22, '128k');
@@ -780,7 +789,7 @@ const SONG = (i) => ({ name: `压力测试歌${i}`, singer: '周杰伦', duratio
     try { r2 = await m.getUrlWithFallback('kw', S22, '128k'); } catch (e) { err2 = e; }
     rec('V22a', !!(r1 && r1.url), `首次交付成功(${q1} = ${(r1 && r1.url || '').slice(-10)})`);
     rec('V22b', !!(r2 && r2.url === r1.url),
-      `全部失败应返回过期缓存(${q1})，实得 ${r2 ? '返回 ' + String(r2.type) : '抛错 ' + String(err2 && err2.code)}`);
+      `全部失败应返回同档过期缓存(${q1})，实得 ${r2 ? '返回 ' + String(r2.type) : '抛错 ' + String(err2 && err2.code)}`);
   }
 
   // ============ V23 isPreviewFragmentUrl 预过滤（L1473/L1811，默认关闭→整函数从未执行） ============
@@ -1048,8 +1057,8 @@ const SONG = (i) => ({ name: `压力测试歌${i}`, singer: '周杰伦', duratio
     rec('V29b', !!(eB && String(eB.code) === 'PREVIEW_FRAGMENT'), `verifyOnCacheHit=true 命中复验应拒片段脏缓存，实测 ${eB ? String(eB.code) : '仍交付(复验失效)'}`);
   }
 
-  // ============ R5-D2 缓存跨档命中（请求档 ≠ 实交付档） ============
-  console.log('\n[V30] 缓存命中：请求 128k 实给 flac 时第二次是否命中');
+  // ============ R5-D2 严格同档缓存（R165：请求档 ≠ 实交付档不得跨档命中） ============
+  console.log('\n[V30] 缓存严格同档：请求 128k 实给 flac 时第二次必须重新取链');
   {
     const S30 = { name: '晴天', singer: '周杰伦', duration: 269700 };
     const okJSON30 = () => ({ statusCode: 200, headers: { 'content-type': 'application/json' },
@@ -1058,12 +1067,12 @@ const SONG = (i) => ({ name: `压力测试歌${i}`, singer: '周杰伦', duratio
     const m = fresh(Object.assign({}, BASE_CFG, { cacheTtlMs: 600000, cacheTtlHighQualityMs: 600000, verifyOnCacheHit: false }), ['suyinKuwo']);
     fetchFault = okJSON30; probeFault = () => audio(flac(269.7), 'audio/flac', 55397039);  // 实交付 flac
     const r1 = await m.getUrlWithFallback('kw', S30, '128k');
-    rec('V30a', !!(r1 && r1.url), '首次请求成功（实交付 flac，写入 flac 槽）');
+    rec('V30a', !!(r1 && r1.url), '首次请求成功（实交付 flac，仅写入 flac 同档槽）');
     const n1 = totalCalls();
-    const r2 = await m.getUrlWithFallback('kw', S30, '128k');   // 同一请求档再取
+    const r2 = await m.getUrlWithFallback('kw', S30, '128k');   // 同一请求档再取：不得命中 flac 槽
     const n2 = totalCalls();
-    rec('V30b', n2 === n1, `第二次应命中缓存不再外呼（调用数 ${n1}→${n2}，差 ${n2 - n1}）`);
-    rec('V30c', !!(r2 && r2.url), '第二次应成功返回（命中返回缓存 URL）');
+    rec('V30b', n2 > n1, `第二次不得跨档命中 flac 槽，应重新取链（调用数 ${n1}→${n2}，差 ${n2 - n1}）`);
+    rec('V30c', !!(r2 && r2.url), '第二次重新取链后仍应成功返回');
   }
 
   // ============ R5-B2 429 退避链路 ============

@@ -1,6 +1,6 @@
-# 源登记表（v10.17.0）
+# 源登记表（v10.18.0）
 
-> 单一真相：运行时 `PROVIDER_CONTRACT` / `SOURCE_HANDLERS`。本表由 `scripts/source-inventory.js` 校验；任何增删源先改契约，再同步本表。v10.17.0 仍 19 登记 / 19 上链 / 0 观察、默认开启 16；`changqingVip` 增 `kg` 平台/kg6 链位（海阔天空主备双主机 + 回显 hash/歌名/歌手校验），`miguOfficial` 增 H5 v2.4 加密响应 128k 兜底（高音质不走 H5），端点 37 / HostKeeper 27 规则。
+> 单一真相：运行时 `PROVIDER_CONTRACT` / `SOURCE_HANDLERS`。本表由 `scripts/source-inventory.js` 校验；任何增删源先改契约，再同步本表。v10.18.0 仅改取链/缓存/置信度运行时逻辑，源契约不变，仍 19 登记 / 19 上链 / 0 观察、默认开启 16；`changqingVip` 增 `kg` 平台/kg6 链位（海阔天空主备双主机 + 回显 hash/歌名/歌手校验），`miguOfficial` 增 H5 v2.4 加密响应 128k 兜底（高音质不走 H5），端点 37 / HostKeeper 27 规则。
 
 ## 预算
 

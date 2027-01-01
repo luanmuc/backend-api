@@ -130,41 +130,12 @@ async function getUrlWithFallback(platform, songInfo, quality, cancelToken = nul
   let matchedCacheKey = cacheKey;
 
   // 1. 成功缓存命中（缓存值带实际音质）
-  // v8.11.2（D-36，V30b 实测暴露）：缓存槽按**实交付音质**写（D-20 起），却按**请求音质**查——
-  // 请求 128k 实给 flac 时，条目在 flac 槽、查询走 128k 槽，同一请求永不命中，每次都重新外呼
-  // （全片段曲目更糟：每次都重跑三档再判失败）。与 D-32 兜底同理，按 QUALITY_PRIORITY
-  // 找「不低于请求档」的条目；请求档槽本身优先级最高，先查它。
-  let cached = getCachedUrl(cacheKey);
-  if (!cached) {
-    const reqQ36 = String(quality || "128k").toLowerCase();
-    for (const eq of QUALITY_PRIORITY) {
-      if (eq === reqQ36 || qualityRank(eq) < qualityRank(reqQ36)) continue;
-      const k36 = buildCacheKey(platform, songInfo, eq);
-      const c36 = getCachedUrl(k36);
-      if (c36 && c36.url) {
-        cached = c36;
-        matchedCacheKey = k36;
-        logDebug(`[缓存跨档] ${songInfo?.name || ""} 请求[${reqQ36}]命中[${eq}]槽`);
-        break;
-      }
-    }
-  }
-  // 降档交付（请求 flac 实给 320k/128k）按实际交付档写槽；下次仍请求高档时要能在低档槽命中，
-  // 否则每次重播都重跑整条降级链（全片段曲目更会重复失败）。
-  if (!cached) {
-    const reqQ36 = String(quality || "128k").toLowerCase();
-    for (const lq of QUALITY_PRIORITY) {
-      if (lq === reqQ36 || qualityRank(lq) >= qualityRank(reqQ36)) continue;
-      const kl = buildCacheKey(platform, songInfo, lq);
-      const cl = getCachedUrl(kl);
-      if (cl && cl.url) {
-        cached = cl;
-        matchedCacheKey = kl;
-        logDebug(`[缓存跨档降档] ${songInfo?.name || ""} 请求[${reqQ36}]命中低档[${lq}]槽`);
-        break;
-      }
-    }
-  }
+  // v10.18.0（R165 音质全流程修复）：成功缓存严格同档命中——只查当前请求档槽，
+  // 删除「请求高档命中低档槽」与「请求低档命中高档槽」的双向跨档查找：
+  // 用户显式选无损时必须重新尝试真无损源，不能被之前降档写入的 128k 缓存截胡；
+  // 显式选 128k 也不会被旧 FLAC 缓存越档返回。降档交付仍写入实际交付档槽，
+  // 供后续同档请求（如确实想听 128k）复用。
+  const cached = getCachedUrl(cacheKey);
   const cachedSourceDisabled = !!(cached && cached.url && cached.source &&
     (!effectiveEnabled(cached.source) || manualOff[cached.source]));
   if (cachedSourceDisabled) {
@@ -177,37 +148,45 @@ async function getUrlWithFallback(platform, songInfo, quality, cancelToken = nul
     let cacheOk = true;
     let realQ = "";   // T33：缓存命中同样要拿到真实档位，否则脏条目会一直把 128k 标成 flac
     let cachedLow = !!cached.lowBitrate;
-    let cachedConf = cached.qualityConfidence || "";
+    let cachedConf = cached.qualityConfidence || "unknown";
+    let cacheUnverified = false;
     if (cfg("verifyOnCacheHit", true)) {
       try {
         const v = await verifyDelivery(cached.url, { platform, handlerId: cached.source || "", quality: cached.quality || quality, songInfo, identityStrict: !!(cached.source && SOURCE_HANDLERS[cached.source] && SOURCE_HANDLERS[cached.source].identityStrict) });
         if (v && v.ok === false) {
           cacheOk = false;
           logWarn(`[缓存校验] 内容不合格(${v.code})，清除该条并重新解析: ${songInfo?.name || ""} 音质[${quality || "128k"}]`);
-        } else if (v && v.quality) {
-          realQ = String(v.quality).toLowerCase();
+        } else {
+          if (v && v.unverified) cacheUnverified = true;
+          if (v && v.quality) realQ = String(v.quality).toLowerCase();
+          if (v && v.lowBitrate) cachedLow = true;
+          if (v && v.qualityConfidence) cachedConf = v.qualityConfidence;
         }
-        if (v && v.lowBitrate) cachedLow = true;
-        if (v && v.qualityConfidence) cachedConf = v.qualityConfidence;
       } catch (e) {
         cacheOk = false;
         logDebug(`[缓存校验] 校验异常(${e.code || "?"})，清除该条: ${e.message}`);
       }
     }
     if (cacheOk) {
-      // T33：验真已算出真实档位，就把它回填进标签与缓存——旧实现只信 cached.quality，
-      // 历史脏条目（修复前按请求档写槽：请求 flac 实给 128k → 128k 存进 flac 槽）会
-      // 一直显示 FLAC 直到 6h TTL 到期，属于"能纠正却不纠正"。
-      const tagQ = realQ || cached.quality || "128k";
-      const slotQ = String(cached.quality || "").toLowerCase();
-      // 注意：这里**不写缓存**（M14：缓存写入只允许唯一入口、且必须在验真之后）。
-      // 脏条目的槽位留给下一次正常写入修正；命中时每次都用验真结果纠正标签即可。
-      if (realQ && slotQ && realQ !== slotQ) {
-        logInfo(`[缓存回填] ${songInfo?.name || ""} 槽位[${cached.quality}]→实交付[${realQ}]，标签按真实档显示`);
+      const slotQ = String(cached.quality || quality || "128k").toLowerCase();
+      const tagQ = realQ || slotQ;
+      // v10.18.0：缓存槽位与验真结果不一致（尤其 flac 槽实为 128k）说明是旧版跨档/脏条目，
+      // 不得当本轮请求档返回，直接清除并继续正常取链。
+      if (realQ && realQ !== slotQ) {
+        cacheOk = false;
+        logInfo(`[缓存校验] 槽位[${slotQ}]与实交付[${realQ}]不一致，清除该条并重新解析: ${songInfo?.name || ""}`);
+      } else if (cacheUnverified) {
+        // v10.18.0：验真无结论放行时必须保留未知置信度，不能伪装成精确档；也不写回缓存。
+        cachedConf = "unknown";
+        logInfo(`[缓存校验] ${songInfo?.name || ""} 验真未定论，按未知置信度返回缓存且不标精确档`);
+      } else {
+        // 注意：这里**不写缓存**（M14：缓存写入只允许唯一入口、且必须在验真之后）。
       }
-      return finalizeDelivery({ url: cached.url, type: tagQ, subSource: cached.source || "", subSourceName: SOURCE_HANDLERS[cached.source]?.name || "", sourcePlatform: actualDeliveryPlatform(cached.source, cached.platform || platform), lowBitrate: cachedLow, qualityConfidence: cachedConf || "exact" }, platform);
+      if (cacheOk) {
+        return finalizeDelivery({ url: cached.url, type: tagQ, subSource: cached.source || "", subSourceName: SOURCE_HANDLERS[cached.source]?.name || "", sourcePlatform: actualDeliveryPlatform(cached.source, cached.platform || platform), lowBitrate: cachedLow, qualityConfidence: cachedConf || "unknown" }, platform);
+      }
     }
-    successCache.delete(matchedCacheKey);
+    successCache.delete(cacheKey);
   }
 
   // 2. 失败缓存命中（v1.0：差异化 TTL——404→1h / 410→1min / 网络错误不缓存）
@@ -382,7 +361,7 @@ async function getUrlWithFallback(platform, songInfo, quality, cancelToken = nul
       const truthQ = (cfg("truthfulQuality", true) && getDeliveryQuality(source, platform, songInfo, selectedQuality)) || deliverQ;
       const delMeta = getDeliveryMeta(source, platform, songInfo, selectedQuality) || {};
       const lowBitrate = !!(raceRes.lowBitrate || delMeta.lowBitrate);
-      const truthConfidence = (cfg("truthfulQuality", true) && getDeliveryConfidence(source, platform, songInfo, selectedQuality)) || delMeta.qualityConfidence || "exact";
+      const truthConfidence = (cfg("truthfulQuality", true) && getDeliveryConfidence(source, platform, songInfo, selectedQuality)) || delMeta.qualityConfidence || "unknown";
       const writeKey = truthQ === reqQ ? cacheKey : buildCacheKey(platform, songInfo, truthQ);
       // v9.9.1：探针始终没定论的交付（unverified）不许进 6h 成功缓存——实测念心酷我 lx 链
       // 会间歇返回 12 秒片段，旧实现把「放行但没验过」的 URL 缓存 6 小时，片段会被反复复用。
@@ -470,39 +449,38 @@ async function getUrlWithFallback(platform, songInfo, quality, cancelToken = nul
     }
   }
 
-  // 4. 过期缓存兜底：仅当过期记录的实际音质不低于请求音质时才返回（防128k冒充flac）
-  // v8.11.2（D-32）：原实现只查「请求档」槽，但槽位按**实交付音质**写（D-20），
-  // 请求 128k 实给 flac 时条目在 flac 槽 → 兜底永远查不到。改为跨档查找、取不低于请求档的最优条目。
+  // 4. 过期缓存兜底（v10.18.0：严格同档，仅当过期记录就在请求档槽且验真确认同档时才返回）
+  // 旧实现跨档查找「不低于请求档」的过期条目，会让请求 128k 复用过期 FLAC，或请求 flac 在
+  // 低档槽里兜底；现改为只查请求档槽，验真档位不一致（尤其低于请求档）直接丢弃。
   let expired = null;
   if (successCache.hasExpired(cacheKey)) expired = successCache.getExpired(cacheKey);
-  if (!expired) {
-    for (const eq of QUALITY_PRIORITY) {
-      if (qualityRank(eq) < qualityRank(quality)) continue;
-      const ek = buildCacheKey(platform, songInfo, eq);
-      if (!successCache.hasExpired(ek)) continue;
-      const e = successCache.getExpired(ek);
-      if (e && e.url) { expired = e; break; }
-    }
-  }
+  const expiredReqQ = String(quality || "128k").toLowerCase();
   if (expired && expired.source && (!effectiveEnabled(expired.source) || manualOff[expired.source])) {
     logInfo(`[过期缓存] ${songInfo?.name || ""} 缓存来自已关闭源 ${expired.source}，不兜底`);
     expired = null;
   }
   if (expired) {
     if (expired && expired.url) {
-      if (qualityRank(expired.quality || "128k") >= qualityRank(quality)) {
+      const expiredSlotQ = String(expired.quality || expiredReqQ).toLowerCase();
+      if (expiredSlotQ === expiredReqQ) {
         // 过期缓存不再直接下发：全源失败时用户唯一能拿到的链，若是死链/试听片段会表现为
-        // 「兜底成功却放不了」。先按交付判据验真；验真失败或未定论都丢弃，宁可如实报错。
+        // 「兜底成功却放不了」。先按交付判据验真；验真失败/未定论或档位不符都丢弃，宁可如实报错。
         let expiredOk = true;
-        let expiredQuality = expired.quality || "128k";
+        let expiredQuality = expiredSlotQ;
+        let expiredConf = expired.qualityConfidence || "unknown";
         // verifyDelivery 内部遵循 verifyDelivery 总开关（关闭时返回 null 放行）。
         try {
           const v = await verifyDelivery(expired.url, { platform, handlerId: expired.source || "", quality: expiredQuality, songInfo, identityStrict: !!(expired.source && SOURCE_HANDLERS[expired.source] && SOURCE_HANDLERS[expired.source].identityStrict) }, cancelToken);
           if (v && (v.ok === false || v.unverified)) {
             expiredOk = false;
             logWarn(`[过期缓存] ${songInfo?.name || ""} 验真不合格(${v.code || "UNVERIFIED"})，丢弃兜底`);
-          } else if (v && v.quality) {
-            expiredQuality = String(v.quality).toLowerCase();
+          } else {
+            if (v && v.quality) expiredQuality = String(v.quality).toLowerCase();
+            if (v && v.qualityConfidence) expiredConf = v.qualityConfidence;
+            if (expiredQuality !== expiredReqQ) {
+              expiredOk = false;
+              logWarn(`[过期缓存] ${songInfo?.name || ""} 槽位[${expiredSlotQ}]验真为[${expiredQuality}]，与请求档不符，丢弃兜底`);
+            }
           }
         } catch (e) {
           if (e && e.code === ERROR_CODES.CANCELED) throw e;
@@ -511,10 +489,10 @@ async function getUrlWithFallback(platform, songInfo, quality, cancelToken = nul
         }
         if (expiredOk) {
           logWarn(`全部音源失败，返回过期缓存兜底(缓存音质${expiredQuality}, 请求${quality})`);
-          return finalizeDelivery({ url: expired.url, type: expiredQuality, subSource: expired.source || "", subSourceName: SOURCE_HANDLERS[expired.source]?.name || "", sourcePlatform: actualDeliveryPlatform(expired.source, platform), lowBitrate: !!expired.lowBitrate, qualityConfidence: expired.qualityConfidence || "exact" }, platform);
+          return finalizeDelivery({ url: expired.url, type: expiredQuality, subSource: expired.source || "", subSourceName: SOURCE_HANDLERS[expired.source]?.name || "", sourcePlatform: actualDeliveryPlatform(expired.source, platform), lowBitrate: !!expired.lowBitrate, qualityConfidence: expiredConf || "unknown" }, platform);
         }
       } else {
-        logWarn(`过期缓存音质(${expired.quality})低于请求(${quality})，不兜底`);
+        logWarn(`过期缓存槽位音质(${expiredSlotQ})与请求(${expiredReqQ})不符，不兜底`);
       }
     }
   }
@@ -801,7 +779,7 @@ function admit(input) {
     evidence = ctx.probe.evidence || "strong";
     deliverable = true;
     quality = ctx.probe.quality || "";
-    qualityConfidence = ctx.probe.qualityConfidence || "";
+    qualityConfidence = ctx.probe.qualityConfidence || (ctx.probe.unverified ? "unknown" : "");
     reason = "探针已判可交付";
   } else if (stage === "fallback" && Array.isArray(ctx.attempts) && ctx.attempts.length) {
     const picked = adjudicateAttempts(ctx.attempts);

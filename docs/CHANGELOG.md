@@ -1,5 +1,26 @@
 # 版本历史（CHANGELOG）
 
+## v10.18.0 — 音质全流程修复：严格同档缓存 + 降档候选等真无损 + 未验真未知置信度（2027-01-01，本地提交）
+
+**范围**：用户反馈“设置无损有时请求/交付成 128K，听感却与无损相近”，全流程审计定位到四类根因并修复：源仓跨档缓存、竞速降档抢跑慢速真无损、未验真仍标精确档、App 丢弃 `qualityConfidence` 且切音质不重取当前歌（App 侧改动见 mobile-app 仓同步版本）。不新增登记源/端点/配置键，契约不变：**19 登记 / 19 上链 / 0 观察，默认开启 16**；端点 37 / HostKeeper 27 规则不变；产物 `lx-source.js` **572539 bytes / 11890 行**，`@version 10.18.0`。
+
+- **严格同档缓存（`src/core/22-chain.js`）**：
+  - 成功缓存查询只查当前 `quality` 的 `cacheKey`，彻底删除「低于请求档最高可用档」回退（不再把 320k/128k 缓存当 flac 交付）。
+  - 缓存命中验真：`realQ !== slotQ`（低于或高于请求档）一律清条并重新取链；未判定（无真实质量）时把置信度记为 `unknown` 且不写回缓存。
+  - 过期缓存兜底只查同档 `cacheKey`，验真后的实际质量必须等于请求档；验真未定论/不一致一律丢弃。
+  - `truthConfidence` 默认改 `unknown`；`admit` 对 `probe.unverified` 交付输出 `qualityConfidence: "unknown"`（`type` 可回落请求档，但不再冒充精确）。
+- **降档候选不再抢跑慢速真无损（`src/core/20-race-first.js`）**：
+  - 结算按候选 rank：仅 `ID+精确(3)` 立即首胜；`ID+降档(2)` 清理 waiter 后等待主源 `primaryPending===0 && primaryStarted>=primaryTotal` 批次跑完再结算；`搜索+精确(1)` 保留 `raceMatchWaitMs` 窗口等主源；`搜索+降档(0)` 等 `pending===0 && started>=total`；失败处理同样按候选 rank 等待。
+  - 回归验证：慢速真无损 300ms 不再被 10ms 降档候选抢跑，分批未启动精确源也等待。
+- **置信度不再误报精确（`src/core/15-verify.js` / `19-dispatch.js`）**：
+  - `probe.ok===null` 返回 `qualityConfidence:"unknown"`；`qualityConfidenceOf` 仅在有 `bitrateKbps>0`（或 flac/wav `bitsPerSample>0`）时对 flac/wav 判 `exact`，m4a/ogg 有 br 才 exact、仅总字节+时长则 `estimated`，mp3/audio/aac 等无 br 一律 `unknown`。
+  - `wrapExecute` 的 `realConfidence` 无证据默认 `unknown`；始终写 `deliveryConfidenceMap`；未验真且无真实质量时删除残留 `deliveryQualityMap` 键并记日志；`setDeliveryMeta` 写实际质量与 `unknown` 置信度。
+- **测试与文档**：
+  - 新增 `test/audit/r165-quality-flow.js`（**6/0**）：慢速真无损反超、分批精确源等待、搜索降档不抢跑、置信度判据、`admit(unverified)` 输出 unknown、端到端探针失败未验真→unknown 且不写成功缓存；加入 `npm test`。
+  - 更新 `test/audit/playback-cache-repair.js`：C1 重写为 C1a~C1d 严格同档断言（跨档不得命中、缓存验真不一致清条），C2/C3 改用 `flac` 请求匹配 mock 实际 flac 槽，**6/0**；`quality-truth.js` 9/0、`v1015-mechanisms.js` 10/0、`quality-chain-sort.js` 10/0。
+  - 同步 `test/fixtures/chain-golden.json` 版本、`package-lock.json`、`package.json`（10.18.0 / test 链）、`src/00-header.js`、`src/legacy.js`、`src/core/02-config.js` fallback；`docs/TESTING.md` 增 `r165-quality-flow.js` 行并改 `playback-cache-repair.js` 描述；`npm test` **73 脚本/76 入口**。
+- **验证**：`node test/audit/r165-quality-flow.js` **6/0**；`npm test` 全量通过；`node scripts/verify-bundle.js` **8 passed / 0 failed**；`node scripts/generate-manifest.js --check` OK；`node scripts/self-check.js` 通过；`node scripts/docs-audit.js --dry-run` 硬失败 0；产物 **572539 bytes / 11890 行**。
+
 ## v10.17.0 — 机制吸收：fish_music kg 备援 + 杰翔咪咕 H5 v2.4 兜底 + URL 最小清洗/限定 HTTPS（2026-12-31，本地提交）
 
 **范围**：吸收 fish_music（大鱼吃小鱼）v1.10.5 与杰翔音乐源 v2.5.0 中可落地且已实测的 4 项机制；不整体接入任何第三方脚本，不引入登录 Cookie、内嵌 key 或裸 IP 通道，不新增登记源/配置键，不改默认开关。契约不变：**19 登记 / 19 上链 / 0 观察，默认开启 16**；端点 **34→37**；HostKeeper 生成 **26→27** 规则（新增 `music.haitangw.cc`，HostKeeper 既有 `*.haitangw.cc` 通配已覆盖）；产物 `lx-source.js` **571865 bytes / 11882 行**，`@version 10.17.0`。
