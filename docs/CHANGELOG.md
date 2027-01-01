@@ -1,12 +1,12 @@
 # 版本历史（CHANGELOG）
 
-## v10.19.1 — 修复未验真交付缓存策略：下一曲预取接力恢复（2027-01-02，未推送）
+## v10.19.1 — 修复未验真交付缓存策略：下一曲预取接力恢复（2027-01-02，已推送并随 App v1.9.5-b3 发布）
 
 **范围**：修复 v10.19.0 引入的切歌取链变慢回归——未验真（`verified=false`）交付被 App 一并拒绝落盘，导致本曲最后 10 秒预取的下一曲 URL 被丢弃，切歌后重新走 1~3 秒取链（界面显示「歌曲链接获取中」）。
 
 - **后端交付语义区分**（`22-chain.js`/`41-delivery.js`/`33-cross-cache.js`）：`verified=false` 表示验真未定论，交付保留 `cacheable=true`，允许 App 以 2 分钟短 TTL 落盘供预取接力；源侧 6h 成功缓存仍跳过未验真，10 分钟跨平台缓存拒绝 `verified=false`/`cacheable=false`；片段/已过期才返回 `cacheable=false` 禁止落盘。
 - **回归**：`playback-cache-repair.js` C4d 改为未验真 `verified=false/cacheable=true`，C4e 跨平台缓存拒绝未验真，新增 C4f/C4g 真实链路未验真交付与源侧不写成功缓存断言，**13/0**。
-- **验证**：`npm test` **74 脚本 rc=0**（含 `playback-cache-repair` 13/0）；`verify-bundle` **8/0**；`self-check` 通过；`docs-audit --dry-run` 待处理 0 / 硬失败 0；`manifest:check` 19 源 / HostKeeper 28 规则通过；`inventory` 通过；`test:stress` **S12/0 + T14/0 + V138/0**；`chain-golden` 已刷新为 v10.19.1；`test:mutation` `test:mutation --full --strict` **22 killed / 0 survived**（killed 率 100%）。
+- **验证**：`npm test` **74 脚本 rc=0**（含 `playback-cache-repair` 13/0）；`verify-bundle` **8/0**；`self-check` 通过；`docs-audit --dry-run` 待处理 0 / 硬失败 0；`manifest:check` 19 源 / HostKeeper 28 规则通过；`inventory` 通过；`test:stress` **S12/0 + T14/0 + V138/0**；`chain-golden` 已刷新为 v10.19.1；`test:mutation --full --strict` **22 killed / 0 survived**（killed 率 100%）。
 
 ## v10.19.0 — 两轮音源框架审计汇总收口（2027-01-01，未推送）
 

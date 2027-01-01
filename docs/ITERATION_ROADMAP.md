@@ -9,7 +9,7 @@
 
 ---
 
-> **当前版本（2027-01-02）**：`@version 10.19.1` 未验真交付短缓存回归修复：`verified=false/cacheable=true`（App 2 分钟短 TTL 预取接力），源侧成功/跨平台缓存仍拒绝未验真，片段/过期保持 `cacheable=false`；产物 574047 bytes / 12166 行；契约 19/19/0、默认开启 16；端点 37 / HostKeeper 28。
+> **当前版本（2027-01-02，已推送并随 App v1.9.5-b3 发布）**：`@version 10.19.1` 未验真交付短缓存回归修复：`verified=false/cacheable=true`（App 2 分钟短 TTL 预取接力），源侧成功/跨平台缓存仍拒绝未验真，片段/过期保持 `cacheable=false`；产物 574047 bytes / 12166 行；契约 19/19/0、默认开启 16；端点 37 / HostKeeper 28。
 > **上一版（2027-01-01，已推送）**：`@version 10.19.0` 两轮音源框架审计汇总收口：短原曲验真（<90s 不再跳过片段判据）、跨仓缓存契约（expiresAt/verified/cacheable 全链路透传）、外部取消闭环与单飞 trace、manifest 质量映射/交付策略数据化 + 跨平台搜索端点入 HostKeeper + host-audit 门禁、质量/匹配证据诊断、按缝拆出 11-quality-descriptor/18-url-guards/41-delivery、清理死代码与文档漂移；契约 19/19/0、默认开启 16；端点 37 / HostKeeper 28；产物 573917 bytes / 12163 行。
 
 ## 终极版本三层目标（2026-11-04 用户确认）
