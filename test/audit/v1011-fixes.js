@@ -361,7 +361,7 @@ async function check(id, name, fn) {
         return { statusCode: 200, headers: { 'content-type': 'text/plain' }, body: 'https://kw-er.kuwo.cn/resource/30106/trackmedia/long/M500001GEZeb0vJKqv.mp3' };
       }
       if (u.includes('c.y.qq.com/soso')) return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: { code: 0, data: { song: { list: QQ_CAND } } }, delay: opts.crossDelay || 2 };
-      if (u.includes('api.vkeys.cn/music/tencent/song/link')) return jsonRes({ code: 0, message: '访问成功', data: { url: 'http://ws.stream.qqmusic.qq.com/M50000145zmG37Aqx4.mp3?guid=api.vkeys.cn&vkey=test' } });
+      if (u.includes('api.vkeys.cn/music/tencent/song/link')) return jsonRes({ code: 0, message: '访问成功', data: { url: 'http://ws.stream.qqmusic.qq.com/M50000145zmG37Aqx4.mp3?guid=api.vkeys.cn&vkey=8f3a9c' } });
       if (u.includes('ws.stream.qqmusic.qq.com') || u.includes('kw-er.kuwo.cn')) {
         if (opts.failFirstAudio && !audioFailed) { audioFailed = true; return { error: 'NETWORK_TIMEOUT', delay: 2 }; }
         return crossAudio();

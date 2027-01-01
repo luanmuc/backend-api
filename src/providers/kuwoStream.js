@@ -48,6 +48,30 @@ module.exports = {
       "duration": 269800
     }
   },
+  "qualityMap": {
+    "kuwoStreamLevels": {
+      "flac24bit": [
+        "master",
+        "atmos_plus",
+        "atmos"
+      ],
+      "flac": [
+        "atmos",
+        "atmos_plus",
+        "master"
+      ],
+      "320k": [
+        "atmos",
+        "atmos_plus",
+        "master"
+      ],
+      "128k": [
+        "atmos",
+        "atmos_plus",
+        "master"
+      ]
+    }
+  },
   "endpoints": [
     "http://175.27.166.236:8928/kwstream"
   ],

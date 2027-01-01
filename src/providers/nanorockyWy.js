@@ -49,6 +49,14 @@ module.exports = {
       "duration": 326000
     }
   },
+  "qualityMap": {
+    "nanorockyWyBr": {
+      "128k": "128",
+      "320k": "320",
+      "flac": "999000",
+      "flac24bit": "999000"
+    }
+  },
   "endpoints": [
     "https://metingapi.nanorocky.top/"
   ],

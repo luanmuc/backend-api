@@ -9,6 +9,7 @@ const path = require('path');
 const SRC = path.join(__dirname, '..', '..', 'lx-source.js');
 let requestCalls = 0;
 let hostCancels = 0;
+let handler = null;
 globalThis.lx = {
   EVENT_NAMES: { inited: 'inited', request: 'request', updateAlert: 'updateAlert' },
   version: '1.2.0', env: {},
@@ -18,7 +19,7 @@ globalThis.lx = {
     // 永不回调：用于验证取消后不再等待底层；返回宿主取消句柄
     return () => { hostCancels++; };
   },
-  on: () => {}, send: () => {},
+  on: (n, h) => { if (n === 'request') handler = h; }, send: () => {},
 };
 const mod = require(SRC);
 const dbg = mod.__debug;
@@ -175,6 +176,52 @@ const baseSong = { name: '晴天', singer: '周杰伦', duration: 269, songmid: 
     const b1 = mod.getBreaker(id);
     assert.strictEqual(b1.failureCount || 0, before.failureCount, '取消污染 failureCount');
     assert.strictEqual(b1.totalRequests, before.totalRequests, '取消污染 totalRequests');
+  });
+
+  await rec('Z12', '外部 cancelMusicUrl action 按 cancelId 取消在途 musicUrl 并调用宿主取消句柄', async() => {
+    const cancelId = 'z12-cancel'
+    const beforeReqs = requestCalls
+    const p = handler({ action: 'musicUrl', source: 'kw', info: { type: '128k', musicInfo: { ...baseSong, songmid: 'z12song' }, cancelId } })
+    for (let i = 0; i < 60 && requestCalls === beforeReqs; i++) await sleep(5)
+    assert.ok(requestCalls > beforeReqs, '未发出上游请求，无法验证取消')
+    const beforeC = hostCancels
+    const res = await handler({ action: 'cancelMusicUrl', source: 'kw', info: { cancelId } })
+    await assert.rejects(p, e => isCanceled(e))
+    assert.strictEqual(res.canceled, true, 'cancelMusicUrl 应返回 canceled=true')
+    await sleep(20)
+    assert.ok(hostCancels > beforeC, '取消未调用宿主 lx.request 取消句柄')
+    const again = await handler({ action: 'cancelMusicUrl', source: 'kw', info: { cancelId } })
+    assert.strictEqual(again.canceled, false, '重复取消应幂等返回 false')
+  });
+  await rec('Z13', '单飞共享取消按等待者计数：取消首调用方不影响第二调用方，最后一方取消才断上游', async() => {
+    const cA = 'z13-a'
+    const cB = 'z13-b'
+    const song = { ...baseSong, songmid: 'z13shared' }
+    const beforeReqs = requestCalls
+    const pA = handler({ action: 'musicUrl', source: 'kw', info: { type: '128k', musicInfo: { ...song }, cancelId: cA } })
+    const pB = handler({ action: 'musicUrl', source: 'kw', info: { type: '128k', musicInfo: { ...song }, cancelId: cB } })
+    for (let i = 0; i < 60 && requestCalls === beforeReqs; i++) await sleep(5)
+    await sleep(20)
+    const beforeC = hostCancels
+    const aSettled = pA.then(() => null, e => e)
+    const rA = await handler({ action: 'cancelMusicUrl', source: 'kw', info: { cancelId: cA } })
+    const errA = await aSettled
+    assert.strictEqual(rA.canceled, true)
+    assert.ok(isCanceled(errA), '首调用方应收到 CANCELED')
+    await sleep(20)
+    assert.strictEqual(hostCancels, beforeC, '仍有等待者时不应取消底层上游')
+    let bDone = false
+    pB.then(() => { bDone = true }, () => { bDone = true })
+    await sleep(30)
+    assert.strictEqual(bDone, false, '第二调用方不应被首调用方取消'
+    )
+    const bSettled = pB.then(() => null, e => e)
+    const rB = await handler({ action: 'cancelMusicUrl', source: 'kw', info: { cancelId: cB } })
+    const errB = await bSettled
+    assert.strictEqual(rB.canceled, true)
+    assert.ok(isCanceled(errB), '最后等待者应收到 CANCELED')
+    await sleep(20)
+    assert.ok(hostCancels > beforeC, '最后等待者取消后应断掉底层宿主请求')
   });
 
   console.log(`\nCancel: ${pass} passed, ${fail} failed`);

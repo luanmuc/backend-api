@@ -345,6 +345,20 @@ const urlOf = (server) => `http://127.0.0.1:${server.address().port}/f.mp3`
     rec('P11', '时长未知（handler 试听标记）→ 不受下限影响，仍标「试听版」交付（不误杀）', [out.ok, /试听版/.test(String(out.subSourceName || ''))], [true, true])
   }
 
+  // P17~P20（v10.19.0 / F-08）：短原曲（<90s）不得成为验真空档。
+  {
+    const short60 = { name: '短歌', singer: '测试', duration: 60000, songmid: 'short01' }
+    const short30 = { name: '更短歌', singer: '测试', duration: 30000, songmid: 'short02' }
+    const p17 = runChain({ audioSec: 12, quality: '320k', song: short60 })
+    rec('P17', '原曲 60s 交付 12s 片段 → 仍判 PREVIEW_FRAGMENT 不交付', [p17.ok, p17.code], [false, 'PREVIEW_FRAGMENT'])
+    const p18 = runChain({ audioSec: 60, quality: '320k', song: short60 })
+    rec('P18', '原曲 60s 交付 60s 整曲 → 正常交付（不误杀短歌）', [p18.ok, p18.fragment], [true, false])
+    const p19 = runChain({ audioSec: 12, quality: '320k', song: short30 })
+    rec('P19', '原曲 30s 交付 12s 片段 → 仍判 PREVIEW_FRAGMENT 不交付', [p19.ok, p19.code], [false, 'PREVIEW_FRAGMENT'])
+    const p20 = runChain({ audioSec: 28, quality: '320k', song: short30 })
+    rec('P20', '原曲 30s 交付 28s 整曲 → 正常交付（短原曲自适应阈值不误杀）', [p20.ok, p20.fragment], [true, false])
+  }
+
   console.log(`\n念心 12 秒闸门回归：${checks} passed, ${failures} failed`)
   // M9：只有 require.main 时才真正退出；被 require 时只置退出码。
   if (failures) process.exitCode = 1

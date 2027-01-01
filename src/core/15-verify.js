@@ -9,16 +9,27 @@ const { throwIfCanceled } = require("./04-cancel.js");
 const { logDebug, logInfo } = require("./01-log.js");
 const { durationHintByKey, durationHintKey, normalizeDurationSec, normalizeKeyword, artistMatch } = require("./09-match.js");
 const { cfg } = require("./02-config.js");
+const { qualityConfidenceOf, qualityFromDelivery, canonicalQualityDescriptor } = require("./11-quality-descriptor.js");
 
 const VERIFY_MIN_ORIGINAL_SEC = 90;     // 原曲短于此不按比例判（防误杀原生短歌）
+
+// v10.19.0（F-08）：短原曲绝对差阈值。
+// 旧实现 `origDur < 90` 时整条片段判据直接跳过，导致 60s 原曲交付 12s 片段被当整曲放行。
+// 短原曲仍需同时满足「<60% 比例」且「绝对差 > 阈值」；阈值随原曲收紧（25%，下限 5s），
+// 既拦住 60s→12s/30s→12s 这类明显片段，又不误杀 60s→50s、30s→28s 的完整短歌。
+function fragmentGapThresholdSec(origDur) {
+  const configured = cfg("verifyDurGapSec", VERIFY_DUR_GAP_SEC);
+  if (origDur >= cfg("verifyMinOriginalSec", VERIFY_MIN_ORIGINAL_SEC)) return configured;
+  return Math.min(configured, Math.max(5, origDur * 0.25));
+}
 
 function isFragmentInfo(info, songInfo) {
   const realDur = info && info.durationSec;
   const origDur = originalDurationSec(songInfo);
-  if (!realDur || !origDur || origDur < cfg("verifyMinOriginalSec", VERIFY_MIN_ORIGINAL_SEC)) return false;
+  if (!realDur || !origDur) return false;
   const ratio = realDur / origDur;
   const gap = origDur - realDur;
-  return ratio < cfg("verifyDurRatio", VERIFY_DUR_RATIO) && gap > cfg("verifyDurGapSec", VERIFY_DUR_GAP_SEC);
+  return ratio < cfg("verifyDurRatio", VERIFY_DUR_RATIO) && gap > fragmentGapThresholdSec(origDur);
 }
 
 const VERIFY_DUR_GAP_SEC = 15;          // 且绝对差值 > 15 秒（双条件，容忍同名不同版本 175s/199s 并存）
@@ -37,7 +48,6 @@ const VERIFY_DUR_MAX_GAP_SEC = 180;
 //   br >= 160  → 320k（193k AAC-LC 实测样本；AAC 160k 等效 mp3 320k 的主观档位）
 //   96 ~ 160   → 128k
 //   br <  96   → 128k + lowBitrate 标记（HE-AAC 48k 这类"能放但明显薄"的交付）
-const M4A_TIER_320_KBPS = 160;
 const M4A_LOW_BITRATE_KBPS = 96;
 
 // v10.16.0（星尘 + 六源合一吸收）：体积—时长/期望体积一致性。
@@ -269,11 +279,12 @@ async function verifyDelivery(audioUrl, ctx = {}, cancelToken = null) {
   if (ident) return ident;
   const realDur = probe.info?.durationSec || null;
   const origDur = originalDurationSec(ctx.songInfo);
-  // 四条同时满足才拒：真实时长可定 + 原曲可定且≥90s + <60% + 差>15s
-  if (realDur && origDur && origDur >= cfg("verifyMinOriginalSec", VERIFY_MIN_ORIGINAL_SEC)) {
+  // v10.19.0（F-08）：所有可确定的原曲时长都参与片段判据（原曲<90s 用收紧后的绝对差阈值），
+  // 不再跳过短原曲，避免 60s 原曲的 12s 试听片段整条漏过。
+  if (realDur && origDur) {
     const ratio = realDur / origDur;
     const gap = origDur - realDur;
-    if (ratio < cfg("verifyDurRatio", VERIFY_DUR_RATIO) && gap > cfg("verifyDurGapSec", VERIFY_DUR_GAP_SEC)) {
+    if (ratio < cfg("verifyDurRatio", VERIFY_DUR_RATIO) && gap > fragmentGapThresholdSec(origDur)) {
       // 即便是片段也带出真实格式——全档兜底时标签要写真话（实测 flac 档给的是 128kbps mp3）
       return { ok: false, code: ERROR_CODES.PREVIEW_FRAGMENT, reason: `仅 ${realDur}s，原曲 ${origDur}s`, quality: qualityFromDelivery(probe.info, ctx.quality, originalDurationSec(ctx.songInfo)), qualityConfidence: qualityConfidenceOf(probe.info, originalDurationSec(ctx.songInfo)), evidence: probe.evidence || "strong", realDurationSec: realDur };
     }
@@ -351,64 +362,45 @@ async function verifyDelivery(audioUrl, ctx = {}, cancelToken = null) {
   };
 }
 
-function qualityConfidenceOf(info, durationSec) {
-  const fmt = info && info.format;
-  const br = Number(info && info.bitrateKbps) || 0;
-  // v10.18.0（R165）：只有拿到实际码率/容器位深证据才允许 exact；
-  // mp3/audio/aac 等无字节、仅响应头且码率未知时必须 unknown（旧实现恒 exact，会把请求档伪称精确档）。
-  if (fmt === "flac" || fmt === "wav") {
-    return (br > 0 || Number(info && info.bitsPerSample) > 0) ? "exact" : "unknown";
+function buildMatchEvidence(info = {}, ctx = {}) {
+  const i = info || {};
+  const want = String(ctx.songInfo?.name || "").trim();
+  const hasTitle = !!(i.tagTitle && String(i.tagTitle).trim());
+  const hasArtist = !!(i.tagArtist && String(i.tagArtist).trim());
+  let identity = "unknown";
+  let identityEvidence = "none";
+  if (hasTitle) {
+    const a = normalizeKeyword(String(i.tagTitle));
+    const b = normalizeKeyword(want);
+    if (a && b && a !== b && !a.includes(b) && !b.includes(a)) { identity = "mismatch"; identityEvidence = "strong"; }
+    else if (hasArtist && ctx.songInfo?.singer && !artistMatch(String(ctx.songInfo.singer), String(i.tagArtist))) { identity = "mismatch"; identityEvidence = "strong"; }
+    else { identity = "match"; identityEvidence = "strong"; }
+  } else if (ctx.identityStrict === true) {
+    identity = "untagged-strict";
+    identityEvidence = "weak";
   }
-  if (fmt === "m4a" || fmt === "ogg") {
-    if (br > 0) return "exact";
-    const bytes = Number(info && info.totalBytes) || 0;
-    const dur = Number(durationSec) || 0;
-    return bytes && dur ? "estimated" : "unknown";
+  const realDur = Number(i.durationSec) || 0;
+  const origDur = originalDurationSec(ctx.songInfo);
+  let duration = "unknown";
+  let durationEvidence = "none";
+  let ratio = 0;
+  let gapSec = 0;
+  if (realDur > 0 && origDur > 0) {
+    ratio = +(realDur / origDur).toFixed(4);
+    gapSec = +(origDur - realDur).toFixed(1);
+    const gapLimit = fragmentGapThresholdSec(origDur);
+    if (ratio < cfg("verifyDurRatio", VERIFY_DUR_RATIO) && gapSec > gapLimit) { duration = "fragment"; durationEvidence = "strong"; }
+    else if (ratio > cfg("verifyDurMaxRatio", VERIFY_DUR_MAX_RATIO) && (realDur - origDur) > cfg("verifyDurMaxGapSec", VERIFY_DUR_MAX_GAP_SEC)) { duration = "too-long"; durationEvidence = "strong"; }
+    else { duration = "plausible"; durationEvidence = "strong"; }
+  } else if (realDur > 0) {
+    duration = realDur < cfg("verifyMinPlausibleSec", 45) ? "fragment-unbounded" : "plausible-unbounded";
+    durationEvidence = "medium";
   }
-  return br > 0 ? "exact" : "unknown";
-}
-
-function qualityFromDelivery(info, requestedQuality, durationSec) {
-  const fmt = info?.format;
-  const bytes = Number(info?.totalBytes) || 0;
-  const dur = Number(durationSec) || 0;
-  const br = info?.bitrateKbps || (bytes && dur ? Math.round((bytes * 8) / dur / 1000) : 0);
-  if (fmt === "flac") {
-    // v9.9：FLAC 位深是权威判据（44.1/48kHz 24bit 码率可低至 1.5Mbps；6ch 16bit 可超 2.5Mbps）。
-    // 拿不到 STREAMINFO 位深时才回落旧码率阈值。
-    const bits = Number(info?.bitsPerSample) || 0;
-    if (bits >= 24) return "flac24bit";
-    if (bits > 0) return "flac";
-    return br >= 2500 ? "flac24bit" : "flac";
-  }
-  if (fmt === "wav") return "flac";
-  if (fmt === "m4a") {
-    if (br >= M4A_TIER_320_KBPS) return "320k";
-    if (br > 0) return "128k";
-    // 拿不到总字节/时长：保留请求档（兼容旧行为，不制造新的误标）
-    return requestedQuality || "128k";
-  }
-  if (fmt === "ogg") {
-    if (br >= 256) return "320k";
-    if (br > 0) return "128k";
-    return requestedQuality || "128k";
-  }
-  if (fmt === "aac") {
-    // 裸 ADTS 常见于酷我 lx 试听/低码率链路；按实际码率落档，未知时保留请求档（不凭猜测改标签）
-    if (br >= 160) return "320k";
-    if (br > 0) return "128k";
-    return requestedQuality || "128k";
-  }
-  if (fmt === "mp3" || fmt === "audio") {
-    if (br >= 256) return "320k";
-    if (br > 0) return "128k";
-    // 码率未知：走这条说明桥没透传字节、只剩响应头（headerEvidence 已不再硬编 128kbps）。
-    // 此时既看不见容器也看不见码率，凭空断言 128k 会把真 flac/320k 记成 128k，
-    // 再经 noteQualityCeiling 写成该源的降档备档，反向压住本来能出高质的源。保留请求档。
-    return requestedQuality || "128k";
-  }
-  // 其他未知格式：保留请求档
-  return requestedQuality || "128k";
+  return {
+    identity: { status: identity, evidence: identityEvidence, hasTagTitle: hasTitle, hasTagArtist: hasArtist },
+    duration: { status: duration, evidence: durationEvidence, deliveredSec: realDur, originalSec: origDur, ratio, gapSec },
+    identityStrict: ctx.identityStrict === true,
+  };
 }
 
 async function probeAudioDelivery(audioUrl, timeoutMs = 3000, cancelToken = null) {
@@ -621,6 +613,7 @@ function headerEvidence(headers, totalBytes) {
 
 module.exports = {
   VERIFY_MIN_ORIGINAL_SEC,
+  fragmentGapThresholdSec,
   isFragmentInfo,
   VERIFY_DUR_GAP_SEC,
   VERIFY_DUR_RATIO,
@@ -630,6 +623,8 @@ module.exports = {
   verifyDelivery,
   qualityConfidenceOf,
   qualityFromDelivery,
+  canonicalQualityDescriptor,
+  buildMatchEvidence,
   probeAudioDelivery,
   probeByHeaders,
   headerEvidence,

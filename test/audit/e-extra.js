@@ -954,6 +954,24 @@ const GOOD = { name: '晴天', singer: '周杰伦', duration: 271000, songmid: '
     rec('G4b', '同歌同档 5 并发 → 上游外呼应合并为 1 次', outbound === 1, `实际外呼=${outbound} 次`);
     const urls = vals.map(v => v && v.url).filter(Boolean);
     rec('G4c', '5 并发返回的一致可用（都拿到 url）', urls.length === 5, `拿到 ${urls.length}/5 err=${dbg}`);
+
+    // G4d（v10.19.0 / SF-11）：单飞合并时第二调用方 trace 也要有合并与结果事件
+    const m4 = fresh(['suyinKuwo']);
+    reset();
+    scene = okScene;
+    probeFn = () => audio(flac(269.7, 44100), 'audio/flac', 55397039);
+    const songA = { ...GOOD, songmid: 'g4trace' };
+    const songB = { ...GOOD, songmid: 'g4trace' };
+    const [ra, rb] = await Promise.all([
+      call({ action: 'musicUrl', source: 'kw', info: { type: '128k', musicInfo: songA, traceId: 'trace-g4a' } }).catch(() => null),
+      call({ action: 'musicUrl', source: 'kw', info: { type: '128k', musicInfo: songB, traceId: 'trace-g4b' } }).catch(() => null),
+    ]);
+    const evs = (m4.__debug && typeof m4.__debug.getHealthEvents === 'function') ? m4.__debug.getHealthEvents({ limit: 200 }).events : [];
+    const second = evs.filter(e => e.traceId === 'trace-g4b').map(e => e.event);
+    const first = evs.filter(e => e.traceId === 'trace-g4a').map(e => e.event);
+    rec('G4d', '单飞合并：第二调用方 trace 含 play_start→merged_inflight→merged_result',
+      !!ra && !!rb && second.includes('play_start') && second.includes('merged_inflight') && second.includes('merged_result') && first.includes('source_result'),
+      `a=${first.join('>')} b=${second.join('>')}`);
   }
 
   // G12 已随 v8.13 退役 xinghaiBackup 删除；由 y-provider-contract / s-source-lifecycle 接管。

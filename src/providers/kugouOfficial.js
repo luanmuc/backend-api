@@ -64,6 +64,27 @@ module.exports = {
       }
     ]
   },
+  "qualityMap": {
+    "kugouField": {
+      "128k": "FileHash",
+      "320k": "HQFileHash",
+      "flac": "SQFileHash"
+    },
+    "kugouPriv": {
+      "128k": [
+        "Privilege",
+        "PayType"
+      ],
+      "320k": [
+        "HQPrivilege",
+        "HQPayType"
+      ],
+      "flac": [
+        "SQPrivilege",
+        "SQPayType"
+      ]
+    }
+  },
   "endpoints": [
     "https://songsearch.kugou.com/song_search_v2",
     "https://trackercdn.kugou.com/i/v2/"

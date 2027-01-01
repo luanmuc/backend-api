@@ -463,7 +463,7 @@ const SONG = (i) => ({ name: `压力测试歌${i}`, singer: '周杰伦', duratio
   // ============ V12 片段识别三阈值：只用默认值 + 边界样本（不覆盖 config） ============
   // 判据源码：ratio < verifyDurRatio(0.6) **且** gap > verifyDurGapSec(15) 才判片段；
   // 原曲 < verifyMinOriginalSec(90) 时整条判据不套用。三条件缺一都不该误判。
-  console.log('\n[V12] 片段识别三阈值：比率/绝对差/短原曲免判，逐条卡边界');
+  console.log('\n[V12] 片段识别三阈值：比率/绝对差/短原曲收紧阈值，逐条卡边界');
   {
     const totalOf = (sec) => Math.round(55397039 * sec / 269.7);
     const flacAt = (sec) => audio(flac(sec), 'audio/flac', totalOf(sec));
@@ -488,7 +488,7 @@ const SONG = (i) => ({ name: `压力测试歌${i}`, singer: '周杰伦', duratio
 
     const shortSong = { name: '短原曲', singer: '周杰伦', duration: 80000, songmid: 'dur2' };
     const rShort = await probeWith(40, shortSong, 'v12d');
-    rec('V12d', !isFrag(rShort), `原曲仅 80s（<90s 门槛）、交付 40s → ${rShort.code || rShort.kind}（短原曲不套用比率判据）`);
+    rec('V12d', isFrag(rShort), `原曲 80s（<90s 按收紧差阈值 15s 判）、交付 40s → ${rShort.code || rShort.kind}（应 PREVIEW_FRAGMENT）`);
 
     const r162 = await probeWith(162, full, 'v12e');
     rec('V12e', isFrag(r162), `交付 162s（ratio 0.598 刚过 0.6 线，差 109s）→ ${r162.code || r162.kind}（证明比率侧真卡在 0.6）`);

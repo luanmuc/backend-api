@@ -53,6 +53,28 @@ module.exports = {
       "duration": 271000
     }
   },
+  "qualityMap": {
+    "xinghaiBackend": {
+      "kw": {
+        "128k": "128k",
+        "320k": "320k",
+        "flac": "flac",
+        "flac24bit": "flac"
+      },
+      "wy": {
+        "128k": "128k",
+        "320k": "320k",
+        "flac": "flac",
+        "flac24bit": "master"
+      },
+      "kg": {
+        "128k": "128k",
+        "320k": "320k",
+        "flac": "flac",
+        "flac24bit": "hires"
+      }
+    }
+  },
   "endpoints": [
     "https://yy.kxwa.top/lx/api/"
   ],

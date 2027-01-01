@@ -149,6 +149,11 @@ rec('V6', 'HostKeeper 派生清单：端点域名全部落入生成规则，裸 
   assert.ok(gen.hostkeeperRules.includes('api-vehicle.volcengine.com'));
   assert.ok(gen.hostkeeperRules.includes('songsearch.kugou.com'));
   assert.ok(gen.hostkeeperRules.includes('trackercdn.kugou.com'));
+  // v10.19.0（SF-10）：跨平台搜索全局端点同样必须落入生成表与 HostKeeper 清单
+  assert.strictEqual(gen.crossSearchEndpoints.tx, 'https://c.y.qq.com/soso/fcgi-bin/client_search_cp');
+  assert.strictEqual(gen.crossSearchEndpoints.wy, 'https://music.163.com/api/search/get/web');
+  assert.ok(gen.hostkeeperRules.includes('c.y.qq.com'), 'HostKeeper 规则缺跨平台搜索域名 c.y.qq.com');
+  assert.ok(txt.includes('c.y.qq.com'), 'HostKeeper 生成清单缺 c.y.qq.com');
 });
 rec('V7', 'v10.5.0 共享域名到期 30/14/7 天三级预警 + health-daily 渲染与 JSON 汇总', () => {
   const { evaluateExpiry } = require(path.join(ROOT, 'scripts/shared-infra-audit.js'));
@@ -197,6 +202,35 @@ rec('V8', 'v10.6.0 默认启用源连续 3 天全失败治理 + qishuiFallback �
   assert.ok(quiet.includes('未出现连续 3 天出链抽样全失败'), '无持续失败时应明确写无');
   const src = fs.readFileSync(path.join(ROOT, 'scripts/health-daily.js'), 'utf8');
   assert.ok(src.includes('defaultFailStreaks, // v10.6.0'), 'health-daily JSON 汇总应包含 defaultFailStreaks');
+});
+
+rec('V10', 'SF-03 canonical 质量描述符与匹配证据：FLAC 无位深不冒称 exact、短原曲匹配证据分级', () => {
+  const ev = require(path.join(ROOT, 'src/core/15-verify.js'));
+  const noBits = ev.canonicalQualityDescriptor({ format: 'flac', totalBytes: 3000000, bitrateKbps: 1500, durationSec: 16 }, 'flac', 16);
+  assert.strictEqual(noBits.confidence, 'estimated', '无 STREAMINFO 位深的 FLAC 只能给 estimated');
+  assert.strictEqual(noBits.container, 'flac');
+  const withBits = ev.canonicalQualityDescriptor({ format: 'flac', bitsPerSample: 24, totalBytes: 3000000, bitrateKbps: 1500 }, 'flac', 16);
+  assert.strictEqual(withBits.confidence, 'exact');
+  assert.strictEqual(withBits.delivered, 'flac24bit');
+  const meShort = ev.buildMatchEvidence({ format: 'mp3', durationSec: 12 }, { songInfo: { name: '晴天', singer: '周杰伦', interval: 60000 } });
+  assert.strictEqual(meShort.duration.status, 'fragment');
+  assert.strictEqual(meShort.identity.status, 'unknown');
+  const meTag = ev.buildMatchEvidence({ tagTitle: '晴天', tagArtist: '周杰伦', durationSec: 269 }, { songInfo: { name: '晴天', singer: '周杰伦', interval: 269000 } });
+  assert.strictEqual(meTag.identity.status, 'match');
+  assert.strictEqual(meTag.identity.evidence, 'strong');
+  assert.strictEqual(meTag.duration.status, 'plausible');
+});
+
+rec('V9', 'SF-01 manifest 数据化：qualityMaps 覆盖 13 源、deliveryPolicies 只授权 3 个有损守卫源', () => {
+  const gen = require(path.join(ROOT, 'src/providers/generated.js'));
+  assert.strictEqual(gen.qualityMaps.changqingVip.changqingKgLevel['320k'], 'exhigh');
+  assert.strictEqual(gen.qualityMaps.xinghaiBackend.xinghaiBackend.wy.flac24bit, 'master');
+  assert.deepStrictEqual(Object.keys(gen.deliveryPolicies).sort(), ['changqingVip', 'helloworldKw', 'yunmgeKw']);
+  assert.strictEqual(gen.deliveryPolicies.changqingVip.lossyUrlGuard, true);
+  assert.strictEqual(Object.keys(gen.qualityMaps).length, 13);
+  const src = fs.readFileSync(path.join(ROOT, 'src/core/18-url-guards.js'), 'utf8');
+  assert.ok(!src.includes('new Set(["helloworldKw", "changqingVip", "yunmgeKw"])'), 'URL 守卫不应再硬编码有损名单');
+  assert.ok(src.includes('PROVIDER_DELIVERY_POLICIES'), 'URL 守卫应从 generated.deliveryPolicies 派生');
 });
 
 (async () => {

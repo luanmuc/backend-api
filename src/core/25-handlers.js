@@ -26,7 +26,6 @@ const nianxinMcp = require("../handlers/nianxinMcp.js");
 const miguOfficial = require("../handlers/miguOfficial.js");
 const qishuiFallback = require("../handlers/qishuiFallback.js");
 const kugouOfficial = require("../handlers/kugouOfficial.js");
-const legacy = require("../handlers/mixedProviders.js");
 
 const PROVIDER_SPEC_BY_ID = Object.fromEntries(
   (PROVIDER_SPECS.all || []).map((spec) => [spec.id, spec])
@@ -96,12 +95,9 @@ const HANDLER_IMPLS = {
   xinghaiBackendGetUrl: xinghaiBackend.xinghaiBackendGetUrl,
   helloworldKwGetUrl: helloworldKw.helloworldKwGetUrl,
   changqingGetUrl: changqingVip.changqingGetUrl,
-  huibqGetUrl: legacy.huibqGetUrl,
   luoyueTxGetUrl: luoyueTx.luoyueTxGetUrl,
   audiusGetUrl: audius.audiusGetUrl,
-  juheGetUrl: legacy.juheGetUrl,
   qingliangTxGetUrl: qingliangTx.qingliangTxGetUrl,
-  ikunGetUrl: legacy.ikunGetUrl,
   nianxinMcpGetUrl: nianxinMcp.nianxinMcpGetUrl,
   miguOfficialGetUrl: miguOfficial.miguOfficialGetUrl,
   qishuiFallbackGetUrl: qishuiFallback.qishuiFallbackGetUrl,
@@ -118,8 +114,7 @@ for (const id of GENERATED_PROVIDER_ORDER) {
   const spec = PROVIDER_SPEC_BY_ID[id];
   if (!spec) throw new Error(`未登记的供应商规格: ${id}`);
   let fn;
-  if (spec.handler === "suyinPlatformProvider") fn = shared.suyinPlatformProvider(spec.probe.handlerPlatform || spec.platforms[0]);
-  else fn = HANDLER_IMPLS[spec.handler];
+  fn = HANDLER_IMPLS[spec.handler];
   if (typeof fn !== "function") throw new Error(`未实现的 handler: ${id} -> ${spec.handler}`);
   SOURCE_HANDLERS[id] = provider(id, fn);
 }
@@ -140,12 +135,9 @@ module.exports = {
   nanorockyWyGetUrl: nanorockyWy.nanorockyWyGetUrl,
   baimusicWyGetUrl: baimusicWy.baimusicWyGetUrl,
   yunmgeKwGetUrl: yunmgeKw.yunmgeKwGetUrl,
-  huibqGetUrl: legacy.huibqGetUrl,
-  juheGetUrl: legacy.juheGetUrl,
   qingliangTxGetUrl: qingliangTx.qingliangTxGetUrl,
   luoyueTxGetUrl: luoyueTx.luoyueTxGetUrl,
   audiusGetUrl: audius.audiusGetUrl,
-  ikunGetUrl: legacy.ikunGetUrl,
   nianxinMcpGetUrl: nianxinMcp.nianxinMcpGetUrl,
   miguOfficialGetUrl: miguOfficial.miguOfficialGetUrl,
   miguSearchSong: miguOfficial.miguSearchSong,
@@ -173,7 +165,6 @@ module.exports = {
   NANOROCKY_WY_API: shared.NANOROCKY_WY_API,
   BAIMUSIC_WY_API: shared.BAIMUSIC_WY_API,
   YUNMGE_KW_API: shared.YUNMGE_KW_API,
-  HUIBQ_API: shared.HUIBQ_API,
   resolveColdStartTimeout: shared.resolveColdStartTimeout,
   isHuibqFailMsg: shared.isHuibqFailMsg,
   QINGLIANG_TX_URL: shared.QINGLIANG_TX_URL,

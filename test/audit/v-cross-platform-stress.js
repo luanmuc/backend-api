@@ -210,7 +210,7 @@ function sceneFor({ kw = 'auto', qq = 'match', searchStatus = 200, slowKw = fals
     if (u.includes('api.vkeys.cn/music/tencent/song/link')) {
       const mid = decodeURIComponent((u.match(/[?&]mid=([^&]+)/) || [])[1] || '');
       seenBodies.push({ musicInfo: { songmid: mid } });
-      return json({ code: 0, message: '访问成功', data: { url: 'http://ws.stream.qqmusic.qq.com/M50000145zmG37Aqx4.mp3?guid=api.vkeys.cn&vkey=test' } });
+      return json({ code: 0, message: '访问成功', data: { url: 'http://ws.stream.qqmusic.qq.com/M50000145zmG37Aqx4.mp3?guid=api.vkeys.cn&vkey=8f3a9c' } });
     }
     if (u.includes('ws.stream.qqmusic.qq.com') || u.includes('kw-er.kuwo.cn')) {
       return audio(mp3(302));

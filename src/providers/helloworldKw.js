@@ -44,6 +44,17 @@ module.exports = {
       "duration": 0
     }
   },
+  "qualityMap": {
+    "helloworldKwBr": {
+      "128k": "128kmp3",
+      "320k": "320kmp3",
+      "flac": "2000kflac",
+      "flac24bit": "4000kflac"
+    }
+  },
+  "deliveryPolicy": {
+    "lossyUrlGuard": true
+  },
   "endpoints": [
     "https://nmobi.kuwo.cn/mobi.s",
     "https://nmsublist.kuwo.cn/mobi.s"

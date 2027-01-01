@@ -1,6 +1,6 @@
 # 脚本索引（scripts/）
 
-> 36 个脚本（含 1 条 shell runner `v9-gate.sh`，其余为 .js）+ `scripts/lib/` 6 个子库文件（不计入以上顶层台账）+ 4 个 git hook 相关文件。**改任何脚本前先看「副作用」列**——有的会改文件、有的会起定时器、有的会打网络。
+> 37 个脚本（含 1 条 shell runner `v9-gate.sh`，其余为 .js）+ `scripts/lib/` 6 个子库文件（不计入以上顶层台账）+ 4 个 git hook 相关文件。**改任何脚本前先看「副作用」列**——有的会改文件、有的会起定时器、有的会打网络。
 > 单一真相原则：端点清单只认 `endpoint-registry.js`，开关只认 `source-toggles.js`，日期只认 `cn-date.js`。别在别的脚本里再抄一份。
 > v8.15.1 起本文件纳入 `docs-audit.js` 规则 22：脚本数、每个脚本行数、幽灵条目都会被门禁校验（登记不全直接报红）。
 
@@ -37,7 +37,8 @@
 |---|---|---|---|
 | `source-pipeline.js` (237) | **源发现/复活/转正/维护流水线（v9.11.0）**：以 `src/providers/*` manifest 为真源（lifecycle/defaultEnabled/reviewAt/reviewEveryDays）输出 discover/resurrect/promote/maintain/rejected 五类队列；`--ecosystem <file>` 合并 `ecosystem-scan --json` 的新候选并按映射/判否/已接入归入 rejected；`--now YYYY-MM-DD` 可注入日期，`--json` 输出机器可读结果，默认人读报告；`require` 不加载产物、不启动定时器、无网络 | 例行源治理 / 新候选评估 / 复核到期检查；手动 | 只读 + 打印报告（不改文件） |
 | `lifecycle-auto.js` (424) | **v10.9.0 生命周期自动裁决（v10.10.0 起接日报/告警）**：读 manifest + `docs/chain-sample.jsonl`（复用 `lib/playable.js` 可播口径，`health-daily` 消费其 `evaluateLifecycle`）→ 7 日窗口/连续全失败/连续通过 → active 默认开 3 天全失败 `sleep` / 7 天 `demote` / 低成功率 `sleep`；休眠源 `revive`（auth=none 连胜3天或7日≥80%）/ `retire-review`；probation `promote`/`promote-blocked`/`retire-review`；证据过期>3 天 `hold(stale-evidence)`；输出逐源指标、改单草案与下一步命令；`--now`/`--chain`/`--json`/`--out`/`--strict`；`require` 安全、无网络、不改 manifest | 例行源治理 / 日度生命周期裁决；手动 | 只读；`--out` 写指定 JSON 报告；不改仓库文件、不改 manifest |
-| `generate-manifest.js` (200) | **v10.0.0 Manifest v2 生成器**：读 `src/providers/*.js` 校验必填字段/唯一 upstreamGroup/合法 handler，生成 `generated.js`（order/handlerNames/summary/toggles/probe/故障域/端点/交付平台/HostKeeper 清单）、`index.generated.js`、`docs/hostkeeper-allow.generated.txt`；`--check` 只验漂移不写文件 | `npm run manifest:gen` / `manifest:check`（已进 npm test） | 默认**写** 3 个生成物；`--check` 只读 + 漂移 exit 1 |
+| `generate-manifest.js` (261) | **v10.0.0 Manifest v2 生成器**：读 `src/providers/*.js` 校验必填字段/唯一 upstreamGroup/合法 handler，生成 `generated.js`（order/handlerNames/summary/toggles/probe/故障域/端点/交付平台/HostKeeper 清单）、`index.generated.js`、`docs/hostkeeper-allow.generated.txt`；`--check` 只验漂移不写文件 | `npm run manifest:gen` / `manifest:check`（已进 npm test） | 默认**写** 3 个生成物；`--check` 只读 + 漂移 exit 1 |
+| `host-audit.js` (77) | **v10.19.0 硬编码外呼主机门禁**：去注释扫描 `src/**/*.js`（排除 `*.generated.js`）中的 http(s) 主机，要求落在 `generated.hostkeeperRules ∪ rawIpEndpoints`，仅放行显式非外呼白名单（`y.qq.com`/`y.migu.cn` Referer、`img2.kuwo.cn` 封面 URL 前缀）；`--check` 无需，直接校验；已进 `npm test` | `npm test` / 手动 | 只读 + 失败 exit 1 |
 | `check-hostkeeper-allow.js` (54) | **v10.0.0 HostKeeper 白名单派生检查**：解析 `docs/hostkeeper-allow.generated.txt` 对照 `/home/user/HostKeeper/repo/allow-default.list`，报告缺失域名；`--write` 自动追加；`--target` 可指定清单 | 手动 / v10 验收 | 只读；`--write` 会改 HostKeeper 清单文件 |
 | `self-check.js` (131) | 发布自检门 L2：`@version` ↔ logInfo 串、各平台 actions 声明、README/ROADMAP 三向同步 | 手动 / CI | 只读 + 报错退出 |
 | `docs-audit.js` (594) | 文档一致性 L4：23 条规则（新增规则23：v9-gate 分组完整性），可自动修数字/版本/行数/脚本清单 | CI 每日 / `--dry-run` | **默认会改文档**；`--dry-run` 只报告 |

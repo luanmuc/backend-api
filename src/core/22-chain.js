@@ -9,15 +9,15 @@ const { ERROR_CODES } = require("./02-error-codes.js");
 const { resolveCrossPlatformCandidate } = require("./21-cross-search.js");
 const { LOG_DEBUG, logDebug, logInfo, logWarn } = require("./01-log.js");
 const { isFaultDomainOpen, getFaultDomainOpenUntil } = require("./38-fault-domain.js");
-const { deliveryPlatform: GENERATED_DELIVERY_PLATFORM } = require("../providers/generated.js");
 const { extractErrorCode, verdictOfCode, admissionLedger, adjudicateAttempts, allFailCacheTtl, evaluateFragmentFallback, isDefinitiveNoMatch, isPreviewCooldownActive, qualityCeilingReasonForCodes, QUALITY_CEILING_TTL_BY_REASON, shouldFilterKnownFragmentSources } = require("./05-verdict.js");
 const { CROSS_PLATFORM_NAMES } = require("./10-vendors.js");
-const { FAIL_CACHE_TTL_MS, buildCacheKey, getCachedUrl, getFailCachedEntry, setCachedUrl, setFailCached, successCache } = require("./07-net.js");
+const { FAIL_CACHE_TTL_MS, buildCacheKey, getCachedUrl, getFailCachedEntry, parseUrlExpiresAt, setCachedUrl, setFailCached, successCache } = require("./07-net.js");
 const { cfg } = require("./02-config.js");
 const { headerEvidence, isFragmentInfo, originalDurationSec, qualityConfidenceOf, qualityFromDelivery, verifyDelivery } = require("./15-verify.js");
 const { QUALITY_FIRST, buildQualityChain, getDeliveryConfidence, getDeliveryMeta } = require("./16-chain-misc.js");
 const { sortChainByHealth } = require("./17-health-score.js");
 const { fallbackRace } = require("./19-dispatch.js");
+const { actualDeliveryPlatform, DELIVERY_PLATFORM_OVERRIDE, finalizeDelivery } = require("./41-delivery.js");
 const { kindOf, mediaEnvelopeErrorCode, sniffAudioBytes, toBytes, totalBytesOf } = require("./08-media.js");
 const { SOURCE_HANDLERS } = require("./26-handler-registry.js");
 const { effectiveEnabled, isUserEnabled, manualOff, autoOff, autoOffAt } = require("./35-source-switch.js");
@@ -183,7 +183,7 @@ async function getUrlWithFallback(platform, songInfo, quality, cancelToken = nul
         // 注意：这里**不写缓存**（M14：缓存写入只允许唯一入口、且必须在验真之后）。
       }
       if (cacheOk) {
-        return finalizeDelivery({ url: cached.url, type: tagQ, subSource: cached.source || "", subSourceName: SOURCE_HANDLERS[cached.source]?.name || "", sourcePlatform: actualDeliveryPlatform(cached.source, cached.platform || platform), lowBitrate: cachedLow, qualityConfidence: cachedConf || "unknown" }, platform);
+        return finalizeDelivery({ url: cached.url, type: tagQ, subSource: cached.source || "", subSourceName: SOURCE_HANDLERS[cached.source]?.name || "", sourcePlatform: actualDeliveryPlatform(cached.source, cached.platform || platform), lowBitrate: cachedLow, qualityConfidence: cachedConf || "unknown", expiresAt: Number(cached.expiresAt) || 0, verified: !cacheUnverified && cached.verified !== false, cacheable: !cacheUnverified }, platform);
       }
     }
     successCache.delete(cacheKey);
@@ -349,7 +349,7 @@ async function getUrlWithFallback(platform, songInfo, quality, cancelToken = nul
     const raceDeadline = Date.now() + budget;
     logDebug(`[${platform}][${q}] 音源链: ${chain.map(h => h.id).join(">")} (按健康排序)，预算 ${Math.round(raceDeadline - Date.now())}ms${isLast ? '（末档保底，可溢出总预算至' + Math.round((totalBudgetMs + floorMs) / 1000) + 's）' : ''}${emergencyProbe ? ' [应急探测]' : ''}`);
     try {
-      const raceRes = await fallbackRace(chain, platform, songInfo, selectedQuality, raceDeadline, emergencyProbe ? { escapeProbe: true } : undefined);
+      const raceRes = await fallbackRace(chain, platform, songInfo, selectedQuality, raceDeadline, { ...(emergencyProbe ? { escapeProbe: true } : {}), cancelToken });
       const { url, source } = raceRes;
       // v8.10.3：缓存槽必须与"实交付音质"一致——旧实现用请求音质的 key 写实交付音质的值，
       // 导致请求 flac 实给 128k 时，这条 128k 被存进 flac 槽并按 128k 的 6h TTL 生效，
@@ -383,8 +383,9 @@ async function getUrlWithFallback(platform, songInfo, quality, cancelToken = nul
         const reqFailCodes = details.filter(d => String(d.quality || "").toLowerCase() === reqQ).map(d => d.code);
         noteQualityCeiling(platform, songInfo, truthQ, qualityCeilingReasonForCodes(reqFailCodes), source || null);
       }
-      return finalizeDelivery({ url, type: truthQ, subSource: source || "", subSourceName: SOURCE_HANDLERS[source]?.name || "", sourcePlatform: actualDeliveryPlatform(source, platform), qualityConfidence: truthConfidence, qualityCeilingApplied: ceilingApplied, lowBitrate }, platform);
+      return finalizeDelivery({ url, type: truthQ, subSource: source || "", subSourceName: SOURCE_HANDLERS[source]?.name || "", sourcePlatform: actualDeliveryPlatform(source, platform), qualityConfidence: truthConfidence, qualityCeilingApplied: ceilingApplied, lowBitrate, verified: !delMeta.unverified, cacheable: !delMeta.unverified }, platform);
     } catch (e) {
+      if (e && (e.canceled === true || e.code === ERROR_CODES.CANCELED)) throw e;
       noteAttempt(extractErrorCode(e), (e && e.evidence) || "strong"); // L4：收集 attempt，末尾统一裁决
       errors.push(`[${q}] ${e.message}`);
       // v3.0：透出结构化失败明细（fallbackRace 已结构化；旧路径兜底单条）
@@ -489,7 +490,7 @@ async function getUrlWithFallback(platform, songInfo, quality, cancelToken = nul
         }
         if (expiredOk) {
           logWarn(`全部音源失败，返回过期缓存兜底(缓存音质${expiredQuality}, 请求${quality})`);
-          return finalizeDelivery({ url: expired.url, type: expiredQuality, subSource: expired.source || "", subSourceName: SOURCE_HANDLERS[expired.source]?.name || "", sourcePlatform: actualDeliveryPlatform(expired.source, platform), lowBitrate: !!expired.lowBitrate, qualityConfidence: expiredConf || "unknown" }, platform);
+          return finalizeDelivery({ url: expired.url, type: expiredQuality, subSource: expired.source || "", subSourceName: SOURCE_HANDLERS[expired.source]?.name || "", sourcePlatform: actualDeliveryPlatform(expired.source, platform), lowBitrate: !!expired.lowBitrate, qualityConfidence: expiredConf || "unknown", expiresAt: Number(expired.expiresAt) || 0, verified: true, cacheable: false }, platform);
         }
       } else {
         logWarn(`过期缓存槽位音质(${expiredSlotQ})与请求(${expiredReqQ})不符，不兜底`);
@@ -524,9 +525,6 @@ async function getUrlWithFallback(platform, songInfo, quality, cancelToken = nul
   throw finalErr;
 }
 
-function actualDeliveryPlatform(sourceId, requestedPlatform) {
-  return DELIVERY_PLATFORM_OVERRIDE[sourceId] || requestedPlatform;
-}
 
 // R77（R76 治理项）：预热锚点按平台分表。旧实现写死 kw/228908——若新增 tx/mg 冷启动源，
 // 预热请求会打错平台（tx 源拿 kw songmid 必然失败，预热永远无效甚至被记 PARAM_ERROR）。
@@ -864,26 +862,6 @@ function admit(input) {
 }
 
 // v10.0.0：交付平台覆盖来自 provider manifest（suyinKuwo.deliveryPlatform="kw"），由生成器派生。
-const DELIVERY_PLATFORM_OVERRIDE = Object.freeze({ ...GENERATED_DELIVERY_PLATFORM });
-
-/**
- * v10.0.0 统一跨平台交付出口：suyinKuwo 源内跨平台与 tryCrossPlatformFallback 共享链跨平台
- * 都经此补齐 sourcePlatform / crossPlatform / fallback{mode,from,to}，下游只认一种元数据形状。
- */
-function finalizeDelivery(result, requestedPlatform, explicitMode) {
-  if (!result || typeof result !== "object") return result;
-  const out = { ...result };
-  const sp = out.sourcePlatform || actualDeliveryPlatform(out.subSource, requestedPlatform);
-  if (sp) out.sourcePlatform = sp;
-  const cross = !!(requestedPlatform && sp && sp !== requestedPlatform);
-  out.crossPlatform = cross;
-  if (cross) {
-    const mode = explicitMode || (out.fallback && out.fallback.mode) || (DELIVERY_PLATFORM_OVERRIDE[out.subSource] ? "source-internal" : "shared-chain");
-    out.fallback = Object.assign({ from: requestedPlatform, to: sp }, out.fallback || {}, { mode });
-  }
-  return out;
-}
-
 const BUDGET_TOTAL_HARD_LIMIT_MS = 16000;
 
 // [compat-reexport-frozen] 兼容 re-export 冻结：23-chain-state 与 36-runtime-state 的符号 canonical 为其各自模块；此处仅保留历史导出面，不再新增。

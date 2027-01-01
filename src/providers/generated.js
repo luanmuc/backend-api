@@ -519,6 +519,174 @@ module.exports = {
     "suyinKuwo": "kw",
     "kugouOfficial": "kg"
   },
+  "qualityMaps": {
+    "xinghaiBackend": {
+      "xinghaiBackend": {
+        "kw": {
+          "128k": "128k",
+          "320k": "320k",
+          "flac": "flac",
+          "flac24bit": "flac"
+        },
+        "wy": {
+          "128k": "128k",
+          "320k": "320k",
+          "flac": "flac",
+          "flac24bit": "master"
+        },
+        "kg": {
+          "128k": "128k",
+          "320k": "320k",
+          "flac": "flac",
+          "flac24bit": "hires"
+        }
+      }
+    },
+    "helloworldKw": {
+      "helloworldKwBr": {
+        "128k": "128kmp3",
+        "320k": "320kmp3",
+        "flac": "2000kflac",
+        "flac24bit": "4000kflac"
+      }
+    },
+    "changqingVip": {
+      "changqingKgLevel": {
+        "128k": "standard",
+        "320k": "exhigh",
+        "flac": "lossless"
+      }
+    },
+    "luoyueTx": {
+      "luoyueTx": {
+        "128k": "6",
+        "320k": "8",
+        "flac": "10",
+        "flac24bit": "14"
+      }
+    },
+    "nianxinMcp": {
+      "nianxinMcpLevels": {
+        "128k": "standard",
+        "320k": "exhigh",
+        "flac": "lossless",
+        "flac24bit": "jymaster"
+      }
+    },
+    "qishuiFallback": {
+      "qishuiQs": {
+        "128k": "higher",
+        "320k": "highest"
+      },
+      "qishuiMolan": {
+        "128k": "Q08",
+        "320k": "Q06",
+        "flac": "Q02"
+      },
+      "qishuiMolanExpect": {
+        "128k": "higher",
+        "320k": "highest",
+        "flac": "lossless"
+      }
+    },
+    "kuwoStream": {
+      "kuwoStreamLevels": {
+        "flac24bit": [
+          "master",
+          "atmos_plus",
+          "atmos"
+        ],
+        "flac": [
+          "atmos",
+          "atmos_plus",
+          "master"
+        ],
+        "320k": [
+          "atmos",
+          "atmos_plus",
+          "master"
+        ],
+        "128k": [
+          "atmos",
+          "atmos_plus",
+          "master"
+        ]
+      }
+    },
+    "cxzjaWy": {
+      "cxzjaWyLevel": {
+        "128k": "standard",
+        "320k": "exhigh",
+        "flac": "lossless"
+      }
+    },
+    "bileizhenWy": {
+      "bileizhenWyLevel": {
+        "128k": "standard",
+        "320k": "exhigh",
+        "flac": "lossless",
+        "flac24bit": "hires"
+      }
+    },
+    "nanorockyWy": {
+      "nanorockyWyBr": {
+        "128k": "128",
+        "320k": "320",
+        "flac": "999000",
+        "flac24bit": "999000"
+      }
+    },
+    "kugouOfficial": {
+      "kugouField": {
+        "128k": "FileHash",
+        "320k": "HQFileHash",
+        "flac": "SQFileHash"
+      },
+      "kugouPriv": {
+        "128k": [
+          "Privilege",
+          "PayType"
+        ],
+        "320k": [
+          "HQPrivilege",
+          "HQPayType"
+        ],
+        "flac": [
+          "SQPrivilege",
+          "SQPayType"
+        ]
+      }
+    },
+    "baimusicWy": {
+      "baimusicWyQuality": {
+        "128k": "128k",
+        "320k": "320k",
+        "flac": "flac"
+      }
+    },
+    "yunmgeKw": {
+      "yunmgeKwLabel": {
+        "128k": "128kmp3",
+        "320k": "320kmp3",
+        "flac": "2000kflac"
+      }
+    }
+  },
+  "deliveryPolicies": {
+    "helloworldKw": {
+      "lossyUrlGuard": true
+    },
+    "changqingVip": {
+      "lossyUrlGuard": true
+    },
+    "yunmgeKw": {
+      "lossyUrlGuard": true
+    }
+  },
+  "crossSearchEndpoints": {
+    "tx": "https://c.y.qq.com/soso/fcgi-bin/client_search_cp",
+    "wy": "https://music.163.com/api/search/get/web"
+  },
   "hostkeeperRules": [
     "antiserver.kuwo.cn",
     "api-vehicle.volcengine.com",
@@ -531,6 +699,7 @@ module.exports = {
     "app.c.nf.migu.cn",
     "app.c.vip.migu.cn",
     "beta-luna.douyin.com",
+    "c.y.qq.com",
     "mcp.nianxinxz.com",
     "metingapi.nanorocky.top",
     "molan.guoyue2010.cn",

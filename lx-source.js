@@ -1,7 +1,7 @@
 /*!
  * @name 豆包定制[聚合音源]
- * @description v10.18.0 音质全流程修复：严格同档缓存 + 降档候选等真无损 + 未验真未知置信度（19 登记源 / 19 上链 / 0 观察）
- * @version 10.18.0 音质全流程修复：严格同档缓存 + 降档候选等真无损 + 未验真未知置信度
+ * @description v10.19.0 两轮审计收口：短原曲验真、缓存契约/取消闭环、manifest 数据化、质量证据与按缝拆层（19 登记源 / 19 上链 / 0 观察）
+ * @version 10.19.0 两轮审计收口：短原曲验真、缓存契约/取消闭环、manifest 数据化、质量证据与按缝拆层
  * @author 豆包定制
  */
 var __lxSourceBundle = (() => {
@@ -568,6 +568,174 @@ var __lxSourceBundle = (() => {
           "suyinKuwo": "kw",
           "kugouOfficial": "kg"
         },
+        "qualityMaps": {
+          "xinghaiBackend": {
+            "xinghaiBackend": {
+              "kw": {
+                "128k": "128k",
+                "320k": "320k",
+                "flac": "flac",
+                "flac24bit": "flac"
+              },
+              "wy": {
+                "128k": "128k",
+                "320k": "320k",
+                "flac": "flac",
+                "flac24bit": "master"
+              },
+              "kg": {
+                "128k": "128k",
+                "320k": "320k",
+                "flac": "flac",
+                "flac24bit": "hires"
+              }
+            }
+          },
+          "helloworldKw": {
+            "helloworldKwBr": {
+              "128k": "128kmp3",
+              "320k": "320kmp3",
+              "flac": "2000kflac",
+              "flac24bit": "4000kflac"
+            }
+          },
+          "changqingVip": {
+            "changqingKgLevel": {
+              "128k": "standard",
+              "320k": "exhigh",
+              "flac": "lossless"
+            }
+          },
+          "luoyueTx": {
+            "luoyueTx": {
+              "128k": "6",
+              "320k": "8",
+              "flac": "10",
+              "flac24bit": "14"
+            }
+          },
+          "nianxinMcp": {
+            "nianxinMcpLevels": {
+              "128k": "standard",
+              "320k": "exhigh",
+              "flac": "lossless",
+              "flac24bit": "jymaster"
+            }
+          },
+          "qishuiFallback": {
+            "qishuiQs": {
+              "128k": "higher",
+              "320k": "highest"
+            },
+            "qishuiMolan": {
+              "128k": "Q08",
+              "320k": "Q06",
+              "flac": "Q02"
+            },
+            "qishuiMolanExpect": {
+              "128k": "higher",
+              "320k": "highest",
+              "flac": "lossless"
+            }
+          },
+          "kuwoStream": {
+            "kuwoStreamLevels": {
+              "flac24bit": [
+                "master",
+                "atmos_plus",
+                "atmos"
+              ],
+              "flac": [
+                "atmos",
+                "atmos_plus",
+                "master"
+              ],
+              "320k": [
+                "atmos",
+                "atmos_plus",
+                "master"
+              ],
+              "128k": [
+                "atmos",
+                "atmos_plus",
+                "master"
+              ]
+            }
+          },
+          "cxzjaWy": {
+            "cxzjaWyLevel": {
+              "128k": "standard",
+              "320k": "exhigh",
+              "flac": "lossless"
+            }
+          },
+          "bileizhenWy": {
+            "bileizhenWyLevel": {
+              "128k": "standard",
+              "320k": "exhigh",
+              "flac": "lossless",
+              "flac24bit": "hires"
+            }
+          },
+          "nanorockyWy": {
+            "nanorockyWyBr": {
+              "128k": "128",
+              "320k": "320",
+              "flac": "999000",
+              "flac24bit": "999000"
+            }
+          },
+          "kugouOfficial": {
+            "kugouField": {
+              "128k": "FileHash",
+              "320k": "HQFileHash",
+              "flac": "SQFileHash"
+            },
+            "kugouPriv": {
+              "128k": [
+                "Privilege",
+                "PayType"
+              ],
+              "320k": [
+                "HQPrivilege",
+                "HQPayType"
+              ],
+              "flac": [
+                "SQPrivilege",
+                "SQPayType"
+              ]
+            }
+          },
+          "baimusicWy": {
+            "baimusicWyQuality": {
+              "128k": "128k",
+              "320k": "320k",
+              "flac": "flac"
+            }
+          },
+          "yunmgeKw": {
+            "yunmgeKwLabel": {
+              "128k": "128kmp3",
+              "320k": "320kmp3",
+              "flac": "2000kflac"
+            }
+          }
+        },
+        "deliveryPolicies": {
+          "helloworldKw": {
+            "lossyUrlGuard": true
+          },
+          "changqingVip": {
+            "lossyUrlGuard": true
+          },
+          "yunmgeKw": {
+            "lossyUrlGuard": true
+          }
+        },
+        "crossSearchEndpoints": {
+          "tx": "https://c.y.qq.com/soso/fcgi-bin/client_search_cp",
+          "wy": "https://music.163.com/api/search/get/web"
+        },
         "hostkeeperRules": [
           "antiserver.kuwo.cn",
           "api-vehicle.volcengine.com",
@@ -580,6 +748,7 @@ var __lxSourceBundle = (() => {
           "app.c.nf.migu.cn",
           "app.c.vip.migu.cn",
           "beta-luna.douyin.com",
+          "c.y.qq.com",
           "mcp.nianxinxz.com",
           "metingapi.nanorocky.top",
           "molan.guoyue2010.cn",
@@ -850,7 +1019,7 @@ var __lxSourceBundle = (() => {
 
   var require_config = __commonJS({
     "src/core/02-config.js"(exports, module) {
-      var SOURCE_VERSION = true ? "10.18.0" : "10.18.0";
+      var SOURCE_VERSION = true ? "10.19.0" : "10.19.0";
       var DEFAULT_PROBE_SONG_POOL = ["\u6674\u5929", "\u6D77\u9614\u5929\u7A7A", "\u7A3B\u9999", "\u9752\u82B1\u74F7", "\u4E03\u91CC\u9999", "\u591C\u66F2", "\u540E\u6765", "\u5149\u5E74\u4E4B\u5916", "\u6F14\u5458", "\u5E73\u51E1\u4E4B\u8DEF", "\u6210\u90FD", "\u5C0F\u5E78\u8FD0"];
       function normalizeProbeSongPool(value) {
         if (!Array.isArray(value)) return null;
@@ -1770,6 +1939,7 @@ var __lxSourceBundle = (() => {
         __uaCounter,
         upgradeToHttps,
         normalizeDeliverableUrl,
+        parseUrlExpiresAt,
         HTTP_URL_REGEX,
         buildQueryString,
         successCache,
@@ -1807,9 +1977,22 @@ var __lxSourceBundle = (() => {
           crossFallbackCache.delete(key);
           return null;
         }
+        const result = e.result;
+        if (result && result.cacheable === false) {
+          crossFallbackCache.delete(key);
+          return null;
+        }
+        const exp = Number(result && result.expiresAt) || 0;
+        if (exp > 0 && Date.now() >= exp - 3e4) {
+          crossFallbackCache.delete(key);
+          return null;
+        }
         return e;
       }
       function setCrossFallbackCached(platform, songInfo, quality, result) {
+        if (result && result.cacheable === false) return;
+        const exp = Number(result && result.expiresAt) || 0;
+        if (exp > 0 && exp - Date.now() <= 3e4) return;
         if (crossFallbackCache.size > CROSS_FALLBACK_CACHE_MAX) crossFallbackCache.clear();
         crossFallbackCache.set(crossCacheKey(platform, songInfo, quality), {
           ts: Date.now(),
@@ -2095,218 +2278,14 @@ var __lxSourceBundle = (() => {
   });
 
 
-  var require_match = __commonJS({
-    "src/core/09-match.js"(exports, module) {
-      var { logWarn, logDebug } = require_log();
-      var { ERROR_CODES } = require_error_codes();
-      var { codeRank, EVIDENCE_ORDER, strongestEvidence, classifyQualityFailureCode, qualityCeilingReasonForCodes, QUALITY_CEILING_TTL_BY_REASON } = require_verdict();
-      var QUALITY_CEILING_TTL_MS = 216e5;
-      var Q = ["128k", "320k", "flac", "flac24bit"];
-      var PLATFORM_QUALITIES = { wy: Q, tx: Q, kw: Q, kg: Q, mg: Q, au: ["128k", "320k"] };
-      var QUALITY_TO_X = {
-
-        br: { "128k": "128", "192k": "192", "320k": "320", flac: "740", flac24bit: "999", "24bit": "999" },
-
-        suyinQQ: { "128k": 7, "320k": 5, flac: 4, hires: 3, atmos: 2, master: 1, "24bit": 1 },
-
-
-
-        kuwo: { flac: 1, "320k": 5, "128k": 7, "24bit": 1 },
-
-        gd: { "128k": "128", "192k": "320", "320k": "320", flac: "999", flac24bit: "999", hires: "999" }
-      };
-      var QUALITY_PRIORITY = ["flac24bit", "flac", "320k", "128k"];
-      var QUALITY_RANK = { "128k": 1, "192k": 2, "320k": 3, flac: 4, flac24bit: 5, hires: 4, master: 5, atmos: 5, "24bit": 5 };
-      function qualityRank(q) {
-        return QUALITY_RANK[String(q || "128k").toLowerCase()] || 1;
-      }
-      var qualityCeilingMap = new Map();
-      var qualityCeilingBySourceMap = new Map();
-      function getQualityCeilingBySource(platform, sourceId, songInfo) {
-        if (!platform || !sourceId || !songInfo) return "";
-        const key = `${platform}|${sourceId}|${getHashOrMid(songInfo)}`;
-        const entry = qualityCeilingBySourceMap.get(key);
-        if (!entry) return "";
-        const deadline = Number(entry.nextProbeAt || Number(entry.ts || 0) + Number(entry.ttlMs || QUALITY_CEILING_TTL_MS));
-        if (Date.now() >= deadline) {
-          qualityCeilingBySourceMap.delete(key);
-          return "";
-        }
-        return entry.quality || "";
-      }
-      var durationHintByKey = new Map();
-      function durationHintKey(songInfo) {
-        var _a, _b;
-        if (!songInfo || typeof songInfo !== "object") return "";
-        if (songInfo.hash) return "h:" + String(songInfo.hash);
-        if (!songInfo.name) return "";
-        return "n:" + String(songInfo.name) + "|" + String((_b = (_a = songInfo.singer) != null ? _a : songInfo.artist) != null ? _b : "");
-      }
-      function getQualityCeiling(platform, songInfo) {
-        const key = `${platform}|${getHashOrMid(songInfo)}`;
-        const entry = qualityCeilingMap.get(key);
-        if (!entry) return "";
-        const deadline = Number(entry.nextProbeAt || Number(entry.ts || 0) + Number(entry.ttlMs || QUALITY_CEILING_TTL_MS));
-        if (Date.now() >= deadline) {
-          qualityCeilingMap.delete(key);
-          return "";
-        }
-        return entry.quality || "";
-      }
-      var SONG_META_PASSTHROUGH_KEYS = [
-        "hash",
-        "rid",
-        "copyrightId",
-        "musicId",
-        "strMediaMid",
-        "mediaMid",
-        "albumAudioId",
-        "albumId",
-        "albumMid",
-        "songid",
-        "songId",
-        "albumName",
-        "lrcUrl"
-      ];
-      function flattenSongInfo(songInfo) {
-        if (!songInfo || typeof songInfo !== "object") return songInfo;
-        const meta = songInfo.meta;
-        if (!meta || typeof meta !== "object") return songInfo;
-        let out = null;
-        for (const k of SONG_META_PASSTHROUGH_KEYS) {
-          const v = meta[k];
-          if (v === void 0 || v === null || v === "") continue;
-          const cur = songInfo[k];
-          if (cur !== void 0 && cur !== null && cur !== "") continue;
-          if (!out) out = Object.assign({}, songInfo);
-          out[k] = v;
-        }
-        return out || songInfo;
-      }
-      function getHashOrMid(songInfo) {
-        var _a, _b, _c;
-        return (_c = (_b = (_a = songInfo == null ? void 0 : songInfo.hash) != null ? _a : songInfo == null ? void 0 : songInfo.songmid) != null ? _b : songInfo == null ? void 0 : songInfo.id) != null ? _c : null;
-      }
-      function normalizeKeyword(keyword) {
-        if (!keyword) return "";
-        return String(keyword).replace(/\([^)]*\)/g, "").replace(/\s+/g, "").replace(/[^\w\u4e00-\u9fa5]/g, "").trim().toLowerCase();
-      }
-      function titleMatch(a, b) {
-        const na = normalizeKeyword(a);
-        const nb = normalizeKeyword(b);
-        if (!na || !nb) return true;
-        return na.includes(nb) || nb.includes(na);
-      }
-      function durationMatch(dur1, dur2, threshold = 5) {
-        if (!dur1 || !dur2) return true;
-        return Math.abs(Number(dur1) - Number(dur2)) <= threshold;
-      }
-      function identityNormalize(v) {
-        if (v === void 0 || v === null) return "";
-        return String(v).replace(/\([^)]*\)/g, " ").replace(/（[^）]*）/g, " ").replace(/\[[^\]]*\]/g, " ").replace(/【[^】]*】/g, " ").replace(/[^0-9A-Za-z\u00C0-\u024F\u3040-\u30FF\u3400-\u9FFF\uF900-\uFAFF]/g, "").trim().toLowerCase();
-      }
-      function identityTokens(v) {
-        return String(v || "").split(/\s*[\/、,&;|]\s*|\s+feat\.?\s*|\s+ft\.?\s*/i).map(identityNormalize).filter((t) => t.length >= 2);
-      }
-      function artistMatch(target, candidate) {
-        const t = identityNormalize(target);
-        const c = identityNormalize(candidate);
-        if (!t) return true;
-        if (!c) return false;
-        if (t === c || t.includes(c) || c.includes(t)) return true;
-        const tt = identityTokens(target);
-        const ct = identityTokens(candidate);
-        return tt.some((x) => ct.includes(x) || ct.some((y) => y.includes(x)));
-      }
-      var FRAGMENT_RE = /(15\s*秒|0\.?\s*8x|片段|试听|demo|preview|teaser)/i;
-      var PREVIEW_URL_RE = /(preview|test|sample|试听|片段|demo|teaser|clip|\/RS\d|bitrate\$[01]|(?:^|[^a-z])(?:trial|audition)(?:[^a-z]|$)|(?:_30|30s|short)\.(?:mp3|flac|m4a|aac)(?=$|[?#&]))/i;
-      function isPreviewFragmentUrl(url) {
-        if (!url || typeof url !== "string") return false;
-        return PREVIEW_URL_RE.test(url);
-      }
-      function normalizeDurationSec(d) {
-        if (typeof d === "string" && d.indexOf(":") >= 0) {
-          const parts = d.split(":").map((x) => Number(String(x).trim()));
-          if (parts.some((x) => !Number.isFinite(x) || x < 0)) return 0;
-          if (parts.length === 2) return Math.round(parts[0] * 60 + parts[1]);
-          if (parts.length === 3) return Math.round(parts[0] * 3600 + parts[1] * 60 + parts[2]);
-          return 0;
-        }
-        const v = Number(d);
-        if (!Number.isFinite(v) || v <= 0) return 0;
-        return v > 5e3 ? Math.floor(v / 1e3) : Math.round(v);
-      }
-      function songInfoMatch(responseData, songInfo) {
-        var _a, _b, _c, _d, _e, _f, _g;
-        const song = (responseData == null ? void 0 : responseData.song) || ((_a = responseData == null ? void 0 : responseData.data) == null ? void 0 : _a.song) || "";
-        const singer = (responseData == null ? void 0 : responseData.singer) || ((_b = responseData == null ? void 0 : responseData.data) == null ? void 0 : _b.singer) || "";
-        const album = (responseData == null ? void 0 : responseData.album) || ((_c = responseData == null ? void 0 : responseData.data) == null ? void 0 : _c.album) || "";
-        if (!titleMatch(song, (songInfo == null ? void 0 : songInfo.name) || "")) return false;
-        const targetName = String((songInfo == null ? void 0 : songInfo.name) || "");
-        if (targetName && song && !FRAGMENT_RE.test(targetName) && FRAGMENT_RE.test(String(song))) return false;
-        if ((songInfo == null ? void 0 : songInfo.singer) && singer && !artistMatch(songInfo.singer, singer)) return false;
-        if (((songInfo == null ? void 0 : songInfo.albumName) || (songInfo == null ? void 0 : songInfo.album)) && album && !titleMatch(album, songInfo.albumName || songInfo.album)) return false;
-        const tDur = normalizeDurationSec((_d = songInfo == null ? void 0 : songInfo.duration) != null ? _d : songInfo == null ? void 0 : songInfo.interval);
-        const rDur = normalizeDurationSec((responseData == null ? void 0 : responseData.duration) || ((_e = responseData == null ? void 0 : responseData.data) == null ? void 0 : _e.duration) || ((_f = responseData == null ? void 0 : responseData.musicInfo) == null ? void 0 : _f.duration) || ((_g = responseData == null ? void 0 : responseData.data) == null ? void 0 : _g.time));
-        if (tDur && rDur && !durationMatch(tDur, rDur, 5)) return false;
-        return true;
-      }
-      module.exports = {
-        songInfoMatch,
-        titleMatch,
-        artistMatch,
-        durationMatch,
-        identityNormalize,
-        identityTokens,
-        normalizeKeyword,
-        FRAGMENT_RE,
-        isPreviewFragmentUrl,
-        PREVIEW_URL_RE,
-        normalizeDurationSec,
-        durationHintByKey,
-        durationHintKey,
-        qualityRank,
-        QUALITY_RANK,
-        QUALITY_TO_X,
-        QUALITY_PRIORITY,
-        PLATFORM_QUALITIES,
-        codeRank,
-        strongestEvidence,
-        EVIDENCE_ORDER,
-        getQualityCeiling,
-        getQualityCeilingBySource,
-        qualityCeilingReasonForCodes,
-        QUALITY_CEILING_TTL_BY_REASON,
-        QUALITY_CEILING_TTL_MS,
-        classifyQualityFailureCode,
-        getHashOrMid,
-        qualityCeilingMap,
-        qualityCeilingBySourceMap,
-        Q,
-        flattenSongInfo
-      };
-    }
-  });
-
-
   var require_vendors = __commonJS({
     "src/core/10-vendors.js"(exports, module) {
-      var { ERROR_CODES } = require_error_codes();
-      var { httpRequestWithRetry, getMobileUserAgent, TIMEOUT_CONFIG } = require_net();
-      var { USER_CONFIG } = require_config();
-      var { getHashOrMid, QUALITY_TO_X } = require_match();
       var VERIFY_RANGE_BYTES = 32767;
-      var GD_API = "https://music-api.gdstudio.xyz/api.php?use_xbridge3=true&loader_name=forest&need_sec_link=1&sec_link_scene=im&theme=light";
-      var JUHE_API = "https://api.music.lerd.dpdns.org";
-      var LINGCHUAN_API = "https://api.lingchuan.com/v1";
       var XINGHAI_BACKEND_APIS = ["https://yy.kxwa.top/lx/api/"];
       var XINGHAI_BACKEND_API = XINGHAI_BACKEND_APIS[0];
       var KUWO_SEARCH_API = "https://search.kuwo.cn/r.s";
       var KUWO_CONVERT_API = "https://antiserver.kuwo.cn/anti.s";
-      var QQ_SEARCH_API = "https://c.y.qq.com/soso/fcgi-bin/client_search_cp";
-      var WY_SEARCH_API = "https://music.163.com/api/search/get/web";
       var CROSS_PLATFORM_NAMES = { tx: "QQ\u97F3\u4E50", wy: "\u7F51\u6613\u4E91\u97F3\u4E50", kw: "\u9177\u6211\u97F3\u4E50" };
-      var IKUN_API = "https://c.wwwweb.top";
       var HELLOWORLD_KW_CONVERT_API = "https://nmobi.kuwo.cn/mobi.s";
       var HELLOWORLD_KW_CONVERT_FALLBACK_API = "https://nmsublist.kuwo.cn/mobi.s";
       var REPORT_QUALITIES = {
@@ -2323,51 +2302,8 @@ var __lxSourceBundle = (() => {
         au: ["128k", "320k"]
 
       };
-      var PLATFORM_TO_XINGHAI_BACKUP = { wy: "netease", tx: "qq", kw: "kuwo" };
       function kuwoUnescape(text) {
         return String(text || "").replace(/&nbsp;/g, " ").replace(/\\u([0-9a-fA-F]{4})/g, (m, hex) => String.fromCharCode(parseInt(hex, 16))).trim();
-      }
-      async function gdWyGetUrl(platform, songId, quality, songInfo) {
-        if (platform !== "wy") throw new Error(`${ERROR_CODES.PARAM_ERROR}: GD Studio\u4EC5\u652F\u6301\u7F51\u6613\u4E91`);
-        const id = songId != null ? songId : songInfo == null ? void 0 : songInfo.id;
-        if (!id) throw new Error(`${ERROR_CODES.PARAM_ERROR}: \u7F3A\u5C11wy songId`);
-        const q = String(quality || "flac").toLowerCase();
-        const br = QUALITY_TO_X.gd[q] || "320";
-        const url = `${GD_API}&types=url&source=netease&id=${encodeURIComponent(id)}&br=${br}`;
-        const res = await httpRequestWithRetry(url, {
-          method: "GET",
-          headers: { "User-Agent": "LX-Music-Mobile", Accept: "application/json" },
-          timeout: TIMEOUT_CONFIG.parse
-        });
-        const body = res.body;
-        if (!body || typeof body !== "object" || !body.url) throw new Error(body && body.message || `${ERROR_CODES.NOT_FOUND}: GD Studio\u672A\u8FD4\u56DE\u53EF\u7528URL`);
-        return body.url;
-      }
-      async function xinghaiBackupGetUrl(platform, songId, quality, songInfo) {
-        const source = PLATFORM_TO_XINGHAI_BACKUP[platform];
-        if (!source) throw new Error(`${ERROR_CODES.PARAM_ERROR}: \u661F\u6D77\u5907\u4E0D\u652F\u6301\u8BE5\u5E73\u53F0`);
-        const id = songId != null ? songId : getHashOrMid(songInfo);
-        if (!id) throw new Error(`${ERROR_CODES.PARAM_ERROR}: \u7F3A\u5C11songId`);
-        const selectedQuality = String(quality || "128k").toLowerCase();
-        throw new Error(`${ERROR_CODES.NOT_FOUND}: \u661F\u6D77\u5907\u57DF\u540D\u4E0D\u53EF\u89E3\u6790(\u9700\u5B9E\u6D4B\u8865\u9F50\u76F4\u94FE\u89E3\u6790)`);
-      }
-      async function lingchuanGetUrl(platform, songId, quality, songInfo) {
-        var _a;
-        if (!LINGCHUAN_API) throw new Error(`${ERROR_CODES.CONFIG_ERROR}: \u8046\u5DDD\u672A\u914D\u7F6E`);
-        const hashOrMid = (_a = songInfo == null ? void 0 : songInfo.hash) != null ? _a : songInfo == null ? void 0 : songInfo.songmid;
-        if (!hashOrMid) throw new Error(`${ERROR_CODES.PARAM_ERROR}: \u8046\u5DDD\u7F3A\u5C11hash/songmid`);
-        const selectedQuality = String(quality || "128k").toLowerCase();
-        const url = `${LINGCHUAN_API}/url?source=${encodeURIComponent(platform)}&songId=${encodeURIComponent(hashOrMid)}&quality=${encodeURIComponent(selectedQuality)}`;
-        const res = await httpRequestWithRetry(url, {
-          method: "GET",
-          headers: __spreadValues({ "Content-Type": "application/json", "User-Agent": getMobileUserAgent() }, USER_CONFIG.lingchuanApiKey ? { "Authorization": `Bearer ${USER_CONFIG.lingchuanApiKey}` } : {}),
-          follow_max: 5,
-          timeout: TIMEOUT_CONFIG.parse
-        });
-        const body = res.body;
-        if (!body || typeof body !== "object" || Number.isNaN(Number(body.code))) throw new Error(`${ERROR_CODES.SERVER_ERROR}: \u8046\u5DDD\u8FD4\u56DE\u65E0\u6548`);
-        if (Number(body.code) !== 200 || !body.url) throw new Error(body.message || `${ERROR_CODES.NOT_FOUND}: \u8046\u5DDD\u672A\u8FD4\u56DEURL`);
-        return body.url;
       }
       var INFLIGHT_URL_MAX = 200;
       function buildInflightKey(platform, songInfo, quality) {
@@ -2385,26 +2321,16 @@ var __lxSourceBundle = (() => {
         au: "Audius"
       };
       module.exports = {
-        LINGCHUAN_API,
-        lingchuanGetUrl,
-        PLATFORM_TO_XINGHAI_BACKUP,
-        xinghaiBackupGetUrl,
         VERIFY_RANGE_BYTES,
-        GD_API,
-        JUHE_API,
         XINGHAI_BACKEND_API,
         XINGHAI_BACKEND_APIS,
         KUWO_SEARCH_API,
         KUWO_CONVERT_API,
-        QQ_SEARCH_API,
-        WY_SEARCH_API,
         CROSS_PLATFORM_NAMES,
-        IKUN_API,
         HELLOWORLD_KW_CONVERT_API,
         HELLOWORLD_KW_CONVERT_FALLBACK_API,
         REPORT_QUALITIES,
         kuwoUnescape,
-        gdWyGetUrl,
         INFLIGHT_URL_MAX,
         buildInflightKey,
         sourceConfig,
@@ -3220,6 +3146,281 @@ var __lxSourceBundle = (() => {
   });
 
 
+  var require_match = __commonJS({
+    "src/core/09-match.js"(exports, module) {
+      var { logWarn, logDebug } = require_log();
+      var { ERROR_CODES } = require_error_codes();
+      var { codeRank, EVIDENCE_ORDER, strongestEvidence, classifyQualityFailureCode, qualityCeilingReasonForCodes, QUALITY_CEILING_TTL_BY_REASON } = require_verdict();
+      var QUALITY_CEILING_TTL_MS = 216e5;
+      var Q = ["128k", "320k", "flac", "flac24bit"];
+      var PLATFORM_QUALITIES = { wy: Q, tx: Q, kw: Q, kg: Q, mg: Q, au: ["128k", "320k"] };
+      var QUALITY_TO_X = {
+
+        br: { "128k": "128", "192k": "192", "320k": "320", flac: "740", flac24bit: "999", "24bit": "999" },
+
+        suyinQQ: { "128k": 7, "320k": 5, flac: 4, hires: 3, atmos: 2, master: 1, "24bit": 1 },
+
+
+
+        kuwo: { flac: 1, "320k": 5, "128k": 7, "24bit": 1 },
+
+        gd: { "128k": "128", "192k": "320", "320k": "320", flac: "999", flac24bit: "999", hires: "999" }
+      };
+      var QUALITY_PRIORITY = ["flac24bit", "flac", "320k", "128k"];
+      var QUALITY_RANK = { "128k": 1, "192k": 2, "320k": 3, flac: 4, flac24bit: 5, hires: 4, master: 5, atmos: 5, "24bit": 5 };
+      function qualityRank(q) {
+        return QUALITY_RANK[String(q || "128k").toLowerCase()] || 1;
+      }
+      var qualityCeilingMap = new Map();
+      var qualityCeilingBySourceMap = new Map();
+      function getQualityCeilingBySource(platform, sourceId, songInfo) {
+        if (!platform || !sourceId || !songInfo) return "";
+        const key = `${platform}|${sourceId}|${getHashOrMid(songInfo)}`;
+        const entry = qualityCeilingBySourceMap.get(key);
+        if (!entry) return "";
+        const deadline = Number(entry.nextProbeAt || Number(entry.ts || 0) + Number(entry.ttlMs || QUALITY_CEILING_TTL_MS));
+        if (Date.now() >= deadline) {
+          qualityCeilingBySourceMap.delete(key);
+          return "";
+        }
+        return entry.quality || "";
+      }
+      var durationHintByKey = new Map();
+      function durationHintKey(songInfo) {
+        var _a, _b;
+        if (!songInfo || typeof songInfo !== "object") return "";
+        if (songInfo.hash) return "h:" + String(songInfo.hash);
+        if (!songInfo.name) return "";
+        return "n:" + String(songInfo.name) + "|" + String((_b = (_a = songInfo.singer) != null ? _a : songInfo.artist) != null ? _b : "");
+      }
+      function getQualityCeiling(platform, songInfo) {
+        const key = `${platform}|${getHashOrMid(songInfo)}`;
+        const entry = qualityCeilingMap.get(key);
+        if (!entry) return "";
+        const deadline = Number(entry.nextProbeAt || Number(entry.ts || 0) + Number(entry.ttlMs || QUALITY_CEILING_TTL_MS));
+        if (Date.now() >= deadline) {
+          qualityCeilingMap.delete(key);
+          return "";
+        }
+        return entry.quality || "";
+      }
+      var SONG_META_PASSTHROUGH_KEYS = [
+        "hash",
+        "rid",
+        "copyrightId",
+        "musicId",
+        "strMediaMid",
+        "mediaMid",
+        "albumAudioId",
+        "albumId",
+        "albumMid",
+        "songid",
+        "songId",
+        "albumName",
+        "lrcUrl"
+      ];
+      function flattenSongInfo(songInfo) {
+        if (!songInfo || typeof songInfo !== "object") return songInfo;
+        const meta = songInfo.meta;
+        if (!meta || typeof meta !== "object") return songInfo;
+        let out = null;
+        for (const k of SONG_META_PASSTHROUGH_KEYS) {
+          const v = meta[k];
+          if (v === void 0 || v === null || v === "") continue;
+          const cur = songInfo[k];
+          if (cur !== void 0 && cur !== null && cur !== "") continue;
+          if (!out) out = Object.assign({}, songInfo);
+          out[k] = v;
+        }
+        return out || songInfo;
+      }
+      function getHashOrMid(songInfo) {
+        var _a, _b, _c;
+        return (_c = (_b = (_a = songInfo == null ? void 0 : songInfo.hash) != null ? _a : songInfo == null ? void 0 : songInfo.songmid) != null ? _b : songInfo == null ? void 0 : songInfo.id) != null ? _c : null;
+      }
+      function normalizeKeyword(keyword) {
+        if (!keyword) return "";
+        return String(keyword).replace(/\([^)]*\)/g, "").replace(/\s+/g, "").replace(/[^\w\u4e00-\u9fa5]/g, "").trim().toLowerCase();
+      }
+      function titleMatch(a, b) {
+        const na = normalizeKeyword(a);
+        const nb = normalizeKeyword(b);
+        if (!na || !nb) return true;
+        return na.includes(nb) || nb.includes(na);
+      }
+      function durationMatch(dur1, dur2, threshold = 5) {
+        if (!dur1 || !dur2) return true;
+        return Math.abs(Number(dur1) - Number(dur2)) <= threshold;
+      }
+      function identityNormalize(v) {
+        if (v === void 0 || v === null) return "";
+        return String(v).replace(/\([^)]*\)/g, " ").replace(/（[^）]*）/g, " ").replace(/\[[^\]]*\]/g, " ").replace(/【[^】]*】/g, " ").replace(/[^0-9A-Za-z\u00C0-\u024F\u3040-\u30FF\u3400-\u9FFF\uF900-\uFAFF]/g, "").trim().toLowerCase();
+      }
+      function identityTokens(v) {
+        return String(v || "").split(/\s*[\/、,&;|]\s*|\s+feat\.?\s*|\s+ft\.?\s*/i).map(identityNormalize).filter((t) => t.length >= 2);
+      }
+      function artistMatch(target, candidate) {
+        const t = identityNormalize(target);
+        const c = identityNormalize(candidate);
+        if (!t) return true;
+        if (!c) return false;
+        if (t === c || t.includes(c) || c.includes(t)) return true;
+        const tt = identityTokens(target);
+        const ct = identityTokens(candidate);
+        return tt.some((x) => ct.includes(x) || ct.some((y) => y.includes(x)));
+      }
+      var FRAGMENT_RE = /(15\s*秒|0\.?\s*8x|片段|试听|demo|preview|teaser)/i;
+      var PREVIEW_URL_RE = /(preview|test|sample|试听|片段|demo|teaser|clip|\/RS\d|bitrate\$[01]|(?:^|[^a-z])(?:trial|audition)(?:[^a-z]|$)|(?:_30|30s|short)\.(?:mp3|flac|m4a|aac)(?=$|[?#&]))/i;
+      function isPreviewFragmentUrl(url) {
+        if (!url || typeof url !== "string") return false;
+        return PREVIEW_URL_RE.test(url);
+      }
+      function normalizeDurationSec(d) {
+        if (typeof d === "string" && d.indexOf(":") >= 0) {
+          const parts = d.split(":").map((x) => Number(String(x).trim()));
+          if (parts.some((x) => !Number.isFinite(x) || x < 0)) return 0;
+          if (parts.length === 2) return Math.round(parts[0] * 60 + parts[1]);
+          if (parts.length === 3) return Math.round(parts[0] * 3600 + parts[1] * 60 + parts[2]);
+          return 0;
+        }
+        const v = Number(d);
+        if (!Number.isFinite(v) || v <= 0) return 0;
+        return v > 5e3 ? Math.floor(v / 1e3) : Math.round(v);
+      }
+      function songInfoMatch(responseData, songInfo) {
+        var _a, _b, _c, _d, _e, _f, _g;
+        const song = (responseData == null ? void 0 : responseData.song) || ((_a = responseData == null ? void 0 : responseData.data) == null ? void 0 : _a.song) || "";
+        const singer = (responseData == null ? void 0 : responseData.singer) || ((_b = responseData == null ? void 0 : responseData.data) == null ? void 0 : _b.singer) || "";
+        const album = (responseData == null ? void 0 : responseData.album) || ((_c = responseData == null ? void 0 : responseData.data) == null ? void 0 : _c.album) || "";
+        if (!titleMatch(song, (songInfo == null ? void 0 : songInfo.name) || "")) return false;
+        const targetName = String((songInfo == null ? void 0 : songInfo.name) || "");
+        if (targetName && song && !FRAGMENT_RE.test(targetName) && FRAGMENT_RE.test(String(song))) return false;
+        if ((songInfo == null ? void 0 : songInfo.singer) && singer && !artistMatch(songInfo.singer, singer)) return false;
+        if (((songInfo == null ? void 0 : songInfo.albumName) || (songInfo == null ? void 0 : songInfo.album)) && album && !titleMatch(album, songInfo.albumName || songInfo.album)) return false;
+        const tDur = normalizeDurationSec((_d = songInfo == null ? void 0 : songInfo.duration) != null ? _d : songInfo == null ? void 0 : songInfo.interval);
+        const rDur = normalizeDurationSec((responseData == null ? void 0 : responseData.duration) || ((_e = responseData == null ? void 0 : responseData.data) == null ? void 0 : _e.duration) || ((_f = responseData == null ? void 0 : responseData.musicInfo) == null ? void 0 : _f.duration) || ((_g = responseData == null ? void 0 : responseData.data) == null ? void 0 : _g.time));
+        if (tDur && rDur && !durationMatch(tDur, rDur, 5)) return false;
+        return true;
+      }
+      module.exports = {
+        songInfoMatch,
+        titleMatch,
+        artistMatch,
+        durationMatch,
+        identityNormalize,
+        identityTokens,
+        normalizeKeyword,
+        FRAGMENT_RE,
+        isPreviewFragmentUrl,
+        PREVIEW_URL_RE,
+        normalizeDurationSec,
+        durationHintByKey,
+        durationHintKey,
+        qualityRank,
+        QUALITY_RANK,
+        QUALITY_TO_X,
+        QUALITY_PRIORITY,
+        PLATFORM_QUALITIES,
+        codeRank,
+        strongestEvidence,
+        EVIDENCE_ORDER,
+        getQualityCeiling,
+        getQualityCeilingBySource,
+        qualityCeilingReasonForCodes,
+        QUALITY_CEILING_TTL_BY_REASON,
+        QUALITY_CEILING_TTL_MS,
+        classifyQualityFailureCode,
+        getHashOrMid,
+        qualityCeilingMap,
+        qualityCeilingBySourceMap,
+        Q,
+        flattenSongInfo
+      };
+    }
+  });
+
+
+  var require_quality_descriptor = __commonJS({
+    "src/core/11-quality-descriptor.js"(exports, module) {
+      var M4A_TIER_320_KBPS = 160;
+      function qualityConfidenceOf(info, durationSec) {
+        const fmt = info && info.format;
+        const br = Number(info && info.bitrateKbps) || 0;
+        if (fmt === "flac") {
+          if (Number(info && info.bitsPerSample) > 0) return "exact";
+          return br > 0 ? "estimated" : "unknown";
+        }
+        if (fmt === "wav") {
+          return br > 0 ? "exact" : "unknown";
+        }
+        if (fmt === "m4a" || fmt === "ogg") {
+          if (br > 0) return "exact";
+          const bytes = Number(info && info.totalBytes) || 0;
+          const dur = Number(durationSec) || 0;
+          return bytes && dur ? "estimated" : "unknown";
+        }
+        return br > 0 ? "exact" : "unknown";
+      }
+      function qualityFromDelivery(info, requestedQuality, durationSec) {
+        const fmt = info == null ? void 0 : info.format;
+        const bytes = Number(info == null ? void 0 : info.totalBytes) || 0;
+        const dur = Number(durationSec) || 0;
+        const br = (info == null ? void 0 : info.bitrateKbps) || (bytes && dur ? Math.round(bytes * 8 / dur / 1e3) : 0);
+        if (fmt === "flac") {
+          const bits = Number(info == null ? void 0 : info.bitsPerSample) || 0;
+          if (bits >= 24) return "flac24bit";
+          if (bits > 0) return "flac";
+          return br >= 2500 ? "flac24bit" : "flac";
+        }
+        if (fmt === "wav") return "flac";
+        if (fmt === "m4a") {
+          if (br >= M4A_TIER_320_KBPS) return "320k";
+          if (br > 0) return "128k";
+          return requestedQuality || "128k";
+        }
+        if (fmt === "ogg") {
+          if (br >= 256) return "320k";
+          if (br > 0) return "128k";
+          return requestedQuality || "128k";
+        }
+        if (fmt === "aac") {
+          if (br >= 160) return "320k";
+          if (br > 0) return "128k";
+          return requestedQuality || "128k";
+        }
+        if (fmt === "mp3" || fmt === "audio") {
+          if (br >= 256) return "320k";
+          if (br > 0) return "128k";
+          return requestedQuality || "128k";
+        }
+        return requestedQuality || "128k";
+      }
+      function canonicalQualityDescriptor(info = {}, requestedQuality = "128k", durationSec = 0) {
+        const i = info || {};
+        const bytes = Number(i.totalBytes) || 0;
+        const dur = Number(durationSec) || 0;
+        const bits = Number(i.bitsPerSample) || 0;
+        const estimatedBitrate = bytes > 0 && dur > 0 ? Math.round(bytes * 8 / dur / 1e3) : 0;
+        const br = Number(i.bitrateKbps) || estimatedBitrate || 0;
+        return {
+          requested: String(requestedQuality || "128k").toLowerCase(),
+          delivered: qualityFromDelivery(i, requestedQuality, dur),
+          confidence: qualityConfidenceOf(i, dur),
+          container: i.format || null,
+          bitrateKbps: br,
+          bitrateEstimated: !(bits > 0 && i.format === "flac"),
+          bitsPerSample: bits,
+          sampleRate: Number(i.sampleRate || i.flacSampleRate) || 0,
+          durationSec: dur,
+          totalBytes: bytes,
+          evidence: bits > 0 ? "container-header" : br > 0 ? "bytes-duration-estimate" : "none"
+        };
+      }
+      module.exports = { qualityConfidenceOf, qualityFromDelivery, canonicalQualityDescriptor };
+    }
+  });
+
+
   var require_verify = __commonJS({
     "src/core/15-verify.js"(exports, module) {
       var { VERIFY_RANGE_BYTES } = require_vendors();
@@ -3230,20 +3431,25 @@ var __lxSourceBundle = (() => {
       var { logDebug, logInfo } = require_log();
       var { durationHintByKey, durationHintKey, normalizeDurationSec, normalizeKeyword, artistMatch } = require_match();
       var { cfg } = require_config();
+      var { qualityConfidenceOf, qualityFromDelivery, canonicalQualityDescriptor } = require_quality_descriptor();
       var VERIFY_MIN_ORIGINAL_SEC = 90;
+      function fragmentGapThresholdSec(origDur) {
+        const configured = cfg("verifyDurGapSec", VERIFY_DUR_GAP_SEC);
+        if (origDur >= cfg("verifyMinOriginalSec", VERIFY_MIN_ORIGINAL_SEC)) return configured;
+        return Math.min(configured, Math.max(5, origDur * 0.25));
+      }
       function isFragmentInfo(info, songInfo) {
         const realDur = info && info.durationSec;
         const origDur = originalDurationSec(songInfo);
-        if (!realDur || !origDur || origDur < cfg("verifyMinOriginalSec", VERIFY_MIN_ORIGINAL_SEC)) return false;
+        if (!realDur || !origDur) return false;
         const ratio = realDur / origDur;
         const gap = origDur - realDur;
-        return ratio < cfg("verifyDurRatio", VERIFY_DUR_RATIO) && gap > cfg("verifyDurGapSec", VERIFY_DUR_GAP_SEC);
+        return ratio < cfg("verifyDurRatio", VERIFY_DUR_RATIO) && gap > fragmentGapThresholdSec(origDur);
       }
       var VERIFY_DUR_GAP_SEC = 15;
       var VERIFY_DUR_RATIO = 0.6;
       var VERIFY_DUR_MAX_RATIO = 1.5;
       var VERIFY_DUR_MAX_GAP_SEC = 180;
-      var M4A_TIER_320_KBPS = 160;
       var M4A_LOW_BITRATE_KBPS = 96;
       var MIN_PLAUSIBLE_AVG_KBPS = 24;
       var SIZE_TOLERANCE_MIN_BYTES = 2 * 1024 * 1024;
@@ -3429,10 +3635,10 @@ var __lxSourceBundle = (() => {
         if (ident) return ident;
         const realDur = ((_a = probe.info) == null ? void 0 : _a.durationSec) || null;
         const origDur = originalDurationSec(ctx.songInfo);
-        if (realDur && origDur && origDur >= cfg("verifyMinOriginalSec", VERIFY_MIN_ORIGINAL_SEC)) {
+        if (realDur && origDur) {
           const ratio = realDur / origDur;
           const gap = origDur - realDur;
-          if (ratio < cfg("verifyDurRatio", VERIFY_DUR_RATIO) && gap > cfg("verifyDurGapSec", VERIFY_DUR_GAP_SEC)) {
+          if (ratio < cfg("verifyDurRatio", VERIFY_DUR_RATIO) && gap > fragmentGapThresholdSec(origDur)) {
             return { ok: false, code: ERROR_CODES.PREVIEW_FRAGMENT, reason: `\u4EC5 ${realDur}s\uFF0C\u539F\u66F2 ${origDur}s`, quality: qualityFromDelivery(probe.info, ctx.quality, originalDurationSec(ctx.songInfo)), qualityConfidence: qualityConfidenceOf(probe.info, originalDurationSec(ctx.songInfo)), evidence: probe.evidence || "strong", realDurationSec: realDur };
           }
         }
@@ -3494,53 +3700,60 @@ var __lxSourceBundle = (() => {
           evidence: probe.evidence || "strong"
         };
       }
-      function qualityConfidenceOf(info, durationSec) {
-        const fmt = info && info.format;
-        const br = Number(info && info.bitrateKbps) || 0;
-        if (fmt === "flac" || fmt === "wav") {
-          return br > 0 || Number(info && info.bitsPerSample) > 0 ? "exact" : "unknown";
+      function buildMatchEvidence(info = {}, ctx = {}) {
+        var _a, _b;
+        const i = info || {};
+        const want = String(((_a = ctx.songInfo) == null ? void 0 : _a.name) || "").trim();
+        const hasTitle = !!(i.tagTitle && String(i.tagTitle).trim());
+        const hasArtist = !!(i.tagArtist && String(i.tagArtist).trim());
+        let identity = "unknown";
+        let identityEvidence = "none";
+        if (hasTitle) {
+          const a = normalizeKeyword(String(i.tagTitle));
+          const b = normalizeKeyword(want);
+          if (a && b && a !== b && !a.includes(b) && !b.includes(a)) {
+            identity = "mismatch";
+            identityEvidence = "strong";
+          } else if (hasArtist && ((_b = ctx.songInfo) == null ? void 0 : _b.singer) && !artistMatch(String(ctx.songInfo.singer), String(i.tagArtist))) {
+            identity = "mismatch";
+            identityEvidence = "strong";
+          } else {
+            identity = "match";
+            identityEvidence = "strong";
+          }
+        } else if (ctx.identityStrict === true) {
+          identity = "untagged-strict";
+          identityEvidence = "weak";
         }
-        if (fmt === "m4a" || fmt === "ogg") {
-          if (br > 0) return "exact";
-          const bytes = Number(info && info.totalBytes) || 0;
-          const dur = Number(durationSec) || 0;
-          return bytes && dur ? "estimated" : "unknown";
+        const realDur = Number(i.durationSec) || 0;
+        const origDur = originalDurationSec(ctx.songInfo);
+        let duration = "unknown";
+        let durationEvidence = "none";
+        let ratio = 0;
+        let gapSec = 0;
+        if (realDur > 0 && origDur > 0) {
+          ratio = +(realDur / origDur).toFixed(4);
+          gapSec = +(origDur - realDur).toFixed(1);
+          const gapLimit = fragmentGapThresholdSec(origDur);
+          if (ratio < cfg("verifyDurRatio", VERIFY_DUR_RATIO) && gapSec > gapLimit) {
+            duration = "fragment";
+            durationEvidence = "strong";
+          } else if (ratio > cfg("verifyDurMaxRatio", VERIFY_DUR_MAX_RATIO) && realDur - origDur > cfg("verifyDurMaxGapSec", VERIFY_DUR_MAX_GAP_SEC)) {
+            duration = "too-long";
+            durationEvidence = "strong";
+          } else {
+            duration = "plausible";
+            durationEvidence = "strong";
+          }
+        } else if (realDur > 0) {
+          duration = realDur < cfg("verifyMinPlausibleSec", 45) ? "fragment-unbounded" : "plausible-unbounded";
+          durationEvidence = "medium";
         }
-        return br > 0 ? "exact" : "unknown";
-      }
-      function qualityFromDelivery(info, requestedQuality, durationSec) {
-        const fmt = info == null ? void 0 : info.format;
-        const bytes = Number(info == null ? void 0 : info.totalBytes) || 0;
-        const dur = Number(durationSec) || 0;
-        const br = (info == null ? void 0 : info.bitrateKbps) || (bytes && dur ? Math.round(bytes * 8 / dur / 1e3) : 0);
-        if (fmt === "flac") {
-          const bits = Number(info == null ? void 0 : info.bitsPerSample) || 0;
-          if (bits >= 24) return "flac24bit";
-          if (bits > 0) return "flac";
-          return br >= 2500 ? "flac24bit" : "flac";
-        }
-        if (fmt === "wav") return "flac";
-        if (fmt === "m4a") {
-          if (br >= M4A_TIER_320_KBPS) return "320k";
-          if (br > 0) return "128k";
-          return requestedQuality || "128k";
-        }
-        if (fmt === "ogg") {
-          if (br >= 256) return "320k";
-          if (br > 0) return "128k";
-          return requestedQuality || "128k";
-        }
-        if (fmt === "aac") {
-          if (br >= 160) return "320k";
-          if (br > 0) return "128k";
-          return requestedQuality || "128k";
-        }
-        if (fmt === "mp3" || fmt === "audio") {
-          if (br >= 256) return "320k";
-          if (br > 0) return "128k";
-          return requestedQuality || "128k";
-        }
-        return requestedQuality || "128k";
+        return {
+          identity: { status: identity, evidence: identityEvidence, hasTagTitle: hasTitle, hasTagArtist: hasArtist },
+          duration: { status: duration, evidence: durationEvidence, deliveredSec: realDur, originalSec: origDur, ratio, gapSec },
+          identityStrict: ctx.identityStrict === true
+        };
       }
       async function probeAudioDelivery(audioUrl, timeoutMs = 3e3, cancelToken = null) {
         if (!audioUrl || typeof audioUrl !== "string" || !HTTP_URL_REGEX.test(audioUrl)) {
@@ -3744,6 +3957,7 @@ var __lxSourceBundle = (() => {
       }
       module.exports = {
         VERIFY_MIN_ORIGINAL_SEC,
+        fragmentGapThresholdSec,
         isFragmentInfo,
         VERIFY_DUR_GAP_SEC,
         VERIFY_DUR_RATIO,
@@ -3753,6 +3967,8 @@ var __lxSourceBundle = (() => {
         verifyDelivery,
         qualityConfidenceOf,
         qualityFromDelivery,
+        canonicalQualityDescriptor,
+        buildMatchEvidence,
         probeAudioDelivery,
         probeByHeaders,
         headerEvidence
@@ -3761,136 +3977,8 @@ var __lxSourceBundle = (() => {
   });
 
 
-  var require_lyric = __commonJS({
-    "src/core/14-lyric.js"(exports, module) {
-      var { ERROR_CODES } = require_error_codes();
-      var { RETRY_TIMES, buildQueryString, TIMEOUT_CONFIG, httpRequestWithRetry, getMobileUserAgent } = require_net();
-      var { KUWO_SEARCH_API } = require_vendors();
-      var WY_LYRIC_API = "https://music.163.com/api/song/lyric";
-      async function getLyricForPlatform(platform, songInfo) {
-        var _a, _b;
-        if (!songInfo || typeof songInfo !== "object") throw new Error(`${ERROR_CODES.PARAM_ERROR}: \u65E0\u6548\u7684\u6B4C\u66F2\u4FE1\u606F`);
-        if (platform !== "wy") throw new Error(`${ERROR_CODES.NOT_FOUND}: ${platform} \u5E73\u53F0\u6682\u65E0\u7A33\u5B9A\u6B4C\u8BCD\u63A5\u53E3`);
-        const id = (songInfo == null ? void 0 : songInfo.songmid) || (songInfo == null ? void 0 : songInfo.id);
-        if (!id) throw new Error(`${ERROR_CODES.PARAM_ERROR}: \u7F51\u6613\u4E91\u6B4C\u8BCD\u7F3A\u5C11\u6B4C\u66F2ID`);
-        const res = await httpGet(WY_LYRIC_API, { id: String(id), lv: 1, kv: 1, tv: -1 }, "parse", null, 0);
-        const lyric = (_a = res == null ? void 0 : res.lrc) == null ? void 0 : _a.lyric;
-        if (typeof lyric !== "string" || !lyric.length) throw new Error(`${ERROR_CODES.NOT_FOUND}: \u7F51\u6613\u4E91\u6B4C\u8BCD\u4E0D\u5B58\u5728\u6216\u9700VIP`);
-        return {
-          lyric,
-          tlyric: typeof ((_b = res == null ? void 0 : res.tlyric) == null ? void 0 : _b.lyric) === "string" && res.tlyric.lyric.length ? res.tlyric.lyric : null,
-          rlyric: null
-        };
-      }
-      async function httpGet(url, params = {}, timeoutType = "default", headers = null, retries = RETRY_TIMES, cancelToken = null) {
-        const fullUrl = url + buildQueryString(params);
-        const opts = { method: "GET", timeout: TIMEOUT_CONFIG[timeoutType] || TIMEOUT_CONFIG.default, cancelToken };
-        if (headers && typeof headers === "object" && Object.keys(headers).length) opts.headers = headers;
-        const res = await httpRequestWithRetry(fullUrl, opts, retries);
-        return res.body;
-      }
-      async function getPicForPlatform(platform, songInfo) {
-        var _a, _b, _c;
-        if (!songInfo || typeof songInfo !== "object") throw new Error(`${ERROR_CODES.PARAM_ERROR}: \u65E0\u6548\u7684\u6B4C\u66F2\u4FE1\u606F`);
-        if (platform === "wy") {
-          const id = (songInfo == null ? void 0 : songInfo.songmid) || (songInfo == null ? void 0 : songInfo.id);
-          if (!id) throw new Error(`${ERROR_CODES.PARAM_ERROR}: \u7F51\u6613\u4E91\u5C01\u9762\u7F3A\u5C11\u6B4C\u66F2ID`);
-          const res = await httpGet(WY_DETAIL_API, { id: String(id), ids: `[${String(id)}]` }, "parse", { "User-Agent": getMobileUserAgent() });
-          const song = (_a = res == null ? void 0 : res.songs) == null ? void 0 : _a[0];
-          const picUrl = (song == null ? void 0 : song.picUrl) || ((_b = song == null ? void 0 : song.album) == null ? void 0 : _b.picUrl) || ((_c = song == null ? void 0 : song.album) == null ? void 0 : _c.blurPicUrl);
-          if (typeof picUrl !== "string" || !/^https?:/.test(picUrl)) throw new Error(`${ERROR_CODES.NOT_FOUND}: \u7F51\u6613\u4E91\u5C01\u9762\u83B7\u53D6\u5931\u8D25`);
-          return picUrl;
-        }
-        if (platform === "kw") {
-          const keyword = (songInfo == null ? void 0 : songInfo.name) ? `${songInfo.name} ${(songInfo == null ? void 0 : songInfo.singer) || ""}`.trim() : "";
-          if (!keyword) throw new Error(`${ERROR_CODES.PARAM_ERROR}: \u9177\u6211\u5C01\u9762\u7F3A\u5C11\u6B4C\u66F2\u540D`);
-          return kuwoPicSearch(keyword);
-        }
-        throw new Error(`${ERROR_CODES.NOT_FOUND}: ${platform} \u5E73\u53F0\u6682\u65E0\u7A33\u5B9A\u5C01\u9762\u63A5\u53E3`);
-      }
-      async function kuwoPicSearch(keyword) {
-        var _a;
-        const url = `${KUWO_SEARCH_API}?client=kt&all=${encodeURIComponent(keyword)}&pn=0&rn=1&ft=music&rformat=json&encoding=utf8`;
-        const res = await httpRequestWithRetry(url, {
-          method: "GET",
-          headers: { "User-Agent": getMobileUserAgent() },
-          timeout: TIMEOUT_CONFIG.search
-        });
-        const raw = typeof res.body === "string" ? res.body : String(res.body || "");
-        let parsed = null;
-        try {
-          parsed = JSON.parse(raw);
-        } catch (e) {
-        }
-        if (!parsed) {
-          const cleaned = raw.replace(/'/g, '"');
-          try {
-            parsed = JSON.parse(cleaned);
-          } catch (e) {
-          }
-        }
-        try {
-          const item = (_a = parsed == null ? void 0 : parsed.abslist) == null ? void 0 : _a[0];
-          if (item) {
-            const pic = item.hts_MVPIC || (item.MVPIC ? `https://img2.kuwo.cn/${item.MVPIC}` : null);
-            if (typeof pic === "string" && /^https?:/.test(pic)) return pic;
-          }
-        } catch (e) {
-        }
-        throw new Error(`${ERROR_CODES.NOT_FOUND}: \u9177\u6211\u5C01\u9762\u83B7\u53D6\u5931\u8D25`);
-      }
-      var WY_DETAIL_API = "https://music.163.com/api/song/detail";
-      module.exports = {
-        WY_LYRIC_API,
-        getLyricForPlatform,
-        httpGet,
-        getPicForPlatform,
-        kuwoPicSearch,
-        WY_DETAIL_API
-      };
-    }
-  });
-
-
   var require_suyin_qq = __commonJS({
     "src/core/31-suyin-qq.js"(exports, module) {
-      var { ERROR_CODES } = require_error_codes();
-      var { USER_CONFIG } = require_config();
-      var { QUALITY_TO_X } = require_match();
-      var { httpGet } = require_lyric();
-      var { RETRY_TIMES } = require_net();
-      async function suyinQQGetUrl(songInfo, quality, cancelToken = null) {
-        const qqId = getQQSongId(songInfo);
-        if (!qqId) throw new Error(`${ERROR_CODES.PARAM_ERROR}: \u6EAF\u97F3QQ\u7F3A\u5C11songmid/id`);
-        const key = String(USER_CONFIG.suyinQQKey || "").trim();
-        if (!key) {
-          const cfgErr = new Error(`${ERROR_CODES.CONFIG_ERROR}: \u6EAF\u97F3QQ\u7F3A\u5C11\u51ED\u636E\u914D\u7F6E\uFF08suyinQQKey\uFF09`);
-          cfgErr.code = ERROR_CODES.CONFIG_ERROR;
-          throw cfgErr;
-        }
-        const normalizedQuality = qualityToSuyinQQ(quality);
-        const startBr = QUALITY_TO_X.suyinQQ[normalizedQuality] || QUALITY_TO_X.suyinQQ["128k"];
-        const brList = [startBr, 4, 5, 7].filter((val, idx, arr) => arr.indexOf(val) === idx && val >= startBr).sort((a, b) => a - b);
-        let lastError = null;
-        for (const br of brList) {
-          try {
-            const reqParams = { key, type: "json", br, n: 1 };
-            if (qqId.type === "mid") reqParams.mid = qqId.value;
-            else reqParams.songid = qqId.value;
-            const res = await httpGet(SUYIN_QQ_API, reqParams, "parse", null, RETRY_TIMES, cancelToken);
-            if (res == null ? void 0 : res.music) return res.music;
-            if (res == null ? void 0 : res.url) return res.url;
-            if (res == null ? void 0 : res.message) {
-              const match = String(res.message).match(/音频链接[：:](.+?)(?:\n|$)/);
-              if (match && match[1]) return match[1].trim();
-            }
-            throw new Error(`${ERROR_CODES.NOT_FOUND}: \u6EAF\u97F3QQ\u672A\u627E\u5230\u97F3\u9891\u94FE\u63A5`);
-          } catch (e) {
-            lastError = e;
-          }
-        }
-        throw lastError || new Error(`${ERROR_CODES.NOT_FOUND}: \u6EAF\u97F3QQ\u5168\u90E8\u97F3\u8D28\u5C1D\u8BD5\u5931\u8D25`);
-      }
       function getQQSongId(songInfo) {
         var _a, _b, _c, _d, _e, _f;
         const mid = ((_b = (_a = songInfo == null ? void 0 : songInfo.meta) == null ? void 0 : _a.qq) == null ? void 0 : _b.mid) || ((_c = songInfo == null ? void 0 : songInfo.meta) == null ? void 0 : _c.mid) || (songInfo == null ? void 0 : songInfo.songmid) || (typeof (songInfo == null ? void 0 : songInfo.id) === "string" && !/^\d+$/.test(songInfo.id) ? songInfo.id : null);
@@ -3899,19 +3987,7 @@ var __lxSourceBundle = (() => {
         if (songid) return { type: "songid", value: songid };
         return null;
       }
-      function qualityToSuyinQQ(quality) {
-        const q = String(quality || "128k").toLowerCase();
-        if (q === "flac24bit") return "hires";
-        if (q === "192k") return "320k";
-        return QUALITY_TO_X.suyinQQ[q] ? q : "128k";
-      }
-      var SUYIN_QQ_API = "https://oiapi.net/api/QQ_Music";
-      module.exports = {
-        suyinQQGetUrl,
-        getQQSongId,
-        qualityToSuyinQQ,
-        SUYIN_QQ_API
-      };
+      module.exports = { getQQSongId };
     }
   });
 
@@ -4354,6 +4430,28 @@ var __lxSourceBundle = (() => {
             "duration": 271e3
           }
         },
+        "qualityMap": {
+          "xinghaiBackend": {
+            "kw": {
+              "128k": "128k",
+              "320k": "320k",
+              "flac": "flac",
+              "flac24bit": "flac"
+            },
+            "wy": {
+              "128k": "128k",
+              "320k": "320k",
+              "flac": "flac",
+              "flac24bit": "master"
+            },
+            "kg": {
+              "128k": "128k",
+              "320k": "320k",
+              "flac": "flac",
+              "flac24bit": "hires"
+            }
+          }
+        },
         "endpoints": [
           "https://yy.kxwa.top/lx/api/"
         ],
@@ -4410,6 +4508,17 @@ var __lxSourceBundle = (() => {
             "name": "\u6674\u5929",
             "duration": 0
           }
+        },
+        "qualityMap": {
+          "helloworldKwBr": {
+            "128k": "128kmp3",
+            "320k": "320kmp3",
+            "flac": "2000kflac",
+            "flac24bit": "4000kflac"
+          }
+        },
+        "deliveryPolicy": {
+          "lossyUrlGuard": true
         },
         "endpoints": [
           "https://nmobi.kuwo.cn/mobi.s",
@@ -4475,6 +4584,16 @@ var __lxSourceBundle = (() => {
             "singer": "\u5468\u6770\u4F26",
             "duration": 271e3
           }
+        },
+        "qualityMap": {
+          "changqingKgLevel": {
+            "128k": "standard",
+            "320k": "exhigh",
+            "flac": "lossless"
+          }
+        },
+        "deliveryPolicy": {
+          "lossyUrlGuard": true
         },
         "endpoints": [
           "https://musicapi.haitangw.net/music/kw.php?type=mp3&id={id}&level={level}",
@@ -4630,6 +4749,14 @@ var __lxSourceBundle = (() => {
             }
           ]
         },
+        "qualityMap": {
+          "luoyueTx": {
+            "128k": "6",
+            "320k": "8",
+            "flac": "10",
+            "flac24bit": "14"
+          }
+        },
         "endpoints": [
           "https://api.vkeys.cn/music/tencent/song/link"
         ],
@@ -4748,6 +4875,14 @@ var __lxSourceBundle = (() => {
             "name": "\u6D77\u9614\u5929\u7A7A",
             "singer": "Beyond",
             "duration": 326e3
+          }
+        },
+        "qualityMap": {
+          "nianxinMcpLevels": {
+            "128k": "standard",
+            "320k": "exhigh",
+            "flac": "lossless",
+            "flac24bit": "jymaster"
           }
         },
         "endpoints": [
@@ -4893,6 +5028,22 @@ var __lxSourceBundle = (() => {
             }
           ]
         },
+        "qualityMap": {
+          "qishuiQs": {
+            "128k": "higher",
+            "320k": "highest"
+          },
+          "qishuiMolan": {
+            "128k": "Q08",
+            "320k": "Q06",
+            "flac": "Q02"
+          },
+          "qishuiMolanExpect": {
+            "128k": "higher",
+            "320k": "highest",
+            "flac": "lossless"
+          }
+        },
         "endpoints": [
           "https://yy.kxwa.top/lx/api/qs.php",
           "https://yy.kxwa.top/lx/api/",
@@ -4959,6 +5110,30 @@ var __lxSourceBundle = (() => {
             "duration": 269800
           }
         },
+        "qualityMap": {
+          "kuwoStreamLevels": {
+            "flac24bit": [
+              "master",
+              "atmos_plus",
+              "atmos"
+            ],
+            "flac": [
+              "atmos",
+              "atmos_plus",
+              "master"
+            ],
+            "320k": [
+              "atmos",
+              "atmos_plus",
+              "master"
+            ],
+            "128k": [
+              "atmos",
+              "atmos_plus",
+              "master"
+            ]
+          }
+        },
         "endpoints": [
           "http://175.27.166.236:8928/kwstream"
         ],
@@ -5018,6 +5193,13 @@ var __lxSourceBundle = (() => {
             "name": "\u6D77\u9614\u5929\u7A7A",
             "singer": "Beyond",
             "duration": 326e3
+          }
+        },
+        "qualityMap": {
+          "cxzjaWyLevel": {
+            "128k": "standard",
+            "320k": "exhigh",
+            "flac": "lossless"
           }
         },
         "endpoints": [
@@ -5082,6 +5264,14 @@ var __lxSourceBundle = (() => {
             "duration": 326e3
           }
         },
+        "qualityMap": {
+          "bileizhenWyLevel": {
+            "128k": "standard",
+            "320k": "exhigh",
+            "flac": "lossless",
+            "flac24bit": "hires"
+          }
+        },
         "endpoints": [
           "https://api.bileizhen.top/api/netease"
         ],
@@ -5142,6 +5332,14 @@ var __lxSourceBundle = (() => {
             "name": "\u6D77\u9614\u5929\u7A7A",
             "singer": "Beyond",
             "duration": 326e3
+          }
+        },
+        "qualityMap": {
+          "nanorockyWyBr": {
+            "128k": "128",
+            "320k": "320",
+            "flac": "999000",
+            "flac24bit": "999000"
           }
         },
         "endpoints": [
@@ -5221,6 +5419,27 @@ var __lxSourceBundle = (() => {
             }
           ]
         },
+        "qualityMap": {
+          "kugouField": {
+            "128k": "FileHash",
+            "320k": "HQFileHash",
+            "flac": "SQFileHash"
+          },
+          "kugouPriv": {
+            "128k": [
+              "Privilege",
+              "PayType"
+            ],
+            "320k": [
+              "HQPrivilege",
+              "HQPayType"
+            ],
+            "flac": [
+              "SQPrivilege",
+              "SQPayType"
+            ]
+          }
+        },
         "endpoints": [
           "https://songsearch.kugou.com/song_search_v2",
           "https://trackercdn.kugou.com/i/v2/"
@@ -5284,6 +5503,13 @@ var __lxSourceBundle = (() => {
             "duration": 326e3
           }
         },
+        "qualityMap": {
+          "baimusicWyQuality": {
+            "128k": "128k",
+            "320k": "320k",
+            "flac": "flac"
+          }
+        },
         "endpoints": [
           "http://106.55.0.102/baimusic/musicurl.php"
         ],
@@ -5344,6 +5570,16 @@ var __lxSourceBundle = (() => {
             "singer": "\u5468\u6770\u4F26",
             "duration": 269e3
           }
+        },
+        "qualityMap": {
+          "yunmgeKwLabel": {
+            "128k": "128kmp3",
+            "320k": "320kmp3",
+            "flac": "2000kflac"
+          }
+        },
+        "deliveryPolicy": {
+          "lossyUrlGuard": true
         },
         "endpoints": [
           "https://api.yunmge.com/api/song_kuwo"
@@ -5678,7 +5914,7 @@ var __lxSourceBundle = (() => {
       var { ERROR_CODES } = require_error_codes();
       var { cfg } = require_config();
       var { logDebug } = require_log();
-      var { createCancelToken } = require_cancel();
+      var { createCancelToken, canceledError } = require_cancel();
       function raceFirst(launchers, opts = {}) {
         const batchSize = Math.max(1, Number(opts.batchSize || cfg("raceBatchSize", 3)));
         const staggerMs = Math.max(0, Number(opts.staggerMs !== void 0 ? opts.staggerMs : cfg("raceBatchStaggerMs", 300)));
@@ -5689,10 +5925,15 @@ var __lxSourceBundle = (() => {
           emptyErr.code = ERROR_CODES.PARAM_ERROR;
           return Promise.reject(emptyErr);
         }
+        const outerCancelToken = opts.cancelToken || null;
+        if (outerCancelToken && outerCancelToken.canceled) {
+          return Promise.reject(canceledError(outerCancelToken.reason || "outer_canceled"));
+        }
         return new Promise((resolve, reject) => {
           const enteredAt = Date.now();
           const budgetMs = Math.max(0, Math.round(deadline - enteredAt));
           let settled = false;
+          let offOuterCancel = null;
           const cancelTokens = launchers.map(() => createCancelToken());
           const cancelAll = (why) => {
             for (const t of cancelTokens) t.cancel(why);
@@ -5743,9 +5984,16 @@ var __lxSourceBundle = (() => {
             }
             return out;
           };
+          const detachOuterCancel = () => {
+            if (offOuterCancel) {
+              offOuterCancel();
+              offOuterCancel = null;
+            }
+          };
           const settle = (val) => {
             if (settled) return;
             settled = true;
+            detachOuterCancel();
             cancelAll("race_winner");
             if (waiter) {
               clearTimeout(waiter);
@@ -5764,6 +6012,7 @@ var __lxSourceBundle = (() => {
           const fail = (err) => {
             if (settled) return;
             settled = true;
+            detachOuterCancel();
             cancelAll("race_failed");
             if (waiter) {
               clearTimeout(waiter);
@@ -5779,6 +6028,14 @@ var __lxSourceBundle = (() => {
             }
             reject(err);
           };
+          if (outerCancelToken) {
+            offOuterCancel = outerCancelToken.onCancel((why) => {
+              cancelAll(why || "outer_canceled");
+              const err = canceledError(why || "outer_canceled");
+              err.code = ERROR_CODES.CANCELED;
+              fail(err);
+            });
+          }
           const startOne = (i) => {
             const item = launchers[i];
             const h = item && item.handler || null;
@@ -6162,29 +6419,14 @@ var __lxSourceBundle = (() => {
   });
 
 
-  var require_dispatch = __commonJS({
-    "src/core/19-dispatch.js"(exports, module) {
-      var { verifyDelivery } = require_verify();
-      var { deliveryConfidenceMap, getDeliveryMeta, setDeliveryMeta } = require_chain_misc();
-      var { qualityRank, getHashOrMid } = require_match();
-      var { HTTP_URL_REGEX, normalizeDeliverableUrl } = require_net();
-      var { CODE_HINT, CODE_RANK, extractErrorCode, classifyQualityFailureCode, isPreviewCooldownActive } = require_verdict();
-      var { createCancelToken, throwIfCanceled, raceWithCancel } = require_cancel();
-      var { recordHealthEvent, healthTraceOf } = require_events();
+  var require_url_guards = __commonJS({
+    "src/core/18-url-guards.js"(exports, module) {
+      var { CODE_HINT } = require_verdict();
       var { ERROR_CODES } = require_error_codes();
       var { cfg } = require_config();
-      var { logInfo, logWarn, logDebug } = require_log();
-      var { dep } = require_binding();
-      var { SOURCE_HANDLERS } = require_handler_registry();
-      var { autoOff, autoOffAt, autoOffReason, isUserEnabled } = require_source_switch();
-      var { getBreaker, playDeadDeadline, playDeadQuality, playDeadStreak, resolveDeadDeadline, resolveDeadStreak } = require_breaker_state();
-      var { BREAKER_COOLDOWN_MS, canExecute, isPlayDead, isResolveDead, PLAY_DEAD_STREAK, qualityLedger } = require_chain_state();
-      var { boundedMapSet, deliveryQualityMap, fragmentSourceMap, FRAGMENT_SOURCE_TTL_MS, fragmentUrlMap, previewCooldownMap, inflightCount, reqTimestamps, lastUsedAt, SOURCE_MAX_CONCURRENCY, RATE_WINDOW_MS, RATE_WINDOW_MAX, fragmentHandlerSongsMap, clearPlayDeadTrials, clearResolveDeadTrials, clearResolveDead } = require_runtime_state();
-      var { raceFirst } = require_race_first();
-      var { recordRecentHealthSample } = require_health_score();
-      var { recordFaultDomainFailure, recordFaultDomainSuccess } = require_fault_domain();
       var LOSSY_URL_EXT_RE = /\.(?:mp3|m4a|aac|ogg|opus|wma)$/i;
-      var LOSSY_URL_GUARD_SOURCES = new Set(["helloworldKw", "changqingVip", "yunmgeKw"]);
+      var { deliveryPolicies: PROVIDER_DELIVERY_POLICIES } = require_generated();
+      var LOSSY_URL_GUARD_SOURCES = new Set(Object.keys(PROVIDER_DELIVERY_POLICIES || {}).filter((id) => PROVIDER_DELIVERY_POLICIES[id] && PROVIDER_DELIVERY_POLICIES[id].lossyUrlGuard === true));
       var ENCRYPTED_CONTAINER_EXT_RE = /\.(?:mflac\w*|mgg\w*|qmc\w*|tkm|mmp4|kgma?|ofl(?:_en)?)$/i;
       var DECRYPT_ACTION_RE = /(?:^|[?&])action=decrypt(?:&|#|$)/i;
       var EXACT_TRIAL_URL_RE = /(?:(?:^|[^a-z])(?:trial|audition)(?:[^a-z]|$))|(?:(?:_30|30s|short)\.(?:mp3|flac|m4a|aac)(?=$|[?#&]))/i;
@@ -6228,8 +6470,40 @@ var __lxSourceBundle = (() => {
         err.lossyUrlReject = true;
         throw err;
       }
+      module.exports = { assertNotEncryptedAudioUrl, assertNotExactTrialUrl, assertLosslessUrlNotObviousLossy };
+    }
+  });
+
+
+  var require_dispatch = __commonJS({
+    "src/core/19-dispatch.js"(exports, module) {
+      var { verifyDelivery } = require_verify();
+      var { deliveryConfidenceMap, getDeliveryMeta, setDeliveryMeta } = require_chain_misc();
+      var { qualityRank, getHashOrMid } = require_match();
+      var { HTTP_URL_REGEX, normalizeDeliverableUrl } = require_net();
+      var { CODE_HINT, CODE_RANK, extractErrorCode, classifyQualityFailureCode, isPreviewCooldownActive } = require_verdict();
+      var { createCancelToken, throwIfCanceled, raceWithCancel } = require_cancel();
+      var { recordHealthEvent, healthTraceOf } = require_events();
+      var { ERROR_CODES } = require_error_codes();
+      var { cfg } = require_config();
+      var { logInfo, logWarn, logDebug } = require_log();
+      var { dep } = require_binding();
+      var { SOURCE_HANDLERS } = require_handler_registry();
+      var { autoOff, autoOffAt, autoOffReason, isUserEnabled } = require_source_switch();
+      var { getBreaker, playDeadDeadline, playDeadQuality, playDeadStreak, resolveDeadDeadline, resolveDeadStreak } = require_breaker_state();
+      var { BREAKER_COOLDOWN_MS, canExecute, isPlayDead, isResolveDead, PLAY_DEAD_STREAK, qualityLedger } = require_chain_state();
+      var { boundedMapSet, deliveryQualityMap, fragmentSourceMap, FRAGMENT_SOURCE_TTL_MS, fragmentUrlMap, previewCooldownMap, inflightCount, reqTimestamps, lastUsedAt, SOURCE_MAX_CONCURRENCY, RATE_WINDOW_MS, RATE_WINDOW_MAX, fragmentHandlerSongsMap, clearPlayDeadTrials, clearResolveDeadTrials, clearResolveDead } = require_runtime_state();
+      var { raceFirst } = require_race_first();
+      var { recordRecentHealthSample } = require_health_score();
+      var { recordFaultDomainFailure, recordFaultDomainSuccess } = require_fault_domain();
+      var { assertNotEncryptedAudioUrl, assertNotExactTrialUrl, assertLosslessUrlNotObviousLossy } = require_url_guards();
       async function fallbackRace(chain, platform, songInfo, quality, deadline, opts = {}) {
         const escapeProbe = !!(opts && opts.escapeProbe === true);
+        const outerCancelToken = opts && opts.cancelToken || null;
+        if (outerCancelToken) {
+          const { throwIfCanceled: throwIfCanceled2 } = require_cancel();
+          throwIfCanceled2(outerCancelToken);
+        }
         if (deadline && Date.now() >= deadline) {
           const budgetErr = new Error(`${ERROR_CODES.BUDGET_EXHAUSTED}: \u7ADE\u901F\u9884\u7B97\u8017\u5C3D\uFF08\u672C\u6863\u5DF2\u5230\u671F\uFF09\uFF0C\u8DF3\u8FC7\u672C\u6863`);
           budgetErr.code = ERROR_CODES.BUDGET_EXHAUSTED;
@@ -6244,6 +6518,8 @@ var __lxSourceBundle = (() => {
           let singleTimer = null;
           const singleToken = createCancelToken();
           if (escapeProbe) singleToken.escapeProbe = true;
+          const offSingleOuter = outerCancelToken ? outerCancelToken.onCancel((why) => singleToken.cancel(why || "outer_canceled")) : null;
+          if (outerCancelToken && outerCancelToken.canceled) singleToken.cancel(outerCancelToken.reason || "outer_canceled");
           try {
             const url = await Promise.race([
               wrapExecute(chain[0], platform, songInfo, quality, singleToken),
@@ -6272,6 +6548,7 @@ var __lxSourceBundle = (() => {
             throw aggErr2;
           } finally {
             if (singleTimer) clearTimeout(singleTimer);
+            if (offSingleOuter) offSingleOuter();
             singleToken.cancel("single_settled");
           }
         }
@@ -6300,10 +6577,11 @@ var __lxSourceBundle = (() => {
           errors.push(err.message);
         };
         try {
-          const winner = await raceFirst(launchers, { batchSize, deadline });
+          const winner = await raceFirst(launchers, { batchSize, deadline, cancelToken: outerCancelToken });
           logDebug(`[\u7ADE\u901F] ${platform} ${quality} \u9996\u80DC: \u6E90=${winner && winner.source || "unknown"}`);
           return winner;
         } catch (e) {
+          if (e && (e.canceled === true || e.code === ERROR_CODES.CANCELED)) throw e;
           if (e && e.allFailed && Array.isArray(e.errors)) {
             for (const err of e.errors) {
               recordFail(err.sourceId || "race", quality, err);
@@ -6888,7 +7166,7 @@ var __lxSourceBundle = (() => {
 
   var require_cross_search = __commonJS({
     "src/core/21-cross-search.js"(exports, module) {
-      var { QQ_SEARCH_API, WY_SEARCH_API } = require_vendors();
+      var { crossSearchEndpoints } = require_generated();
       var { artistMatch, identityNormalize, normalizeDurationSec } = require_match();
       var { httpRequestWithRetry, getMobileUserAgent } = require_net();
       var { cfg } = require_config();
@@ -6903,7 +7181,7 @@ var __lxSourceBundle = (() => {
         if (!query) return [];
         const timeout = cfg("crossPlatformSearchTimeoutMs", 3e3);
         if (platform === "tx") {
-          const url = `${QQ_SEARCH_API}?w=${encodeURIComponent(query)}&format=json&n=10&p=1`;
+          const url = `${crossSearchEndpoints.tx}?w=${encodeURIComponent(query)}&format=json&n=10&p=1`;
           const res = await httpRequestWithRetry(url, {
             method: "GET",
             headers: { "Referer": "https://y.qq.com/", "User-Agent": getMobileUserAgent() },
@@ -6915,7 +7193,7 @@ var __lxSourceBundle = (() => {
           return list.map(normalizeQQCandidate).filter(Boolean);
         }
         if (platform === "wy") {
-          const url = `${WY_SEARCH_API}?s=${encodeURIComponent(query)}&type=1&limit=10&offset=0`;
+          const url = `${crossSearchEndpoints.wy}?s=${encodeURIComponent(query)}&type=1&limit=10&offset=0`;
           const res = await httpRequestWithRetry(url, {
             method: "GET",
             headers: { "Referer": "https://music.163.com/", "User-Agent": getMobileUserAgent() },
@@ -7069,6 +7347,45 @@ var __lxSourceBundle = (() => {
   });
 
 
+  var require_delivery = __commonJS({
+    "src/core/41-delivery.js"(exports, module) {
+      var { deliveryPlatform: GENERATED_DELIVERY_PLATFORM } = require_generated();
+      var { parseUrlExpiresAt } = require_net();
+      function actualDeliveryPlatform(sourceId, requestedPlatform) {
+        return DELIVERY_PLATFORM_OVERRIDE[sourceId] || requestedPlatform;
+      }
+      var DELIVERY_PLATFORM_OVERRIDE = Object.freeze(__spreadValues({}, GENERATED_DELIVERY_PLATFORM));
+      function finalizeDelivery(result, requestedPlatform, explicitMode) {
+        if (!result || typeof result !== "object") return result;
+        const out = __spreadValues({}, result);
+        const sp = out.sourcePlatform || actualDeliveryPlatform(out.subSource, requestedPlatform);
+        if (sp) out.sourcePlatform = sp;
+        const cross = !!(requestedPlatform && sp && sp !== requestedPlatform);
+        out.crossPlatform = cross;
+        if (cross) {
+          const mode = explicitMode || out.fallback && out.fallback.mode || (DELIVERY_PLATFORM_OVERRIDE[out.subSource] ? "source-internal" : "shared-chain");
+          out.fallback = Object.assign({ from: requestedPlatform, to: sp }, out.fallback || {}, { mode });
+        }
+        let parsedExp = null;
+        if (out.expiresAt === void 0) {
+          parsedExp = parseUrlExpiresAt(out.url);
+          out.expiresAt = parsedExp > 0 ? parsedExp : 0;
+        } else {
+          const n = Number(out.expiresAt);
+          out.expiresAt = Number.isFinite(n) && n > 0 ? n : 0;
+        }
+        if (out.verified === void 0) out.verified = true;
+        else out.verified = out.verified === true;
+        if (out.cacheable === void 0) out.cacheable = true;
+        else out.cacheable = out.cacheable !== false;
+        if (out.fragment === true || parsedExp === -1) out.cacheable = false;
+        return out;
+      }
+      module.exports = { actualDeliveryPlatform, DELIVERY_PLATFORM_OVERRIDE, finalizeDelivery };
+    }
+  });
+
+
   var require_chain = __commonJS({
     "src/core/22-chain.js"(exports, module) {
       var { PROVIDER_AUTH, PROVIDER_LIFECYCLE } = require_provider_meta();
@@ -7079,15 +7396,15 @@ var __lxSourceBundle = (() => {
       var { resolveCrossPlatformCandidate } = require_cross_search();
       var { LOG_DEBUG, logDebug, logInfo, logWarn } = require_log();
       var { isFaultDomainOpen, getFaultDomainOpenUntil } = require_fault_domain();
-      var { deliveryPlatform: GENERATED_DELIVERY_PLATFORM } = require_generated();
       var { extractErrorCode, verdictOfCode, admissionLedger, adjudicateAttempts, allFailCacheTtl, evaluateFragmentFallback, isDefinitiveNoMatch, isPreviewCooldownActive, qualityCeilingReasonForCodes, QUALITY_CEILING_TTL_BY_REASON, shouldFilterKnownFragmentSources } = require_verdict();
       var { CROSS_PLATFORM_NAMES } = require_vendors();
-      var { FAIL_CACHE_TTL_MS, buildCacheKey, getCachedUrl, getFailCachedEntry, setCachedUrl, setFailCached, successCache } = require_net();
+      var { FAIL_CACHE_TTL_MS, buildCacheKey, getCachedUrl, getFailCachedEntry, parseUrlExpiresAt, setCachedUrl, setFailCached, successCache } = require_net();
       var { cfg } = require_config();
       var { headerEvidence, isFragmentInfo, originalDurationSec, qualityConfidenceOf, qualityFromDelivery, verifyDelivery } = require_verify();
       var { QUALITY_FIRST, buildQualityChain, getDeliveryConfidence, getDeliveryMeta } = require_chain_misc();
       var { sortChainByHealth } = require_health_score();
       var { fallbackRace } = require_dispatch();
+      var { actualDeliveryPlatform, DELIVERY_PLATFORM_OVERRIDE, finalizeDelivery } = require_delivery();
       var { kindOf, mediaEnvelopeErrorCode, sniffAudioBytes, toBytes, totalBytesOf } = require_media();
       var { SOURCE_HANDLERS } = require_handler_registry();
       var { effectiveEnabled, isUserEnabled, manualOff, autoOff, autoOffAt } = require_source_switch();
@@ -7228,7 +7545,7 @@ var __lxSourceBundle = (() => {
             } else {
             }
             if (cacheOk) {
-              return finalizeDelivery({ url: cached.url, type: tagQ, subSource: cached.source || "", subSourceName: ((_a = SOURCE_HANDLERS[cached.source]) == null ? void 0 : _a.name) || "", sourcePlatform: actualDeliveryPlatform(cached.source, cached.platform || platform), lowBitrate: cachedLow, qualityConfidence: cachedConf || "unknown" }, platform);
+              return finalizeDelivery({ url: cached.url, type: tagQ, subSource: cached.source || "", subSourceName: ((_a = SOURCE_HANDLERS[cached.source]) == null ? void 0 : _a.name) || "", sourcePlatform: actualDeliveryPlatform(cached.source, cached.platform || platform), lowBitrate: cachedLow, qualityConfidence: cachedConf || "unknown", expiresAt: Number(cached.expiresAt) || 0, verified: !cacheUnverified && cached.verified !== false, cacheable: !cacheUnverified }, platform);
             }
           }
           successCache.delete(cacheKey);
@@ -7343,7 +7660,7 @@ var __lxSourceBundle = (() => {
           const raceDeadline = Date.now() + budget;
           logDebug(`[${platform}][${q}] \u97F3\u6E90\u94FE: ${chain.map((h) => h.id).join(">")} (\u6309\u5065\u5EB7\u6392\u5E8F)\uFF0C\u9884\u7B97 ${Math.round(raceDeadline - Date.now())}ms${isLast ? "\uFF08\u672B\u6863\u4FDD\u5E95\uFF0C\u53EF\u6EA2\u51FA\u603B\u9884\u7B97\u81F3" + Math.round((totalBudgetMs + floorMs) / 1e3) + "s\uFF09" : ""}${emergencyProbe ? " [\u5E94\u6025\u63A2\u6D4B]" : ""}`);
           try {
-            const raceRes = await fallbackRace(chain, platform, songInfo, selectedQuality, raceDeadline, emergencyProbe ? { escapeProbe: true } : void 0);
+            const raceRes = await fallbackRace(chain, platform, songInfo, selectedQuality, raceDeadline, __spreadProps(__spreadValues({}, emergencyProbe ? { escapeProbe: true } : {}), { cancelToken }));
             const { url, source } = raceRes;
             const reqQ = String(quality || (QUALITY_FIRST ? "flac" : "128k")).toLowerCase();
             const deliverQ = String(selectedQuality || "128k").toLowerCase();
@@ -7365,8 +7682,9 @@ var __lxSourceBundle = (() => {
               const reqFailCodes = details.filter((d) => String(d.quality || "").toLowerCase() === reqQ).map((d) => d.code);
               noteQualityCeiling(platform, songInfo, truthQ, qualityCeilingReasonForCodes(reqFailCodes), source || null);
             }
-            return finalizeDelivery({ url, type: truthQ, subSource: source || "", subSourceName: ((_b = SOURCE_HANDLERS[source]) == null ? void 0 : _b.name) || "", sourcePlatform: actualDeliveryPlatform(source, platform), qualityConfidence: truthConfidence, qualityCeilingApplied: ceilingApplied, lowBitrate }, platform);
+            return finalizeDelivery({ url, type: truthQ, subSource: source || "", subSourceName: ((_b = SOURCE_HANDLERS[source]) == null ? void 0 : _b.name) || "", sourcePlatform: actualDeliveryPlatform(source, platform), qualityConfidence: truthConfidence, qualityCeilingApplied: ceilingApplied, lowBitrate, verified: !delMeta.unverified, cacheable: !delMeta.unverified }, platform);
           } catch (e) {
+            if (e && (e.canceled === true || e.code === ERROR_CODES.CANCELED)) throw e;
             noteAttempt(extractErrorCode(e), e && e.evidence || "strong");
             errors.push(`[${q}] ${e.message}`);
             if (e && Array.isArray(e.detail) && e.detail.length) {
@@ -7453,7 +7771,7 @@ var __lxSourceBundle = (() => {
               }
               if (expiredOk) {
                 logWarn(`\u5168\u90E8\u97F3\u6E90\u5931\u8D25\uFF0C\u8FD4\u56DE\u8FC7\u671F\u7F13\u5B58\u515C\u5E95(\u7F13\u5B58\u97F3\u8D28${expiredQuality}, \u8BF7\u6C42${quality})`);
-                return finalizeDelivery({ url: expired.url, type: expiredQuality, subSource: expired.source || "", subSourceName: ((_c = SOURCE_HANDLERS[expired.source]) == null ? void 0 : _c.name) || "", sourcePlatform: actualDeliveryPlatform(expired.source, platform), lowBitrate: !!expired.lowBitrate, qualityConfidence: expiredConf || "unknown" }, platform);
+                return finalizeDelivery({ url: expired.url, type: expiredQuality, subSource: expired.source || "", subSourceName: ((_c = SOURCE_HANDLERS[expired.source]) == null ? void 0 : _c.name) || "", sourcePlatform: actualDeliveryPlatform(expired.source, platform), lowBitrate: !!expired.lowBitrate, qualityConfidence: expiredConf || "unknown", expiresAt: Number(expired.expiresAt) || 0, verified: true, cacheable: false }, platform);
               }
             } else {
               logWarn(`\u8FC7\u671F\u7F13\u5B58\u69FD\u4F4D\u97F3\u8D28(${expiredSlotQ})\u4E0E\u8BF7\u6C42(${expiredReqQ})\u4E0D\u7B26\uFF0C\u4E0D\u515C\u5E95`);
@@ -7474,9 +7792,6 @@ var __lxSourceBundle = (() => {
         if (localProtect) finalErr.isThrottleSkip = true;
         finalErr.detail = details;
         throw finalErr;
-      }
-      function actualDeliveryPlatform(sourceId, requestedPlatform) {
-        return DELIVERY_PLATFORM_OVERRIDE[sourceId] || requestedPlatform;
       }
       var COLD_START_ANCHORS = {
         kw: { songmid: "228908", name: "\u6674\u5929", singer: "\u5468\u6770\u4F26", duration: 271e3 },
@@ -7780,20 +8095,6 @@ var __lxSourceBundle = (() => {
         const ledger = admissionLedger(verdict, code, evidence);
         return { verdict, code: code || null, evidence, deliverable, quality, qualityConfidence, reason, ledger };
       }
-      var DELIVERY_PLATFORM_OVERRIDE = Object.freeze(__spreadValues({}, GENERATED_DELIVERY_PLATFORM));
-      function finalizeDelivery(result, requestedPlatform, explicitMode) {
-        if (!result || typeof result !== "object") return result;
-        const out = __spreadValues({}, result);
-        const sp = out.sourcePlatform || actualDeliveryPlatform(out.subSource, requestedPlatform);
-        if (sp) out.sourcePlatform = sp;
-        const cross = !!(requestedPlatform && sp && sp !== requestedPlatform);
-        out.crossPlatform = cross;
-        if (cross) {
-          const mode = explicitMode || out.fallback && out.fallback.mode || (DELIVERY_PLATFORM_OVERRIDE[out.subSource] ? "source-internal" : "shared-chain");
-          out.fallback = Object.assign({ from: requestedPlatform, to: sp }, out.fallback || {}, { mode });
-        }
-        return out;
-      }
       var BUDGET_TOTAL_HARD_LIMIT_MS = 16e3;
       module.exports = {
         tryCrossPlatformFallback,
@@ -7838,31 +8139,7 @@ var __lxSourceBundle = (() => {
 
   var require_suyin_extra = __commonJS({
     "src/core/30-suyin-extra.js"(exports, module) {
-      var { validateUrl } = require_dispatch();
-      var { ERROR_CODES } = require_error_codes();
-      var { HTTP_URL_REGEX, RETRY_TIMES } = require_net();
-      var { httpGet } = require_lyric();
-      var { normalizeKeyword, songInfoMatch } = require_match();
-      async function suyinMiguGetUrl(songInfo, cancelToken = null) {
-        var _a;
-        if (!(songInfo == null ? void 0 : songInfo.name)) throw new Error(`${ERROR_CODES.PARAM_ERROR}: \u6EAF\u97F3\u54AA\u5495\u9700\u8981\u6B4C\u66F2\u540D`);
-        const keywords = buildSearchKeywords(songInfo);
-        let lastError = null;
-        for (const item of keywords) {
-          try {
-            const res = await httpGet(SUYIN_MIGU_API, { gm: item.keyword, n: 1, num: 1, type: "json" }, "parse", null, RETRY_TIMES, cancelToken);
-            if ((res == null ? void 0 : res.code) === 200 && (res == null ? void 0 : res.musicInfo)) {
-              if (!songInfoMatch(res, item.strict ? songInfo : { name: songInfo.name, duration: songInfo.duration, interval: songInfo.interval })) throw new Error(`${ERROR_CODES.MISMATCH}: \u6EAF\u97F3\u54AA\u5495\u6B4C\u66F2\u4FE1\u606F\u4E0D\u5339\u914D`);
-              const miguUrl = typeof res.musicInfo === "string" ? res.musicInfo : typeof ((_a = res.musicInfo) == null ? void 0 : _a.url) === "string" ? res.musicInfo.url : null;
-              if (!miguUrl || !HTTP_URL_REGEX.test(miguUrl)) throw new Error(`${ERROR_CODES.SERVER_ERROR}: \u6EAF\u97F3\u54AA\u5495\u672A\u8FD4\u56DE\u53EF\u7528\u7684\u97F3\u9891\u76F4\u94FE(\u5B57\u6BB5\u7ED3\u6784\u5F85\u4E0A\u6E38\u6062\u590D\u540E\u9A8C\u8BC1)`);
-              return miguUrl;
-            }
-          } catch (e) {
-            lastError = e;
-          }
-        }
-        throw lastError || new Error(`${ERROR_CODES.NOT_FOUND}: \u6EAF\u97F3\u54AA\u5495\u5931\u8D25`);
-      }
+      var { normalizeKeyword } = require_match();
       function buildSearchKeywords(songInfo) {
         const keywords = [];
         const name = (songInfo == null ? void 0 : songInfo.name) || "";
@@ -7882,34 +8159,98 @@ var __lxSourceBundle = (() => {
         }
         return keywords;
       }
-      var SUYIN_MIGU_API = "https://api.xcvts.cn/api/music/migu";
-      module.exports = {
-        suyinMiguGetUrl,
-        buildSearchKeywords,
-        SUYIN_MIGU_API
-      };
+      module.exports = { buildSearchKeywords };
     }
   });
 
 
-  var require_suyin163 = __commonJS({
-    "src/core/32-suyin163.js"(exports, module) {
+  var require_lyric = __commonJS({
+    "src/core/14-lyric.js"(exports, module) {
       var { ERROR_CODES } = require_error_codes();
-      var { RETRY_TIMES } = require_net();
-      var { httpGet } = require_lyric();
-      var SUYIN_163_API = "https://oiapi.net/api/Music_163";
-      async function suyin163GetUrl(songInfo, cancelToken = null) {
+      var { RETRY_TIMES, buildQueryString, TIMEOUT_CONFIG, httpRequestWithRetry, getMobileUserAgent } = require_net();
+      var { KUWO_SEARCH_API } = require_vendors();
+      var WY_LYRIC_API = "https://music.163.com/api/song/lyric";
+      async function getLyricForPlatform(platform, songInfo) {
+        var _a, _b;
+        if (!songInfo || typeof songInfo !== "object") throw new Error(`${ERROR_CODES.PARAM_ERROR}: \u65E0\u6548\u7684\u6B4C\u66F2\u4FE1\u606F`);
+        if (platform !== "wy") throw new Error(`${ERROR_CODES.NOT_FOUND}: ${platform} \u5E73\u53F0\u6682\u65E0\u7A33\u5B9A\u6B4C\u8BCD\u63A5\u53E3`);
         const id = (songInfo == null ? void 0 : songInfo.songmid) || (songInfo == null ? void 0 : songInfo.id);
-        if (!id) throw new Error(`${ERROR_CODES.PARAM_ERROR}: \u6EAF\u97F3163\u7F3A\u5C11songmid/id`);
-        const res = await httpGet(SUYIN_163_API, { id }, "parse", null, RETRY_TIMES, cancelToken);
-        if ((res == null ? void 0 : res.code) === 0 && (res == null ? void 0 : res.data)) {
-          const payload = res.data;
-          const item = Array.isArray(payload) ? payload[0] : Array.isArray(payload.items) ? payload.items[0] : payload;
-          if (item == null ? void 0 : item.url) return item.url;
-        }
-        throw new Error(`${ERROR_CODES.NOT_FOUND}: \u6EAF\u97F3163\u83B7\u53D6\u5931\u8D25`);
+        if (!id) throw new Error(`${ERROR_CODES.PARAM_ERROR}: \u7F51\u6613\u4E91\u6B4C\u8BCD\u7F3A\u5C11\u6B4C\u66F2ID`);
+        const res = await httpGet(WY_LYRIC_API, { id: String(id), lv: 1, kv: 1, tv: -1 }, "parse", null, 0);
+        const lyric = (_a = res == null ? void 0 : res.lrc) == null ? void 0 : _a.lyric;
+        if (typeof lyric !== "string" || !lyric.length) throw new Error(`${ERROR_CODES.NOT_FOUND}: \u7F51\u6613\u4E91\u6B4C\u8BCD\u4E0D\u5B58\u5728\u6216\u9700VIP`);
+        return {
+          lyric,
+          tlyric: typeof ((_b = res == null ? void 0 : res.tlyric) == null ? void 0 : _b.lyric) === "string" && res.tlyric.lyric.length ? res.tlyric.lyric : null,
+          rlyric: null
+        };
       }
-      module.exports = { SUYIN_163_API, suyin163GetUrl };
+      async function httpGet(url, params = {}, timeoutType = "default", headers = null, retries = RETRY_TIMES, cancelToken = null) {
+        const fullUrl = url + buildQueryString(params);
+        const opts = { method: "GET", timeout: TIMEOUT_CONFIG[timeoutType] || TIMEOUT_CONFIG.default, cancelToken };
+        if (headers && typeof headers === "object" && Object.keys(headers).length) opts.headers = headers;
+        const res = await httpRequestWithRetry(fullUrl, opts, retries);
+        return res.body;
+      }
+      async function getPicForPlatform(platform, songInfo) {
+        var _a, _b, _c;
+        if (!songInfo || typeof songInfo !== "object") throw new Error(`${ERROR_CODES.PARAM_ERROR}: \u65E0\u6548\u7684\u6B4C\u66F2\u4FE1\u606F`);
+        if (platform === "wy") {
+          const id = (songInfo == null ? void 0 : songInfo.songmid) || (songInfo == null ? void 0 : songInfo.id);
+          if (!id) throw new Error(`${ERROR_CODES.PARAM_ERROR}: \u7F51\u6613\u4E91\u5C01\u9762\u7F3A\u5C11\u6B4C\u66F2ID`);
+          const res = await httpGet(WY_DETAIL_API, { id: String(id), ids: `[${String(id)}]` }, "parse", { "User-Agent": getMobileUserAgent() });
+          const song = (_a = res == null ? void 0 : res.songs) == null ? void 0 : _a[0];
+          const picUrl = (song == null ? void 0 : song.picUrl) || ((_b = song == null ? void 0 : song.album) == null ? void 0 : _b.picUrl) || ((_c = song == null ? void 0 : song.album) == null ? void 0 : _c.blurPicUrl);
+          if (typeof picUrl !== "string" || !/^https?:/.test(picUrl)) throw new Error(`${ERROR_CODES.NOT_FOUND}: \u7F51\u6613\u4E91\u5C01\u9762\u83B7\u53D6\u5931\u8D25`);
+          return picUrl;
+        }
+        if (platform === "kw") {
+          const keyword = (songInfo == null ? void 0 : songInfo.name) ? `${songInfo.name} ${(songInfo == null ? void 0 : songInfo.singer) || ""}`.trim() : "";
+          if (!keyword) throw new Error(`${ERROR_CODES.PARAM_ERROR}: \u9177\u6211\u5C01\u9762\u7F3A\u5C11\u6B4C\u66F2\u540D`);
+          return kuwoPicSearch(keyword);
+        }
+        throw new Error(`${ERROR_CODES.NOT_FOUND}: ${platform} \u5E73\u53F0\u6682\u65E0\u7A33\u5B9A\u5C01\u9762\u63A5\u53E3`);
+      }
+      async function kuwoPicSearch(keyword) {
+        var _a;
+        const url = `${KUWO_SEARCH_API}?client=kt&all=${encodeURIComponent(keyword)}&pn=0&rn=1&ft=music&rformat=json&encoding=utf8`;
+        const res = await httpRequestWithRetry(url, {
+          method: "GET",
+          headers: { "User-Agent": getMobileUserAgent() },
+          timeout: TIMEOUT_CONFIG.search
+        });
+        const raw = typeof res.body === "string" ? res.body : String(res.body || "");
+        let parsed = null;
+        try {
+          parsed = JSON.parse(raw);
+        } catch (e) {
+        }
+        if (!parsed) {
+          const cleaned = raw.replace(/'/g, '"');
+          try {
+            parsed = JSON.parse(cleaned);
+          } catch (e) {
+          }
+        }
+        try {
+          const item = (_a = parsed == null ? void 0 : parsed.abslist) == null ? void 0 : _a[0];
+          if (item) {
+            const pic = item.hts_MVPIC || (item.MVPIC ? `https://img2.kuwo.cn/${item.MVPIC}` : null);
+            if (typeof pic === "string" && /^https?:/.test(pic)) return pic;
+          }
+        } catch (e) {
+        }
+        throw new Error(`${ERROR_CODES.NOT_FOUND}: \u9177\u6211\u5C01\u9762\u83B7\u53D6\u5931\u8D25`);
+      }
+      var WY_DETAIL_API = "https://music.163.com/api/song/detail";
+      module.exports = {
+        WY_LYRIC_API,
+        getLyricForPlatform,
+        httpGet,
+        getPicForPlatform,
+        kuwoPicSearch,
+        WY_DETAIL_API
+      };
     }
   });
 
@@ -8037,9 +8378,7 @@ var __lxSourceBundle = (() => {
       var { sortChainByHealth } = require_health_score();
       var { canExecute } = require_chain_state();
       var { validateUrl } = require_dispatch();
-      var { buildSearchKeywords, suyinMiguGetUrl } = require_suyin_extra();
-      var { suyinQQGetUrl } = require_suyin_qq();
-      var { suyin163GetUrl } = require_suyin163();
+      var { buildSearchKeywords } = require_suyin_extra();
       var { suyinKuwoSearch } = require_search();
       var { getCrossFallbackCached, deleteCrossFallbackCached, setCrossFallbackCached, CROSS_FALLBACK_CACHE_TTL_MS } = require_cross_cache();
       var { buildSourceChain, computeEligibility, getUrlWithFallback, tryCrossPlatformFallback, actualDeliveryPlatform } = require_chain();
@@ -8080,20 +8419,6 @@ var __lxSourceBundle = (() => {
           }
         }
         throw lastError || new Error(`${ERROR_CODES.NOT_FOUND}: \u6EAF\u97F3\u9177\u6211\u5931\u8D25`);
-      }
-      async function suyinGetUrl(platform, songId, quality, songInfo, cancelToken = null) {
-        switch (platform) {
-          case "tx":
-            return suyinQQGetUrl(songInfo, quality, cancelToken);
-          case "wy":
-            return suyin163GetUrl(songInfo, cancelToken);
-          case "kw":
-            return suyinKuwoGetUrl(songInfo, quality, cancelToken);
-          case "mg":
-            return suyinMiguGetUrl(songInfo, cancelToken);
-          default:
-            throw new Error(`${ERROR_CODES.PARAM_ERROR}: \u6EAF\u97F3\u4E0D\u652F\u6301\u8BE5\u5E73\u53F0`);
-        }
       }
       function skipReason(source, ctx) {
         const e = computeEligibility(source, ctx && ctx.platform, ctx && ctx.quality, { runtime: true, peekRuntime: true, consumePlayDeadTrial: false });
@@ -8237,7 +8562,6 @@ var __lxSourceBundle = (() => {
       }
       module.exports = {
         suyinKuwoGetUrl,
-        suyinGetUrl,
         skipReason,
         structuralSkipReason,
         sortChainByHealth,
@@ -8255,36 +8579,33 @@ var __lxSourceBundle = (() => {
       var { HTTP_URL_REGEX, TIMEOUT_CONFIG, getMobileUserAgent, httpRequest, httpRequestWithRetry, upgradeToHttps, RETRY_TIMES } = require_net();
       var { assertDeliverableUrl, isAudioPlayable, notAudioError, toBytes } = require_media();
       var { getHashOrMid, isPreviewFragmentUrl, normalizeDurationSec, titleMatch, artistMatch } = require_match();
-      var { HELLOWORLD_KW_CONVERT_API, HELLOWORLD_KW_CONVERT_FALLBACK_API, IKUN_API, JUHE_API, XINGHAI_BACKEND_APIS } = require_vendors();
+      var { HELLOWORLD_KW_CONVERT_API, HELLOWORLD_KW_CONVERT_FALLBACK_API, XINGHAI_BACKEND_APIS } = require_vendors();
       var { USER_CONFIG, cfg } = require_config();
       var { createTemplateVipSource } = require_chain_misc();
-      var { suyinGetUrl, suyinKuwoGetUrl } = require_chain_helpers();
+      var { suyinKuwoGetUrl } = require_chain_helpers();
       var { kuwoOfficialGetUrl } = require_kuwo_official();
       var { PROVIDER_AUTH, PROVIDER_LIFECYCLE } = require_provider_meta();
       var { getQQSongId } = require_suyin_qq();
-      module.exports = { wrapExecute, getUrlWithFallback, ERROR_CODES, HTTP_URL_REGEX, TIMEOUT_CONFIG, getMobileUserAgent, httpRequest, httpRequestWithRetry, upgradeToHttps, RETRY_TIMES, assertDeliverableUrl, isAudioPlayable, notAudioError, toBytes, getHashOrMid, isPreviewFragmentUrl, normalizeDurationSec, titleMatch, artistMatch, HELLOWORLD_KW_CONVERT_API, HELLOWORLD_KW_CONVERT_FALLBACK_API, IKUN_API, JUHE_API, XINGHAI_BACKEND_APIS, USER_CONFIG, cfg, createTemplateVipSource, suyinGetUrl, suyinKuwoGetUrl, kuwoOfficialGetUrl, PROVIDER_AUTH, PROVIDER_LIFECYCLE, getQQSongId };
+      module.exports = { wrapExecute, getUrlWithFallback, ERROR_CODES, HTTP_URL_REGEX, TIMEOUT_CONFIG, getMobileUserAgent, httpRequest, httpRequestWithRetry, upgradeToHttps, RETRY_TIMES, assertDeliverableUrl, isAudioPlayable, notAudioError, toBytes, getHashOrMid, isPreviewFragmentUrl, normalizeDurationSec, titleMatch, artistMatch, HELLOWORLD_KW_CONVERT_API, HELLOWORLD_KW_CONVERT_FALLBACK_API, XINGHAI_BACKEND_APIS, USER_CONFIG, cfg, createTemplateVipSource, suyinKuwoGetUrl, kuwoOfficialGetUrl, PROVIDER_AUTH, PROVIDER_LIFECYCLE, getQQSongId };
     }
   });
 
 
   var require_shared = __commonJS({
     "src/handlers/shared.js"(exports, module) {
-      var { USER_CONFIG, wrapExecute, getUrlWithFallback, ERROR_CODES, HTTP_URL_REGEX, TIMEOUT_CONFIG, getMobileUserAgent, httpRequest, httpRequestWithRetry, upgradeToHttps, RETRY_TIMES, assertDeliverableUrl, isAudioPlayable, notAudioError, getHashOrMid, isPreviewFragmentUrl, normalizeDurationSec, titleMatch, artistMatch, HELLOWORLD_KW_CONVERT_API, HELLOWORLD_KW_CONVERT_FALLBACK_API, IKUN_API, JUHE_API, XINGHAI_BACKEND_APIS, cfg, createTemplateVipSource, suyinGetUrl, suyinKuwoGetUrl, kuwoOfficialGetUrl, PROVIDER_AUTH, PROVIDER_LIFECYCLE, getQQSongId } = require_runtime();
+      var { USER_CONFIG, wrapExecute, getUrlWithFallback, ERROR_CODES, HTTP_URL_REGEX, TIMEOUT_CONFIG, getMobileUserAgent, httpRequest, httpRequestWithRetry, upgradeToHttps, RETRY_TIMES, assertDeliverableUrl, isAudioPlayable, notAudioError, getHashOrMid, isPreviewFragmentUrl, normalizeDurationSec, titleMatch, artistMatch, HELLOWORLD_KW_CONVERT_API, HELLOWORLD_KW_CONVERT_FALLBACK_API, XINGHAI_BACKEND_APIS, cfg, createTemplateVipSource, suyinKuwoGetUrl, kuwoOfficialGetUrl, PROVIDER_AUTH, PROVIDER_LIFECYCLE, getQQSongId } = require_runtime();
       var PROVIDER_QUALITY_ORDER = ["128k", "320k", "flac", "flac24bit"];
+      var { qualityMaps: PROVIDER_QUALITY_MAPS } = require_generated();
       var CHANGQING_KW_URL_TEMPLATE = "https://musicapi.haitangw.net/music/kw.php?type=mp3&id={id}&level={level}";
       var CHANGQING_KG_URLS = [
         "https://musicapi.haitangw.net/music/kg_song_kw.php?type=json&id={id}&level={level}",
         "https://music.haitangw.cc/music/kg_song_kw.php?type=json&id={id}&level={level}"
       ];
-      var CHANGQING_KG_LEVEL = { "128k": "standard", "320k": "exhigh", flac: "lossless" };
-      var XINGHAI_BACKEND_QUALITY = {
-        kw: { "128k": "128k", "320k": "320k", flac: "flac", flac24bit: "flac" },
-        wy: { "128k": "128k", "320k": "320k", flac: "flac", flac24bit: "master" },
-        kg: { "128k": "128k", "320k": "320k", flac: "flac", flac24bit: "hires" }
-      };
+      var CHANGQING_KG_LEVEL = PROVIDER_QUALITY_MAPS.changqingVip.changqingKgLevel;
+      var XINGHAI_BACKEND_QUALITY = PROVIDER_QUALITY_MAPS.xinghaiBackend.xinghaiBackend;
       var QINGLIANG_TX_TIMEOUT_MS = 8e3;
       var LUOYUE_TX_API = "https://api.vkeys.cn/music/tencent/song/link";
-      var LUOYUE_TX_QUALITY = { "128k": "6", "320k": "8", flac: "10", flac24bit: "14" };
+      var LUOYUE_TX_QUALITY = PROVIDER_QUALITY_MAPS.luoyueTx.luoyueTx;
       var LUOYUE_TX_TIMEOUT_MS = 8e3;
       var AUDIUS_API = "https://api.audius.co/v1";
       var AUDIUS_APP_NAME = "LxSource";
@@ -8292,17 +8613,17 @@ var __lxSourceBundle = (() => {
       var WY_OUTER_API = "https://music.163.com/song/media/outer/url?id={id}.mp3";
       var NIANXIN_MCP_BASE = "https://mcp.nianxinxz.com/share/ceshi/";
       var NIANXIN_KW_BASE = "https://music.nxinxz.com/kw.php";
-      var NIANXIN_MCP_LEVELS = { "128k": "standard", "320k": "exhigh", flac: "lossless", flac24bit: "jymaster" };
+      var NIANXIN_MCP_LEVELS = PROVIDER_QUALITY_MAPS.nianxinMcp.nianxinMcpLevels;
       var MIGU_SEARCH_API = "https://app.c.nf.migu.cn/MIGUM2.0/v1.0/content/search_all.do";
       var MIGU_LISTEN_API = "https://app.c.vip.migu.cn/MIGUM3.0/strategy/pc/listen/v1.0";
       var MIGU_H5_LISTEN_API = "https://app.c.nf.migu.cn/strategy/listen-url/h5/v2.4";
       var MIGU_H5_SECURE_KEY = "Jk8qzuePiJ1qE3mDYhLQ3T73DtDoAhLP";
       var QISHUI_QS_SEARCH_API = "https://yy.kxwa.top/lx/api/qs.php";
       var QISHUI_QS_HOSTS = ["yy.kxwa.top", "zrcdy.dpdns.org"];
-      var QISHUI_QS_QUALITY = { "128k": "higher", "320k": "highest" };
+      var QISHUI_QS_QUALITY = PROVIDER_QUALITY_MAPS.qishuiFallback.qishuiQs;
       var QISHUI_MOLAN_API = "http://molan.guoyue2010.cn/qishui2.php";
-      var QISHUI_MOLAN_QUALITY = { "128k": "Q08", "320k": "Q06", flac: "Q02" };
-      var QISHUI_MOLAN_EXPECT = { "128k": "higher", "320k": "highest", flac: "lossless" };
+      var QISHUI_MOLAN_QUALITY = PROVIDER_QUALITY_MAPS.qishuiFallback.qishuiMolan;
+      var QISHUI_MOLAN_EXPECT = PROVIDER_QUALITY_MAPS.qishuiFallback.qishuiMolanExpect;
       var QISHUI_MOLAN_TIMEOUT_MS = 3e3;
       var QISHUI_MOLAN_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
       var QISHUI_TRACK_V2_API = "https://beta-luna.douyin.com/luna/h5/track_v2";
@@ -8311,31 +8632,22 @@ var __lxSourceBundle = (() => {
       var KUGOU_SEARCH_API = "https://songsearch.kugou.com/song_search_v2";
       var KUGOU_TRACKER_API = "https://trackercdn.kugou.com/i/v2/";
       var KUGOU_TIMEOUT_MS = 4500;
-      var KUGOU_QUALITY_FIELD = { "128k": "FileHash", "320k": "HQFileHash", flac: "SQFileHash" };
-      var KUGOU_QUALITY_PRIV = {
-        "128k": ["Privilege", "PayType"],
-        "320k": ["HQPrivilege", "HQPayType"],
-        flac: ["SQPrivilege", "SQPayType"]
-      };
+      var KUGOU_QUALITY_FIELD = PROVIDER_QUALITY_MAPS.kugouOfficial.kugouField;
+      var KUGOU_QUALITY_PRIV = PROVIDER_QUALITY_MAPS.kugouOfficial.kugouPriv;
       var QISHUI_OFFICIAL_UA = "okhttp/3.12.13";
       var KUWOSTREAM_API = "http://175.27.166.236:8928/kwstream";
-      var KUWOSTREAM_LEVELS = {
-        flac24bit: ["master", "atmos_plus", "atmos"],
-        flac: ["atmos", "atmos_plus", "master"],
-        "320k": ["atmos", "atmos_plus", "master"],
-        "128k": ["atmos", "atmos_plus", "master"]
-      };
+      var KUWOSTREAM_LEVELS = PROVIDER_QUALITY_MAPS.kuwoStream.kuwoStreamLevels;
       var CXZJA_WY_API = "https://api.cxzja.cn/api/wymusic";
-      var CXZJA_WY_LEVEL = { "128k": "standard", "320k": "exhigh", flac: "lossless" };
+      var CXZJA_WY_LEVEL = PROVIDER_QUALITY_MAPS.cxzjaWy.cxzjaWyLevel;
       var BILEIZHEN_WY_API = "https://api.bileizhen.top/api/netease";
-      var BILEIZHEN_WY_LEVEL = { "128k": "standard", "320k": "exhigh", flac: "lossless", flac24bit: "hires" };
+      var BILEIZHEN_WY_LEVEL = PROVIDER_QUALITY_MAPS.bileizhenWy.bileizhenWyLevel;
       var NANOROCKY_WY_API = "https://metingapi.nanorocky.top/";
-      var NANOROCKY_WY_BR = { "128k": "128", "320k": "320", flac: "999000", flac24bit: "999000" };
+      var NANOROCKY_WY_BR = PROVIDER_QUALITY_MAPS.nanorockyWy.nanorockyWyBr;
       var BAIMUSIC_WY_API = "http://106.55.0.102/baimusic/musicurl.php";
-      var BAIMUSIC_WY_QUALITY = { "128k": "128k", "320k": "320k", flac: "flac" };
+      var BAIMUSIC_WY_QUALITY = PROVIDER_QUALITY_MAPS.baimusicWy.baimusicWyQuality;
       var YUNMGE_KW_API = "https://api.yunmge.com/api/song_kuwo";
-      var YUNMGE_KW_LABEL = { "128k": "128kmp3", "320k": "320kmp3", flac: "2000kflac" };
-      var HELLOWORLD_KW_BR = { "128k": "128kmp3", "320k": "320kmp3", flac: "2000kflac", flac24bit: "4000kflac" };
+      var YUNMGE_KW_LABEL = PROVIDER_QUALITY_MAPS.yunmgeKw.yunmgeKwLabel;
+      var HELLOWORLD_KW_BR = PROVIDER_QUALITY_MAPS.helloworldKw.helloworldKwBr;
       function assertProviderPlatform(platform, allowed, message) {
         if (!allowed.includes(platform)) throw new Error(`${ERROR_CODES.PARAM_ERROR}: ${message}`);
       }
@@ -8354,9 +8666,6 @@ var __lxSourceBundle = (() => {
           throw new Error(`${ERROR_CODES.PARAM_ERROR}: ${label}\u7F3A songmid`);
         }
         return mid.trim();
-      }
-      function suyinPlatformProvider(platform) {
-        return (platformArg, songId, quality, songInfo, cancelToken) => suyinGetUrl(platform, songId, quality, songInfo, cancelToken);
       }
       function resolveWyExtraSongId(songId, songInfo, label) {
         const info = songInfo || {};
@@ -8387,7 +8696,6 @@ var __lxSourceBundle = (() => {
         const cap = rank < 0 ? 0 : rank;
         return PROVIDER_QUALITY_ORDER.slice(0, cap + 1);
       }
-      var HUIBQ_API = "https://lxmusicapi.onrender.com";
       function resolveColdStartTimeout(coldRaw, totalRaw) {
         const totalMs = Math.min(Math.max(Number(totalRaw) || 12e3, 1e3), 15e3);
         return Math.min(Math.max(Number(coldRaw) || 5e3, 1e3), totalMs);
@@ -8415,7 +8723,7 @@ var __lxSourceBundle = (() => {
       function qsNormText(v) {
         return String(v || "").replace(/[\s()\[\]（）【】·\-_.,!！，。、'"“”‘’~～:：;；/\\|]/g, "").toLowerCase();
       }
-      module.exports = { qsNormText, PROVIDER_QUALITY_ORDER, CHANGQING_KW_URL_TEMPLATE, CHANGQING_KG_URLS, CHANGQING_KG_LEVEL, XINGHAI_BACKEND_QUALITY, QINGLIANG_TX_TIMEOUT_MS, LUOYUE_TX_API, LUOYUE_TX_QUALITY, LUOYUE_TX_TIMEOUT_MS, AUDIUS_API, AUDIUS_APP_NAME, AUDIUS_TIMEOUT_MS, WY_OUTER_API, NIANXIN_MCP_BASE, NIANXIN_KW_BASE, NIANXIN_MCP_LEVELS, MIGU_SEARCH_API, MIGU_LISTEN_API, MIGU_H5_LISTEN_API, MIGU_H5_SECURE_KEY, QISHUI_QS_SEARCH_API, QISHUI_QS_HOSTS, QISHUI_QS_QUALITY, QISHUI_MOLAN_API, QISHUI_MOLAN_QUALITY, QISHUI_MOLAN_EXPECT, QISHUI_MOLAN_TIMEOUT_MS, QISHUI_MOLAN_UA, QISHUI_TRACK_V2_API, QISHUI_VEHICLE_API, QISHUI_OFFICIAL_TIMEOUT_MS, KUGOU_SEARCH_API, KUGOU_TRACKER_API, KUGOU_TIMEOUT_MS, KUGOU_QUALITY_FIELD, KUGOU_QUALITY_PRIV, QISHUI_OFFICIAL_UA, KUWOSTREAM_API, KUWOSTREAM_LEVELS, CXZJA_WY_API, CXZJA_WY_LEVEL, BILEIZHEN_WY_API, BILEIZHEN_WY_LEVEL, NANOROCKY_WY_API, NANOROCKY_WY_BR, BAIMUSIC_WY_API, BAIMUSIC_WY_QUALITY, YUNMGE_KW_API, YUNMGE_KW_LABEL, HELLOWORLD_KW_BR, assertProviderPlatform, previewFragmentError, resolveTxSongMid, suyinPlatformProvider, resolveWyExtraSongId, isWyCdnDirectUrl, resolveKwSongRid, providerQualitys, HUIBQ_API, resolveColdStartTimeout, isHuibqFailMsg, QINGLIANG_TX_URL, QINGLIANG_TX_BACKUP_URL, trialMarkOf, HUIBQ_FAIL_MSG_REGEX };
+      module.exports = { qsNormText, PROVIDER_QUALITY_ORDER, CHANGQING_KW_URL_TEMPLATE, CHANGQING_KG_URLS, CHANGQING_KG_LEVEL, XINGHAI_BACKEND_QUALITY, QINGLIANG_TX_TIMEOUT_MS, LUOYUE_TX_API, LUOYUE_TX_QUALITY, LUOYUE_TX_TIMEOUT_MS, AUDIUS_API, AUDIUS_APP_NAME, AUDIUS_TIMEOUT_MS, WY_OUTER_API, NIANXIN_MCP_BASE, NIANXIN_KW_BASE, NIANXIN_MCP_LEVELS, MIGU_SEARCH_API, MIGU_LISTEN_API, MIGU_H5_LISTEN_API, MIGU_H5_SECURE_KEY, QISHUI_QS_SEARCH_API, QISHUI_QS_HOSTS, QISHUI_QS_QUALITY, QISHUI_MOLAN_API, QISHUI_MOLAN_QUALITY, QISHUI_MOLAN_EXPECT, QISHUI_MOLAN_TIMEOUT_MS, QISHUI_MOLAN_UA, QISHUI_TRACK_V2_API, QISHUI_VEHICLE_API, QISHUI_OFFICIAL_TIMEOUT_MS, KUGOU_SEARCH_API, KUGOU_TRACKER_API, KUGOU_TIMEOUT_MS, KUGOU_QUALITY_FIELD, KUGOU_QUALITY_PRIV, QISHUI_OFFICIAL_UA, KUWOSTREAM_API, KUWOSTREAM_LEVELS, CXZJA_WY_API, CXZJA_WY_LEVEL, BILEIZHEN_WY_API, BILEIZHEN_WY_LEVEL, NANOROCKY_WY_API, NANOROCKY_WY_BR, BAIMUSIC_WY_API, BAIMUSIC_WY_QUALITY, YUNMGE_KW_API, YUNMGE_KW_LABEL, HELLOWORLD_KW_BR, assertProviderPlatform, previewFragmentError, resolveTxSongMid, resolveWyExtraSongId, isWyCdnDirectUrl, resolveKwSongRid, providerQualitys, resolveColdStartTimeout, isHuibqFailMsg, QINGLIANG_TX_URL, QINGLIANG_TX_BACKUP_URL, trialMarkOf, HUIBQ_FAIL_MSG_REGEX };
     }
   });
 
@@ -9743,120 +10051,6 @@ var __lxSourceBundle = (() => {
   });
 
 
-  var require_mixedProviders = __commonJS({
-    "src/handlers/mixedProviders.js"(exports, module) {
-      var { USER_CONFIG, ERROR_CODES, httpRequestWithRetry, getMobileUserAgent, cfg, normalizeDurationSec, JUHE_API, upgradeToHttps, httpRequest, IKUN_API, TIMEOUT_CONFIG } = require_runtime();
-      var { HUIBQ_API, resolveColdStartTimeout, isHuibqFailMsg, assertProviderPlatform } = require_shared();
-      async function huibqGetUrl(platform, songId, quality, songInfo, cancelToken = null) {
-        var _a, _b;
-        const requestKey = String(USER_CONFIG.huibqRequestKey || "").trim();
-        if (!HUIBQ_API || !requestKey) {
-          const cfgErr = new Error(`${ERROR_CODES.CONFIG_ERROR}: Huibq\u672A\u914D\u7F6E\uFF08\u9700 huibqRequestKey\uFF09`);
-          cfgErr.code = ERROR_CODES.CONFIG_ERROR;
-          throw cfgErr;
-        }
-        const songIdVal = (_b = (_a = songInfo == null ? void 0 : songInfo.hash) != null ? _a : songInfo == null ? void 0 : songInfo.songmid) != null ? _b : songId;
-        if (!songIdVal) throw new Error(`${ERROR_CODES.PARAM_ERROR}: Huibq\u7F3A\u5C11ID`);
-        const selectedQuality = String(quality || "128k").toLowerCase();
-        const url = `${HUIBQ_API}/url/${platform}/${encodeURIComponent(songIdVal)}/${encodeURIComponent(selectedQuality)}`;
-        const res = await httpRequestWithRetry(url, {
-          method: "GET",
-          headers: { "Content-Type": "application/json", "User-Agent": getMobileUserAgent(), "X-Request-Key": requestKey },
-          timeout: resolveColdStartTimeout(cfg("coldStartTimeoutMs", 5e3), cfg("raceBudgetMs", 12e3)),
-
-          cancelToken
-        });
-        const body = res.body;
-        if (!body || typeof body !== "object" || Number.isNaN(Number(body.code))) throw new Error(`${ERROR_CODES.SERVER_ERROR}: Huibq\u8FD4\u56DE\u65E0\u6548`);
-        if (Number(body.code) !== 0 || !body.url) throw new Error(body.msg || `${ERROR_CODES.NOT_FOUND}: Huibq\u672A\u8FD4\u56DEURL`);
-        if (isHuibqFailMsg(body.msg)) {
-          throw new Error(`${ERROR_CODES.NOT_FOUND}: Huibq\u672A\u53D6\u5230\u8BE5\u5E73\u53F0\u94FE\u63A5(${String(body.msg || "").slice(0, 40)})`);
-        }
-        return body.url;
-      }
-      async function juheGetUrl(platform, songId, quality, songInfo, cancelToken = null) {
-        var _a, _b, _c, _d, _e, _f, _g, _h, _i;
-        const juheQ = String(quality || "128k").toLowerCase();
-        const mid = (songInfo == null ? void 0 : songInfo.songmid) || (songInfo == null ? void 0 : songInfo.id) || songId || "";
-        const idFields = platform === "kg" ? { hash: (songInfo == null ? void 0 : songInfo.hash) || mid, songmid: mid, id: mid } : platform === "wy" ? { id: mid, songmid: mid } : { songmid: mid, id: mid };
-        const extraFields = {};
-        for (const f of ["strMediaMid", "mediaMid", "hash", "rid", "copyrightId", "musicId", "albumAudioId", "albumId", "albumMid", "songid", "songId"]) {
-          const v = songInfo == null ? void 0 : songInfo[f];
-          if (v !== void 0 && v !== null && v !== "") extraFields[f] = v;
-        }
-        for (const f of ["strMediaMid", "mediaMid", "hash", "rid", "copyrightId", "name", "singer", "album"]) {
-          const v = (_a = songInfo == null ? void 0 : songInfo.meta) == null ? void 0 : _a[f];
-          if (v !== void 0 && v !== null && v !== "" && extraFields[f] === void 0) extraFields[f] = v;
-        }
-        const info = {
-          type: juheQ,
-          musicInfo: __spreadProps(__spreadValues(__spreadProps(__spreadValues({}, extraFields), {
-            name: (songInfo == null ? void 0 : songInfo.name) || "",
-            singer: (songInfo == null ? void 0 : songInfo.singer) || "",
-            album: (songInfo == null ? void 0 : songInfo.album) || "",
-            duration: (songInfo == null ? void 0 : songInfo.duration) || 0,
-
-            interval: normalizeDurationSec((_b = songInfo == null ? void 0 : songInfo.duration) != null ? _b : songInfo == null ? void 0 : songInfo.interval),
-            source: platform === "kw" ? "kw" : String(platform || "kw")
-          }), idFields), {
-            quality: juheQ
-          })
-        };
-        const res = await httpRequestWithRetry(`${JUHE_API}/${platform}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "User-Agent": getMobileUserAgent() },
-          body: JSON.stringify(info),
-          timeout: 15e3,
-          cancelToken
-        }, 1);
-        const d = res.body;
-        const dCode = d && d.code !== void 0 && d.code !== null ? String(d.code) : "";
-        if (dCode === "200" && typeof ((_c = d.data) == null ? void 0 : _c.url) === "string") return upgradeToHttps(d.data.url);
-        if (dCode === "303" && ((_d = d.data) == null ? void 0 : _d.request)) {
-          const r = d.data.request;
-          const resp = await httpRequest(r.url, {
-            method: String(((_e = r.options) == null ? void 0 : _e.method) || "GET").toUpperCase(),
-            headers: ((_f = r.options) == null ? void 0 : _f.headers) || {},
-            timeout: 1e4,
-            cancelToken
-          });
-          const check = (_g = d.data.response) == null ? void 0 : _g.check;
-          if (check && ((_h = check.key) == null ? void 0 : _h.length)) {
-            const got = check.key.reduce((acc, k) => acc && typeof acc === "object" ? acc[k] : void 0, resp);
-            if (got === void 0 || got === null || String(got) !== String(check.value)) throw new Error(`${ERROR_CODES.NOT_FOUND}: Juhe\u91CD\u5B9A\u5411\u6821\u9A8C\u5931\u8D25`);
-          }
-          const u = (((_i = d.data.response) == null ? void 0 : _i.url) || []).reduce((acc, k) => acc && typeof acc === "object" ? acc[k] : void 0, resp);
-          if (typeof u === "string" && /^https?:/.test(u)) return upgradeToHttps(u);
-          throw new Error(`${ERROR_CODES.NOT_FOUND}: Juhe\u91CD\u5B9A\u5411\u672A\u53D6\u5230\u76F4\u94FE`);
-        }
-        throw new Error(`${ERROR_CODES.NOT_FOUND}: Juhe\u54CD\u5E94\u5F02\u5E38(${(d == null ? void 0 : d.msg) || "\u672A\u77E5"})`);
-      }
-      async function ikunGetUrl(platform, songId, quality, songInfo, cancelToken = null) {
-        var _a, _b;
-        assertProviderPlatform(platform, ["kw", "wy"], "ikun\u4EC5\u652F\u6301kw/wy\u5E73\u53F0");
-        const id = (_b = (_a = songInfo == null ? void 0 : songInfo.hash) != null ? _a : songInfo == null ? void 0 : songInfo.songmid) != null ? _b : songId;
-        if (!id) throw new Error(`${ERROR_CODES.PARAM_ERROR}: ikun\u7F3A\u5C11\u6B4C\u66F2ID`);
-        const res = await httpRequestWithRetry(`${IKUN_API}/music/url`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "User-Agent": getMobileUserAgent(), "X-Api-Key": USER_CONFIG.ikunApiKey || "" },
-          body: JSON.stringify({ source: platform, musicId: String(id), quality: quality || "128k" }),
-          timeout: TIMEOUT_CONFIG.parse,
-          follow_max: 5,
-          cancelToken
-        });
-        const body = res.body;
-        if (!body || typeof body !== "object" || Number.isNaN(Number(body.code))) throw new Error(`${ERROR_CODES.SERVER_ERROR}: ikun\u8FD4\u56DE\u65E0\u6548`);
-        const code = Number(body.code);
-        if (code === 200 && body.url) return upgradeToHttps(body.url);
-        if (code === 403) throw new Error(`${ERROR_CODES.CONFIG_ERROR}: ikun\u5361\u5BC6\u5931\u6548/\u9274\u6743\u5931\u8D25\uFF08\u516C\u76CA\u7248\u7559\u7A7A\u5361\u5BC6\u5373\u53EF\uFF09`);
-        if (code === 429) throw new Error(`${ERROR_CODES.RATE_LIMIT}: ikun\u8BF7\u6C42\u8FC7\u9891`);
-        throw new Error(`${ERROR_CODES.NOT_FOUND}: ikun ${body.message || "\u83B7\u53D6URL\u5931\u8D25"}`);
-      }
-      module.exports = { huibqGetUrl, juheGetUrl, ikunGetUrl };
-    }
-  });
-
-
   var require_handlers = __commonJS({
     "src/core/25-handlers.js"(exports, module) {
       var PROVIDER_SPECS = require_providers();
@@ -9882,7 +10076,6 @@ var __lxSourceBundle = (() => {
       var miguOfficial = require_miguOfficial2();
       var qishuiFallback = require_qishuiFallback2();
       var kugouOfficial = require_kugouOfficial2();
-      var legacy = require_mixedProviders();
       var PROVIDER_SPEC_BY_ID = Object.fromEntries(
         (PROVIDER_SPECS.all || []).map((spec) => [spec.id, spec])
       );
@@ -9950,12 +10143,9 @@ var __lxSourceBundle = (() => {
         xinghaiBackendGetUrl: xinghaiBackend.xinghaiBackendGetUrl,
         helloworldKwGetUrl: helloworldKw.helloworldKwGetUrl,
         changqingGetUrl: changqingVip.changqingGetUrl,
-        huibqGetUrl: legacy.huibqGetUrl,
         luoyueTxGetUrl: luoyueTx.luoyueTxGetUrl,
         audiusGetUrl: audius.audiusGetUrl,
-        juheGetUrl: legacy.juheGetUrl,
         qingliangTxGetUrl: qingliangTx.qingliangTxGetUrl,
-        ikunGetUrl: legacy.ikunGetUrl,
         nianxinMcpGetUrl: nianxinMcp.nianxinMcpGetUrl,
         miguOfficialGetUrl: miguOfficial.miguOfficialGetUrl,
         qishuiFallbackGetUrl: qishuiFallback.qishuiFallbackGetUrl,
@@ -9972,8 +10162,7 @@ var __lxSourceBundle = (() => {
         const spec = PROVIDER_SPEC_BY_ID[id];
         if (!spec) throw new Error(`\u672A\u767B\u8BB0\u7684\u4F9B\u5E94\u5546\u89C4\u683C: ${id}`);
         let fn;
-        if (spec.handler === "suyinPlatformProvider") fn = shared.suyinPlatformProvider(spec.probe.handlerPlatform || spec.platforms[0]);
-        else fn = HANDLER_IMPLS[spec.handler];
+        fn = HANDLER_IMPLS[spec.handler];
         if (typeof fn !== "function") throw new Error(`\u672A\u5B9E\u73B0\u7684 handler: ${id} -> ${spec.handler}`);
         SOURCE_HANDLERS[id] = provider(id, fn);
       }
@@ -9990,12 +10179,9 @@ var __lxSourceBundle = (() => {
         nanorockyWyGetUrl: nanorockyWy.nanorockyWyGetUrl,
         baimusicWyGetUrl: baimusicWy.baimusicWyGetUrl,
         yunmgeKwGetUrl: yunmgeKw.yunmgeKwGetUrl,
-        huibqGetUrl: legacy.huibqGetUrl,
-        juheGetUrl: legacy.juheGetUrl,
         qingliangTxGetUrl: qingliangTx.qingliangTxGetUrl,
         luoyueTxGetUrl: luoyueTx.luoyueTxGetUrl,
         audiusGetUrl: audius.audiusGetUrl,
-        ikunGetUrl: legacy.ikunGetUrl,
         nianxinMcpGetUrl: nianxinMcp.nianxinMcpGetUrl,
         miguOfficialGetUrl: miguOfficial.miguOfficialGetUrl,
         miguSearchSong: miguOfficial.miguSearchSong,
@@ -10023,7 +10209,6 @@ var __lxSourceBundle = (() => {
         NANOROCKY_WY_API: shared.NANOROCKY_WY_API,
         BAIMUSIC_WY_API: shared.BAIMUSIC_WY_API,
         YUNMGE_KW_API: shared.YUNMGE_KW_API,
-        HUIBQ_API: shared.HUIBQ_API,
         resolveColdStartTimeout: shared.resolveColdStartTimeout,
         isHuibqFailMsg: shared.isHuibqFailMsg,
         QINGLIANG_TX_URL: shared.QINGLIANG_TX_URL,
@@ -11476,6 +11661,45 @@ var __lxSourceBundle = (() => {
       var { logInfo, logWarn, logDebug } = require_log();
       var { successCache, clearCachedUrlsBySource } = require_net();
       var { clearCrossFallbackCachedBySource } = require_cross_cache();
+      var { createCancelToken, raceWithCancel } = require_cancel();
+      var musicUrlCancelMap = new Map();
+      var musicUrlInflightEntries = new Map();
+      var MUSIC_URL_CANCEL_MAX = 200;
+      function rememberMusicUrlCancel(cancelId, token, key) {
+        if (!cancelId) return;
+        if (musicUrlCancelMap.size >= MUSIC_URL_CANCEL_MAX && !musicUrlCancelMap.has(cancelId)) {
+          const oldest = musicUrlCancelMap.keys().next().value;
+          if (oldest !== void 0) musicUrlCancelMap.delete(oldest);
+        }
+        musicUrlCancelMap.set(cancelId, { token, key });
+      }
+      function bindMusicUrlCaller(entry, callerToken, cancelId, key) {
+        entry.waiters.add(callerToken);
+        rememberMusicUrlCancel(cancelId, callerToken, key);
+        let cleaned = false;
+        const cleanup = () => {
+          if (cleaned) return;
+          cleaned = true;
+          entry.waiters.delete(callerToken);
+          if (cancelId) {
+            const rec = musicUrlCancelMap.get(cancelId);
+            if (rec && rec.token === callerToken) musicUrlCancelMap.delete(cancelId);
+          }
+          if (entry.waiters.size === 0 && !entry.settled) {
+            entry.sharedToken.cancel("all_callers_canceled");
+          }
+        };
+        return raceWithCancel(entry.task, callerToken).then(
+          (r) => {
+            cleanup();
+            return r;
+          },
+          (e) => {
+            cleanup();
+            throw e;
+          }
+        );
+      }
       function handleRequest({ action, source, info }) {
         if (action === "healthEvents") {
           return Promise.resolve(getHealthEvents(info || {}));
@@ -11586,6 +11810,15 @@ var __lxSourceBundle = (() => {
         if (action === "pic") {
           return getPicForPlatform(source, info == null ? void 0 : info.musicInfo).catch((err) => Promise.reject(normalizeErrCode(err)));
         }
+        if (action === "cancelMusicUrl") {
+          const cancelId2 = clipText(info == null ? void 0 : info.cancelId, 80);
+          if (!cancelId2) return Promise.resolve({ ok: false, canceled: false, reason: "missing_cancel_id" });
+          const rec = musicUrlCancelMap.get(cancelId2);
+          if (!rec) return Promise.resolve({ ok: true, canceled: false });
+          musicUrlCancelMap.delete(cancelId2);
+          const canceled = rec.token.cancel("user_cancel");
+          return Promise.resolve({ ok: true, canceled });
+        }
         if (action !== "musicUrl") {
           return Promise.reject(new Error(`${ERROR_CODES.PARAM_ERROR}: action not support`));
         }
@@ -11599,19 +11832,63 @@ var __lxSourceBundle = (() => {
         attachHealthTrace(info.musicInfo, traceId);
         recordHealthEvent({ event: "play_start", traceId, platform: source, quality });
         const key = buildInflightKey(source, info.musicInfo, quality);
-        if (inflightUrl.size > INFLIGHT_URL_MAX) inflightUrl.clear();
+        const cancelId = clipText(info.cancelId, 80);
+        const callerToken = createCancelToken();
+        if (inflightUrl.size > INFLIGHT_URL_MAX) {
+          inflightUrl.clear();
+          musicUrlInflightEntries.clear();
+        }
         const prev = inflightUrl.get(key);
         if (prev) {
           logDebug(`[\u5E76\u53D1\u5408\u5E76] ${key} \u590D\u7528\u5728\u9014\u8BF7\u6C42`);
-          return prev;
+          const existingEntry = musicUrlInflightEntries.get(key);
+          let wrapped;
+          if (existingEntry && existingEntry.task === prev) {
+            wrapped = bindMusicUrlCaller(existingEntry, callerToken, cancelId, key);
+          } else {
+            if (cancelId) rememberMusicUrlCancel(cancelId, callerToken, key);
+            wrapped = raceWithCancel(prev, callerToken).then(
+              (r) => {
+                if (cancelId) {
+                  const rec = musicUrlCancelMap.get(cancelId);
+                  if (rec && rec.token === callerToken) musicUrlCancelMap.delete(cancelId);
+                }
+                return r;
+              },
+              (e) => {
+                if (cancelId) {
+                  const rec = musicUrlCancelMap.get(cancelId);
+                  if (rec && rec.token === callerToken) musicUrlCancelMap.delete(cancelId);
+                }
+                throw e;
+              }
+            );
+          }
+          const mergedAt = Date.now();
+          recordHealthEvent({ event: "merged_inflight", traceId, platform: source, quality, ok: true, reason: "inflight_merge" });
+          return wrapped.then(
+            (res) => {
+              recordHealthEvent({ event: "merged_result", traceId, platform: source, quality, ok: true, reason: "inflight_merge", latencyMs: Date.now() - mergedAt });
+              return res;
+            },
+            (err) => {
+              recordHealthEvent({ event: "merged_result", traceId, platform: source, quality, ok: false, code: err && err.code || "UNKNOWN", reason: "inflight_merge", latencyMs: Date.now() - mergedAt });
+              throw err;
+            }
+          );
         }
-        const task = getUrlWithCrossPlatformFallback(source, info.musicInfo, quality, traceId).catch((err) => Promise.reject(normalizeErrCode(err)));
+        const sharedToken = createCancelToken();
+        const task = getUrlWithCrossPlatformFallback(source, info.musicInfo, quality, traceId, sharedToken).catch((err) => Promise.reject(normalizeErrCode(err)));
+        const entry = { task, sharedToken, waiters: new Set(), settled: false };
         inflightUrl.set(key, task);
+        musicUrlInflightEntries.set(key, entry);
         const done = () => {
+          entry.settled = true;
           if (inflightUrl.get(key) === task) inflightUrl.delete(key);
+          if (musicUrlInflightEntries.get(key) === entry) musicUrlInflightEntries.delete(key);
         };
         task.then(done, done);
-        return task;
+        return bindMusicUrlCaller(entry, callerToken, cancelId, key);
       }
       module.exports = { handleRequest };
     }
@@ -11627,9 +11904,9 @@ var __lxSourceBundle = (() => {
       var { bindDep } = require_binding();
       var { normalizeProbeSongPool, USER_CONFIG, cfg } = require_config();
       var { publicConfig, applyConfigUpdate } = require_config_admin();
-      var { originalDurationSec, durationHints, verifyDelivery, qualityConfidenceOf, qualityFromDelivery, probeAudioDelivery, probeByHeaders } = require_verify();
+      var { originalDurationSec, durationHints, verifyDelivery, qualityConfidenceOf, qualityFromDelivery, canonicalQualityDescriptor, buildMatchEvidence, probeAudioDelivery, probeByHeaders } = require_verify();
       var { nextHealthCheckDelay, QUALITY_FIRST, buildQualityChain } = require_chain_misc();
-      var { SOURCE_HANDLERS, provider, wyOuterGetUrl, helloworldKwGetUrl, changqingGetUrl, huibqGetUrl, qingliangTxGetUrl, providerQualitys, assertDeliverableUrl, isAudioPlayable, resolveColdStartTimeout, isHuibqFailMsg, trialMarkOf } = require_handlers();
+      var { SOURCE_HANDLERS, provider, wyOuterGetUrl, helloworldKwGetUrl, changqingGetUrl, qingliangTxGetUrl, providerQualitys, assertDeliverableUrl, isAudioPlayable, resolveColdStartTimeout, isHuibqFailMsg, trialMarkOf } = require_handlers();
       var { toggleSource, clearSourceLedger, clearCrossFallbackCache, clearResolveDead, clearPlayDeadTrials, probeState, clearResolveDeadTrials, playDeadTrialAt, resolveDeadTrialAt } = require_sources_admin();
       var { exportHealthState, HEALTH_QUALITIES, HEALTH_QUALITY_NUMBER_FIELDS, HEALTH_STATES, HEALTH_STATE_SOURCE_VERSION } = require_health_export();
       var { suyinKuwoSearch, setDurationHint, boundedMapSet, MEMORY_MAP_MAX } = require_search();
@@ -11641,9 +11918,6 @@ var __lxSourceBundle = (() => {
       var { createCancelToken, canceledError, throwIfCanceled, raceWithCancel } = require_cancel();
       var { ADMISSION_POLICY, normalizeErrCode, crossFallbackPolicy } = require_verdict();
       var { validateProviderContracts, probeEngineCapabilities, KNOWN_COVERAGE_GAPS } = require_provider_contract();
-      var { suyinMiguGetUrl, buildSearchKeywords } = require_suyin_extra();
-      var { suyinQQGetUrl, getQQSongId } = require_suyin_qq();
-      var { suyin163GetUrl } = require_suyin163();
       var { INFLIGHT_URL_MAX, buildInflightKey, sourceConfig } = require_vendors();
       var { getLyricForPlatform, httpGet, getPicForPlatform } = require_lyric();
       var { startHealthCheck, probeSchedule, hasActiveWork, runHealthCheck, inflightUrl, buildProbeConfig, tierShouldProbe, probeSingleSource, applyProbeResult, getHealthSnapshot, healthHistory, HEALTH_HISTORY_MAX, computeHealthScore, computeQualityHealthScore } = require_health_check();
@@ -11671,7 +11945,7 @@ var __lxSourceBundle = (() => {
         mediaEnvelope: 2,
         sources: SOURCE_CONFIG
       });
-      logInfo(`\u8C46\u5305\u5B9A\u5236\u805A\u5408\u97F3\u6E90 v10.18.0 \u5DF2\u52A0\u8F7D\uFF0819 \u767B\u8BB0 / 19 \u4E0A\u94FE / 0 \u89C2\u5BDF\uFF0C\u9ED8\u8BA4\u5F00\u542F 16\uFF1BcxzjaWy/yunmgeKw \u53EF\u5728 App \u914D\u7F6E token \u540E\u624B\u52A8\u5F00\u542F\uFF0CqishuiFallback \u9ED8\u8BA4\u5173\u95ED\u53EF\u5728\u6E90\u7BA1\u7406\u624B\u52A8\u5F00\u542F\uFF09\uFF1BProvider Contract + \u751F\u547D\u5468\u671F\u6CBB\u7406 + \u771F\u53D6\u6D88\uFF1B\u5355\u6587\u4EF6\u6784\u5EFA\uFF09\uFF0C\u4E0A\u62A5 ${Object.keys(SOURCE_CONFIG).length} \u4E2A\u97F3\u6E90\uFF08\u5386\u53F2\u7248\u672C\u89C1 docs/CHANGELOG.md\uFF09`);
+      logInfo(`\u8C46\u5305\u5B9A\u5236\u805A\u5408\u97F3\u6E90 v10.19.0 \u5DF2\u52A0\u8F7D\uFF08${PROVIDER_CONTRACT.registered} \u767B\u8BB0 / ${PROVIDER_CONTRACT.active} \u4E0A\u94FE / ${PROVIDER_CONTRACT.probation} \u89C2\u5BDF\uFF0C\u9ED8\u8BA4\u5F00\u542F 16\uFF1BcxzjaWy/yunmgeKw \u53EF\u5728 App \u914D\u7F6E token \u540E\u624B\u52A8\u5F00\u542F\uFF0CqishuiFallback \u9ED8\u8BA4\u5173\u95ED\u53EF\u5728\u6E90\u7BA1\u7406\u624B\u52A8\u5F00\u542F\uFF09\uFF1BProvider Contract + \u751F\u547D\u5468\u671F\u6CBB\u7406 + \u771F\u53D6\u6D88\uFF1B\u5355\u6587\u4EF6\u6784\u5EFA\uFF09\uFF0C\u4E0A\u62A5 ${Object.keys(SOURCE_CONFIG).length} \u4E2A\u5E73\u53F0\u914D\u7F6E / ${PROVIDER_CONTRACT.registered} \u4E2A\u767B\u8BB0\u6E90\uFF08\u5386\u53F2\u7248\u672C\u89C1 docs/CHANGELOG.md\uFF09`);
       startHealthCheck();
       if (typeof module !== "undefined" && module.exports) {
         module.exports = {
@@ -11742,6 +12016,8 @@ var __lxSourceBundle = (() => {
             sniffAudioBytes,
             qualityFromDelivery,
             qualityConfidenceOf,
+            canonicalQualityDescriptor,
+            buildMatchEvidence,
 
             toBytes,
             kindOf,

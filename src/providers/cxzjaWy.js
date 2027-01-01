@@ -48,6 +48,13 @@ module.exports = {
       "duration": 326000
     }
   },
+  "qualityMap": {
+    "cxzjaWyLevel": {
+      "128k": "standard",
+      "320k": "exhigh",
+      "flac": "lossless"
+    }
+  },
   "endpoints": [
     "https://api.cxzja.cn/api/wymusic"
   ],

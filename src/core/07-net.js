@@ -343,6 +343,7 @@ module.exports = {
   __uaCounter,
   upgradeToHttps,
   normalizeDeliverableUrl,
+  parseUrlExpiresAt,
   HTTP_URL_REGEX,
   buildQueryString,
   successCache,

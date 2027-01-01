@@ -49,6 +49,14 @@ module.exports = {
       "duration": 326000
     }
   },
+  "qualityMap": {
+    "bileizhenWyLevel": {
+      "128k": "standard",
+      "320k": "exhigh",
+      "flac": "lossless",
+      "flac24bit": "hires"
+    }
+  },
   "endpoints": [
     "https://api.bileizhen.top/api/netease"
   ],

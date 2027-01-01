@@ -13,9 +13,7 @@ const { buildCacheKey, getCachedUrl, upgradeToHttps, failCache } = require("./07
 const { sortChainByHealth } = require("./17-health-score.js");
 const { canExecute } = require("./23-chain-state.js");
 const { validateUrl } = require("./19-dispatch.js");
-const { buildSearchKeywords, suyinMiguGetUrl } = require("./30-suyin-extra.js");
-const { suyinQQGetUrl } = require("./31-suyin-qq.js");
-const { suyin163GetUrl } = require("./32-suyin163.js");
+const { buildSearchKeywords } = require("./30-suyin-extra.js");
 const { suyinKuwoSearch } = require("./29-search.js");
 const { getCrossFallbackCached, deleteCrossFallbackCached, setCrossFallbackCached, CROSS_FALLBACK_CACHE_TTL_MS } = require("./33-cross-cache.js");
 const { buildSourceChain, computeEligibility, getUrlWithFallback, tryCrossPlatformFallback, actualDeliveryPlatform } = require("./22-chain.js");
@@ -67,16 +65,6 @@ async function suyinKuwoGetUrl(songInfo, quality, cancelToken = null) {
     } catch (e) { lastError = e; }
   }
   throw lastError || new Error(`${ERROR_CODES.NOT_FOUND}: 溯音酷我失败`);
-}
-
-async function suyinGetUrl(platform, songId, quality, songInfo, cancelToken = null) {
-  switch (platform) {
-    case "tx": return suyinQQGetUrl(songInfo, quality, cancelToken);
-    case "wy": return suyin163GetUrl(songInfo, cancelToken);
-    case "kw": return suyinKuwoGetUrl(songInfo, quality, cancelToken);
-    case "mg": return suyinMiguGetUrl(songInfo, cancelToken);
-    default: throw new Error(`${ERROR_CODES.PARAM_ERROR}: 溯音不支持该平台`);
-  }
 }
 
 function skipReason(source, ctx) {
@@ -235,7 +223,6 @@ async function getUrlWithCrossPlatformFallback(platform, songInfo, quality, trac
 // [compat-reexport-frozen] 兼容 re-export 冻结：sortChainByHealth canonical 为 17-health-score.js；跨平台缓存/状态 canonical 为 33-cross-cache / 36-runtime-state，不再新增 re-export。
 module.exports = {
   suyinKuwoGetUrl,
-  suyinGetUrl,
   skipReason,
   structuralSkipReason,
   sortChainByHealth,

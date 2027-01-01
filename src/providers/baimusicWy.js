@@ -48,6 +48,13 @@ module.exports = {
       "duration": 326000
     }
   },
+  "qualityMap": {
+    "baimusicWyQuality": {
+      "128k": "128k",
+      "320k": "320k",
+      "flac": "flac"
+    }
+  },
   "endpoints": [
     "http://106.55.0.102/baimusic/musicurl.php"
   ],

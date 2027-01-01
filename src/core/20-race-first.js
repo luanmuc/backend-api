@@ -11,7 +11,7 @@
 const { ERROR_CODES } = require("./02-error-codes.js");
 const { cfg } = require("./02-config.js");
 const { logDebug } = require("./01-log.js");
-const { createCancelToken } = require("./04-cancel.js");
+const { createCancelToken, canceledError } = require("./04-cancel.js");
 
 function raceFirst(launchers, opts = {}) {
   const batchSize = Math.max(1, Number(opts.batchSize || cfg('raceBatchSize', 3)));
@@ -26,10 +26,15 @@ function raceFirst(launchers, opts = {}) {
     emptyErr.code = ERROR_CODES.PARAM_ERROR;
     return Promise.reject(emptyErr);
   }
+  const outerCancelToken = opts.cancelToken || null;
+  if (outerCancelToken && outerCancelToken.canceled) {
+    return Promise.reject(canceledError(outerCancelToken.reason || "outer_canceled"));
+  }
   return new Promise((resolve, reject) => {
     const enteredAt = Date.now();
     const budgetMs = Math.max(0, Math.round(deadline - enteredAt));
     let settled = false;
+    let offOuterCancel = null;
     const cancelTokens = launchers.map(() => createCancelToken());
     const cancelAll = (why) => { for (const t of cancelTokens) t.cancel(why); };
     let started = 0;
@@ -80,9 +85,11 @@ function raceFirst(launchers, opts = {}) {
       }
       return out;
     };
+    const detachOuterCancel = () => { if (offOuterCancel) { offOuterCancel(); offOuterCancel = null; } };
     const settle = (val) => {
       if (settled) return;
       settled = true;
+      detachOuterCancel();
       cancelAll("race_winner");
       if (waiter) { clearTimeout(waiter); waiter = null; }
       if (batchTimer) { clearTimeout(batchTimer); batchTimer = null; }
@@ -92,12 +99,21 @@ function raceFirst(launchers, opts = {}) {
     const fail = (err) => {
       if (settled) return;
       settled = true;
+      detachOuterCancel();
       cancelAll("race_failed");
       if (waiter) { clearTimeout(waiter); waiter = null; }
       if (batchTimer) { clearTimeout(batchTimer); batchTimer = null; }
       if (budgetTimer) { clearTimeout(budgetTimer); budgetTimer = null; }
       reject(err);
     };
+    if (outerCancelToken) {
+      offOuterCancel = outerCancelToken.onCancel((why) => {
+        cancelAll(why || "outer_canceled");
+        const err = canceledError(why || "outer_canceled");
+        err.code = ERROR_CODES.CANCELED;
+        fail(err);
+      });
+    }
     const startOne = (i) => {
       const item = launchers[i];
       const h = (item && item.handler) || null;

@@ -24,6 +24,44 @@ const { ERROR_CODES } = require("./02-error-codes.js");
 const { logInfo, logWarn, logDebug } = require("./01-log.js");
 const { successCache, clearCachedUrlsBySource } = require("./07-net.js");
 const { clearCrossFallbackCachedBySource } = require("./33-cross-cache.js");
+const { createCancelToken, raceWithCancel } = require("./04-cancel.js");
+
+// v10.19.0（SF-09）：外部取消链路。App 每次 musicUrl 可带 info.cancelId；
+// cancelMusicUrl action 通过 cancelId 取消该调用方令牌。单飞共享任务按等待者引用计数：
+// 单个调用方取消只拒绝它自己的包装 Promise；最后一个等待者取消才取消底层 sharedToken（真正断上游）。
+const musicUrlCancelMap = new Map(); // cancelId -> { token, key }
+const musicUrlInflightEntries = new Map(); // inflight key -> { task, sharedToken, waiters:Set<token>, settled }
+const MUSIC_URL_CANCEL_MAX = 200;
+function rememberMusicUrlCancel(cancelId, token, key) {
+  if (!cancelId) return;
+  if (musicUrlCancelMap.size >= MUSIC_URL_CANCEL_MAX && !musicUrlCancelMap.has(cancelId)) {
+    const oldest = musicUrlCancelMap.keys().next().value;
+    if (oldest !== undefined) musicUrlCancelMap.delete(oldest);
+  }
+  musicUrlCancelMap.set(cancelId, { token, key });
+}
+function bindMusicUrlCaller(entry, callerToken, cancelId, key) {
+  entry.waiters.add(callerToken);
+  rememberMusicUrlCancel(cancelId, callerToken, key);
+  let cleaned = false;
+  const cleanup = () => {
+    if (cleaned) return;
+    cleaned = true;
+    entry.waiters.delete(callerToken);
+    if (cancelId) {
+      const rec = musicUrlCancelMap.get(cancelId);
+      if (rec && rec.token === callerToken) musicUrlCancelMap.delete(cancelId);
+    }
+    if (entry.waiters.size === 0 && !entry.settled) {
+      // 所有等待者都取消了：底层任务不再有消费者，真正断掉上游请求/验真。
+      entry.sharedToken.cancel("all_callers_canceled");
+    }
+  };
+  return raceWithCancel(entry.task, callerToken).then(
+    (r) => { cleanup(); return r; },
+    (e) => { cleanup(); throw e; }
+  );
+}
 
 function handleRequest({ action, source, info }) {
   // 2.4：只读事件环形缓冲（App 健康页/导出诊断包消费；不提供任何写能力）
@@ -161,6 +199,16 @@ function handleRequest({ action, source, info }) {
   if (action === "pic") {
     return getPicForPlatform(source, info?.musicInfo).catch(err => Promise.reject(normalizeErrCode(err)));
   }
+  // v10.19.0（SF-09）：App 取消已发出的 musicUrl（只取消对应 cancelId 的调用方；单飞共享按引用计数）。
+  if (action === "cancelMusicUrl") {
+    const cancelId = clipText(info?.cancelId, 80);
+    if (!cancelId) return Promise.resolve({ ok: false, canceled: false, reason: "missing_cancel_id" });
+    const rec = musicUrlCancelMap.get(cancelId);
+    if (!rec) return Promise.resolve({ ok: true, canceled: false });
+    musicUrlCancelMap.delete(cancelId);
+    const canceled = rec.token.cancel("user_cancel");
+    return Promise.resolve({ ok: true, canceled });
+  }
   if (action !== "musicUrl") {
     return Promise.reject(new Error(`${ERROR_CODES.PARAM_ERROR}: action not support`));
   }
@@ -174,18 +222,55 @@ function handleRequest({ action, source, info }) {
   attachHealthTrace(info.musicInfo, traceId);
   recordHealthEvent({ event: "play_start", traceId, platform: source, quality });
   const key = buildInflightKey(source, info.musicInfo, quality);
-  if (inflightUrl.size > INFLIGHT_URL_MAX) inflightUrl.clear();
+  const cancelId = clipText(info.cancelId, 80);
+  const callerToken = createCancelToken();
+  if (inflightUrl.size > INFLIGHT_URL_MAX) {
+    inflightUrl.clear();
+    musicUrlInflightEntries.clear(); // 同步清理单飞索引，避免与 inflightUrl 失配；活动等待者由闭包持有并按 cancelId 正常取消
+  }
   const prev = inflightUrl.get(key);
   if (prev) {
     logDebug(`[并发合并] ${key} 复用在途请求`);
-    return prev;
+    // v10.19.0（SF-11）：复用在途请求时，第二调用方不能只有 play_start；
+    // 补 merged_inflight + 随共享任务结算的 merged_result，按各自 traceId 可追溯。
+    const existingEntry = musicUrlInflightEntries.get(key);
+    let wrapped;
+    if (existingEntry && existingEntry.task === prev) {
+      wrapped = bindMusicUrlCaller(existingEntry, callerToken, cancelId, key);
+    } else {
+      // 兼容外部/测试直接写入 inflightUrl 的 Promise：无共享令牌可取消，只做本调用方竞速与清理。
+      if (cancelId) rememberMusicUrlCancel(cancelId, callerToken, key);
+      wrapped = raceWithCancel(prev, callerToken).then(
+        (r) => { if (cancelId) { const rec = musicUrlCancelMap.get(cancelId); if (rec && rec.token === callerToken) musicUrlCancelMap.delete(cancelId); } return r; },
+        (e) => { if (cancelId) { const rec = musicUrlCancelMap.get(cancelId); if (rec && rec.token === callerToken) musicUrlCancelMap.delete(cancelId); } throw e; }
+      );
+    }
+    const mergedAt = Date.now();
+    recordHealthEvent({ event: "merged_inflight", traceId, platform: source, quality, ok: true, reason: "inflight_merge" });
+    return wrapped.then(
+      (res) => {
+        recordHealthEvent({ event: "merged_result", traceId, platform: source, quality, ok: true, reason: "inflight_merge", latencyMs: Date.now() - mergedAt });
+        return res;
+      },
+      (err) => {
+        recordHealthEvent({ event: "merged_result", traceId, platform: source, quality, ok: false, code: (err && err.code) || "UNKNOWN", reason: "inflight_merge", latencyMs: Date.now() - mergedAt });
+        throw err;
+      }
+    );
   }
-  const task = getUrlWithCrossPlatformFallback(source, info.musicInfo, quality, traceId)
+  const sharedToken = createCancelToken();
+  const task = getUrlWithCrossPlatformFallback(source, info.musicInfo, quality, traceId, sharedToken)
     .catch(err => Promise.reject(normalizeErrCode(err)));
+  const entry = { task, sharedToken, waiters: new Set(), settled: false };
   inflightUrl.set(key, task);
-  const done = () => { if (inflightUrl.get(key) === task) inflightUrl.delete(key); };
+  musicUrlInflightEntries.set(key, entry);
+  const done = () => {
+    entry.settled = true;
+    if (inflightUrl.get(key) === task) inflightUrl.delete(key);
+    if (musicUrlInflightEntries.get(key) === entry) musicUrlInflightEntries.delete(key);
+  };
   task.then(done, done);
-  return task;
+  return bindMusicUrlCaller(entry, callerToken, cancelId, key);
 }
 
 module.exports = { handleRequest };

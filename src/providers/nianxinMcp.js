@@ -51,6 +51,14 @@ module.exports = {
       "duration": 326000
     }
   },
+  "qualityMap": {
+    "nianxinMcpLevels": {
+      "128k": "standard",
+      "320k": "exhigh",
+      "flac": "lossless",
+      "flac24bit": "jymaster"
+    }
+  },
   "endpoints": [
     "https://mcp.nianxinxz.com/share/ceshi/",
     "https://music.nxinxz.com/kw.php?id={id}&level={level}&type=mp3"

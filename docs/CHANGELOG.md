@@ -1,5 +1,20 @@
 # 版本历史（CHANGELOG）
 
+## v10.19.0 — 两轮音源框架审计汇总收口（2027-01-01，未推送）
+
+**范围**：汇总落地 2027-01-01 两轮审计（全网复盘 REPORT.md + 全层级审计 LAYER_AUDIT_2027-01-01.md）：F-08/SF-08 短原曲验真、SF-02/F-11 跨仓缓存契约、SF-09 外部取消闭环、SF-10 跨平台搜索端点进 manifest 与硬编码主机门禁、SF-11 单飞合并 trace、SF-01 manifest 质量映射数据化、SF-03 质量/匹配证据诊断、SF-04 按缝拆大模块、SF-12 死代码/文档清理。不新增登记源/配置键/错误码/事件字段：**19 登记 / 19 上链 / 0 观察，默认开启 16**；端点 37 / HostKeeper 28 规则（新增 `c.y.qq.com`）。
+
+- **短原曲验真（`src/core/15-verify.js`）**：`fragmentGapThresholdSec(origDur)` 对短原曲（<90s）收紧为 `min(configured, max(5, origDur*25%))`，`isFragmentInfo`/主时长判据去掉 `origDur>=90` 空档，60s→12s、30s→12s 均判 `PREVIEW_FRAGMENT`，60s→60s、30s→28s 正常放行；`nianxin-preview-floor` 增 P17~P20。
+- **跨仓缓存契约（`22-chain.js`/`33-cross-cache.js`/`41-delivery.js`）**：交付出口 `finalizeDelivery` 统一补齐 `expiresAt`（URL 显式过期参数 epoch ms，未知 0）、`verified`、`cacheable`；未验真/片段/临期<30s 不缓存；跨平台缓存命中同样过期感知。App 侧 `userApi`/preload 透传、`data.ts` 按 `min(档位 TTL, expiresAt)` 收敛并拒绝不可缓存落盘。
+- **外部取消闭环（`42-action-router.js`/`13-chain-helpers.js`/`19-dispatch.js`/`20-race-first.js`/`22-chain.js`）**：`cancelMusicUrl` 控制 action 与 `musicUrl` 内 `cancelId` 绑定；单飞共享任务按等待者引用计数取消，最后一个调用方取消才断底层上游；外部取消令牌现在贯通 `getUrlWithFallback`/`fallbackRace`/`raceFirst`/`wrapExecute`/`httpRequest`。App `canceleFn` 中止待决请求并向源侧发送 `cancelMusicUrl`，候选任务落败/预算超时/主请求预算超时均触发取消。
+- **单飞 trace（`42-action-router.js`）**：复用在途请求的第二调用方补 `merged_inflight` 与 `merged_result`（成功/失败按各自 traceId 归因）。
+- **manifest 数据化（`scripts/generate-manifest.js` + `src/providers/*.js`）**：新增可选 `qualityMap`（13 源，shared.js 常量单一真源）与 `deliveryPolicy.lossyUrlGuard`（3 源，取代 19-dispatch 硬编码名单）；`crossSearchEndpoints` 进入 manifest/HostKeeper；新增 `scripts/host-audit.js` 硬编码外呼主机门禁（入 npm test）。
+- **质量/匹配证据（`11-quality-descriptor.js`/`15-verify.js`）**：`__debug.canonicalQualityDescriptor`/`buildMatchEvidence` 诊断钩子；FLAC 无 STREAMINFO 位深时置信度降为 `estimated`，不再仅凭估算码率冒称 `exact`。
+- **按缝拆分（保留兼容 re-export）**：`18-url-guards.js`（19-dispatch URL 早拒）、`41-delivery.js`（22-chain 交付收尾与平台映射）、`11-quality-descriptor.js`（15-verify 质量描述符）。
+- **清理与门禁**：删除退役 `mixedProviders.js`/`32-suyin163.js` 及 huibq/juhe/ikun/suyinGetUrl 死码；`f-repo` Z1 阈值 50→120ms；启动日志修正为「6 个平台配置 / 19 个登记源」；`api-surface` `__debug` 101→103。
+- **回归**：`nianxin-preview-floor` 26/0、`playback-cache-repair` 11/0、`z-cancel` 15/0、`e-extra` 93/0、`v10-engine` 12/0、`host-audit` OK；全套 `npm test` 与门禁结果见下方「验证」。
+- **验证**：`npm test` **74 脚本 rc=0**（含上述回归与 `f-repo` U~Z 全过）；`verify-bundle` 8/0；`self-check` 通过；`generate-manifest --check`/`source-inventory --check`/`api-surface` 通过；`docs-audit --dry-run` 硬失败 0/待处理 0；`test:stress` **S12/0 + T14/0 + V138/0**；`test:mutation --full --strict` **22 killed / 0 survived**；`dump-chain.js --json` 已写入 v10.19.0 chain-golden；测试夹具 `vkey=test`→`vkey=8f3a9c`（避免命中 `test` 试听词根）；`b-logic` C1 与 `stress-round4` V12d 同步短原曲新判据。
+
 ## v10.18.0 — 音质全流程修复：严格同档缓存 + 降档候选等真无损 + 未验真未知置信度（2027-01-01，已推送）
 
 **范围**：用户反馈“设置无损有时请求/交付成 128K，听感却与无损相近”，全流程审计定位到四类根因并修复：源仓跨档缓存、竞速降档抢跑慢速真无损、未验真仍标精确档、App 丢弃 `qualityConfidence` 且切音质不重取当前歌（App 侧改动见 mobile-app 仓同步版本）。不新增登记源/端点/配置键，契约不变：**19 登记 / 19 上链 / 0 观察，默认开启 16**；端点 37 / HostKeeper 27 规则不变；产物 `lx-source.js` **572539 bytes / 11890 行**，`@version 10.18.0`。

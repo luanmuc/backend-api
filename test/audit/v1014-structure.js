@@ -24,11 +24,11 @@ run('V1014-1 25-handlers 只保留注册表（≤220 行，无 provider 实现�
   }
 })
 
-run('V1014-2 handler 模块 18 个且 shared/runtime 分层存在', () => {
+run('V1014-2 handler 模块 19 个（17 provider + shared/runtime）且分层存在', () => {
   const dir = path.join(ROOT, 'src/handlers')
   const files = fs.readdirSync(dir).filter(f => f.endsWith('.js')).sort()
   assert.ok(files.includes('shared.js') && files.includes('runtime.js'))
-  assert.ok(files.length >= 20, `handler 文件数 ${files.length} < 20`)
+  assert.ok(files.length >= 19, `handler 文件数 ${files.length} < 19`)
   for (const f of files) {
     const src = fs.readFileSync(path.join(dir, f), 'utf8')
     assert.doesNotThrow(() => new vm.Script(src, { filename: f }), `${f} 语法错误`)

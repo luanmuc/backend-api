@@ -51,6 +51,16 @@ module.exports = {
       "duration": 271000
     }
   },
+  "qualityMap": {
+    "changqingKgLevel": {
+      "128k": "standard",
+      "320k": "exhigh",
+      "flac": "lossless"
+    }
+  },
+  "deliveryPolicy": {
+    "lossyUrlGuard": true
+  },
   "endpoints": [
     "https://musicapi.haitangw.net/music/kw.php?type=mp3&id={id}&level={level}",
     "https://musicapi.haitangw.net/music/kg_song_kw.php?type=json&id={id}&level={level}",

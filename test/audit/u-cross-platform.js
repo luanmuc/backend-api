@@ -138,7 +138,7 @@ function baseScene({ kwCover = true, kwExact = false, qqList = QQ_LIST, wyList =
       const mid = (u.match(/[?&]mid=([^&]+)/) || [])[1] || '';
       seenBodies.push({ musicInfo: { songmid: decodeURIComponent(mid) } });
       if (txFail) return json({ code: 404, message: 'not found' });
-      return json({ code: 0, message: '访问成功', data: { url: 'http://ws.stream.qqmusic.qq.com/M50000145zmG37Aqx4.mp3?guid=api.vkeys.cn&vkey=test' } });
+      return json({ code: 0, message: '访问成功', data: { url: 'http://ws.stream.qqmusic.qq.com/M50000145zmG37Aqx4.mp3?guid=api.vkeys.cn&vkey=8f3a9c' } });
     }
     if (u.includes('music.163.com/song/media/outer/url')) {
       return { statusCode: 200, headers: { 'content-type': 'audio/mpeg' }, body: mp3(302), url: u };

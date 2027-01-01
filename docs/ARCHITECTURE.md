@@ -1,6 +1,6 @@
 # 架构与调用链（ARCHITECTURE）
 
-> 单文件聚合音源：`lx-source.js`（11890 行 / 572539 bytes，v10.18.0）在 App 的 QuickJS 沙箱里运行，不是 Node。
+> 单文件聚合音源：`lx-source.js`（12166 行 / 573982 bytes，v10.19.0）在 App 的 QuickJS 沙箱里运行，不是 Node。
 > 本文只讲**边界、调用顺序、状态机**；逐段职责见 [`DEV_GUIDE.md`](./DEV_GUIDE.md)，历史取舍见 [`AUDIT_RESULTS.md`](./AUDIT_RESULTS.md)。
 
 > **v10.18.0 音质全流程修复（2027-01-01，本地未推送）**：①成功缓存与过期兜底均严格同档（`22-chain` 只查当前 `quality` 的 `cacheKey`，缓存验真 `realQ !== slotQ` 清条重取，过期兜底验真必须等于请求档）；②竞速降档候选延迟结算（`20-race-first`：仅 `ID+精确` 立即结算，`ID+降档`/`搜索+精确`/`搜索+降档` 按 rank 等主源批次/窗口/全部结束，失败同样等待）；③置信度不再误报精确（`15-verify`/`19-dispatch` 无码率证据返回 `unknown`、仅总字节+时长 `estimated`，`admit` 对 `probe.unverified` 输出 `unknown` 且不写缓存，始终写 `deliveryConfidenceMap`）；新增 `r165-quality-flow.js` 6/0、`playback-cache-repair.js` 6/0；产物 572539 bytes / 11890 行，`@version 10.18.0`，契约 19/19/0、默认开启 16，端点 37 / HostKeeper 27 不变。
@@ -44,10 +44,10 @@
 | ① 常量配置 | `USER_CONFIG`（40 个数字键 + 9 个布尔键 + `probeSongPool` 数组 + 凭据/设备字符串（v10.5 起 `cxzjaWyToken`/`yunmgeKwToken` 支持 config 热更新，只写不读）+ `raceBudgetPerQuality` 对象；App 面板契约 41 键 = 32 数字 + 9 布尔 + 2 凭据字符串键，source-only 8 个数字键）、`SOURCE_TOGGLES`（19 键）、19 个错误码、`CODE_HINT`、预算常量 |
 | ② 开关与探测 | 三层开关真值（`userEnabled` / `autoOff` / `probeState.sleeping`）、`manualOff`、探测歌池、核心/次要轮次、并发 1~8、抖动、播放/取链在飞暂停、冷启动预热 |
 | ③ 日志/缓存/断路器 | `logInfo/logWarn`、`createLRUCache`（成功 500 / 失败 300）、源级+音质档级双层 `getBreaker`、限流退避、健康事件环形缓冲 500 |
-| ④ HTTP/判据/L0/L4 | `httpRequest` 自动 JSON、cancelToken、5xx→`SERVER_ERROR`、429→`RATE_LIMIT`、410→`LINK_EXPIRED`、4xx→`NETWORK_ERROR`，仅超时/网络/5xx 重试 1 次；1KB Range 字节嗅探（FLAC/MP3/OGG/M4A/WAV/m3u8/HTML/JSON/空体）、真实时长解析、`probeAudioDelivery`、`verifyDelivery`、`ADMISSION_POLICY` / `admit` / `applyAdmission` / `clearSourceLedger` |
+| ④ HTTP/判据/L0/L4 | `httpRequest` 自动 JSON、cancelToken、5xx→`SERVER_ERROR`、429→`RATE_LIMIT`、410→`LINK_EXPIRED`、4xx→`NETWORK_ERROR`，仅超时/网络/5xx 重试 1 次；约 32KB（32,767B）Range 字节嗅探（FLAC/MP3/OGG/M4A/WAV/m3u8/HTML/JSON/空体）、真实时长解析、`probeAudioDelivery`、`verifyDelivery`、`ADMISSION_POLICY` / `admit` / `applyAdmission` / `clearSourceLedger` |
 | ⑤ 匹配工具 | `normalizeKeyword`、`getHashOrMid`、平台映射、跨平台候选严格匹配 |
 | ⑥ 源实现 | 19 个登记源 handler（19 上链 / 0 观察，默认开启 16）；元数据/探针/端点/故障域/handler 声明单一真源在 `src/providers/*`，经 `scripts/generate-manifest.js` 派生 `generated.js`，`25-handlers` 按清单装配实现，`validateProviderContracts()` 启动强校验 |
-| ⑦ 注册表与调度 | `sourceConfig`、`buildSourceChain`、`sortChainByHealth`、`fallbackRace`、`raceFirst`、`wrapExecute`；`getUrlWithFallback` 负责缓存、跨档、预算、失败兜底与跨平台兜底；健康分与 `getHealthSnapshot` |
+| ⑦ 注册表与调度 | `sourceConfig`、`buildSourceChain`、`sortChainByHealth`、`fallbackRace`、`raceFirst`、`wrapExecute`；`getUrlWithFallback` 负责同档缓存、预算、失败兜底与跨平台兜底；健康分与 `getHealthSnapshot` |
 | ⑧ 上报与事件 | `on(EVENT_NAMES.request)` 14 个 action 分发、`inited` 上报 `mediaEnvelope:2`、健康态导出/恢复 |
 
 > **行号只在 `DEV_GUIDE.md` §二维护**；`docs-audit` 规则 7 从生成物 `var PROVIDER_CONTRACT` 到 EOF 校验末段边界。
@@ -90,9 +90,9 @@
 
 ```
 App → lx.on(EVENT_NAMES.request)
-      ↓  action 分发（14 个 action）
+      ↓  action 分发（14 个 action + cancelMusicUrl 外部取消控制 action）
       ├ musicUrl → getUrlWithFallback(platform, quality, musicInfo)
-      │             ↓ 请求档缓存 → 更高档缓存 → 缓存来源已关闭则丢弃 → verifyOnCacheHit（默认 true）
+      │             ↓ 请求档同档缓存（严格同档，不跨档命中）→ 过期/不可缓存直接丢弃 → 缓存来源已关闭则丢弃 → verifyOnCacheHit（默认 true）
       │             ↓ 失败缓存命中直接抛；truthfulQuality 命中历史 ceiling 时从 ceiling 档起跑
       │             ↓ buildSourceChain：active + 平台匹配 + 有链位 + maxQuality 足够 + computeEligibility 通过
       │             ↓ 按 chain[platform] 升序，再按健康分排序（无样本/冷启动保持 buildSourceChain 顺序，不分差或同分保持链序；v9.15 起无 verified 静态偏置）
@@ -101,7 +101,7 @@ App → lx.on(EVENT_NAMES.request)
       │             ↓ raceFirst：批大小 3、批间错峰 300ms；仅 ID+精确档直接结算；ID+降档/搜索源成功只写候选（ID+精确(3)>ID+降档(2)>搜索+精确(1)>搜索+降档(0)），仍有未完成主源时等 raceMatchWaitMs(600ms)，无剩余主源时立即结算最高候选
       │             ↓ 预算到期且已有候选 → 交付候选；否则抛 BUDGET_EXHAUSTED 并记录实际 budgetMs
       │             ↓ wrapExecute：冷却/熔断/限流检查（escapeProbe 应急探测跳过资格/熔断/dead，保留预览冷却/限流）→ handler.getUrl → validateUrl → 有损早拒/bitrate$0/$1 试听早拒 → isAudioPlayable
-      │             ↓             → verifyDelivery（verifyDelivery=true 时；1KB Range 读真实时长/字节）
+      │             ↓             → verifyDelivery（verifyDelivery=true 时；约 32KB / 32,767B Range 读真实时长/字节）
       │             ↓             时长比例 < verifyDurRatio 且差值 > verifyDurGapSec → PREVIEW_FRAGMENT
       │             ↓ 成功 → 按实交付档回填 quality → 写 successCache（按实际音质分槽）→ recordSuccess
       │             ↓ 失败 → admit({stage, attempts|probe|delivery|error.code}) → verdict + 代表码 + TTL

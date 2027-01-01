@@ -138,6 +138,43 @@ async function main() {
     check('C3', '过期缓存验真通过仍可兜底', !!(r3 && r3.url === r1.url), r3 && r3.err ? String(r3.err.code) : `type=${r3 && r3.type}`);
   }
 
+  // C4（v10.19.0 / SF-02 + F-11）：交付结果必须透出 expiresAt / verified / cacheable，
+  // App 才能按 min(档位 TTL, expiresAt-ts) 收敛缓存；跨平台缓存同样服从 expiresAt/cacheable。
+  {
+    resetCounts();
+    const m = fresh(Object.assign({}, BASE_CFG, { verifyOnCacheHit: false }), ['suyinKuwo']);
+    const expSec = Math.floor(Date.now() / 1000) + 600;
+    fetchFault = () => ({
+      statusCode: 200, headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ message: `音乐链接：https://cdn.test/audio.test/c4.mp3?expires=${expSec}\n歌名：晴天\n歌手：周杰伦\n时长：269.7` }),
+    });
+    probeFault = () => OK_AUDIO();
+    const song = { name: '晴天', singer: '周杰伦', duration: 269700, songmid: 'c4exp' };
+    const r1 = await m.getUrlWithFallback('kw', song, 'flac').catch(e => ({ err: e }));
+    check('C4a', '首次交付透出 expiresAt(epoch ms) / verified / cacheable',
+      !!r1 && r1.expiresAt === expSec * 1000 && r1.verified === true && r1.cacheable === true,
+      r1 && !r1.err ? `exp=${r1.expiresAt} verified=${r1.verified} cacheable=${r1.cacheable}` : String(r1 && r1.err));
+    const n1 = totalCalls();
+    const r2 = await m.getUrlWithFallback('kw', song, 'flac').catch(e => ({ err: e }));
+    check('C4b', '缓存命中保留 expiresAt 且仍标记已验证/可缓存',
+      !!r2 && r2.expiresAt === expSec * 1000 && r2.verified === true && r2.cacheable === true && totalCalls() === n1,
+      r2 && !r2.err ? `exp=${r2.expiresAt} calls=${totalCalls()}` : String(r2 && r2.err));
+    const frag = m.__debug.finalizeDelivery({ url: 'https://cdn.test/audio.test/frag.mp3', type: '128k', fragment: true }, 'kw');
+    check('C4c', '试听片段交付默认 cacheable=false', frag.cacheable === false && frag.verified === true, `cacheable=${frag.cacheable}`);
+    const unv = m.__debug.finalizeDelivery({ url: 'https://cdn.test/audio.test/unv.mp3', type: '128k', verified: false, cacheable: false }, 'kw');
+    check('C4d', '未验真交付保留 verified=false/cacheable=false', unv.verified === false && unv.cacheable === false, `verified=${unv.verified} cacheable=${unv.cacheable}`);
+    const cross = require('../../src/core/33-cross-cache.js');
+    const cs = { name: '跨缓存歌', singer: 'x', duration: 269700, songmid: 'c4cross' };
+    const now = Date.now();
+    cross.setCrossFallbackCached('kw', cs, '128k', { url: 'https://cdn.test/near.mp3', expiresAt: now + 20000, cacheable: true });
+    const near = cross.getCrossFallbackCached('kw', cs, '128k');
+    cross.setCrossFallbackCached('kw', cs, '320k', { url: 'https://cdn.test/no.mp3', cacheable: false, expiresAt: now + 600000 });
+    const noCache = cross.getCrossFallbackCached('kw', cs, '320k');
+    cross.setCrossFallbackCached('kw', cs, 'flac', { url: 'https://cdn.test/ok.mp3', cacheable: true, expiresAt: now + 600000 });
+    const okCross = cross.getCrossFallbackCached('kw', cs, 'flac');
+    check('C4e', '跨平台缓存拒绝临期(<30s)/cacheable=false 条目，正常条目命中', !near && !noCache && !!okCross, `near=${!!near} noCache=${!!noCache} ok=${!!okCross}`);
+  }
+
   const failed = res.filter(x => !x).length;
   console.log(`\n===== 播放缓存修复回归：${res.length - failed} 通过 / ${failed} 失败 =====`);
   return failed;

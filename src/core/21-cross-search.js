@@ -1,7 +1,7 @@
 // ============================================================
 // v9.0 业务层 · 21-cross-search（跨平台搜索候选（搜索、候选归一、跨平台择优））
 // ============================================================
-const { QQ_SEARCH_API, WY_SEARCH_API } = require("./10-vendors.js");
+const { crossSearchEndpoints } = require("../providers/generated.js");
 const { artistMatch, identityNormalize, normalizeDurationSec } = require("./09-match.js");
 const { httpRequestWithRetry, getMobileUserAgent } = require("./07-net.js");
 const { cfg } = require("./02-config.js");
@@ -17,7 +17,7 @@ async function crossSearchPlatform(platform, songInfo, cancelToken = null) {
   if (!query) return [];
   const timeout = cfg("crossPlatformSearchTimeoutMs", 3000);
   if (platform === "tx") {
-    const url = `${QQ_SEARCH_API}?w=${encodeURIComponent(query)}&format=json&n=10&p=1`;
+    const url = `${crossSearchEndpoints.tx}?w=${encodeURIComponent(query)}&format=json&n=10&p=1`;
     const res = await httpRequestWithRetry(url, {
       method: "GET",
       headers: { "Referer": "https://y.qq.com/", "User-Agent": getMobileUserAgent() },
@@ -29,7 +29,7 @@ async function crossSearchPlatform(platform, songInfo, cancelToken = null) {
     return list.map(normalizeQQCandidate).filter(Boolean);
   }
   if (platform === "wy") {
-    const url = `${WY_SEARCH_API}?s=${encodeURIComponent(query)}&type=1&limit=10&offset=0`;
+    const url = `${crossSearchEndpoints.wy}?s=${encodeURIComponent(query)}&type=1&limit=10&offset=0`;
     const res = await httpRequestWithRetry(url, {
       method: "GET",
       headers: { "Referer": "https://music.163.com/", "User-Agent": getMobileUserAgent() },

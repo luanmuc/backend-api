@@ -12,7 +12,7 @@
 
 | 事项 | 说明 |
 |---|---|
-| 当前版本 | **v10.18.0** 音质全流程修复（2027-01-01）：①成功缓存与 App 候选缓存**严格同档**，禁止低档缓存冒充高档；缓存验真 `realQ !== slotQ` 一律清条重取；过期缓存兜底仅同档且验真一致才交付；②竞速降档候选延迟结算——`ID+降档` 等待主源批次结束、`搜索+精确` 保留匹配窗口、`搜索+降档` 等待全部主源，慢速真无损（300ms 实测）不再被 10ms 降档候选抢跑；③未验真或缺少码率证据时 `qualityConfidence` 返回 `unknown`/`estimated`，不再冒充 `exact`，`admit` 对 `probe.unverified` 输出 `unknown` 且不写成功缓存；④新增 `test/audit/r165-quality-flow.js` **6/0**，`playback-cache-repair.js` 改为严格同档断言 **6/0**；契约 **19 登记源 / 19 上链 / 0 观察，默认开启 16**，端点 **37 条 / HostKeeper 27 规则**，产物 **572539 bytes** / 11890 行，产物内 `@version 10.18.0` |
+| 当前版本 | **v10.19.0** 音质全流程修复（2027-01-01）：①成功缓存与 App 候选缓存**严格同档**，禁止低档缓存冒充高档；缓存验真 `realQ !== slotQ` 一律清条重取；过期缓存兜底仅同档且验真一致才交付；②竞速降档候选延迟结算——`ID+降档` 等待主源批次结束、`搜索+精确` 保留匹配窗口、`搜索+降档` 等待全部主源，慢速真无损（300ms 实测）不再被 10ms 降档候选抢跑；③未验真或缺少码率证据时 `qualityConfidence` 返回 `unknown`/`estimated`，不再冒充 `exact`，`admit` 对 `probe.unverified` 输出 `unknown` 且不写成功缓存；④新增 `test/audit/r165-quality-flow.js` **6/0**，`playback-cache-repair.js` 改为严格同档断言 **6/0**；契约 **19 登记源 / 19 上链 / 0 观察，默认开启 16**，端点 **37 条 / HostKeeper 28 规则**，产物 **573982 bytes** / 11890 行，产物内 `@version 10.19.0` |
 | 支持平台 | 网易云(wy) / QQ(tx) / 酷我(kw) / 酷狗(kg) / 咪咕(mg) / Audius(au) |
 | 音质能力 | flac24bit / flac / 320k / 128k（按真实来源能力裁剪上报；FLAC 按 STREAMINFO 位深判 flac24bit） |
 | 集成方式 | App CI 用 GitHub Contents API 拉 `luanmuc/backend-api/contents/lx-source.js` |

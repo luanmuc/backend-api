@@ -66,6 +66,22 @@ module.exports = {
       }
     ]
   },
+  "qualityMap": {
+    "qishuiQs": {
+      "128k": "higher",
+      "320k": "highest"
+    },
+    "qishuiMolan": {
+      "128k": "Q08",
+      "320k": "Q06",
+      "flac": "Q02"
+    },
+    "qishuiMolanExpect": {
+      "128k": "higher",
+      "320k": "highest",
+      "flac": "lossless"
+    }
+  },
   "endpoints": [
     "https://yy.kxwa.top/lx/api/qs.php",
     "https://yy.kxwa.top/lx/api/",

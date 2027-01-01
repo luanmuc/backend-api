@@ -48,6 +48,16 @@ module.exports = {
       "duration": 269000
     }
   },
+  "qualityMap": {
+    "yunmgeKwLabel": {
+      "128k": "128kmp3",
+      "320k": "320kmp3",
+      "flac": "2000kflac"
+    }
+  },
+  "deliveryPolicy": {
+    "lossyUrlGuard": true
+  },
   "endpoints": [
     "https://api.yunmge.com/api/song_kuwo"
   ],

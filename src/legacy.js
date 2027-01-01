@@ -1,5 +1,5 @@
 /*!
- * @version 10.18.0 音质全流程修复：严格同档缓存 + 降档候选等真无损 + 未验真未知置信度
+ * @version 10.19.0 两轮审计收口：短原曲验真、缓存契约/取消闭环、manifest 数据化、质量证据与按缝拆层
  */
 
 // ============================================================
@@ -15,9 +15,9 @@ const { PROVIDER_LIFECYCLE } = require("./core/11-provider-meta.js");
 const { bindDep } = require("./core/06-binding.js");
 const { normalizeProbeSongPool, USER_CONFIG, cfg } = require("./core/02-config.js");
 const { publicConfig, applyConfigUpdate } = require("./core/40-config-admin.js");
-const { originalDurationSec, durationHints, verifyDelivery, qualityConfidenceOf, qualityFromDelivery, probeAudioDelivery, probeByHeaders } = require("./core/15-verify.js");
+const { originalDurationSec, durationHints, verifyDelivery, qualityConfidenceOf, qualityFromDelivery, canonicalQualityDescriptor, buildMatchEvidence, probeAudioDelivery, probeByHeaders } = require("./core/15-verify.js");
 const { nextHealthCheckDelay, QUALITY_FIRST, buildQualityChain } = require("./core/16-chain-misc.js");
-const { SOURCE_HANDLERS, provider, wyOuterGetUrl, helloworldKwGetUrl, changqingGetUrl, huibqGetUrl, qingliangTxGetUrl, providerQualitys, assertDeliverableUrl, isAudioPlayable, resolveColdStartTimeout, isHuibqFailMsg, trialMarkOf } = require("./core/25-handlers.js");
+const { SOURCE_HANDLERS, provider, wyOuterGetUrl, helloworldKwGetUrl, changqingGetUrl, qingliangTxGetUrl, providerQualitys, assertDeliverableUrl, isAudioPlayable, resolveColdStartTimeout, isHuibqFailMsg, trialMarkOf } = require("./core/25-handlers.js");
 const { toggleSource, clearSourceLedger, clearCrossFallbackCache, clearResolveDead, clearPlayDeadTrials, probeState, clearResolveDeadTrials, playDeadTrialAt, resolveDeadTrialAt } = require("./core/27-sources-admin.js");
 const { exportHealthState, HEALTH_QUALITIES, HEALTH_QUALITY_NUMBER_FIELDS, HEALTH_STATES, HEALTH_STATE_SOURCE_VERSION } = require("./core/28-health-export.js");
 const { suyinKuwoSearch, setDurationHint, boundedMapSet, MEMORY_MAP_MAX } = require("./core/29-search.js");
@@ -29,9 +29,6 @@ const { ERROR_CODES } = require("./core/02-error-codes.js");
 const { createCancelToken, canceledError, throwIfCanceled, raceWithCancel } = require("./core/04-cancel.js");
 const { ADMISSION_POLICY, normalizeErrCode, crossFallbackPolicy } = require("./core/05-verdict.js");
 const { validateProviderContracts, probeEngineCapabilities, KNOWN_COVERAGE_GAPS } = require("./core/12-provider-contract.js");
-const { suyinMiguGetUrl, buildSearchKeywords } = require("./core/30-suyin-extra.js");
-const { suyinQQGetUrl, getQQSongId } = require("./core/31-suyin-qq.js");
-const { suyin163GetUrl } = require("./core/32-suyin163.js");
 const { INFLIGHT_URL_MAX, buildInflightKey, sourceConfig } = require("./core/10-vendors.js");
 const { getLyricForPlatform, httpGet, getPicForPlatform } = require("./core/14-lyric.js");
 const { startHealthCheck, probeSchedule, hasActiveWork, runHealthCheck, inflightUrl, buildProbeConfig, tierShouldProbe, probeSingleSource, applyProbeResult, getHealthSnapshot, healthHistory, HEALTH_HISTORY_MAX, computeHealthScore, computeQualityHealthScore } = require("./core/17-health-check.js");
@@ -78,7 +75,7 @@ send(EVENT_NAMES.inited, {
 // `/豆包定制聚合音源\s+v(\S+)/` 取第一个匹配并与 @version 比对，App 内置升级正则同理。
 // 因此：①不能改成模板变量；②本注释也不要写出被该正则命中的完整串（否则注释先于 logInfo
 // 被匹配到，会报「版本串不同步」）。升版本时这里和 `src/00-header.js` 的 @version 一起改。
-logInfo(`豆包定制聚合音源 v10.18.0 已加载（19 登记 / 19 上链 / 0 观察，默认开启 16；cxzjaWy/yunmgeKw 可在 App 配置 token 后手动开启，qishuiFallback 默认关闭可在源管理手动开启）；Provider Contract + 生命周期治理 + 真取消；单文件构建），上报 ${Object.keys(SOURCE_CONFIG).length} 个音源（历史版本见 docs/CHANGELOG.md）`);
+logInfo(`豆包定制聚合音源 v10.19.0 已加载（${PROVIDER_CONTRACT.registered} 登记 / ${PROVIDER_CONTRACT.active} 上链 / ${PROVIDER_CONTRACT.probation} 观察，默认开启 16；cxzjaWy/yunmgeKw 可在 App 配置 token 后手动开启，qishuiFallback 默认关闭可在源管理手动开启）；Provider Contract + 生命周期治理 + 真取消；单文件构建），上报 ${Object.keys(SOURCE_CONFIG).length} 个平台配置 / ${PROVIDER_CONTRACT.registered} 个登记源（历史版本见 docs/CHANGELOG.md）`);
 
 // 启动健康探测（全自动自愈）
 startHealthCheck();
@@ -151,6 +148,8 @@ if (typeof module !== "undefined" && module.exports) {
       sniffAudioBytes,
       qualityFromDelivery,
       qualityConfidenceOf,
+      canonicalQualityDescriptor,
+      buildMatchEvidence,
       // L4：L0 形态归一 + 单一判定（纯函数，供 r-admission 断言）
       toBytes,
       kindOf,

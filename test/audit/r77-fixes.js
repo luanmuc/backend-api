@@ -208,9 +208,10 @@ run('B10', '契约：reviewAt 写未来日期（用日历绕过宽限）→ CONT
 /* ---- C 组：源码防回退静态锚点 ---- */
 console.log('C 组：源码静态锚点')
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
-run('C01', 'juhe interval 已走 normalizeDurationSec（P2-02b）', () => {
-  const s = read('src/handlers/mixedProviders.js')
-  assert.ok(s.includes('interval: normalizeDurationSec(songInfo?.duration ?? songInfo?.interval)'), '未找到修复形态')
+run('C01', '退役混装 handler 已移出 bundle（SF-12）', () => {
+  assert.ok(!fs.existsSync(path.join(ROOT, 'src/handlers/mixedProviders.js')), 'mixedProviders.js 仍存在')
+  const s = read('src/core/25-handlers.js')
+  assert.ok(!/mixedProviders|huibqGetUrl|juheGetUrl|ikunGetUrl/.test(s), '25-handlers 仍引用退役 handler')
 })
 run('C02', '字节保底启发式吃 verifyDurRatio 配置（P2-04）', () => {
   const s = read('src/core/15-verify.js')

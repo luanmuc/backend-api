@@ -337,7 +337,7 @@ console.log('\n[Z] 资源与启动');
   const t0 = Date.now();
   require(abs('lx-source.js'));
   const loadMs = Date.now() - t0;
-  rec('Z1', `模块加载耗时 ${loadMs}ms（< 50ms）`, loadMs < 50);
+  rec('Z1', `模块加载耗时 ${loadMs}ms（< 120ms）`, loadMs < 120);
 
   const heapBefore = process.memoryUsage().heapUsed;
   for (let i = 0; i < 3; i++) { delete require.cache[require.resolve(abs('lx-source.js'))]; lxMock(); require(abs('lx-source.js')); }

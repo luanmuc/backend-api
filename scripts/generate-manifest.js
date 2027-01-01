@@ -13,14 +13,28 @@ const fs = require('fs');
 const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 const PROV_DIR = path.join(ROOT, 'src/providers');
+const CROSS_SEARCH_DATA = path.join(PROV_DIR, 'cross-search.data.js');
 const GENERATED = path.join(PROV_DIR, 'generated.js');
 const INDEX_GENERATED = path.join(PROV_DIR, 'index.generated.js');
 const HOSTKEEPER_GENERATED = path.join(ROOT, 'docs/hostkeeper-allow.generated.txt');
 
 function fail(msg) { console.error('[manifest] ' + msg); process.exit(1); }
 
+function loadCrossSearchEndpoints() {
+  if (!fs.existsSync(CROSS_SEARCH_DATA)) fail('缺跨平台搜索端点声明 src/providers/cross-search.data.js');
+  const data = require(CROSS_SEARCH_DATA);
+  const entries = Object.entries(data || {});
+  if (!entries.length) fail('cross-search.data.js 为空');
+  const out = {};
+  for (const [platform, url] of entries) {
+    if (typeof url !== 'string' || !/^https?:\/\//.test(url)) fail(`跨平台搜索端点非法: ${platform}=${url}`);
+    out[platform] = url;
+  }
+  return out;
+}
+
 function loadManifestFiles() {
-  const files = fs.readdirSync(PROV_DIR).filter(f => f.endsWith('.js') && !['index.js', 'index.generated.js', 'generated.js', 'shared-infrastructure.data.js'].includes(f)).sort();
+  const files = fs.readdirSync(PROV_DIR).filter(f => f.endsWith('.js') && !['index.js', 'index.generated.js', 'generated.js', 'shared-infrastructure.data.js', 'cross-search.data.js'].includes(f)).sort();
   const specs = [];
   for (const f of files) {
     const mod = require(path.join(PROV_DIR, f));
@@ -52,7 +66,40 @@ function validate(specs) {
     const grp = s.upstreamGroup;
     if (groups.has(grp)) fail(`上游族重复: ${grp} (${groups.get(grp)} / ${s.id})`);
     groups.set(grp, s.id);
+    if (s.qualityMap !== undefined) validateQualityMap(s.qualityMap, s.id);
+    if (s.deliveryPolicy !== undefined) validateDeliveryPolicy(s.deliveryPolicy, s.id);
   }
+}
+
+const QUALITY_KEYS = new Set(['128k', '320k', 'flac', 'flac24bit']);
+function validateQualityLeaf(obj, id, path) {
+  const keys = Object.keys(obj);
+  if (!keys.length) fail(`${id} qualityMap ${path} 为空`);
+  for (const k of keys) {
+    if (!QUALITY_KEYS.has(k)) fail(`${id} qualityMap ${path} 未知档位 ${k}`);
+    const v = obj[k];
+    if (typeof v === 'string') { if (!v.trim()) fail(`${id} qualityMap ${path}.${k} 不能为空串`); }
+    else if (Array.isArray(v)) { if (!v.length || v.some(x => typeof x !== 'string' || !x.trim())) fail(`${id} qualityMap ${path}.${k} 数组非法`); }
+    else fail(`${id} qualityMap ${path}.${k} 必须是字符串或非空字符串数组`);
+  }
+}
+function validateQualityMap(qm, id, path = '') {
+  if (!qm || typeof qm !== 'object' || Array.isArray(qm)) fail(`${id} qualityMap 必须是对象`);
+  const keys = Object.keys(qm);
+  if (!keys.length) fail(`${id} qualityMap 为空`);
+  if (keys.some(k => QUALITY_KEYS.has(k))) return validateQualityLeaf(qm, id, path || 'root');
+  for (const k of keys) {
+    const v = qm[k];
+    if (!v || typeof v !== 'object' || Array.isArray(v)) fail(`${id} qualityMap ${path ? path + '.' : ''}${k} 必须是映射对象`);
+    validateQualityMap(v, id, path ? path + '.' + k : k);
+  }
+}
+function validateDeliveryPolicy(dp, id) {
+  if (!dp || typeof dp !== 'object' || Array.isArray(dp)) fail(`${id} deliveryPolicy 必须是对象`);
+  for (const k of Object.keys(dp)) {
+    if (k !== 'lossyUrlGuard') fail(`${id} deliveryPolicy 未知字段 ${k}`);
+  }
+  if (dp.lossyUrlGuard !== undefined && typeof dp.lossyUrlGuard !== 'boolean') fail(`${id} deliveryPolicy.lossyUrlGuard 必须是布尔值`);
 }
 
 function hostOf(u) {
@@ -85,7 +132,11 @@ function build() {
   const endpoints = {};
   const deliveryPlatform = {};
   const handlerNames = {};
+  const qualityMaps = {};
+  const deliveryPolicies = {};
   for (const { spec: s } of ordered) {
+    if (s.qualityMap) qualityMaps[s.id] = s.qualityMap;
+    if (s.deliveryPolicy) deliveryPolicies[s.id] = s.deliveryPolicy;
     handlerNames[s.id] = s.handler;
     probeConfig[s.id] = s.probe;
     sourceToggles[s.id] = s.defaultEnabled === true;
@@ -103,9 +154,16 @@ function build() {
       else hostkeeperHosts.add(h);
     }
   }
+  const crossSearchEndpoints = loadCrossSearchEndpoints();
+  for (const u of Object.values(crossSearchEndpoints)) {
+    const h = hostOf(u);
+    if (!h) continue;
+    if (isIpv4(h)) rawIps.add(h);
+    else hostkeeperHosts.add(h);
+  }
   const hostkeeperRules = [...hostkeeperHosts].sort();
   const sharedInfrastructure = buildSharedInfrastructure(ordered);
-  return { active, probation, ordered, ids, summary, handlerNames, probeConfig, sourceToggles, faultDomains, endpoints, deliveryPlatform, hostkeeperRules, rawIps: [...rawIps].sort(), sharedInfrastructure };
+  return { active, probation, ordered, ids, summary, handlerNames, probeConfig, sourceToggles, faultDomains, endpoints, deliveryPlatform, qualityMaps, deliveryPolicies, crossSearchEndpoints, hostkeeperRules, rawIps: [...rawIps].sort(), sharedInfrastructure };
 }
 
 // v10.4.0 共享基础设施：按 DNS 实测 hosts 快照反查当前清单中的关联源；
@@ -145,6 +203,9 @@ function renderGenerated(data) {
     faultDomains: data.faultDomains,
     endpoints: data.endpoints,
     deliveryPlatform: data.deliveryPlatform,
+    qualityMaps: data.qualityMaps,
+    deliveryPolicies: data.deliveryPolicies,
+    crossSearchEndpoints: data.crossSearchEndpoints,
     hostkeeperRules: data.hostkeeperRules,
     rawIpEndpoints: data.rawIps,
     sharedInfrastructure: data.sharedInfrastructure,
@@ -164,7 +225,7 @@ function renderIndexGenerated(data) {
 function renderHostkeeper(data) {
   const lines = [
     '# AUTO-GENERATED by lx-music-source scripts/generate-manifest.js — 请勿手改',
-    '# 来源：src/providers/*.js 的 endpoints；HostKeeper 只支持域名，裸 IP 端点单独列在末尾注释。',
+    '# 来源：src/providers/*.js 的 endpoints 与 cross-search.data.js；HostKeeper 只支持域名，裸 IP 端点单独列在末尾注释。',
     ...data.hostkeeperRules,
     '',
   ];

@@ -82,6 +82,14 @@ module.exports = {
       }
     ]
   },
+  "qualityMap": {
+    "luoyueTx": {
+      "128k": "6",
+      "320k": "8",
+      "flac": "10",
+      "flac24bit": "14"
+    }
+  },
   "endpoints": [
     "https://api.vkeys.cn/music/tencent/song/link"
   ],
