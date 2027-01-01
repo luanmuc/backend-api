@@ -20,15 +20,16 @@ function getCrossFallbackCached(platform, songInfo, quality) {
   if (!e) return null;
   if (Date.now() - e.ts > CROSS_FALLBACK_CACHE_TTL_MS) { crossFallbackCache.delete(key); return null; }
   // v10.19.0（SF-02）：跨平台缓存也必须服从交付结果的 expiresAt（提前 30s 失效）与 cacheable=false。
+  // v10.19.1：verified=false（验真未定论）只允许 App 短 TTL 接力，不得进 10 分钟源侧跨平台缓存。
   const result = e.result;
-  if (result && result.cacheable === false) { crossFallbackCache.delete(key); return null; }
+  if (result && (result.cacheable === false || result.verified === false)) { crossFallbackCache.delete(key); return null; }
   const exp = Number(result && result.expiresAt) || 0;
   if (exp > 0 && Date.now() >= exp - 30000) { crossFallbackCache.delete(key); return null; }
   return e;
 }
 
 function setCrossFallbackCached(platform, songInfo, quality, result) {
-  if (result && result.cacheable === false) return;
+  if (result && (result.cacheable === false || result.verified === false)) return;
   const exp = Number(result && result.expiresAt) || 0;
   if (exp > 0 && exp - Date.now() <= 30000) return;
   if (crossFallbackCache.size > CROSS_FALLBACK_CACHE_MAX) crossFallbackCache.clear();

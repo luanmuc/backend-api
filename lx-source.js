@@ -1,7 +1,7 @@
 /*!
  * @name 豆包定制[聚合音源]
- * @description v10.19.0 两轮审计收口：短原曲验真、缓存契约/取消闭环、manifest 数据化、质量证据与按缝拆层（19 登记源 / 19 上链 / 0 观察）
- * @version 10.19.0 两轮审计收口：短原曲验真、缓存契约/取消闭环、manifest 数据化、质量证据与按缝拆层
+ * @description v10.19.1 修复未验真交付缓存策略：App 短 TTL 预取接力，避免下一曲重复等待 1~3 秒（19 登记源 / 19 上链 / 0 观察）
+ * @version 10.19.1 未验真短缓存修复（下一曲预取接力）
  * @author 豆包定制
  */
 var __lxSourceBundle = (() => {
@@ -1019,7 +1019,7 @@ var __lxSourceBundle = (() => {
 
   var require_config = __commonJS({
     "src/core/02-config.js"(exports, module) {
-      var SOURCE_VERSION = true ? "10.19.0" : "10.19.0";
+      var SOURCE_VERSION = true ? "10.19.1" : "10.19.1";
       var DEFAULT_PROBE_SONG_POOL = ["\u6674\u5929", "\u6D77\u9614\u5929\u7A7A", "\u7A3B\u9999", "\u9752\u82B1\u74F7", "\u4E03\u91CC\u9999", "\u591C\u66F2", "\u540E\u6765", "\u5149\u5E74\u4E4B\u5916", "\u6F14\u5458", "\u5E73\u51E1\u4E4B\u8DEF", "\u6210\u90FD", "\u5C0F\u5E78\u8FD0"];
       function normalizeProbeSongPool(value) {
         if (!Array.isArray(value)) return null;
@@ -1978,7 +1978,7 @@ var __lxSourceBundle = (() => {
           return null;
         }
         const result = e.result;
-        if (result && result.cacheable === false) {
+        if (result && (result.cacheable === false || result.verified === false)) {
           crossFallbackCache.delete(key);
           return null;
         }
@@ -1990,7 +1990,7 @@ var __lxSourceBundle = (() => {
         return e;
       }
       function setCrossFallbackCached(platform, songInfo, quality, result) {
-        if (result && result.cacheable === false) return;
+        if (result && (result.cacheable === false || result.verified === false)) return;
         const exp = Number(result && result.expiresAt) || 0;
         if (exp > 0 && exp - Date.now() <= 3e4) return;
         if (crossFallbackCache.size > CROSS_FALLBACK_CACHE_MAX) crossFallbackCache.clear();
@@ -7545,7 +7545,7 @@ var __lxSourceBundle = (() => {
             } else {
             }
             if (cacheOk) {
-              return finalizeDelivery({ url: cached.url, type: tagQ, subSource: cached.source || "", subSourceName: ((_a = SOURCE_HANDLERS[cached.source]) == null ? void 0 : _a.name) || "", sourcePlatform: actualDeliveryPlatform(cached.source, cached.platform || platform), lowBitrate: cachedLow, qualityConfidence: cachedConf || "unknown", expiresAt: Number(cached.expiresAt) || 0, verified: !cacheUnverified && cached.verified !== false, cacheable: !cacheUnverified }, platform);
+              return finalizeDelivery({ url: cached.url, type: tagQ, subSource: cached.source || "", subSourceName: ((_a = SOURCE_HANDLERS[cached.source]) == null ? void 0 : _a.name) || "", sourcePlatform: actualDeliveryPlatform(cached.source, cached.platform || platform), lowBitrate: cachedLow, qualityConfidence: cachedConf || "unknown", expiresAt: Number(cached.expiresAt) || 0, verified: !cacheUnverified && cached.verified !== false, cacheable: true }, platform);
             }
           }
           successCache.delete(cacheKey);
@@ -7670,7 +7670,7 @@ var __lxSourceBundle = (() => {
             const truthConfidence = cfg("truthfulQuality", true) && getDeliveryConfidence(source, platform, songInfo, selectedQuality) || delMeta.qualityConfidence || "unknown";
             const writeKey = truthQ === reqQ ? cacheKey : buildCacheKey(platform, songInfo, truthQ);
             if (delMeta.unverified) {
-              logInfo(`[${platform}] ${(songInfo == null ? void 0 : songInfo.name) || ""} \u4EA4\u4ED8\u672A\u9A8C\u771F\uFF08\u63A2\u9488\u65E0\u7ED3\u8BBA\uFF09\uFF0C\u8DF3\u8FC7\u6210\u529F\u7F13\u5B58`);
+              logInfo(`[${platform}] ${(songInfo == null ? void 0 : songInfo.name) || ""} \u4EA4\u4ED8\u672A\u9A8C\u771F\uFF08\u63A2\u9488\u65E0\u7ED3\u8BBA\uFF09\uFF0C\u8DF3\u8FC7\u6E90\u4FA7\u6210\u529F\u7F13\u5B58\uFF08App \u4FA7\u4EC5\u77ED TTL \u7F13\u5B58\u4F9B\u4E0B\u4E00\u66F2\u9884\u53D6\u63A5\u529B\uFF09`);
             } else {
               setCachedUrl(writeKey, url, truthQ, source, actualDeliveryPlatform(source, platform), { lowBitrate, qualityConfidence: truthConfidence });
             }
@@ -7682,7 +7682,7 @@ var __lxSourceBundle = (() => {
               const reqFailCodes = details.filter((d) => String(d.quality || "").toLowerCase() === reqQ).map((d) => d.code);
               noteQualityCeiling(platform, songInfo, truthQ, qualityCeilingReasonForCodes(reqFailCodes), source || null);
             }
-            return finalizeDelivery({ url, type: truthQ, subSource: source || "", subSourceName: ((_b = SOURCE_HANDLERS[source]) == null ? void 0 : _b.name) || "", sourcePlatform: actualDeliveryPlatform(source, platform), qualityConfidence: truthConfidence, qualityCeilingApplied: ceilingApplied, lowBitrate, verified: !delMeta.unverified, cacheable: !delMeta.unverified }, platform);
+            return finalizeDelivery({ url, type: truthQ, subSource: source || "", subSourceName: ((_b = SOURCE_HANDLERS[source]) == null ? void 0 : _b.name) || "", sourcePlatform: actualDeliveryPlatform(source, platform), qualityConfidence: truthConfidence, qualityCeilingApplied: ceilingApplied, lowBitrate, verified: !delMeta.unverified, cacheable: true }, platform);
           } catch (e) {
             if (e && (e.canceled === true || e.code === ERROR_CODES.CANCELED)) throw e;
             noteAttempt(extractErrorCode(e), e && e.evidence || "strong");
@@ -11945,7 +11945,7 @@ var __lxSourceBundle = (() => {
         mediaEnvelope: 2,
         sources: SOURCE_CONFIG
       });
-      logInfo(`\u8C46\u5305\u5B9A\u5236\u805A\u5408\u97F3\u6E90 v10.19.0 \u5DF2\u52A0\u8F7D\uFF08${PROVIDER_CONTRACT.registered} \u767B\u8BB0 / ${PROVIDER_CONTRACT.active} \u4E0A\u94FE / ${PROVIDER_CONTRACT.probation} \u89C2\u5BDF\uFF0C\u9ED8\u8BA4\u5F00\u542F 16\uFF1BcxzjaWy/yunmgeKw \u53EF\u5728 App \u914D\u7F6E token \u540E\u624B\u52A8\u5F00\u542F\uFF0CqishuiFallback \u9ED8\u8BA4\u5173\u95ED\u53EF\u5728\u6E90\u7BA1\u7406\u624B\u52A8\u5F00\u542F\uFF09\uFF1BProvider Contract + \u751F\u547D\u5468\u671F\u6CBB\u7406 + \u771F\u53D6\u6D88\uFF1B\u5355\u6587\u4EF6\u6784\u5EFA\uFF09\uFF0C\u4E0A\u62A5 ${Object.keys(SOURCE_CONFIG).length} \u4E2A\u5E73\u53F0\u914D\u7F6E / ${PROVIDER_CONTRACT.registered} \u4E2A\u767B\u8BB0\u6E90\uFF08\u5386\u53F2\u7248\u672C\u89C1 docs/CHANGELOG.md\uFF09`);
+      logInfo(`\u8C46\u5305\u5B9A\u5236\u805A\u5408\u97F3\u6E90 v10.19.1 \u5DF2\u52A0\u8F7D\uFF08${PROVIDER_CONTRACT.registered} \u767B\u8BB0 / ${PROVIDER_CONTRACT.active} \u4E0A\u94FE / ${PROVIDER_CONTRACT.probation} \u89C2\u5BDF\uFF0C\u9ED8\u8BA4\u5F00\u542F 16\uFF1BcxzjaWy/yunmgeKw \u53EF\u5728 App \u914D\u7F6E token \u540E\u624B\u52A8\u5F00\u542F\uFF0CqishuiFallback \u9ED8\u8BA4\u5173\u95ED\u53EF\u5728\u6E90\u7BA1\u7406\u624B\u52A8\u5F00\u542F\uFF09\uFF1BProvider Contract + \u751F\u547D\u5468\u671F\u6CBB\u7406 + \u771F\u53D6\u6D88\uFF1B\u5355\u6587\u4EF6\u6784\u5EFA\uFF09\uFF0C\u4E0A\u62A5 ${Object.keys(SOURCE_CONFIG).length} \u4E2A\u5E73\u53F0\u914D\u7F6E / ${PROVIDER_CONTRACT.registered} \u4E2A\u767B\u8BB0\u6E90\uFF08\u5386\u53F2\u7248\u672C\u89C1 docs/CHANGELOG.md\uFF09`);
       startHealthCheck();
       if (typeof module !== "undefined" && module.exports) {
         module.exports = {

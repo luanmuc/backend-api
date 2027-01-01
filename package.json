@@ -1,11 +1,11 @@
 {
   "name": "lx-music-source",
-  "version": "10.19.0",
+  "version": "10.19.1",
   "engines": {
     "node": ">= 18"
   },
   "private": true,
-  "description": "豆包定制聚合音源：19 登记源 / 19 上链 / 0 观察，v10.19.0（两轮审计收口：短原曲验真、跨仓缓存契约、外部取消闭环与单飞 trace、manifest 质量映射数据化、质量/匹配证据与按缝拆层）",
+  "description": "豆包定制聚合音源：19 登记源 / 19 上链 / 0 观察，v10.19.1（未验真短缓存回归修复：下一曲预取接力恢复、跨平台缓存拒未验真）",
   "scripts": {
     "build": "node scripts/build-source.js",
     "verify:bundle": "node scripts/verify-bundle.js",

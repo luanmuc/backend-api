@@ -161,8 +161,8 @@ async function main() {
       r2 && !r2.err ? `exp=${r2.expiresAt} calls=${totalCalls()}` : String(r2 && r2.err));
     const frag = m.__debug.finalizeDelivery({ url: 'https://cdn.test/audio.test/frag.mp3', type: '128k', fragment: true }, 'kw');
     check('C4c', '试听片段交付默认 cacheable=false', frag.cacheable === false && frag.verified === true, `cacheable=${frag.cacheable}`);
-    const unv = m.__debug.finalizeDelivery({ url: 'https://cdn.test/audio.test/unv.mp3', type: '128k', verified: false, cacheable: false }, 'kw');
-    check('C4d', '未验真交付保留 verified=false/cacheable=false', unv.verified === false && unv.cacheable === false, `verified=${unv.verified} cacheable=${unv.cacheable}`);
+    const unv = m.__debug.finalizeDelivery({ url: 'https://cdn.test/audio.test/unv.mp3', type: '128k', verified: false }, 'kw');
+    check('C4d', '未验真交付 verified=false 但 cacheable=true（App 短 TTL 接力）', unv.verified === false && unv.cacheable === true, `verified=${unv.verified} cacheable=${unv.cacheable}`);
     const cross = require('../../src/core/33-cross-cache.js');
     const cs = { name: '跨缓存歌', singer: 'x', duration: 269700, songmid: 'c4cross' };
     const now = Date.now();
@@ -172,7 +172,27 @@ async function main() {
     const noCache = cross.getCrossFallbackCached('kw', cs, '320k');
     cross.setCrossFallbackCached('kw', cs, 'flac', { url: 'https://cdn.test/ok.mp3', cacheable: true, expiresAt: now + 600000 });
     const okCross = cross.getCrossFallbackCached('kw', cs, 'flac');
-    check('C4e', '跨平台缓存拒绝临期(<30s)/cacheable=false 条目，正常条目命中', !near && !noCache && !!okCross, `near=${!!near} noCache=${!!noCache} ok=${!!okCross}`);
+    cross.setCrossFallbackCached('kw', cs, 'flac24bit', { url: 'https://cdn.test/unv.mp3', verified: false, cacheable: true, expiresAt: now + 600000 });
+    const unvCross = cross.getCrossFallbackCached('kw', cs, 'flac24bit');
+    check('C4e', '跨平台缓存拒绝临期(<30s)/cacheable=false/verified=false 条目，正常条目命中', !near && !noCache && !unvCross && !!okCross, `near=${!!near} noCache=${!!noCache} unv=${!!unvCross} ok=${!!okCross}`);
+  }
+
+  // C4f（v10.19.1）：真实链路的未验真交付保持 verified=false + cacheable=true（源侧不写长缓存，App 短 TTL 预取接力）。
+  {
+    resetCounts();
+    const m = fresh(Object.assign({}, BASE_CFG, { verifyOnCacheHit: false, verifyTimeoutMs: 20, verifyRetryTimeoutMs: 20 }), ['suyinKuwo']);
+    fetchFault = okJSON('c4f');
+    let c4fProbeCalls = 0;
+    // 首次探测给 handler 的可播预检放行；随后验真探针超时无结论 → 交付 unverified
+    probeFault = () => (++c4fProbeCalls <= 1 ? OK_AUDIO() : { error: 'timeout' });
+    const song = { name: '晴天', singer: '周杰伦', duration: 269700, songmid: 'c4unv' };
+    const r = await m.getUrlWithFallback('kw', song, '128k').catch(e => ({ err: e }));
+    check('C4f', '未验真链路交付 verified=false/cacheable=true 且源侧不写成功缓存',
+      !!(r && r.url) && r.verified === false && r.cacheable === true && r.qualityConfidence === 'unknown',
+      r && !r.err ? `verified=${r.verified} cacheable=${r.cacheable} conf=${r.qualityConfidence}` : String(r && r.err));
+    const n1 = totalCalls();
+    await m.getUrlWithFallback('kw', song, '128k').catch(() => null);
+    check('C4g', '未验真交付不写源侧 6h 成功缓存（再次请求重新外呼）', totalCalls() > n1, `calls ${n1}→${totalCalls()}`);
   }
 
   const failed = res.filter(x => !x).length;

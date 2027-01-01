@@ -9,9 +9,9 @@
 历史快照 `e9a2259`（v8.16.1 时期）。**当前工作区的版本号 / 行数 / 字节数一律以机器口径为准**（`README.md`「当前版本」行、`docs/AUDIT_MATRIX.md` 的 `lx-source.js` 行、`docs/TESTING.md` 的入口清单，均由 `scripts/docs-audit.js` 自动对齐）；本行不再手写具体版本，避免每次发版后成为一条固定漂移（R78 修：此前手写 v9.1.2 / 7,101 行 / package 9.1.1 已落后 5 个版本）。产物 `@version` 与真实行数以 `lx-source.js` 文件头注释为准
 
 > 复核说明（2026-11-19）：`src/core/` 33 个模块的逐文件结论已由占位符补为实测结论（职责 + 导出面 + 已知缺陷编号）；文件数/总行数按当前 HEAD 实测刷新。
-文件数：**278**（口径：211 个 tracked 文件，其中 `docs/health-daily/` 27 个按「整目录 1 单位」登记，见 `scripts/docs-audit.js` 的 `AUTO_GEN_DIRS`）　总行数：**99715**（`git -c core.quotepath=false ls-files` + `wc -l` 实测）
+文件数：**278**（口径：211 个 tracked 文件，其中 `docs/health-daily/` 27 个按「整目录 1 单位」登记，见 `scripts/docs-audit.js` 的 `AUTO_GEN_DIRS`）　总行数：**99751**（`git -c core.quotepath=false ls-files` + `wc -l` 实测）
 
-> 台账 HEAD `303fd60`（v10.19.0）：R83 提交前远端自动文档巡检的锚点；此后每次提交 HEAD 前进 1 条，lag≤20 由规则 18 判为同步（不再因审计改写台账反复产生待提交改动）。
+> 台账 HEAD `268f290`（v10.19.1）：R83 提交前远端自动文档巡检的锚点；此后每次提交 HEAD 前进 1 条，lag≤20 由规则 18 判为同步（不再因审计改写台账反复产生待提交改动）。
 
 ## 一、先说三个硬阻塞（比数字过期严重）
 
@@ -64,13 +64,13 @@
 | `docs/ARCHIVE_OLD_TAGS.md` | 138 | 归档 | 旧 tag 表（v11.11→v29.x）；「旧 tag 已全部删除」未核远端 |
 | `docs/archive/AUDIT_HISTORY.md` | 1441 | 归档合集 | v9~第五轮历史计划原文，只读 |
 | `docs/AUDIT_MATRIX.md` | 356 | 全文 | 67 行 vs 75 文件 → 漏 8 个；行数全过期（3185/1111/838/174…）；自称「未覆盖 0」已不成立 |
-| `docs/AUDIT_PLAN_v10.md` | 391 | 全文 | v11 重构版：26 域总表 + §2b 定制明细 + §3 音质政策 + §4 跨仓联动 + §6 缺口 G2~G9/QP-L1~3 + §7 已知取舍 + §9 v9 承接矩阵 |
+| `docs/AUDIT_PLAN_v10.md` | 393 | 全文 | v11 重构版：26 域总表 + §2b 定制明细 + §3 音质政策 + §4 跨仓联动 + §6 缺口 G2~G9/QP-L1~3 + §7 已知取舍 + §9 v9 承接矩阵 |
 | `docs/AUDIT_RESULTS.md` | 2019 | 全文 | D-01~D-39 总账 + §0~§26.13；历史段落数字按规则冻结（写的是当时事实）；U 组「.js 数」已校正为 31 |
-| `docs/CHANGELOG.md` | 1186 | 全文 | 版本摘要，末条到 v8.11.1；无派生数字 |
-| `docs/DEV_GUIDE.md` | 692 | 全文 | §二行段已到 3357（与 ARCHITECTURE 冲突）；§11.1 面板表 14 行缺 `memoryMapMax`；L371 92/55 自相矛盾；L3 仍写 v8.10.12 |
+| `docs/CHANGELOG.md` | 1194 | 全文 | 版本摘要，末条到 v8.11.1；无派生数字 |
+| `docs/DEV_GUIDE.md` | 693 | 全文 | §二行段已到 3357（与 ARCHITECTURE 冲突）；§11.1 面板表 14 行缺 `memoryMapMax`；L371 92/55 自相矛盾；L3 仍写 v8.10.12 |
 | `docs/DOC_SEMANTIC_CHECKLIST.md` | 36 | 全文 | 机审不了的语义项；「17 条规则」实 14 |
 | `docs/INTERFACE_CHANGE_PLAYBOOK.md` | 62 | 全文 | 跨仓改接口 7 步；与当前 action 面一致 |
-| `docs/ITERATION_ROADMAP.md` | 328 | 全文 | 三层目标；**32 断言/49 文件/897→430/白名单 14/趋势 60 条 全过期**；3 条 `[ ] 待开发`（服务器）/ 2 条触发式未闭环 |
+| `docs/ITERATION_ROADMAP.md` | 329 | 全文 | 三层目标；**32 断言/49 文件/897→430/白名单 14/趋势 60 条 全过期**；3 条 `[ ] 待开发`（服务器）/ 2 条触发式未闭环 |
 | `docs/archive/PROGRESS_round5.md` | 58 | 全文 | 第五轮进度记录；数字停在 82 通过（现 92） |
 | `docs/README.md` | 72 | 全文 | 文档地图；「5 个测试入口」实 14；「D-01~D-26」已到 D-39 |
 | `docs/SCRIPTS.md` | 108 | 全文 | 14 脚本 + 3 hook；「17 条规则」实 14；行数 235/110 实 236/111；prepare-commit-msg 的 exit 1 描述属 commit-msg |
@@ -81,7 +81,7 @@
 | `docs/archive/QUALITY_POLICY_OPTIMIZATION_PLAN.md` | 266 | 归档 | 音质策略方案；P0/P1 与 K08/K07 已落地，K07 的 App 入口仍 P2；2026-11-20 归档 |
 | `docs/archive/音源架构执行全过程-2026-11-12.md` | 143 | 归档 | v8.6~v8.13 架构阶段纪要；随 v8.13.0 收口，2026-11-20 归档 |
 | `docs/archive/AUDIT_REPORT-2026-11-07.md` | 295 | 归档 | 15 项修复 + §10.2 仍未做（L4 真网络 / F-12 第二方案 / 面板 raceBudgetMs 说明） |
-| `docs/STRESS_PLAN.md` | 193 | 当前态 | 压测唯一入口（v2 重构版，§6 负载设计 + §7 方法论承接） |
+| `docs/STRESS_PLAN.md` | 194 | 当前态 | 压测唯一入口（v2 重构版，§6 负载设计 + §7 方法论承接） |
 | `docs/candidate-status.md` | 8 | 生成 | hyw 已恢复 / huanyin 需人工；依赖 recheck 是否真跑 |
 | `docs/health-daily/` | 17266 | 生成 | 整目录（每日 CI 自动生成，90 天滚动清理；当前 23 份已逐字读完） |
 | `docs/probe-history.jsonl` | 3249 | 生成 | 664 条全可解析；10-28→11-08；25 distinct url（registry 20）；11-08 单日 215 条异常 |
@@ -349,7 +349,7 @@
 | `src/core/36-runtime-state.js` | 95 | 逐行 | v9.12.0 运行态单一持有：probeState/半开试探/片段与交付旁路/限速窗口/冷启动暖机/boundedMapSet/MEMORY_MAP_MAX 及 clear* 清理函数 |
 | `src/core/37-health-constants.js` | 23 | 逐行 | v9.12.0 健康常量叶子模块：HEALTH_STATES/HEALTH_QUALITIES/HEALTH_STATE_VERSION/HEALTH_QUALITY_NUMBER_FIELDS |
 | `src/core/41-source-config.js` | 38 | 逐行 | v9.12.0 sourceConfig 组装：BASE_ACTIONS 12 项 + 平台 lyric/pic 能力裁剪 + qualitys/fallbackOwner，保持 10-vendors 单例引用 |
-| `src/core/41-delivery.js` | 48 | 逐行 | v10.19.0 从 22-chain 拆出的交付收尾：`actualDeliveryPlatform`/`DELIVERY_PLATFORM_OVERRIDE`/`finalizeDelivery`（expiresAt/verified/cacheable 缓存契约字段）；22-chain 兼容 re-export |
+| `src/core/41-delivery.js` | 50 | 逐行 | v10.19.0 从 22-chain 拆出的交付收尾：`actualDeliveryPlatform`/`DELIVERY_PLATFORM_OVERRIDE`/`finalizeDelivery`（expiresAt/verified/cacheable 缓存契约字段）；22-chain 兼容 re-export |
 | `src/core/42-action-router.js` | 276 | 逐行 | v9.12.0 14-action handleRequest 分发（从 legacy 原样迁出）：config 热更新/trend/healthEvents/export/restore/forceQualityProbe/reportPlayback/lyric/pic 等 |
 | `src/core/27-sources-admin.js` | 110 | 逐行 | 源开关与账本清理：`toggleSource`、`clearSourceLedger`/`clearCrossFallbackCache`/`clearResolveDead`/`clearPlayDeadTrials`、`clearTrialKeys`（R-05 裸键 + 历史前缀双删）、`probeState`/`playDeadTrialAt` |
 | `src/core/28-health-export.js` | 104 | 逐行 | 健康状态导出：`exportHealthState`（只导出/恢复 v2，`HEALTH_STATE_VERSION=2`）、`HEALTH_STATE_SOURCE_VERSION`（8.16.4）、`HEALTH_QUALITIES`/`HEALTH_STATES` 枚举、`collectHealthControls`；**v8.16.4 起 `byQuality[q].breaker` 与 `playDead.quality` 入快照（B02-001）** |
@@ -357,7 +357,7 @@
 | `src/core/30-suyin-extra.js` | 27 | 逐行 | 溯音补充线路：`suyinMiguGetUrl`（咪咕）、`buildSearchKeywords`（搜索词构造，多词组合） |
 | `src/core/31-suyin-qq.js` | 16 | 逐行 | 溯音 QQ 线路：`suyinQQGetUrl`/`getQQSongId`（songId 解析）、`qualityToSuyinQQ`（音质映射 `QUALITY_TO_X`）、`SUYIN_QQ_KEY`/`SUYIN_QQ_API` |
 | `src/core/32-suyin163.js` | 28 | 逐行 | 溯音163 取链适配（从 legacy.js 消化迁出）：`suyin163GetUrl` 兼容 `data[]`/`data.items[]`/`data{url}` 三形态，13-chain-helpers 直接 import |
-| `src/core/33-cross-cache.js` | 66 | 逐行 | 跨平台兜底缓存：`CROSS_FALLBACK_CACHE_MAX`/`TTL`、`crossCacheKey`、`get`/`set`/`deleteCrossFallbackCached`；**超容量整表 `clear()` 而非 LRU（B02-004）** |
+| `src/core/33-cross-cache.js` | 67 | 逐行 | 跨平台兜底缓存：`CROSS_FALLBACK_CACHE_MAX`/`TTL`、`crossCacheKey`、`get`/`set`/`deleteCrossFallbackCached`；**超容量整表 `clear()` 而非 LRU（B02-004）** |
 | `src/core/34-breaker-state.js` | 59 | 逐行 | 熔断计数/播放摘除/解析摘除/音质短路：`breakerMap`、`playDeadStreak` + `playDeadQuality`（v8.16.4 档位归因）、`playDeadDeadline`、`resolveDeadStreak`/`resolveDeadDeadline`、`qualitySkipProbeAt`/`qualityShortCircuitKey`/`forceQualityProbe`；状态对象必须保持同一引用 |
 | `src/core/35-source-switch.js` | 56 | 逐行 | 源开关三态：`SOURCE_TOGGLES` 默认表、`userEnabled`/`autoOff`（+`autoOffReason`/`autoOffAt`）/`manualOff`/`effectiveEnabled`/`runtimeToggles`；状态对象必须保持同一引用（写时其它模块立即可见）；**退役源仍写在册文档（B01-005）** |
 | `src/core/40-config-admin.js` | 151 | 逐行 | v9.11.0 配置热更新白名单/上下限/脱敏：ALLOWED_KEYS/BOOL/ZERO/PARAM_LIMITS、publicConfig、applyConfigUpdate（纯函数式写 USER_CONFIG，日志/事件/清缓存副作用留 legacy） |
@@ -408,5 +408,5 @@
 | `test/audit/v1015-mechanisms.js` | 252 | 逐行 | V1015 M1~M9（含 M6b）机制吸收回归：降档候选延迟结算 / 全冷却应急探测 / 酷我 bitrate$0/$1 试听早拒 |
 | `test/audit/v1016-mechanisms.js` | 210 | 逐行 | V1016 N1~N12 机制吸收回归：体积—时长/期望体积一致性校验 / 加密容器与精确试听早拒 / URL 过期感知缓存 TTL / 精确试听词根 |
 | `test/audit/v1017-sources.js` | 199 | 逐行 | V1017 V1~V8 吸收回归：长青海棠 kg 三档/主备切换/换源错歌拒绝 + 咪咕 H5 v2.4 加密响应 128k 兜底/高音质不走 H5/坏响应拒绝 + URL 转义清洗与限定 CDN HTTPS + 统一 validateUrl |
-| `test/audit/playback-cache-repair.js` | 185 | 逐行 | C1a~C1d/C2/C3 严格同档缓存回归：跨档不得命中并重取 / 缓存验真偏低或偏高清条 / 同档验真一致交付 / 过期缓存验真不合格丢弃 / 同档验真通过兜底 |
+| `test/audit/playback-cache-repair.js` | 205 | 逐行 | C1a~C1d/C2/C3 严格同档缓存回归：跨档不得命中并重取 / 缓存验真偏低或偏高清条 / 同档验真一致交付 / 过期缓存验真不合格丢弃 / 同档验真通过兜底 |
 | `test/audit/r165-quality-flow.js` | 152 | 逐行 | R165 R165-1~R165-6 音质全流程回归：慢速真无损不被降档候选抢跑 / 分批精确源等待 / 搜索降档不抢跑 / 置信度判据 / `admit(unverified)` 输出 unknown / 端到端未验真不写缓存 |

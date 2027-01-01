@@ -183,7 +183,7 @@ async function getUrlWithFallback(platform, songInfo, quality, cancelToken = nul
         // 注意：这里**不写缓存**（M14：缓存写入只允许唯一入口、且必须在验真之后）。
       }
       if (cacheOk) {
-        return finalizeDelivery({ url: cached.url, type: tagQ, subSource: cached.source || "", subSourceName: SOURCE_HANDLERS[cached.source]?.name || "", sourcePlatform: actualDeliveryPlatform(cached.source, cached.platform || platform), lowBitrate: cachedLow, qualityConfidence: cachedConf || "unknown", expiresAt: Number(cached.expiresAt) || 0, verified: !cacheUnverified && cached.verified !== false, cacheable: !cacheUnverified }, platform);
+        return finalizeDelivery({ url: cached.url, type: tagQ, subSource: cached.source || "", subSourceName: SOURCE_HANDLERS[cached.source]?.name || "", sourcePlatform: actualDeliveryPlatform(cached.source, cached.platform || platform), lowBitrate: cachedLow, qualityConfidence: cachedConf || "unknown", expiresAt: Number(cached.expiresAt) || 0, verified: !cacheUnverified && cached.verified !== false, cacheable: true }, platform);
       }
     }
     successCache.delete(cacheKey);
@@ -366,7 +366,7 @@ async function getUrlWithFallback(platform, songInfo, quality, cancelToken = nul
       // v9.9.1：探针始终没定论的交付（unverified）不许进 6h 成功缓存——实测念心酷我 lx 链
       // 会间歇返回 12 秒片段，旧实现把「放行但没验过」的 URL 缓存 6 小时，片段会被反复复用。
       if (delMeta.unverified) {
-        logInfo(`[${platform}] ${songInfo?.name || ""} 交付未验真（探针无结论），跳过成功缓存`);
+        logInfo(`[${platform}] ${songInfo?.name || ""} 交付未验真（探针无结论），跳过源侧成功缓存（App 侧仅短 TTL 缓存供下一曲预取接力）`);
       } else {
         setCachedUrl(writeKey, url, truthQ, source, actualDeliveryPlatform(source, platform), { lowBitrate, qualityConfidence: truthConfidence }); // v1.0：记录实际音质；v6.0：同存实际子源；v8.12：同存实际平台；v9.8：附加交付元数据
       }
@@ -383,7 +383,7 @@ async function getUrlWithFallback(platform, songInfo, quality, cancelToken = nul
         const reqFailCodes = details.filter(d => String(d.quality || "").toLowerCase() === reqQ).map(d => d.code);
         noteQualityCeiling(platform, songInfo, truthQ, qualityCeilingReasonForCodes(reqFailCodes), source || null);
       }
-      return finalizeDelivery({ url, type: truthQ, subSource: source || "", subSourceName: SOURCE_HANDLERS[source]?.name || "", sourcePlatform: actualDeliveryPlatform(source, platform), qualityConfidence: truthConfidence, qualityCeilingApplied: ceilingApplied, lowBitrate, verified: !delMeta.unverified, cacheable: !delMeta.unverified }, platform);
+      return finalizeDelivery({ url, type: truthQ, subSource: source || "", subSourceName: SOURCE_HANDLERS[source]?.name || "", sourcePlatform: actualDeliveryPlatform(source, platform), qualityConfidence: truthConfidence, qualityCeilingApplied: ceilingApplied, lowBitrate, verified: !delMeta.unverified, cacheable: true }, platform);
     } catch (e) {
       if (e && (e.canceled === true || e.code === ERROR_CODES.CANCELED)) throw e;
       noteAttempt(extractErrorCode(e), (e && e.evidence) || "strong"); // L4：收集 attempt，末尾统一裁决

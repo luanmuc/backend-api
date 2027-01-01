@@ -29,10 +29,10 @@
 | `docs/AGENTS.md` | 207 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
 | `docs/ARCHIVE_OLD_TAGS.md` | 138 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
 | `docs/AUDIT_RESULTS.md` | 2019 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
-| `docs/DEV_GUIDE.md` | 692 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
+| `docs/DEV_GUIDE.md` | 693 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
 | `docs/DOC_SEMANTIC_CHECKLIST.md` | 36 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
 | `docs/INTERFACE_CHANGE_PLAYBOOK.md` | 62 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
-| `docs/ITERATION_ROADMAP.md` | 328 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
+| `docs/ITERATION_ROADMAP.md` | 329 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
 | `docs/SOURCE_AUDIT.md` | 136 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
 | `docs/archive/AUDIT_PROGRESS-2026-11-07.md` | 82 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
 | `docs/archive/AUDIT_REPORT-2026-11-05.md` | 146 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
@@ -104,7 +104,7 @@
 | `docs/README.md` | 72 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
 | `docs/SCRIPTS.md` | 108 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
 | `docs/TESTING.md` | 255 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
-| `docs/CHANGELOG.md` | 1186 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
+| `docs/CHANGELOG.md` | 1194 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
 | `docs/archive/AUDIT_HISTORY.md` | 1441 | .md | ✓ | ✓ | — | — | — | — | — | 归档合集 |
 | `docs/AUDIT_MATRIX.md` | 356 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1/V6~V8 |
 | `test/audit/f-repo.js` | 521 | .js | ✓ | — | ✓ | ✓ | ✓ | — | ✓ | U1/W1/Y1/H a~e/X |
@@ -114,9 +114,9 @@
 | `docs/reports/v8.11.1-第五轮审计结算.md` | 122 | .md | ✓ | ✓ | — | — | — | — | — | 五轮结算 |
 | `test/mutation/run.js` | 323 | .js | ✓ | — | ✓ | ✓ | ✓ | — | ✓ | MU1~MU22（变异测试） |
 | `.gitignore` | 8 | 其他 | ✓ | — | — | — | — | — | — | U13 编码扫描（本轮登记） |
-| `docs/AUDIT_PLAN_v10.md` | 391 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1~V8（本轮登记） |
+| `docs/AUDIT_PLAN_v10.md` | 393 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1~V8（本轮登记） |
 | `docs/archive/PROGRESS_round5.md` | 58 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1~V8（本轮登记） |
-| `docs/STRESS_PLAN.md` | 193 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1（本轮登记） |
+| `docs/STRESS_PLAN.md` | 194 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1（本轮登记） |
 | `docs/reports/v8.11.1-第六轮缺口审计.md` | 480 | .md | ✓ | ✓ | — | — | — | — | — | U2~U6/V1（本轮登记） |
 | `docs/reports/R76-音源全量通读-2026-11-23.md` | 86 | .md | ✓ | ✓ | — | — | — | — | — | R76 产物 7375 行通读定案（P1×2/P2×6，复现 6/4） |
 | `docs/reports/候选接入评审-2026-11-15.md` | 97 | .md | ✓ | ✓ | — | — | — | — | — | R40 生态候选（qingliang tx 5/5 全曲） |
@@ -158,7 +158,7 @@
 ## 汇总
 
 - 文件总数：**278**（`git ls-files` 实测；四轮新增 g-meta + round1~4，五轮新增 round5 + test/mutation/run.js + 第五轮结算报告）
-- 总行数：**99715**（`git ls-files | xargs wc -l` 实测，随改动自动变化）
+- 总行数：**99751**（`git ls-files | xargs wc -l` 实测，随改动自动变化）
 - U：**65/65** 文件全覆盖（U 组逐个 `node --check` / 编码 / 待办 / 密钥 / 调试残留）
 - V/W/X/Y/Z：对应组断言条数（V1~V8 / W1~W9 / X1~X9 / Y1~Y6 / Z1~Z5），不按文件重复计数
 | `docs/SOURCE_CAPABILITY.md` | 300 | .md | ✓ | ✓ | — | — | ✓ | ✓ | — | 13 源逐档实测矩阵（U2~U6/V2/Y1~Y6/Z3） |
@@ -292,7 +292,7 @@
 | `test/audit/v103-sources.js` | 162 | .js | ✓ | ✓ | ✓ | — | ✓ | ✓ | ✓ | v10.3.0 酷我补源 5/0：yunmgeKw 规格/kw 链尾/三档选链与 flac 过滤/song_id·歌名·歌手·时长拒绝/511·429 RATE_LIMIT/守卫 |
 | `src/core/37-health-constants.js` | 23 | .js | ✓ | — | — | — | — | — | — | v9.12.0 `HEALTH_*` 健康常量叶子模块（避免 18→28→22 环） |
 | `src/core/41-source-config.js` | 38 | .js | ✓ | — | — | — | — | — | — | v9.12.0 `sourceConfig` 组装（`sourceConfig`/`buildSourceConfig`/`actionsForPlatform`，保持 10-vendors 单例引用） |
-| `src/core/41-delivery.js` | 48 | .js | ✓ | — | ✓ | — | — | — | ✓ | v10.19.0 从 22-chain 拆出交付收尾：expiresAt/verified/cacheable 缓存契约；playback-cache-repair C4 |
+| `src/core/41-delivery.js` | 50 | .js | ✓ | — | ✓ | — | — | — | ✓ | v10.19.0 从 22-chain 拆出交付收尾：expiresAt/verified/cacheable 缓存契约；playback-cache-repair C4 |
 | `src/core/42-action-router.js` | 276 | .js | ✓ | — | — | — | — | — | — | v9.12.0 14-action `handleRequest` 分发（从 legacy 抽离；含 musicUrl/health/toggle/probe/probeSource/config/trend/healthEvents/exportHealthState/restoreHealthState/forceQualityProbe/reportPlayback/lyric/pic） |
 | `src/core/27-sources-admin.js` | 110 | .js | ✓ | — | — | — | — | — | — | U1~U13 |
 | `src/core/28-health-export.js` | 104 | .js | ✓ | — | — | — | — | — | — | U1~U13 |
@@ -300,7 +300,7 @@
 | `src/core/30-suyin-extra.js` | 27 | .js | ✓ | — | — | — | — | — | — | U1~U13 |
 | `src/core/31-suyin-qq.js` | 16 | .js | ✓ | — | — | — | — | — | — | U1~U13 |
 | `src/core/32-suyin163.js` | 28 | .js | ✓ | — | — | — | — | — | — | U1~U13 |
-| `src/core/33-cross-cache.js` | 66 | .js | ✓ | — | — | — | — | — | — | U1~U13 |
+| `src/core/33-cross-cache.js` | 67 | .js | ✓ | — | — | — | — | — | — | U1~U13 |
 | `src/core/34-breaker-state.js` | 59 | .js | ✓ | — | — | — | — | — | — | U1~U13 |
 | `src/core/35-source-switch.js` | 56 | .js | ✓ | — | — | — | — | — | — | U1~U13 |
 | `src/core/40-config-admin.js` | 151 | .js | ✓ | — | — | — | — | — | — | v9.11.0 配置热更新白名单/上下限校验/脱敏视图（从 legacy config action 迁出：publicConfig/applyConfigUpdate） |
@@ -352,5 +352,5 @@ node --expose-gc test/stress-test.js   # 12 断言
 | `test/audit/v1015-mechanisms.js` | 252 | .js | ✓ | — | — | ✓ | — | — | ✓ | V1015 M1~M9（含 M6b）机制吸收回归：降档候选延迟结算 / 全冷却应急探测 / 酷我 bitrate$0/$1 试听早拒 |
 | `test/audit/v1016-mechanisms.js` | 210 | .js | ✓ | — | — | ✓ | — | — | ✓ | V1016 N1~N12 机制吸收回归：体积—时长/期望体积一致性校验 / 加密容器与精确试听早拒 / URL 过期感知缓存 TTL / 精确试听词根 |
 | `test/audit/v1017-sources.js` | 199 | .js | ✓ | — | — | ✓ | — | — | ✓ | V1017 V1~V8 吸收回归：长青海棠 kg 三档/主备切换/换源错歌拒绝 + 咪咕 H5 v2.4 加密响应 128k 兜底/高音质不走 H5/坏响应拒绝 + URL 转义清洗与限定 CDN HTTPS + 统一 validateUrl |
-| `test/audit/playback-cache-repair.js` | 185 | .js | ✓ | — | — | ✓ | — | — | ✓ | C1a~C1d/C2/C3 严格同档缓存回归：跨档不得命中并重取 / 缓存验真偏低或偏高清条 / 同档验真一致交付 / 过期缓存验真不合格丢弃 / 同档验真通过兜底 |
+| `test/audit/playback-cache-repair.js` | 205 | .js | ✓ | — | — | ✓ | — | — | ✓ | C1a~C1d/C2/C3 严格同档缓存回归：跨档不得命中并重取 / 缓存验真偏低或偏高清条 / 同档验真一致交付 / 过期缓存验真不合格丢弃 / 同档验真通过兜底 |
 | `test/audit/r165-quality-flow.js` | 152 | .js | ✓ | — | — | ✓ | — | — | ✓ | R165 R165-1~R165-6 音质全流程回归：慢速真无损不被降档候选抢跑 / 分批精确源等待 / 搜索降档不抢跑 / 置信度判据 / `admit(unverified)` 输出 unknown / 端到端未验真不写缓存 |

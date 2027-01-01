@@ -27,8 +27,10 @@ function finalizeDelivery(result, requestedPlatform, explicitMode) {
     out.fallback = Object.assign({ from: requestedPlatform, to: sp }, out.fallback || {}, { mode });
   }
   // v10.19.0（SF-02 / F-11）：URL 缓存契约统一由交付出口补齐，App 才能按 expiresAt 收敛 TTL、
-  // 拒绝持久化未验真/不可缓存结果。旧调用方未显式提供时：verified 默认 true（沿用历史可缓存语义），
+  // 区分未验真与不可缓存结果。旧调用方未显式提供时：verified 默认 true（沿用历史可缓存语义），
   // fragment 一律 cacheable=false；URL 自带显式过期参数则透传 epoch ms（已到期/不足 30s 标不可缓存）。
+  // v10.19.1：verified=false 表示「验真未定论」——允许 App 落盘短 TTL（2 分钟）供下一曲预取接力，
+  // 但不进源侧成功/跨平台长缓存；cacheable=false（片段/已过期）才完全禁止落盘。
   let parsedExp = null;
   if (out.expiresAt === undefined) {
     parsedExp = parseUrlExpiresAt(out.url);
