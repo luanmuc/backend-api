@@ -1,6 +1,6 @@
 # 版本历史（CHANGELOG）
 
-## v10.18.0 — 音质全流程修复：严格同档缓存 + 降档候选等真无损 + 未验真未知置信度（2027-01-01，本地提交）
+## v10.18.0 — 音质全流程修复：严格同档缓存 + 降档候选等真无损 + 未验真未知置信度（2027-01-01，已推送）
 
 **范围**：用户反馈“设置无损有时请求/交付成 128K，听感却与无损相近”，全流程审计定位到四类根因并修复：源仓跨档缓存、竞速降档抢跑慢速真无损、未验真仍标精确档、App 丢弃 `qualityConfidence` 且切音质不重取当前歌（App 侧改动见 mobile-app 仓同步版本）。不新增登记源/端点/配置键，契约不变：**19 登记 / 19 上链 / 0 观察，默认开启 16**；端点 37 / HostKeeper 27 规则不变；产物 `lx-source.js` **572539 bytes / 11890 行**，`@version 10.18.0`。
 
@@ -19,6 +19,7 @@
   - 新增 `test/audit/r165-quality-flow.js`（**6/0**）：慢速真无损反超、分批精确源等待、搜索降档不抢跑、置信度判据、`admit(unverified)` 输出 unknown、端到端探针失败未验真→unknown 且不写成功缓存；加入 `npm test`。
   - 更新 `test/audit/playback-cache-repair.js`：C1 重写为 C1a~C1d 严格同档断言（跨档不得命中、缓存验真不一致清条），C2/C3 改用 `flac` 请求匹配 mock 实际 flac 槽，**6/0**；`quality-truth.js` 9/0、`v1015-mechanisms.js` 10/0、`quality-chain-sort.js` 10/0。
   - 同步 `test/fixtures/chain-golden.json` 版本、`package-lock.json`、`package.json`（10.18.0 / test 链）、`src/00-header.js`、`src/legacy.js`、`src/core/02-config.js` fallback；`docs/TESTING.md` 增 `r165-quality-flow.js` 行并改 `playback-cache-repair.js` 描述；`npm test` **73 脚本/76 入口**。
+  - **CI 修复**：`test/mutation/run.js` 的 `MU17` 旧锚点对应已删除的跨档缓存回退逻辑，改为严格同档缓存「槽位与实交付质量不一致不清条」变异（`if (realQ && realQ !== slotQ)` → `if (false)`，`stress-round4` 杀掉），`--strict --fast --only=MU17` 1 killed / 0 survived。
 - **验证**：`node test/audit/r165-quality-flow.js` **6/0**；`npm test` 全量通过；`node scripts/verify-bundle.js` **8 passed / 0 failed**；`node scripts/generate-manifest.js --check` OK；`node scripts/self-check.js` 通过；`node scripts/docs-audit.js --dry-run` 硬失败 0；产物 **572539 bytes / 11890 行**。
 
 ## v10.17.0 — 机制吸收：fish_music kg 备援 + 杰翔咪咕 H5 v2.4 兜底 + URL 最小清洗/限定 HTTPS（2026-12-31，本地提交）

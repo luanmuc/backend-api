@@ -142,9 +142,9 @@ const MUTANTS = [
   },
   {
     id: 'MU17',
-    name: '缓存跨档命中回退（只查请求档，D-36 保护）',
-    from: 'let cached = getCachedUrl(cacheKey);\n  if (!cached) {',
-    to: 'let cached = getCachedUrl(cacheKey);\n  if (false) {',
+    name: '严格同档缓存不校验槽位与实交付一致性（脏缓存不清条，R165 保护）',
+    from: 'if (realQ && realQ !== slotQ) {',
+    to: 'if (false) {',
     gates: ['test/stress-round4.js'],
   },
   {
