@@ -1,6 +1,6 @@
 # 音源仓库审计计划 v10（重构版 · 活文档 · 唯一入口）
 
-> **v10.19.2 增补基线（2027-01-02，本地提交未推送）**：
+> **v10.19.2 增补基线（2027-01-02，已推送并随 App v1.9.5-b5 发布）**：
 > - 源仓 **v10.19.2**（产物 574376 bytes / 12170 行，`@version 10.19.2`，19/19/0、默认开启 16，端点 37 / HostKeeper 28）修复试听片段兜底复用过期签名链：`fragmentUrlMap` 记录 `parseUrlExpiresAt` 解析的 `expiresAt`；`classifyFragmentCandidate` 对已知过期时间且剩余 ≤5 秒返回 `expired`；片段交付透传 `expiresAt`；`verdict-consolidation.js` F2 扩充三态断言仍 **32/0**；不新增登记源/配置键/错误码/事件字段。实测：`npm test` 74 脚本 rc=0、`verify-bundle` 8/0、`self-check` 通过、`docs-audit --dry-run` 待处理 0 / 硬失败 0、`manifest`/`inventory` 通过、`test:mutation --full --strict` **22 killed / 0 survived**。
 > **v10.19.1 增补基线（2027-01-02，已推送并随 App v1.9.5-b3 发布）**：
 > - 源仓 **v10.19.1**（产物 574047 bytes / 12166 行，`@version 10.19.1`，19/19/0、默认开启 16，端点 37 / HostKeeper 28）修复 v10.19.0 切歌取链延迟回归：未验真交付 `verified=false` 时保持 `cacheable=true`（App 2 分钟短 TTL 落盘供下一曲预取接力），片段/过期仍 `cacheable=false`；源侧成功缓存仍跳过未验真，跨平台缓存拒绝 `verified=false`；`playback-cache-repair.js` C4d/C4e 更新 + C4f/C4g 新增 **13/0**；实测：`npm test` 74 脚本 rc=0、`verify-bundle` 8/0、`self-check` 通过、`docs-audit` 0 硬失败、`manifest`/`inventory` 通过、`test:stress` S12/0 + T14/0 + V138/0、`test:mutation --full --strict` **22 killed / 0 survived**（killed 率 100%）；不新增登记源/配置键/错误码/事件字段。
