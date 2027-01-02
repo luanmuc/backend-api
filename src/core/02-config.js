@@ -4,7 +4,7 @@
 // 依赖：仅 globalThis.__lxSourceConfig
 // ============================================================
 // v9.2 版本区间语义：唯一真相源 = package.json.version（构建期 define 注入；非 bundle 环境走 fallback）
-const SOURCE_VERSION = typeof __LX_SOURCE_VERSION__ === "string" ? __LX_SOURCE_VERSION__ : "10.19.2";
+const SOURCE_VERSION = typeof __LX_SOURCE_VERSION__ === "string" ? __LX_SOURCE_VERSION__ : "10.19.3";
 const DEFAULT_PROBE_SONG_POOL = ["晴天", "海阔天空", "稻香", "青花瓷", "七里香", "夜曲", "后来", "光年之外", "演员", "平凡之路", "成都", "小幸运"];
 function normalizeProbeSongPool(value) {
   if (!Array.isArray(value)) return null;
@@ -82,7 +82,9 @@ const USER_CONFIG = {
   raceMatchWaitMs: (typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.raceMatchWaitMs) || 600,         // verified 等待窗口
   allFailShortTtlMs: (typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.allFailShortTtlMs) ?? 30000,      // v6.0：全链网络类失败短缓存 TTL(补齐 v6.0 漏配键)
   raceBudgetMs: (typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.raceBudgetMs) || 12000,          // v8.8：单次请求总预算(跨音质档共享)
-  raceBudgetPerQuality: (typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.raceBudgetPerQuality) || { flac: 6000, "320k": 5000, "128k": 5000, flac24bit: 6000 }, // v8.10：分档预算（防高音质吃满总预算饿死低档）
+  // R178：flac24bit 从 6000 收紧到 2500——多数平台仅 1 个源声明支持该档，实测失败时耗满 6s
+  // 会把后续 flac/320k 预算挤光；2.5s 足够正常接口响应，失败后尽快降档。
+  raceBudgetPerQuality: (typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.raceBudgetPerQuality) || { flac: 6000, "320k": 5000, "128k": 5000, flac24bit: 2500 }, // v8.10：分档预算（防高音质吃满总预算饿死低档）
   raceBudgetFloorMs: (typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.raceBudgetFloorMs != null) ? globalThis.__lxSourceConfig.raceBudgetFloorMs : 3000,     // v8.10：最后一档保底预算(防整次取链失败)
   raceBatchSize: (typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.raceBatchSize) || 3,             // v8.8：每批并发源数
   raceBatchStaggerMs: (typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.raceBatchStaggerMs) || 300, // v8.8：批间错峰

@@ -1,5 +1,7 @@
 # 音源仓库审计计划 v10（重构版 · 活文档 · 唯一入口）
 
+> **v10.19.3 增补基线（2027-01-02，本地待推送）**：
+> - 源仓 **v10.19.3**（产物 574531 bytes / 12175 行，`@version 10.19.3`，19/19/0、默认开启 16，端点 37 / HostKeeper 28）修复精确试听标记兜底与降档预算：`assertNotExactTrialUrl` 标记 `fragmentKnownTrial` → `fragmentUrlMap.knownTrial` → `classifyFragmentCandidate` 返回 `too-short`；`raceBudgetPerQuality.flac24bit` 默认 6000→2500ms；跨平台 grace 抢先失败不再覆盖主链确定失败码（`13-chain-helpers.js`）；`nianxin-preview-floor` 新增 P21，**27/0**；`u-cross-platform` 新增 U16，**16/0**；不新增登记源/配置键/错误码/事件字段。实测：`npm test` 全量、`verify-bundle`、`self-check`、`docs-audit --dry-run`、`manifest`/`inventory`、`test:stress`、`test:mutation --full --strict` 见收口记录。
 > **v10.19.2 增补基线（2027-01-02，已推送并随 App v1.9.5-b5 发布）**：
 > - 源仓 **v10.19.2**（产物 574376 bytes / 12170 行，`@version 10.19.2`，19/19/0、默认开启 16，端点 37 / HostKeeper 28）修复试听片段兜底复用过期签名链：`fragmentUrlMap` 记录 `parseUrlExpiresAt` 解析的 `expiresAt`；`classifyFragmentCandidate` 对已知过期时间且剩余 ≤5 秒返回 `expired`；片段交付透传 `expiresAt`；`verdict-consolidation.js` F2 扩充三态断言仍 **32/0**；不新增登记源/配置键/错误码/事件字段。实测：`npm test` 74 脚本 rc=0、`verify-bundle` 8/0、`self-check` 通过、`docs-audit --dry-run` 待处理 0 / 硬失败 0、`manifest`/`inventory` 通过、`test:mutation --full --strict` **22 killed / 0 survived**。
 > **v10.19.1 增补基线（2027-01-02，已推送并随 App v1.9.5-b3 发布）**：

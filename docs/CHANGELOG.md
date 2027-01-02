@@ -1,5 +1,15 @@
 # 版本历史（CHANGELOG）
 
+## v10.19.3 — 明确试听标记不参与试听版兜底 + flac24bit 单档预算收紧（2027-01-02，本地待推送）
+
+**范围**：修复用户播放页《只为见你一面（合唱律动版）》再次出现「酷我音乐 · 溯音酷我 · 试听版 00:04/00:06」的问题，并缩短首曲高音质降档耗时。不新增登记源/端点/配置键/错误码/事件字段：契约仍 **19 登记 / 19 上链 / 0 观察，默认开启 16**；端点 37 / HostKeeper 28 规则不变。
+
+- **试听标记不再当试听版兜底**（`src/core/18-url-guards.js`、`src/core/19-dispatch.js`、`src/core/05-verdict.js`）：`assertNotExactTrialUrl` 早拒抛出前在错误上标记 `fragmentKnownTrial=true`；聚合错误复制与 `fragmentUrlMap` 条目透传/记录 `knownTrial`；`classifyFragmentCandidate` 对 `knownTrial=true` 一律返回 `too-short`，彻底堵住酷我 `bitrate$0/$1` 6 秒试听链因 `dur=null` 绕过 `fragmentFallbackMinSec=30` 的旧通道。
+- **降档预算收紧**（`src/core/02-config.js`、`src/core/22-chain.js`）：`raceBudgetPerQuality.flac24bit` 默认 6000→2500ms（flac 6000 / 320k 5000 / 128k 5000 不变），避免 flac24bit 单档在多数平台仅 1 源可用时耗尽整段预算，导致后续降档无时间完成。
+- **跨平台错误归因修复**（`src/core/13-chain-helpers.js`）：主平台超过 grace 时跨平台会抢跑；若跨平台只拿到搜索超时的 `NETWORK_ERROR`，主平台随后返回 `PREVIEW_FRAGMENT`/`NOT_AUDIO` 等确定失败码，旧实现用 `settleErr(fallbackErr)` 把主链结论覆盖成网络错误。现统一以主平台失败归因为准（`primaryErr` 存在时优先 `primaryErr`），避免 App 误判为可重试网络失败。
+- **回归**：`test/audit/nianxin-preview-floor.js` 新增 `trialMark` mock 与 P21「`bitrate$1` 明确试听标记不得按试听版兜底，返回 `PREVIEW_FRAGMENT`」，**27/0**；`test/audit/u-cross-platform.js` 新增 U16「grace 跨平台抢先失败不覆盖主链 `PREVIEW_FRAGMENT`」，**16/0**；实网仅启用 `suyinKuwo` 请求 320k 不再交付 6 秒试听版（`ok:false, code: PREVIEW_FRAGMENT`）；实网 `flac24bit tx` 在新预算下约 9.7s 降档 320k 成功（原 15s 预算耗尽失败）；实测测试曲《只为见你一面（合唱律动版）》flac 由 helloworldKw 3.96s 交付完整 flac（exact/verified），320k 失败归因保持 `PREVIEW_FRAGMENT` 而非网络错误。
+- **验证**：`npm run build` 产物 `@version 10.19.3`（574531 bytes / 12175 行）；`npm test` **74 脚本 rc=0**；`verify-bundle` **8/0**；`self-check` 通过；`generate-manifest --check`（19 源 active19/probation0/默认开启16，HostKeeper 28 规则）与 `source-inventory --check` 通过；`docs-audit --dry-run` 待处理 0 / 报告 46 / 硬失败 0；`test:stress` **S12/0 + T14/0 + V138/0**；`test:mutation --full --strict` **22 killed / 0 survived**（killed 率 100%）。
+
 ## v10.19.2 — 试听片段直链过期丢弃（2027-01-02，已推送并随 App v1.9.5-b5 发布）
 
 **范围**：修复试听片段兜底复用已过期签名链的问题——片段查证按 `fragmentUrlMap` 记忆 10 分钟复用时只判记忆时间，未判 URL 自身 `expiresAt`；`finalizeDelivery` 虽对过期直链置 `cacheable=false` 仍照常交付，真机表现为试听片段「缓冲几次都播放不了」。

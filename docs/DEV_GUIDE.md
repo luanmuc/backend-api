@@ -1,8 +1,8 @@
 # 聚合音源开发文档（DEV_GUIDE）
-> 当前音源版本：@version 10.19.2（片段直链过期丢弃：试听版兜底不再复用已过期签名链）
+> 当前音源版本：@version 10.19.3（试听标记兜底拒绝 + flac24bit 单档预算收紧）
 
 
-> 适用仓库：`luanmuc/backend-api` · 基线文件：`lx-source.js`（当前 **v10.19.2 片段直链过期丢弃（已推送并随 App v1.9.5-b5 发布）：产物 574376 bytes / 12170 行**；端点登记 37 条 / HostKeeper 28 规则；契约 19 登记 / 19 上链 / 0 观察、默认开启 16；core 48 / 导出 27 / `__debug` 103 / 错误码 19）
+> 适用仓库：`luanmuc/backend-api` · 基线文件：`lx-source.js`（当前 **v10.19.3 试听标记兜底拒绝 + 降档预算 + 跨平台错误归因修复（本地待推送）：产物 574531 bytes / 12175 行**；端点登记 37 条 / HostKeeper 28 规则；契约 19 登记 / 19 上链 / 0 观察、默认开启 16；core 48 / 导出 27 / `__debug` 103 / 错误码 19）
 > 上一版 v10.12.0 生命周期复核与探针样例修正（526759 bytes / 11128 行）；上一版 v10.11.0 源本体通读缺陷修复（525848 bytes / 11143 行）；v10.0.0 源接入引擎 v2（514514 bytes / 10529 行）；v9.15.0 可信调度修复版 488236 bytes / 9600 行；v9.14.0 洛雪音源包反混淆补查版 483823 bytes / 9524 行；v9.13.0 洛雪音源包接入版 473772 bytes / 9292 行；v9.12.0 架构收口版 468792 bytes / 9223 行。
 > 上一版 v9.15.0 可信调度修复版 488236 bytes / 9600 行；v9.14.0 洛雪音源包反混淆补查版 483823 bytes / 9524 行；v9.13.0 洛雪音源包接入版 473772 bytes / 9292 行；v9.12.0 架构收口版 468792 bytes / 9223 行；v9.11.0 框架续作版 468938 bytes / 9212 行；v9.10.0 单一真源版 467276 bytes / 9159 行；v9.9.1 念心 12 秒闸门加固版 462685 bytes / 8919 行（45s 整曲可信下限 / 探针 8s 重试 / 未验真跳过缓存 / 全档片段兜底 30s 下限 / 四新源接入）。
 > 本文件 = 代码深度分析 + 官方协议合规对照 + 实证驱动的升级路线图 + 发布 SOP。**改音源前先读此文件。**
@@ -29,9 +29,9 @@
 | ⑤ 歌曲信息与匹配工具 | 2633~3780 | `normalizeKeyword`、`titleMatch`/`durationMatch`、`buildSearchKeywords`、`songInfoMatch`、`buildCacheKey`、`getHashOrMid` |
 | ⑥ 音源实现 | 3781~4365 | 19 个子源（19 上链 + 0 观察、默认开启 16）；元数据唯一真源在 `src/providers/*`（`maxQuality`/`platforms`/`lifecycle`/`chain`/`anchors`/`defaultEnabled` 等），`25-handlers` 只登记实现函数并由契约校验 `SOURCE_TOGGLES`/锚点/复核日一致 |
 | ⑦ 注册表 + 调度 + 健康分 | 4366~4896 | `getHealthSnapshot`、`SOURCE_HANDLERS`、`buildSourceChain`、`sortChainByHealth`、`fallbackRace`、`buildQualityChain`、`getUrlWithFallback`、`wrapExecute`（成功走 `admit({probe})`、失败走 `admit+applyAdmission`）；**v8.12.0**：跨平台兜底（`getUrlWithCrossPlatformFallback`/`tryCrossPlatformFallback`/`crossSearchPlatform`/`resolveCrossPlatformCandidate`/`pickCrossCandidate`，tx→wy→kw，严格身份匹配，3s grace，10min 缓存，`cross_platform` 事件） |
-| ⑧ 上报 + 事件监听 | 11941~12170（EOF） | `sourceConfig`（5 平台 × qualitys 按真实能力裁剪）、`on(request)` 入口、`send(inited)`、启动健康探测 |
+| ⑧ 上报 + 事件监听 | 11946~12175（EOF） | `sourceConfig`（5 平台 × qualitys 按真实能力裁剪）、`on(request)` 入口、`send(inited)`、启动健康探测 |
 
-> **v9.1.3（溯音163 接口兼容修复 + huibq 下线）**：`lx-source.js` / **365415 bytes**，`@version 9.1.3`。`oiapi.net/api/Music_163` 返回形态从 `data[]` 变 `data.items[]`（旧取值恒 `NOT_FOUND`），`suyin163GetUrl` 改为兼容 `data[]` / `data.items[]` / `data{url}` 三形态；`huibq` 默认关闭（上游 onrender 11-16 起 owner 暂停，`503 Service Suspended`），关闭即不进链、不探测，手动开启可恢复（`T38` 覆盖两条路径）。**v9.1.2（门禁与断言加固）**：跨平台缓存（TTL 10min）命中前必须 `isAudioPlayable(cachedUrl, 2000)` 探测，探不过 `deleteCrossFallbackCached` 清缓存后继续走链路；`RF22` 提供静态门禁（含负向自检）。**v9.1.1 修探针误报**：巡检调 handler 时第 2 参（songId）写死空串 `""`，而各 handler 取 id 都是 `songId ?? songInfo?.id` —— `??` 只对 null/undefined 生效，空串被当成"有值"选中后 `if (!id)` 抛 `PARAM_ERROR`（0~1ms，未发请求），导致 `wyOuter` / `xinghaiBackend` / `suyin163` 探测 100% 假失败、健康分被白扣；现传 `null` 让 handler 的 songInfo 兜底生效，并把 `suyin163` / `suyinMigu` 的「songInfo 风格」错配改为 5 参路径。`RF24` 静态门禁（含负向+正向自检）。上一版 v9.1.0 为缓存可用性判据 + 日志脱敏（363581 bytes）。上一版 **v9.0.0（模块化拆包 + 发布签名）**：`lx-source.js` 共 12170 行 / **362008 bytes**，`@version 9.0.0`；`src/legacy.js` 1290 行 + 33 个 `src/core` 模块（装配清单见文件头），`06-binding.js` 的 `bindDep/dep` 解耦；新增 `scripts/sign-release.js`（ed25519 签名/验签/篡改检测）与 `schema-parity.js`；`v9-gate.sh` 分 `fast/core/stress` 三组。上一版 v8.16.4 为播放摘除档位归因（320161 bytes）；真实播放失败改按「触发档」归因（`playDeadQuality`）：三次失败同档则不摘整源、其他有成功史的档（含 128k）继续可用；跨档失败置 `"*"` 按源级摘除、永不豁免；豁免放行不消费半开 trial；归因档随快照 `playDead.quality` 持久化（旧快照按源级）。新增回归 `RF21`（21/0）。上一版 v8.16.3 为本地拦截码收口（6060 行 / 318733 bytes，R-13 / `PLAYBACK_FAILED` 一等码 / Y16 交叉断言）。
+> **v9.1.3（溯音163 接口兼容修复 + huibq 下线）**：`lx-source.js` / **365415 bytes**，`@version 9.1.3`。`oiapi.net/api/Music_163` 返回形态从 `data[]` 变 `data.items[]`（旧取值恒 `NOT_FOUND`），`suyin163GetUrl` 改为兼容 `data[]` / `data.items[]` / `data{url}` 三形态；`huibq` 默认关闭（上游 onrender 11-16 起 owner 暂停，`503 Service Suspended`），关闭即不进链、不探测，手动开启可恢复（`T38` 覆盖两条路径）。**v9.1.2（门禁与断言加固）**：跨平台缓存（TTL 10min）命中前必须 `isAudioPlayable(cachedUrl, 2000)` 探测，探不过 `deleteCrossFallbackCached` 清缓存后继续走链路；`RF22` 提供静态门禁（含负向自检）。**v9.1.1 修探针误报**：巡检调 handler 时第 2 参（songId）写死空串 `""`，而各 handler 取 id 都是 `songId ?? songInfo?.id` —— `??` 只对 null/undefined 生效，空串被当成"有值"选中后 `if (!id)` 抛 `PARAM_ERROR`（0~1ms，未发请求），导致 `wyOuter` / `xinghaiBackend` / `suyin163` 探测 100% 假失败、健康分被白扣；现传 `null` 让 handler 的 songInfo 兜底生效，并把 `suyin163` / `suyinMigu` 的「songInfo 风格」错配改为 5 参路径。`RF24` 静态门禁（含负向+正向自检）。上一版 v9.1.0 为缓存可用性判据 + 日志脱敏（363581 bytes）。上一版 **v9.0.0（模块化拆包 + 发布签名）**：`lx-source.js` 共 12175 行 / **362008 bytes**，`@version 9.0.0`；`src/legacy.js` 1290 行 + 33 个 `src/core` 模块（装配清单见文件头），`06-binding.js` 的 `bindDep/dep` 解耦；新增 `scripts/sign-release.js`（ed25519 签名/验签/篡改检测）与 `schema-parity.js`；`v9-gate.sh` 分 `fast/core/stress` 三组。上一版 v8.16.4 为播放摘除档位归因（320161 bytes）；真实播放失败改按「触发档」归因（`playDeadQuality`）：三次失败同档则不摘整源、其他有成功史的档（含 128k）继续可用；跨档失败置 `"*"` 按源级摘除、永不豁免；豁免放行不消费半开 trial；归因档随快照 `playDead.quality` 持久化（旧快照按源级）。新增回归 `RF21`（21/0）。上一版 v8.16.3 为本地拦截码收口（6060 行 / 318733 bytes，R-13 / `PLAYBACK_FAILED` 一等码 / Y16 交叉断言）。
 > 行段为 **v8.16.0 产物**实测值；构建产物由 `scripts/build-source.js` 生成，`docs-audit` 规则 7 从 `var PROVIDER_CONTRACT` 校验末段边界 = EOF。
 > **v8.15.1 压测适配**：`stress-round4` 的 V18 预热计数按 `coldStartTimeoutMs` 双键隔离；冷启动超时被钳到总预算后，测试需同步抬高 `raceBudgetMs`，否则实际请求超时变成总预算、按 4321ms 计数会假红。
 
@@ -682,7 +682,7 @@ node scripts/probe-identity.js --mid 228908 --quality flac        # flac 档看 
 
 | 键 | 默认 | 说明 |
 | --- | --- | --- |
-| `raceBudgetPerQuality` | `{flac:6000, 320k:5000, 128k:5000, flac24bit:6000}` | 分档预算；对象键不在 `ALLOWED_KEYS`，只能注入 |
+| `raceBudgetPerQuality` | `{flac:6000, 320k:5000, 128k:5000, flac24bit:2500}` | 分档预算；对象键不在 `ALLOWED_KEYS`，只能注入（R178：flac24bit 6000→2500，避免首档耗尽降档预算） |
 | `ikunApiKey` / `lingchuanApiKey` / `xinghaiDeviceId` | 空 | 密钥类，仅注入生效，`config` 回显脱敏为 `***已设置***` |
 
 ### 11.3 已删除的键（不要再写回去）

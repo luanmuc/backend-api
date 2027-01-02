@@ -49,6 +49,7 @@ function assertNotExactTrialUrl(url, quality) {
   err.evidence = "strong";
   err.fragmentUrl = url;
   err.fragmentQuality = String(quality || "128k").toLowerCase();
+  err.fragmentKnownTrial = true;
   throw err;
 }
 

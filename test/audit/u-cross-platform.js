@@ -332,6 +332,30 @@ function baseScene({ kwCover = true, kwExact = false, qqList = QQ_LIST, wyList =
     rec('U15', 'mg 实际是酷我 CDN，sourcePlatform 必须是 kw', false, `${e.code || '?'}: ${e.message}`);
   }
 
+  // U16 —— R178：主平台慢且返回确定失败（试听标记 PREVIEW_FRAGMENT），grace 抢先启动的跨平台
+  // 搜索先以网络中止失败；主平台收口后必须保留 PREVIEW_FRAGMENT，不得被跨平台 NETWORK_ERROR 覆盖。
+  console.log('\n[U16] grace 跨平台抢先失败不覆盖主链业务失败码');
+  fresh(['suyinKuwo'], { crossPlatformGraceMs: 1, crossPlatformSearchTimeoutMs: 1 });
+  scene = (u) => {
+    if (u.includes('oiapi.net/api/Kuwo')) {
+      return { ...json({ data: { url: 'https://kw-er.kuwo.cn/resource/30106/trackmedia/n2/53/24/1530828245.mp3?bitrate$1' } }), delay: 120 };
+    }
+    if (u.includes('kw-er.kuwo.cn')) return audio(mp3(302));
+    if (u.includes('c.y.qq.com/soso') || u.includes('music.163.com/api/search/get/web')) {
+      return { error: 'This operation was aborted', delay: 10 };
+    }
+    return json({});
+  };
+  try {
+    await call('musicUrl', {
+      type: '320k', traceId: 'u_cross_16',
+      musicInfo: { name: 'Cry For Me (feat. Ami)', singer: 'Michita (ミチタ)', duration: 302 },
+    }, 'kw');
+    rec('U16', '主链 PREVIEW_FRAGMENT 不被跨平台 NETWORK_ERROR 覆盖', false, '没有抛错');
+  } catch (e) {
+    rec('U16', '主链 PREVIEW_FRAGMENT 不被跨平台 NETWORK_ERROR 覆盖', e && e.code === 'PREVIEW_FRAGMENT', `${e && e.code}: ${e && e.message}`);
+  }
+
   // 汇总
   const fail = res.filter(x => !x.ok);
   console.log(`\n结果：${res.length - fail.length}/${res.length} 通过`);

@@ -240,7 +240,7 @@ async function getUrlWithFallback(platform, songInfo, quality, cancelToken = nul
   // v8.8：单次请求总预算（跨音质档共享）；v8.10：分档预算 + 最后一档保底（防高音质吃满总预算饿死低档）
   const { totalMs: totalBudgetMs, floorMs: budgetFloorMs } = resolveBudgetBounds(cfg('raceBudgetMs', 12000), cfg('raceBudgetFloorMs', 3000));
   const totalDeadline = Date.now() + totalBudgetMs;
-  const perQBudget = cfg('raceBudgetPerQuality', { flac: 6000, "320k": 5000, "128k": 5000, flac24bit: 6000 });
+  const perQBudget = cfg('raceBudgetPerQuality', { flac: 6000, "320k": 5000, "128k": 5000, flac24bit: 2500 });
   // v8.14.1：单档重试受 raceDeadline 的 cancelToken 约束，预算到点后第二次尝试不会越过本档；
   // perQ 保持 5/6s 是“单档最多等一次超时”，不把重试预算叠进总预算。
   for (let qi = 0; qi < qualityChain.length; qi++) {

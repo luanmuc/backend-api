@@ -278,6 +278,7 @@ const urlOf = (server) => `http://127.0.0.1:${server.address().port}/f.mp3`
           if (u.includes('audio.test')) r = audioResp();
           else if (MODE === 'nianxin' && u.includes('music.nxinxz.com/kw.php')) r = /level=lossless/.test(u) ? aacPreview() : full320();
           else if (MODE === 'hw') r = json({ code: 200, data: { url: 'https://audio.test/a.mp3', format: 'mp3', bitrate: 128 } });
+          else if (MODE === 'trialMark') r = json({ code: 200, data: { url: 'https://audio.test/a.mp3?bitrate$1', format: 'mp3', bitrate: 128 } });
           else if (MODE === 'luoyue') r = json({ code: 0, message: '访问成功', data: { songMID: '0039MnYb0qxYhV', kbps: 128, link: 'https://audio.test/preview_demo.mp3', url: 'https://audio.test/preview_demo.mp3' } });
           else r = json({ code: 200, data: { url: 'https://audio.test/a.mp3' } });
           setTimeout(() => cb(null, Object.assign({ headers: {}, body: '', url: u }, r)), 1);
@@ -343,6 +344,16 @@ const urlOf = (server) => `http://127.0.0.1:${server.address().port}/f.mp3`
       song: { name: '晴天', singer: '周杰伦', duration: 269000, songmid: '0039MnYb0qxYhV' },
     })
     rec('P11', '时长未知（handler 试听标记）→ 不受下限影响，仍标「试听版」交付（不误杀）', [out.ok, /试听版/.test(String(out.subSourceName || ''))], [true, true])
+  }
+
+  // P21（R178）：酷我 bitrate$0/$1 是明确试听标记（实测 6.3s），虽无探针时长，
+  // 也不得被当成「时长未知」绕过 fragmentFallbackMinSec=30 按试听版交付。
+  {
+    const out = runChain({
+      mode: 'trialMark', toggles: ['helloworldKw'], platform: 'kw', quality: '320k', audioSec: 6,
+      song: { name: '只为见你一面 (合唱律动版)', singer: '小行哥', duration: 199000, songmid: '939056485' },
+    })
+    rec('P21', 'bitrate$1 明确试听标记（无时长）→ 不按试听版兜底交付，报 PREVIEW_FRAGMENT', [out.ok, out.code], [false, 'PREVIEW_FRAGMENT'])
   }
 
   // P17~P20（v10.19.0 / F-08）：短原曲（<90s）不得成为验真空档。

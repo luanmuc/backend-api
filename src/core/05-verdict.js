@@ -303,6 +303,10 @@ function classifyFragmentCandidate(f, opts) {
   if (expiresAt > 0 && now >= expiresAt - 5000) return "expired";
   const minFragSec = Number(o.minSec) || 0;
   if (minFragSec > 0 && typeof f.dur === "number" && f.dur > 0 && f.dur < minFragSec) return "too-short";
+  // R178：bitrate$0/$1 / 精确试听词根属于「已知试听标记」，其长度无需探针也知道远低于
+  // fragmentFallbackMinSec（实测酷我 bitrate$1 仅 6.3s）。旧实现把 dur 记 null，导致
+  // 这条例外绕过了 30 秒下限；现在显式拒绝进入 B 方案试听兜底。
+  if (f.knownTrial === true) return "too-short";
   return "accept";
 }
 

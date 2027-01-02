@@ -1,7 +1,7 @@
 /*!
  * @name 豆包定制[聚合音源]
- * @description v10.19.2 修复试听片段兜底复用已过期签名链：片段记忆记录签名过期时间、临期即丢弃（19 登记源 / 19 上链 / 0 观察）
- * @version 10.19.2 片段直链过期丢弃（试听版兜底不在过期链上反复重试）
+ * @description v10.19.3 明确试听标记（bitrate$0/$1）不参与试听版兜底 + flac24bit 单档预算收紧（19 登记源 / 19 上链 / 0 观察）
+ * @version 10.19.3 试听标记兜底拒绝与降档预算修复
  * @author 豆包定制
  */
 var __lxSourceBundle = (() => {
@@ -1019,7 +1019,7 @@ var __lxSourceBundle = (() => {
 
   var require_config = __commonJS({
     "src/core/02-config.js"(exports, module) {
-      var SOURCE_VERSION = true ? "10.19.2" : "10.19.2";
+      var SOURCE_VERSION = true ? "10.19.3" : "10.19.3";
       var DEFAULT_PROBE_SONG_POOL = ["\u6674\u5929", "\u6D77\u9614\u5929\u7A7A", "\u7A3B\u9999", "\u9752\u82B1\u74F7", "\u4E03\u91CC\u9999", "\u591C\u66F2", "\u540E\u6765", "\u5149\u5E74\u4E4B\u5916", "\u6F14\u5458", "\u5E73\u51E1\u4E4B\u8DEF", "\u6210\u90FD", "\u5C0F\u5E78\u8FD0"];
       function normalizeProbeSongPool(value) {
         if (!Array.isArray(value)) return null;
@@ -1119,7 +1119,9 @@ var __lxSourceBundle = (() => {
 
         raceBudgetMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.raceBudgetMs || 12e3,
 
-        raceBudgetPerQuality: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.raceBudgetPerQuality || { flac: 6e3, "320k": 5e3, "128k": 5e3, flac24bit: 6e3 },
+
+
+        raceBudgetPerQuality: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.raceBudgetPerQuality || { flac: 6e3, "320k": 5e3, "128k": 5e3, flac24bit: 2500 },
 
         raceBudgetFloorMs: typeof globalThis !== "undefined" && globalThis.__lxSourceConfig && globalThis.__lxSourceConfig.raceBudgetFloorMs != null ? globalThis.__lxSourceConfig.raceBudgetFloorMs : 3e3,
 
@@ -1433,6 +1435,7 @@ var __lxSourceBundle = (() => {
         if (expiresAt > 0 && now >= expiresAt - 5e3) return "expired";
         const minFragSec = Number(o.minSec) || 0;
         if (minFragSec > 0 && typeof f.dur === "number" && f.dur > 0 && f.dur < minFragSec) return "too-short";
+        if (f.knownTrial === true) return "too-short";
         return "accept";
       }
       function evaluateFragmentFallback(candidates, opts) {
@@ -6454,6 +6457,7 @@ var __lxSourceBundle = (() => {
         err.evidence = "strong";
         err.fragmentUrl = url;
         err.fragmentQuality = String(quality || "128k").toLowerCase();
+        err.fragmentKnownTrial = true;
         throw err;
       }
       function assertLosslessUrlNotObviousLossy(url, quality, sourceId) {
@@ -6540,7 +6544,7 @@ var __lxSourceBundle = (() => {
             const aggErr2 = new Error(`${chain[0].name}: ${e.message}`);
             aggErr2.code = code;
             if (e && typeof e === "object") {
-              for (const k of ["evidence", "fragmentUrl", "fragmentQuality", "fragmentDurationSec", "admission", "sourceId"]) {
+              for (const k of ["evidence", "fragmentUrl", "fragmentQuality", "fragmentDurationSec", "fragmentKnownTrial", "admission", "sourceId"]) {
                 if (e[k] !== void 0) aggErr2[k] = e[k];
               }
             }
@@ -6678,6 +6682,7 @@ var __lxSourceBundle = (() => {
             pvErr.evidence = "strong";
             pvErr.fragmentUrl = finalUrl;
             pvErr.fragmentQuality = String(quality || "128k").toLowerCase();
+            pvErr.fragmentKnownTrial = true;
             throw pvErr;
           }
           const verdict = await verifyDelivery(finalUrl, { platform, handlerId: handler.id, quality, songInfo, identityStrict: handler.identityStrict === true }, cancelToken);
@@ -6882,7 +6887,7 @@ var __lxSourceBundle = (() => {
             boundedMapSet(
               fragmentUrlMap,
               `${ctx.platform}|${getHashOrMid(ctx.songInfo)}|${String(q || "").toLowerCase()}`,
-              { url: err.fragmentUrl, quality: err.fragmentQuality || String(q || "128k").toLowerCase(), source: id, name: ctx.name, ts: Date.now(), dur: fragDur, expiresAt: fragExp > 0 ? fragExp : 0 }
+              { url: err.fragmentUrl, quality: err.fragmentQuality || String(q || "128k").toLowerCase(), source: id, name: ctx.name, ts: Date.now(), dur: fragDur, expiresAt: fragExp > 0 ? fragExp : 0, knownTrial: err.fragmentKnownTrial === true }
             );
           }
         }
@@ -7583,7 +7588,7 @@ var __lxSourceBundle = (() => {
         const attemptedQualities = new Set();
         const { totalMs: totalBudgetMs, floorMs: budgetFloorMs } = resolveBudgetBounds(cfg("raceBudgetMs", 12e3), cfg("raceBudgetFloorMs", 3e3));
         const totalDeadline = Date.now() + totalBudgetMs;
-        const perQBudget = cfg("raceBudgetPerQuality", { flac: 6e3, "320k": 5e3, "128k": 5e3, flac24bit: 6e3 });
+        const perQBudget = cfg("raceBudgetPerQuality", { flac: 6e3, "320k": 5e3, "128k": 5e3, flac24bit: 2500 });
         for (let qi = 0; qi < qualityChain.length; qi++) {
           const q = qualityChain[qi];
           const isLast = qi === qualityChain.length - 1;
@@ -8536,7 +8541,7 @@ var __lxSourceBundle = (() => {
                 code: extractErrorCode(e) || ERROR_CODES.NOT_FOUND,
                 reason: clipText(`${platform}->all`, 40)
               });
-              if (primaryErr) settleErr(e);
+              if (primaryErr) settleErr(primaryErr);
             });
           };
           const primaryTask = getUrlWithFallback(platform, songInfo, quality, primaryToken);
@@ -8549,14 +8554,14 @@ var __lxSourceBundle = (() => {
             if (!policy.fallback) {
               logDebug(`[\u8DE8\u5E73\u53F0] \u4E0D\u515C\u5E95: ${policy.reason}\uFF08code=${extractErrorCode(e) || "?"}\uFF09`);
               if (fallbackStarted) {
-                if (fallbackDone && fallbackErr) settleErr(fallbackErr);
+                if (fallbackDone && fallbackErr) settleErr(e);
                 return;
               }
               settleErr(e);
               return;
             }
             startFallback(policy.reason);
-            if (fallbackDone && fallbackErr) settleErr(fallbackErr);
+            if (fallbackDone && fallbackErr) settleErr(e);
           });
           const graceMs = Math.max(0, Number(cfg("crossPlatformGraceMs", 3e3)) || 0);
           timer = setTimeout(() => {
@@ -11949,7 +11954,7 @@ var __lxSourceBundle = (() => {
         mediaEnvelope: 2,
         sources: SOURCE_CONFIG
       });
-      logInfo(`\u8C46\u5305\u5B9A\u5236\u805A\u5408\u97F3\u6E90 v10.19.2 \u5DF2\u52A0\u8F7D\uFF08${PROVIDER_CONTRACT.registered} \u767B\u8BB0 / ${PROVIDER_CONTRACT.active} \u4E0A\u94FE / ${PROVIDER_CONTRACT.probation} \u89C2\u5BDF\uFF0C\u9ED8\u8BA4\u5F00\u542F 16\uFF1BcxzjaWy/yunmgeKw \u53EF\u5728 App \u914D\u7F6E token \u540E\u624B\u52A8\u5F00\u542F\uFF0CqishuiFallback \u9ED8\u8BA4\u5173\u95ED\u53EF\u5728\u6E90\u7BA1\u7406\u624B\u52A8\u5F00\u542F\uFF09\uFF1BProvider Contract + \u751F\u547D\u5468\u671F\u6CBB\u7406 + \u771F\u53D6\u6D88\uFF1B\u5355\u6587\u4EF6\u6784\u5EFA\uFF09\uFF0C\u4E0A\u62A5 ${Object.keys(SOURCE_CONFIG).length} \u4E2A\u5E73\u53F0\u914D\u7F6E / ${PROVIDER_CONTRACT.registered} \u4E2A\u767B\u8BB0\u6E90\uFF08\u5386\u53F2\u7248\u672C\u89C1 docs/CHANGELOG.md\uFF09`);
+      logInfo(`\u8C46\u5305\u5B9A\u5236\u805A\u5408\u97F3\u6E90 v10.19.3 \u5DF2\u52A0\u8F7D\uFF08${PROVIDER_CONTRACT.registered} \u767B\u8BB0 / ${PROVIDER_CONTRACT.active} \u4E0A\u94FE / ${PROVIDER_CONTRACT.probation} \u89C2\u5BDF\uFF0C\u9ED8\u8BA4\u5F00\u542F 16\uFF1BcxzjaWy/yunmgeKw \u53EF\u5728 App \u914D\u7F6E token \u540E\u624B\u52A8\u5F00\u542F\uFF0CqishuiFallback \u9ED8\u8BA4\u5173\u95ED\u53EF\u5728\u6E90\u7BA1\u7406\u624B\u52A8\u5F00\u542F\uFF09\uFF1BProvider Contract + \u751F\u547D\u5468\u671F\u6CBB\u7406 + \u771F\u53D6\u6D88\uFF1B\u5355\u6587\u4EF6\u6784\u5EFA\uFF09\uFF0C\u4E0A\u62A5 ${Object.keys(SOURCE_CONFIG).length} \u4E2A\u5E73\u53F0\u914D\u7F6E / ${PROVIDER_CONTRACT.registered} \u4E2A\u767B\u8BB0\u6E90\uFF08\u5386\u53F2\u7248\u672C\u89C1 docs/CHANGELOG.md\uFF09`);
       startHealthCheck();
       if (typeof module !== "undefined" && module.exports) {
         module.exports = {

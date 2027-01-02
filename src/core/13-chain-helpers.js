@@ -182,7 +182,9 @@ async function getUrlWithCrossPlatformFallback(platform, songInfo, quality, trac
         });
         // 主平台还没返回时，跨平台先失败不能替主平台判死：
         // 主平台可能只是慢（例如取链 6s+ 但最终成功）。等 primaryTask 自己收口。
-        if (primaryErr) settleErr(e);
+        // R178：主平台已失败时以主平台归因为准——grace 抢跑时跨平台只拿到搜索超时
+        // 的 NETWORK_ERROR，不能覆盖 PREVIEW_FRAGMENT/NOT_AUDIO 这类确定业务结论。
+        if (primaryErr) settleErr(primaryErr);
       });
     };
 
@@ -200,7 +202,7 @@ async function getUrlWithCrossPlatformFallback(platform, songInfo, quality, trac
         logDebug(`[跨平台] 不兜底: ${policy.reason}（code=${extractErrorCode(e) || "?"}）`);
         // grace 定时器可能已经启动了跨平台救援；此时主平台晚到的失败不能杀掉在飞 fallback
         if (fallbackStarted) {
-          if (fallbackDone && fallbackErr) settleErr(fallbackErr);
+          if (fallbackDone && fallbackErr) settleErr(e);
           return;
         }
         settleErr(e);
@@ -210,8 +212,9 @@ async function getUrlWithCrossPlatformFallback(platform, songInfo, quality, trac
       // 尤其 NOT_AUDIO / 片段：上游已明确给出不可用内容，再等 6s 只会白等
       // （实测 V1e/V12a 会因等待期间跨平台抢跑而把原错误码改写成 NOT_FOUND）。
       startFallback(policy.reason);
-      // 跨平台已经先失败、现在主平台也失败 → 此时才允许整体失败。
-      if (fallbackDone && fallbackErr) settleErr(fallbackErr);
+      // 跨平台已经先失败、现在主平台也失败 → 以主平台错误为准收口（R178：跨平台
+      // 抢先失败可能只留下搜索超时的 NETWORK_ERROR，不能覆盖主链确定失败码）。
+      if (fallbackDone && fallbackErr) settleErr(e);
     });
     const graceMs = Math.max(0, Number(cfg("crossPlatformGraceMs", 3000)) || 0);
     timer = setTimeout(() => {

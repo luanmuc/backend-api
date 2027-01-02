@@ -1,11 +1,11 @@
 {
   "name": "lx-music-source",
-  "version": "10.19.2",
+  "version": "10.19.3",
   "engines": {
     "node": ">= 18"
   },
   "private": true,
-  "description": "豆包定制聚合音源：19 登记源 / 19 上链 / 0 观察，v10.19.2（片段直链过期丢弃：试听版兜底不再复用已过期签名链）",
+  "description": "豆包定制聚合音源：19 登记源 / 19 上链 / 0 观察，v10.19.3（明确试听标记不按试听版兜底 + flac24bit 单档预算收紧）",
   "scripts": {
     "build": "node scripts/build-source.js",
     "verify:bundle": "node scripts/verify-bundle.js",

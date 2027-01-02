@@ -69,7 +69,7 @@ async function fallbackRace(chain, platform, songInfo, quality, deadline, opts =
       // v9.8：单链聚合曾丢掉 evidence/fragmentUrl/admission/sourceId——片段兜底拿不到 fragmentUrl，
       // 失败证据被降成默认 strong 以外的弱证据也丢失；原样复制到聚合错误。
       if (e && typeof e === "object") {
-        for (const k of ["evidence", "fragmentUrl", "fragmentQuality", "fragmentDurationSec", "admission", "sourceId"]) {
+        for (const k of ["evidence", "fragmentUrl", "fragmentQuality", "fragmentDurationSec", "fragmentKnownTrial", "admission", "sourceId"]) {
           if (e[k] !== undefined) aggErr[k] = e[k];
         }
       }
@@ -240,6 +240,9 @@ async function wrapExecute(handler, platform, songInfo, quality, cancelToken) {
       pvErr.evidence = "strong";
       pvErr.fragmentUrl = finalUrl;
       pvErr.fragmentQuality = String(quality || "128k").toLowerCase();
+      // R178：明确试听标记不得走「全档片段兜底（试听版）」——这类链接实测仅 6 秒，
+      // 旧实现因无 fragmentDurationSec 记成 dur=null，绕过了 fragmentFallbackMinSec=30。
+      pvErr.fragmentKnownTrial = true;
       throw pvErr;
     }
     // v8.11：交付前真实性闸门——一次 Range(1KB) 拿真实字节判定「是不是音频 / 是不是只有试听片段」
@@ -479,7 +482,7 @@ function applyAdmission(adm, ctx) {
       // v10.19.2：记录片段直链自带过期时间，避免 10 分钟记忆期内把已过期签名链再次当试听版交付（真机表现为缓冲几次都播不了）
       const fragExp = parseUrlExpiresAt(err.fragmentUrl);
       boundedMapSet(fragmentUrlMap, `${ctx.platform}|${getHashOrMid(ctx.songInfo)}|${String(q || "").toLowerCase()}`,
-        { url: err.fragmentUrl, quality: err.fragmentQuality || String(q || "128k").toLowerCase(), source: id, name: ctx.name, ts: Date.now(), dur: fragDur, expiresAt: fragExp > 0 ? fragExp : 0 });
+        { url: err.fragmentUrl, quality: err.fragmentQuality || String(q || "128k").toLowerCase(), source: id, name: ctx.name, ts: Date.now(), dur: fragDur, expiresAt: fragExp > 0 ? fragExp : 0, knownTrial: err.fragmentKnownTrial === true });
     }
   }
   if (adm.code === ERROR_CODES.LINK_EXPIRED) {
