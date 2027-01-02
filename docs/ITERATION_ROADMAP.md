@@ -9,7 +9,7 @@
 
 ---
 
-> **当前版本（2027-01-02，本地待推送）**：`@version 10.19.3` 试听标记兜底拒绝 + 降档预算 + 跨平台错误归因修复：精确试听标记（`bitrate$0/$1`）早拒记录 `knownTrial`，`classifyFragmentCandidate` 一律 `too-short` 不参与试听版兜底；`raceBudgetPerQuality.flac24bit` 默认 6000→2500ms；跨平台 grace 抢先失败不覆盖主链 `PREVIEW_FRAGMENT`/`NOT_AUDIO` 等确定失败码（U16）；产物 574531 bytes / 12175 行；契约 19/19/0、默认开启 16；端点 37 / HostKeeper 28。
+> **当前版本（2027-01-02，已推送并随 App v1.9.5-b9 发布）**：`@version 10.19.3` 试听标记兜底拒绝 + 降档预算 + 跨平台错误归因修复：精确试听标记（`bitrate$0/$1`）早拒记录 `knownTrial`，`classifyFragmentCandidate` 一律 `too-short` 不参与试听版兜底；`raceBudgetPerQuality.flac24bit` 默认 6000→2500ms；跨平台 grace 抢先失败不覆盖主链 `PREVIEW_FRAGMENT`/`NOT_AUDIO` 等确定失败码（U16）；产物 574531 bytes / 12175 行；契约 19/19/0、默认开启 16；端点 37 / HostKeeper 28。
 > **上一版（2027-01-02，已推送并随 App v1.9.5-b5 发布）**：`@version 10.19.2` 试听片段直链过期丢弃：片段记忆记录 `expiresAt`，判据临近过期（≤5 秒）即丢弃，交付透传真实过期时间，避免过期签名链被反复当试听版交付；产物 574376 bytes / 12170 行；契约 19/19/0、默认开启 16；端点 37 / HostKeeper 28。
 > **上一版（2027-01-02，已推送并随 App v1.9.5-b3 发布）**：`@version 10.19.1` 未验真交付短缓存回归修复：`verified=false/cacheable=true`（App 2 分钟短 TTL 预取接力），源侧成功/跨平台缓存仍拒绝未验真，片段/过期保持 `cacheable=false`；产物 574047 bytes / 12166 行；契约 19/19/0、默认开启 16；端点 37 / HostKeeper 28。
 > **上一版（2027-01-01，已推送）**：`@version 10.19.0` 两轮音源框架审计汇总收口：短原曲验真（<90s 不再跳过片段判据）、跨仓缓存契约（expiresAt/verified/cacheable 全链路透传）、外部取消闭环与单飞 trace、manifest 质量映射/交付策略数据化 + 跨平台搜索端点入 HostKeeper + host-audit 门禁、质量/匹配证据诊断、按缝拆出 11-quality-descriptor/18-url-guards/41-delivery、清理死代码与文档漂移；契约 19/19/0、默认开启 16；端点 37 / HostKeeper 28；产物 573917 bytes / 12163 行。
