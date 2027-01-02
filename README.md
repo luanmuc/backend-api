@@ -12,7 +12,7 @@
 
 | 事项 | 说明 |
 |---|---|
-| 当前版本 | **v10.19.1** 未验真短缓存回归修复（2027-01-02）：未验真交付保持 `verified=false/cacheable=true`，App 按 2 分钟短 TTL 落盘供下一曲预取接力，避免切歌后重复等待 1~3 秒取链；片段/已过期仍 `cacheable=false` 禁止落盘，源侧成功缓存继续跳过未验真、跨平台缓存拒绝 `verified=false`；回归 `playback-cache-repair.js` **13/0**；契约 **19 登记源 / 19 上链 / 0 观察，默认开启 16**，端点 **37 条 / HostKeeper 28 规则**，产物 **574047 bytes** / 12166 行，产物内 `@version 10.19.1` |
+| 当前版本 | **v10.19.2** 试听片段直链过期丢弃（2027-01-02）：片段兜底记忆新增签名 URL 自身 `expiresAt`，判据临近过期（≤5 秒）即按 `expired` 丢弃，不再把过期签名链当试听版反复重试；`fragmentUrlMap` 记录解析后的过期时间，片段兜底交付透传 `expiresAt` 给 App 按真实寿命收敛缓存；回归 `verdict-consolidation.js` **32/0**（F2 扩充过期/临期/正常三态）；契约 **19 登记源 / 19 上链 / 0 观察，默认开启 16**，端点 **37 条 / HostKeeper 28 规则**，产物 **574376 bytes** / 12170 行，产物内 `@version 10.19.2` |
 | 支持平台 | 网易云(wy) / QQ(tx) / 酷我(kw) / 酷狗(kg) / 咪咕(mg) / Audius(au) |
 | 音质能力 | flac24bit / flac / 320k / 128k（按真实来源能力裁剪上报；FLAC 按 STREAMINFO 位深判 flac24bit） |
 | 集成方式 | App CI 用 GitHub Contents API 拉 `luanmuc/backend-api/contents/lx-source.js` |

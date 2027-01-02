@@ -87,9 +87,10 @@ eq('C10', 'isDefinitiveNoMatch：仅 NOT_FOUND / MISMATCH / PARAM_ERROR', [
   eq('F1', 'classifyFragmentCandidate：accept / too-short / expired / disabled', [
     st({}), st({ dur: 12 }), st({ ts: now - TTL - 1 }), st({ source: '' }),
   ], ['accept', 'too-short', 'expired', 'disabled'])
-  eq('F2', 'classifyFragmentCandidate：未知时长不设限；minSec=0 关闭下限；边界值放行', [
+  eq('F2', 'classifyFragmentCandidate：未知时长不设限；minSec=0 关闭下限；边界值放行；直链签名临近过期丢弃', [
     st({ dur: null }), st({ dur: 12 }, { minSec: 0 }), st({ dur: 30 }), st({ ts: now - TTL }), st({}, { sourceEnabled: false }),
-  ], ['accept', 'accept', 'accept', 'accept', 'disabled'])
+    st({ expiresAt: now - 1 }), st({ expiresAt: now + 4000 }), st({ expiresAt: now + 6000 }),
+  ], ['accept', 'accept', 'accept', 'accept', 'disabled', 'expired', 'expired', 'accept'])
   const r = v.evaluateFragmentFallback([
     { key: 'q128', entry: mk({ quality: '320k' }) },
     { key: 'qflac', entry: mk({ quality: 'flac' }) },

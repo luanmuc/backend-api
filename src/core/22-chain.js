@@ -442,6 +442,7 @@ async function getUrlWithFallback(platform, songInfo, quality, cancelToken = nul
         subSourceName: `${best.name} · 试听版`,
         sourcePlatform: actualDeliveryPlatform(best.source, platform),
         fragment: true,
+        expiresAt: Number(best.expiresAt) || 0,
         qualityConfidence: "unknown",
       }, platform);
     }

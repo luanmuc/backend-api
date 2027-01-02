@@ -298,6 +298,9 @@ function classifyFragmentCandidate(f, opts) {
   const now = Number.isFinite(o.now) ? o.now : Date.now();
   const ttlMs = Math.max(0, Number(o.ttlMs) || 0);
   if ((now - (f.ts || 0)) > ttlMs) return "expired";
+  // v10.19.2：直链自带签名过期时间，临近 5 秒即按过期丢弃，不得再作为试听版交付
+  const expiresAt = Number(f.expiresAt) || 0;
+  if (expiresAt > 0 && now >= expiresAt - 5000) return "expired";
   const minFragSec = Number(o.minSec) || 0;
   if (minFragSec > 0 && typeof f.dur === "number" && f.dur > 0 && f.dur < minFragSec) return "too-short";
   return "accept";

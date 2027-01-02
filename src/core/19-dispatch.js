@@ -4,7 +4,7 @@
 const { verifyDelivery } = require("./15-verify.js");
 const { deliveryConfidenceMap, getDeliveryMeta, setDeliveryMeta } = require("./16-chain-misc.js");
 const { qualityRank, getHashOrMid } = require("./09-match.js");
-const { HTTP_URL_REGEX, normalizeDeliverableUrl } = require("./07-net.js");
+const { HTTP_URL_REGEX, normalizeDeliverableUrl, parseUrlExpiresAt } = require("./07-net.js");
 const { CODE_HINT, CODE_RANK, extractErrorCode, classifyQualityFailureCode, isPreviewCooldownActive } = require("./05-verdict.js");
 const { createCancelToken, throwIfCanceled, raceWithCancel } = require("./04-cancel.js");
 const { recordHealthEvent, healthTraceOf } = require("./03-events.js");
@@ -476,8 +476,10 @@ function applyAdmission(adm, ctx) {
     if (err.fragmentUrl) {
       // v9.9.1（兜底下限）：dur 是探针量到的真实时长（秒），handler 侧试听标记/字节保底没有时长时记 null。
       const fragDur = (typeof err.fragmentDurationSec === "number" && err.fragmentDurationSec > 0) ? Math.round(err.fragmentDurationSec * 100) / 100 : null;
+      // v10.19.2：记录片段直链自带过期时间，避免 10 分钟记忆期内把已过期签名链再次当试听版交付（真机表现为缓冲几次都播不了）
+      const fragExp = parseUrlExpiresAt(err.fragmentUrl);
       boundedMapSet(fragmentUrlMap, `${ctx.platform}|${getHashOrMid(ctx.songInfo)}|${String(q || "").toLowerCase()}`,
-        { url: err.fragmentUrl, quality: err.fragmentQuality || String(q || "128k").toLowerCase(), source: id, name: ctx.name, ts: Date.now(), dur: fragDur });
+        { url: err.fragmentUrl, quality: err.fragmentQuality || String(q || "128k").toLowerCase(), source: id, name: ctx.name, ts: Date.now(), dur: fragDur, expiresAt: fragExp > 0 ? fragExp : 0 });
     }
   }
   if (adm.code === ERROR_CODES.LINK_EXPIRED) {

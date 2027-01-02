@@ -1,7 +1,7 @@
 /*!
  * @name 豆包定制[聚合音源]
- * @description v10.19.1 修复未验真交付缓存策略：App 短 TTL 预取接力，避免下一曲重复等待 1~3 秒（19 登记源 / 19 上链 / 0 观察）
- * @version 10.19.1 未验真短缓存修复（下一曲预取接力）
+ * @description v10.19.2 修复试听片段兜底复用已过期签名链：片段记忆记录签名过期时间、临期即丢弃（19 登记源 / 19 上链 / 0 观察）
+ * @version 10.19.2 片段直链过期丢弃（试听版兜底不在过期链上反复重试）
  * @author 豆包定制
  */
 var __lxSourceBundle = (() => {
@@ -1019,7 +1019,7 @@ var __lxSourceBundle = (() => {
 
   var require_config = __commonJS({
     "src/core/02-config.js"(exports, module) {
-      var SOURCE_VERSION = true ? "10.19.1" : "10.19.1";
+      var SOURCE_VERSION = true ? "10.19.2" : "10.19.2";
       var DEFAULT_PROBE_SONG_POOL = ["\u6674\u5929", "\u6D77\u9614\u5929\u7A7A", "\u7A3B\u9999", "\u9752\u82B1\u74F7", "\u4E03\u91CC\u9999", "\u591C\u66F2", "\u540E\u6765", "\u5149\u5E74\u4E4B\u5916", "\u6F14\u5458", "\u5E73\u51E1\u4E4B\u8DEF", "\u6210\u90FD", "\u5C0F\u5E78\u8FD0"];
       function normalizeProbeSongPool(value) {
         if (!Array.isArray(value)) return null;
@@ -1429,6 +1429,8 @@ var __lxSourceBundle = (() => {
         const now = Number.isFinite(o.now) ? o.now : Date.now();
         const ttlMs = Math.max(0, Number(o.ttlMs) || 0);
         if (now - (f.ts || 0) > ttlMs) return "expired";
+        const expiresAt = Number(f.expiresAt) || 0;
+        if (expiresAt > 0 && now >= expiresAt - 5e3) return "expired";
         const minFragSec = Number(o.minSec) || 0;
         if (minFragSec > 0 && typeof f.dur === "number" && f.dur > 0 && f.dur < minFragSec) return "too-short";
         return "accept";
@@ -6480,7 +6482,7 @@ var __lxSourceBundle = (() => {
       var { verifyDelivery } = require_verify();
       var { deliveryConfidenceMap, getDeliveryMeta, setDeliveryMeta } = require_chain_misc();
       var { qualityRank, getHashOrMid } = require_match();
-      var { HTTP_URL_REGEX, normalizeDeliverableUrl } = require_net();
+      var { HTTP_URL_REGEX, normalizeDeliverableUrl, parseUrlExpiresAt } = require_net();
       var { CODE_HINT, CODE_RANK, extractErrorCode, classifyQualityFailureCode, isPreviewCooldownActive } = require_verdict();
       var { createCancelToken, throwIfCanceled, raceWithCancel } = require_cancel();
       var { recordHealthEvent, healthTraceOf } = require_events();
@@ -6876,10 +6878,11 @@ var __lxSourceBundle = (() => {
           rememberFragmentSource(ctx.platform, ctx.songInfo, id, q);
           if (err.fragmentUrl) {
             const fragDur = typeof err.fragmentDurationSec === "number" && err.fragmentDurationSec > 0 ? Math.round(err.fragmentDurationSec * 100) / 100 : null;
+            const fragExp = parseUrlExpiresAt(err.fragmentUrl);
             boundedMapSet(
               fragmentUrlMap,
               `${ctx.platform}|${getHashOrMid(ctx.songInfo)}|${String(q || "").toLowerCase()}`,
-              { url: err.fragmentUrl, quality: err.fragmentQuality || String(q || "128k").toLowerCase(), source: id, name: ctx.name, ts: Date.now(), dur: fragDur }
+              { url: err.fragmentUrl, quality: err.fragmentQuality || String(q || "128k").toLowerCase(), source: id, name: ctx.name, ts: Date.now(), dur: fragDur, expiresAt: fragExp > 0 ? fragExp : 0 }
             );
           }
         }
@@ -7730,6 +7733,7 @@ var __lxSourceBundle = (() => {
               subSourceName: `${best.name} \xB7 \u8BD5\u542C\u7248`,
               sourcePlatform: actualDeliveryPlatform(best.source, platform),
               fragment: true,
+              expiresAt: Number(best.expiresAt) || 0,
               qualityConfidence: "unknown"
             }, platform);
           }
@@ -11945,7 +11949,7 @@ var __lxSourceBundle = (() => {
         mediaEnvelope: 2,
         sources: SOURCE_CONFIG
       });
-      logInfo(`\u8C46\u5305\u5B9A\u5236\u805A\u5408\u97F3\u6E90 v10.19.1 \u5DF2\u52A0\u8F7D\uFF08${PROVIDER_CONTRACT.registered} \u767B\u8BB0 / ${PROVIDER_CONTRACT.active} \u4E0A\u94FE / ${PROVIDER_CONTRACT.probation} \u89C2\u5BDF\uFF0C\u9ED8\u8BA4\u5F00\u542F 16\uFF1BcxzjaWy/yunmgeKw \u53EF\u5728 App \u914D\u7F6E token \u540E\u624B\u52A8\u5F00\u542F\uFF0CqishuiFallback \u9ED8\u8BA4\u5173\u95ED\u53EF\u5728\u6E90\u7BA1\u7406\u624B\u52A8\u5F00\u542F\uFF09\uFF1BProvider Contract + \u751F\u547D\u5468\u671F\u6CBB\u7406 + \u771F\u53D6\u6D88\uFF1B\u5355\u6587\u4EF6\u6784\u5EFA\uFF09\uFF0C\u4E0A\u62A5 ${Object.keys(SOURCE_CONFIG).length} \u4E2A\u5E73\u53F0\u914D\u7F6E / ${PROVIDER_CONTRACT.registered} \u4E2A\u767B\u8BB0\u6E90\uFF08\u5386\u53F2\u7248\u672C\u89C1 docs/CHANGELOG.md\uFF09`);
+      logInfo(`\u8C46\u5305\u5B9A\u5236\u805A\u5408\u97F3\u6E90 v10.19.2 \u5DF2\u52A0\u8F7D\uFF08${PROVIDER_CONTRACT.registered} \u767B\u8BB0 / ${PROVIDER_CONTRACT.active} \u4E0A\u94FE / ${PROVIDER_CONTRACT.probation} \u89C2\u5BDF\uFF0C\u9ED8\u8BA4\u5F00\u542F 16\uFF1BcxzjaWy/yunmgeKw \u53EF\u5728 App \u914D\u7F6E token \u540E\u624B\u52A8\u5F00\u542F\uFF0CqishuiFallback \u9ED8\u8BA4\u5173\u95ED\u53EF\u5728\u6E90\u7BA1\u7406\u624B\u52A8\u5F00\u542F\uFF09\uFF1BProvider Contract + \u751F\u547D\u5468\u671F\u6CBB\u7406 + \u771F\u53D6\u6D88\uFF1B\u5355\u6587\u4EF6\u6784\u5EFA\uFF09\uFF0C\u4E0A\u62A5 ${Object.keys(SOURCE_CONFIG).length} \u4E2A\u5E73\u53F0\u914D\u7F6E / ${PROVIDER_CONTRACT.registered} \u4E2A\u767B\u8BB0\u6E90\uFF08\u5386\u53F2\u7248\u672C\u89C1 docs/CHANGELOG.md\uFF09`);
       startHealthCheck();
       if (typeof module !== "undefined" && module.exports) {
         module.exports = {

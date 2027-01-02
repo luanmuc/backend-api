@@ -1,5 +1,16 @@
 # 版本历史（CHANGELOG）
 
+## v10.19.2 — 试听片段直链过期丢弃（2027-01-02，未推送）
+
+**范围**：修复试听片段兜底复用已过期签名链的问题——片段查证按 `fragmentUrlMap` 记忆 10 分钟复用时只判记忆时间，未判 URL 自身 `expiresAt`；`finalizeDelivery` 虽对过期直链置 `cacheable=false` 仍照常交付，真机表现为试听片段「缓冲几次都播放不了」。
+
+- **片段记忆记录签名过期**（`19-dispatch.js`）：`applyAdmission` 对 `PREVIEW_FRAGMENT` 用 `parseUrlExpiresAt(err.fragmentUrl)` 解析直链自带过期时间并随条目写入 `expiresAt`（无法解析记 0）。
+- **判据临期丢弃**（`05-verdict.js`）：`classifyFragmentCandidate` 对 `expiresAt > 0 && now >= expiresAt - 5000` 返回 `expired`，过期/临期片段不再进入 `evaluateFragmentFallback` 候选。
+- **交付透传真实寿命**（`22-chain.js`）：片段兜底交付显式携带 `expiresAt`，App 可据此按真实寿命刷新/收敛预取交接，不再误以为长期有效。
+- **回归**：`verdict-consolidation.js` F2 扩充「已过期 / 临期 4 秒 / 剩余 6 秒正常」三态断言，脚本仍 **32 项 / 0 失败**。
+- **验证**：`npm test` 74 脚本 rc=0；`verify-bundle` 8/0；`self-check` 通过；`docs-audit --dry-run` 待处理 0 / 硬失败 0；`manifest:check`/`inventory` 通过；`test:mutation --full --strict` **22 killed / 0 survived**（killed 率 100%）。
+
+
 ## v10.19.1 — 修复未验真交付缓存策略：下一曲预取接力恢复（2027-01-02，已推送并随 App v1.9.5-b3 发布）
 
 **范围**：修复 v10.19.0 引入的切歌取链变慢回归——未验真（`verified=false`）交付被 App 一并拒绝落盘，导致本曲最后 10 秒预取的下一曲 URL 被丢弃，切歌后重新走 1~3 秒取链（界面显示「歌曲链接获取中」）。
