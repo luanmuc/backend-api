@@ -58,7 +58,7 @@ const MUTANTS = [
   {
     id: 'MU4',
     name: '删掉唯一缓存写入（交付结果不入缓存）',
-    from: 'setCachedUrl(writeKey, url, truthQ, source, actualDeliveryPlatform(source, platform), { lowBitrate, qualityConfidence: truthConfidence });',
+    from: 'setCachedUrl(writeKey, url, truthQ, source, actualDeliveryPlatform(source, platform), { lowBitrate, qualityConfidence: truthConfidence, verifiedAt: Date.now() });',
     to: 'void 0; // mutant: no cache write',
   },
   {

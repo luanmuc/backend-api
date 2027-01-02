@@ -221,7 +221,14 @@ function handleRequest({ action, source, info }) {
   const traceId = clipText(info.traceId, 64) || `src_${Date.now().toString(36)}_${getHealthEventSeq() + 1}`;
   attachHealthTrace(info.musicInfo, traceId);
   recordHealthEvent({ event: "play_start", traceId, platform: source, quality });
-  const key = buildInflightKey(source, info.musicInfo, quality);
+  // v10.19.4（R179）：App 起播后后台升级高音质时携带 waitForExactMs（毫秒，上限 8s）。
+  // 普通点歌不传，沿用 raceMatchWaitMs（600ms）保证秒播；升级请求不阻塞起播，只在本平台
+  // 音源链里多等一会儿同档精确源，不与普通单飞请求合并（键加 |strict 后缀）。
+  const rawWait = Number(info.waitForExactMs);
+  const waitForExactMs = Number.isFinite(rawWait) && rawWait > 0 ? Math.min(Math.round(rawWait), 8000) : 0;
+  const strictOpts = waitForExactMs > 0 ? { strictQuality: true, waitForExactMs } : null;
+  const baseKey = buildInflightKey(source, info.musicInfo, quality);
+  const key = strictOpts ? `${baseKey}|strict` : baseKey;
   const cancelId = clipText(info.cancelId, 80);
   const callerToken = createCancelToken();
   if (inflightUrl.size > INFLIGHT_URL_MAX) {
@@ -259,7 +266,7 @@ function handleRequest({ action, source, info }) {
     );
   }
   const sharedToken = createCancelToken();
-  const task = getUrlWithCrossPlatformFallback(source, info.musicInfo, quality, traceId, sharedToken)
+  const task = getUrlWithCrossPlatformFallback(source, info.musicInfo, quality, traceId, sharedToken, strictOpts)
     .catch(err => Promise.reject(normalizeErrCode(err)));
   const entry = { task, sharedToken, waiters: new Set(), settled: false };
   inflightUrl.set(key, task);

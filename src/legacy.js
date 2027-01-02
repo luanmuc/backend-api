@@ -1,5 +1,5 @@
 /*!
- * @version 10.19.3 试听标记兜底拒绝与降档预算修复
+ * @version 10.20.0 竞速排序与分档等待、去重探针、exact 缓存免重探
  */
 
 // ============================================================
@@ -75,7 +75,7 @@ send(EVENT_NAMES.inited, {
 // `/豆包定制聚合音源\s+v(\S+)/` 取第一个匹配并与 @version 比对，App 内置升级正则同理。
 // 因此：①不能改成模板变量；②本注释也不要写出被该正则命中的完整串（否则注释先于 logInfo
 // 被匹配到，会报「版本串不同步」）。升版本时这里和 `src/00-header.js` 的 @version 一起改。
-logInfo(`豆包定制聚合音源 v10.19.3 已加载（${PROVIDER_CONTRACT.registered} 登记 / ${PROVIDER_CONTRACT.active} 上链 / ${PROVIDER_CONTRACT.probation} 观察，默认开启 16；cxzjaWy/yunmgeKw 可在 App 配置 token 后手动开启，qishuiFallback 默认关闭可在源管理手动开启）；Provider Contract + 生命周期治理 + 真取消；单文件构建），上报 ${Object.keys(SOURCE_CONFIG).length} 个平台配置 / ${PROVIDER_CONTRACT.registered} 个登记源（历史版本见 docs/CHANGELOG.md）`);
+logInfo(`豆包定制聚合音源 v10.20.0 已加载（${PROVIDER_CONTRACT.registered} 登记 / ${PROVIDER_CONTRACT.active} 上链 / ${PROVIDER_CONTRACT.probation} 观察，默认开启 16；cxzjaWy/yunmgeKw 可在 App 配置 token 后手动开启，qishuiFallback 默认关闭可在源管理手动开启）；Provider Contract + 生命周期治理 + 真取消；单文件构建），上报 ${Object.keys(SOURCE_CONFIG).length} 个平台配置 / ${PROVIDER_CONTRACT.registered} 个登记源（历史版本见 docs/CHANGELOG.md）`);
 
 // 启动健康探测（全自动自愈）
 startHealthCheck();

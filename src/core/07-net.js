@@ -303,6 +303,9 @@ function setCachedUrl(cacheKey, url, quality, source, platform, extra) {
   if (extra && typeof extra === "object") {
     if (extra.lowBitrate === true) item.lowBitrate = true;
     if (typeof extra.qualityConfidence === "string" && extra.qualityConfidence) item.qualityConfidence = extra.qualityConfidence;
+    // v10.20.0（R180）：仅生产验真成功路径显式写入 verifiedAt；测试/迁移构造的脏缓存没有该字段，
+    // 仍走完整 verifyDelivery，不得凭 ts 推断“已验真”。
+    if (Number.isFinite(Number(extra.verifiedAt)) && Number(extra.verifiedAt) > 0) item.verifiedAt = Number(extra.verifiedAt);
   }
   successCache.set(cacheKey, item);
 }

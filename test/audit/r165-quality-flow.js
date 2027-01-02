@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * R165 音质全流程修复回归（零外网）：
- * 1) 竞速：慢速真无损（300ms）不得被快速降档候选（10ms / 600ms 旧窗口）抢跑；
- * 2) 竞速：分批启动尚未跑到的精确源也必须等待；搜索降档候选不得按窗口提前结算；
+ * R165 音质全流程修复回归 + R179 秒播窗口（零外网）：
+ * 1) 竞速：matchWaitMs 窗口内到达的慢速真无损（150ms）仍可反超快速降档候选（10ms）；
+ * 2) 竞速：分批启动、窗口内到达的精确源仍可反超；超过窗口后不得再无限等待慢主源；
  * 3) 置信度：mp3/audio 无码率证据、flac 仅响应头 → unknown，m4a 总字节+时长 → estimated；
  * 4) admit：未验真放行 → qualityConfidence=unknown（不回落 exact）；
  * 5) 端到端：探针超时未验真交付返回 qualityConfidence=unknown，不伪装精确档。
@@ -63,13 +63,13 @@ const check = async (id, name, fn) => {
 }
 
 async function main() {
-  await check('R165-1', '慢速真无损(300ms)不被快速降档(10ms)在旧 200ms 窗口抢跑', async () => {
+  await check('R165-1', '窗口内到达的慢速真无损(150ms)仍可反超快速降档(10ms)', async () => {
     const { __debug: d } = fresh()
     const launchers = [
       { handler: {}, run: async () => { await sleep(10); return { url: 'https://audio.test/fast.mp3', source: 'fastDowngrade', exactQuality: false } } },
-      { handler: {}, run: async () => { await sleep(300); return { url: 'https://audio.test/exact.flac', source: 'slowExact', exactQuality: true } } },
+      { handler: {}, run: async () => { await sleep(150); return { url: 'https://audio.test/exact.flac', source: 'slowExact', exactQuality: true } } },
     ]
-    const r = await d.raceFirst(launchers, { batchSize: 2, matchWaitMs: 100, deadline: Date.now() + 2000 })
+    const r = await d.raceFirst(launchers, { batchSize: 2, matchWaitMs: 500, deadline: Date.now() + 2000 })
     assert.strictEqual(r.source, 'slowExact', `胜者应为 slowExact，实际=${r.source}`)
     assert.strictEqual(r.exactQuality, true)
   })
@@ -84,14 +84,84 @@ async function main() {
     assert.strictEqual(r.source, 'laterBatchExact', `胜者应为 laterBatchExact，实际=${r.source}`)
   })
 
-  await check('R165-3', '搜索降档候选不得按 matchWaitMs 抢跑慢速主源真无损', async () => {
+  await check('R179-1', '超过窗口的慢主源不得再拖住快降档候选（手动随机点歌秒播）', async () => {
     const { __debug: d } = fresh()
     const launchers = [
       { handler: { id: 's', matchMode: 'search' }, run: async () => { await sleep(5); return { url: 'https://audio.test/fast.mp3', source: 'searchDowngrade', exactQuality: false } } },
-      { handler: { id: 'p', matchMode: 'id' }, run: async () => { await sleep(250); return { url: 'https://audio.test/exact.flac', source: 'slowPrimaryExact', exactQuality: true } } },
+      { handler: { id: 'p', matchMode: 'id' }, run: async () => { await sleep(2500); return { url: 'https://audio.test/exact.flac', source: 'slowPrimaryExact', exactQuality: true } } },
     ]
-    const r = await d.raceFirst(launchers, { batchSize: 2, matchWaitMs: 80, deadline: Date.now() + 2000 })
-    assert.strictEqual(r.source, 'slowPrimaryExact', `胜者应为 slowPrimaryExact，实际=${r.source}`)
+    const t0 = Date.now()
+    const r = await d.raceFirst(launchers, { batchSize: 2, matchWaitMs: 80, deadline: Date.now() + 4000 })
+    const elapsed = Date.now() - t0
+    assert.strictEqual(r.source, 'searchDowngrade', `胜者应为 searchDowngrade，实际=${r.source}`)
+    assert.ok(elapsed < 500, `应在一个窗口内结算，实际耗时 ${elapsed}ms`)
+  })
+
+  await check('R179-2', '窗口内搜索降档候选等来 ID 精确源时仍优先精确档', async () => {
+    const { __debug: d } = fresh()
+    const launchers = [
+      { handler: { id: 's', matchMode: 'search' }, run: async () => { await sleep(5); return { url: 'https://audio.test/fast.mp3', source: 'searchDowngrade', exactQuality: false } } },
+      { handler: { id: 'p', matchMode: 'id' }, run: async () => { await sleep(40); return { url: 'https://audio.test/exact.flac', source: 'withinWindowExact', exactQuality: true } } },
+    ]
+    const r = await d.raceFirst(launchers, { batchSize: 2, matchWaitMs: 150, deadline: Date.now() + 2000 })
+    assert.strictEqual(r.source, 'withinWindowExact', `胜者应为 withinWindowExact，实际=${r.source}`)
+  })
+
+
+  await check('R180-1', '搜索+降档候选默认只等 300ms，不再吃满 600ms 窗口', async () => {
+    const { __debug: d } = fresh()
+    const launchers = [
+      { handler: { id: 's', matchMode: 'search' }, run: async () => { await sleep(5); return { url: 'https://audio.test/fast.mp3', source: 'searchDowngrade', exactQuality: false } } },
+      { handler: { id: 'p', matchMode: 'id' }, run: async () => { await sleep(2500); return { url: 'https://audio.test/exact.flac', source: 'slowPrimaryExact', exactQuality: true } } },
+    ]
+    const t0 = Date.now()
+    const r = await d.raceFirst(launchers, { batchSize: 2, matchWaitMs: 600, deadline: Date.now() + 4000 })
+    const elapsed = Date.now() - t0
+    assert.strictEqual(r.source, 'searchDowngrade')
+    assert.ok(elapsed >= 250 && elapsed < 500, `搜索降档窗口应约 300ms，实际 ${elapsed}ms`)
+  })
+
+  await check('R180-2', '搜索降档候选窗口内等来 ID 降档候选时按 matchWaitMs 重算剩余窗口，仍可等到 ID 精确源', async () => {
+    const { __debug: d } = fresh()
+    const launchers = [
+      { handler: { id: 's', matchMode: 'search' }, run: async () => { await sleep(5); return { url: 'https://audio.test/fast.mp3', source: 'searchDowngrade', exactQuality: false } } },
+      { handler: { id: 'p1', matchMode: 'id' }, run: async () => { await sleep(70); return { url: 'https://audio.test/mid.mp3', source: 'idDowngrade', exactQuality: false } } },
+      { handler: { id: 'p2', matchMode: 'id' }, run: async () => { await sleep(200); return { url: 'https://audio.test/exact.flac', source: 'slowIdExact', exactQuality: true } } },
+    ]
+    const r = await d.raceFirst(launchers, { batchSize: 3, matchWaitMs: 400, searchDowngradeWaitMs: 80, deadline: Date.now() + 2000 })
+    assert.strictEqual(r.source, 'slowIdExact', `rank 提升后应重算窗口等到精确源，实际=${r.source}`)
+    assert.strictEqual(r.exactQuality, true)
+  })
+
+  await check('R180-3', '竞速首批稳定排序：ID 主源先于搜索源启动', async () => {
+    const { __debug: d } = fresh()
+    const launchers = [
+      { handler: { id: 's', matchMode: 'search' }, run: async () => { await sleep(5); return { url: 'https://audio.test/search.flac', source: 'searchFirstIfNotOrdered', exactQuality: true } } },
+      { handler: { id: 'p', matchMode: 'id' }, run: async () => { await sleep(50); return { url: 'https://audio.test/exact.flac', source: 'idPrimary', exactQuality: true } } },
+    ]
+    const r = await d.raceFirst(launchers, { batchSize: 1, staggerMs: 120, matchWaitMs: 20, deadline: Date.now() + 2000 })
+    assert.strictEqual(r.source, 'idPrimary', `首批应先启动 ID 主源，实际=${r.source}`)
+  })
+
+  await check('R180-4', '刚验真 exact 缓存 60s 内免二次探针，旧/未标记缓存仍复验', async () => {
+    const mod = fresh({ verifyOnCacheHit: true })
+    const d = mod.__debug
+    for (const k of Object.keys(mod.runtimeToggles)) mod.runtimeToggles[k] = (k === 'suyinKuwo')
+    const song = { name: '缓存曲', singer: '测试', duration: 200000, songmid: 'CACHE180' }
+    const key = d.buildCacheKey('kw', song, 'flac')
+    let calls = 0
+    requestHandler = (url, opts, cb) => {
+      calls++
+      if (opts && opts.binary) return setTimeout(() => cb(Object.assign(new Error('410'), { code: 'LINK_EXPIRED', statusCode: 410 }), { statusCode: 410, headers: {}, body: '' }), 1)
+      setTimeout(() => cb(null, { statusCode: 410, headers: {}, body: 'gone' }), 1)
+    }
+    d.setCachedUrl(key, 'https://cdn.test/audio.test/fresh180.flac', 'flac', 'suyinKuwo', 'kw', { qualityConfidence: 'exact', verifiedAt: Date.now() })
+    const hit = await mod.getUrlWithFallback('kw', song, 'flac').catch(e => ({ err: e }))
+    assert.ok(hit && hit.url, `刚验真 exact 缓存应直接命中: ${hit && hit.err && hit.err.message}`)
+    assert.strictEqual(calls, 0, `60s 内 exact 缓存不应再发探针，实际 calls=${calls}`)
+    d.setCachedUrl(key, 'https://cdn.test/audio.test/stale180.flac', 'flac', 'suyinKuwo', 'kw', { qualityConfidence: 'exact', verifiedAt: Date.now() - 120000 })
+    await mod.getUrlWithFallback('kw', song, 'flac').catch(() => {})
+    assert.ok(calls > 0, `超过 60s 的缓存应恢复探针复验，实际 calls=${calls}`)
   })
 
   await check('R165-4', '无码率证据的头探测 mp3/audio/flac 置信度必须 unknown，有证据才 exact/estimated', async () => {

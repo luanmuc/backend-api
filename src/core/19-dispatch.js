@@ -111,7 +111,10 @@ async function fallbackRace(chain, platform, songInfo, quality, deadline, opts =
     errors.push(err.message);
   };
   try {
-    const winner = await raceFirst(launchers, { batchSize, deadline, cancelToken: outerCancelToken });
+    // v10.19.4（R179）：支持调用方按请求覆盖等待窗口（后台高音质升级用，不阻塞首次秒播）。
+    const raceOpts = { batchSize, deadline, cancelToken: outerCancelToken };
+    if (opts && Number(opts.matchWaitMs) > 0) raceOpts.matchWaitMs = Number(opts.matchWaitMs);
+    const winner = await raceFirst(launchers, raceOpts);
     logDebug(`[竞速] ${platform} ${quality} 首胜: 源=${(winner && winner.source) || "unknown"}`);
     return winner;
   } catch (e) {

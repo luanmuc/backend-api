@@ -33,8 +33,10 @@ function setCrossFallbackCached(platform, songInfo, quality, result) {
   const exp = Number(result && result.expiresAt) || 0;
   if (exp > 0 && exp - Date.now() <= 30000) return;
   if (crossFallbackCache.size > CROSS_FALLBACK_CACHE_MAX) crossFallbackCache.clear();
+  const now = Date.now();
   crossFallbackCache.set(crossCacheKey(platform, songInfo, quality), {
-    ts: Date.now(),
+    ts: now,
+    verifiedAt: now,
     result,
   });
 }

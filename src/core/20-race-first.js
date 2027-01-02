@@ -6,6 +6,12 @@
 //          在窗口内等待仍在飞/尚未启动的同档 ID 源，避免 128k 抢跑本可交付的 FLAC。
 // v10.18.0（R165 音质全流程修复）：显式请求档的降档候选不得在 600ms 窗口后抢跑——
 //          必须等同档主源全部结束失败（或预算截止）；否则慢速真无损会被快降档取消。
+// v10.19.4（R179 恢复秒播）：撤回上面的无限等待——用户手动随机点歌没有预热，不能被慢速主源
+//          拖到 3~4 秒。降档候选最多等 raceMatchWaitMs（默认 600ms）；窗口内精确档/更高 rank
+//          候选到达仍优先，窗口到期立即用已就绪候选开播，并保留真实交付档标签。
+// v10.20.0（R180 竞速优化）：首批按「ID 主源优先于搜索源、非后批优先于后批」稳定排序；
+//          搜索+降档候选只等 raceSearchDowngradeWaitMs（300ms），ID 降档候选仍等 matchWaitMs；
+//          候选 rank 提升时按首候选时间重新计算剩余窗口，不重复吃满窗口。结算打点记录耗时便于调参。
 // 从 19-dispatch 按职责拆出：纯并发竞速调度，不读写熔断/健康账本；由 19-dispatch 再导出。
 // ============================================================
 const { ERROR_CODES } = require("./02-error-codes.js");
@@ -17,6 +23,7 @@ function raceFirst(launchers, opts = {}) {
   const batchSize = Math.max(1, Number(opts.batchSize || cfg('raceBatchSize', 3)));
   const staggerMs = Math.max(0, Number(opts.staggerMs !== undefined ? opts.staggerMs : cfg('raceBatchStaggerMs', 300)));
   const matchWaitMs = Math.max(0, Number(opts.matchWaitMs !== undefined ? opts.matchWaitMs : cfg('raceMatchWaitMs', 600)));
+  const searchDowngradeWaitMs = Math.max(0, Number(opts.searchDowngradeWaitMs !== undefined ? opts.searchDowngradeWaitMs : 300));
   const deadline = Number(opts.deadline || (Date.now() + cfg('raceBudgetMs', 12000)));
   if (!launchers || launchers.length === 0) {
     // v9.1.6（K30，B 方案）：链为空多半是「这条歌缺该源认的标识」，不是「歌不存在」。
@@ -30,12 +37,22 @@ function raceFirst(launchers, opts = {}) {
   if (outerCancelToken && outerCancelToken.canceled) {
     return Promise.reject(canceledError(outerCancelToken.reason || "outer_canceled"));
   }
+  // R180：稳定排序，保证首批优先启动 ID 主源（matchMode!=search 且 batch=1）。
+  // 同优先级保持调用方健康分顺序，不打乱既有健康排序。
+  const racePriority = (item) => {
+    const h = (item && item.handler) || {};
+    return ((h.matchMode === "search") ? 1 : 0) + ((Number(h.batch || 1) > 1) ? 2 : 0);
+  };
+  const orderedLaunchers = launchers
+    .map((item, idx) => ({ item, idx, prio: racePriority(item) }))
+    .sort((a, b) => a.prio - b.prio || a.idx - b.idx)
+    .map(x => x.item);
   return new Promise((resolve, reject) => {
     const enteredAt = Date.now();
     const budgetMs = Math.max(0, Math.round(deadline - enteredAt));
     let settled = false;
     let offOuterCancel = null;
-    const cancelTokens = launchers.map(() => createCancelToken());
+    const cancelTokens = orderedLaunchers.map(() => createCancelToken());
     const cancelAll = (why) => { for (const t of cancelTokens) t.cancel(why); };
     let started = 0;
     let pending = 0;
@@ -44,39 +61,42 @@ function raceFirst(launchers, opts = {}) {
     // v9.15.0：matchMode="id" 的候选是主证据；search（无平台锚点/按歌名匹配）只作兜底候选。
     // 旧实现用静态 verified 字段做同一件事，导致仅 suyinKuwo 带 verified=true 就全平台插队。
     const isPrimaryLauncher = (item) => !(item && item.handler && item.handler.matchMode === "search");
-    const primaryTotal = launchers.filter(isPrimaryLauncher).length;
+    const primaryTotal = orderedLaunchers.filter(isPrimaryLauncher).length;
     let batchTimer = null
     let candidate = null
     let candidateRank = -1
     let waiter = null
+    let waiterRank = -1
+    let firstCandidateAt = 0
     let budgetTimer = null
     const errs = []
-    const clearWaiter = () => { if (waiter) { clearTimeout(waiter); waiter = null } }
     const primaryRemainingNow = () => primaryPending > 0 || primaryStarted < primaryTotal
-    // v10.18.0：候选结算时机按档位质量与身份分级：
+    // v10.19.4（R179 恢复秒播）：候选结算按 rank 选优，但等待时间有界：
     // - rank 3（ID+精确）立即首胜；
-    // - rank 2（ID+降档）等同档主源全部结束/未启动批次跑完，绝不按 matchWaitMs 抢跑；
-    // - rank 1（搜索+精确）保留 matchWaitMs 窗口等 ID 主源，保证身份优先；
-    // - rank 0（搜索+降档）等全部候选结束，避免抢跑仍在飞的搜索精确源。
-    const settleCandidateIfReady = () => {
+    // - rank 2/1/0 只要还有主源在飞或未启动批次，最多等 matchWaitMs；
+    //   窗口内更高 rank 成功会替换 candidate；窗口到期立即结算，不再无限等慢速同档源。
+    const waitLimitFor = (rank) => rank <= 0 ? Math.min(matchWaitMs, searchDowngradeWaitMs) : matchWaitMs
+    const settleCandidateIfReady = (fromWindow) => {
       if (settled || !candidate) return
-      if (candidateRank === 2) {
-        if (!primaryRemainingNow()) settle(candidate)
-        return
-      }
-      if (candidateRank === 1) {
-        if (!primaryRemainingNow() || matchWaitMs <= 0) return settle(candidate)
-        if (!waiter) {
+      const waitLimit = waitLimitFor(candidateRank)
+      if (!fromWindow && waitLimit > 0 && primaryRemainingNow()) {
+        // 窗口从首个候选到达起算；候选 rank 提升时按新上限重算剩余时间，避免提前结算。
+        if (!waiter || waiterRank < candidateRank) {
+          if (waiter) { clearTimeout(waiter); waiter = null; }
+          const elapsed = firstCandidateAt ? Math.max(0, Date.now() - firstCandidateAt) : 0
+          const remain = Math.max(0, waitLimit - elapsed)
+          waiterRank = candidateRank
           waiter = setTimeout(() => {
             waiter = null
-            if (!settled && candidate) settle(candidate)
-          }, matchWaitMs)
+            waiterRank = -1
+            if (!settled && candidate) settleWithLog(candidate, "window")
+          }, remain)
         }
         return
       }
-      if (pending === 0 && started >= total) settle(candidate)
+      settleWithLog(candidate, fromWindow ? "window" : "no_primary")
     }
-    const total = launchers.length;
+    const total = orderedLaunchers.length;
     const publicResult = (res, url, source) => {
       const out = { url, source: source || "" };
       if (res && typeof res === "object") {
@@ -86,6 +106,11 @@ function raceFirst(launchers, opts = {}) {
       return out;
     };
     const detachOuterCancel = () => { if (offOuterCancel) { offOuterCancel(); offOuterCancel = null; } };
+    const settleWithLog = (val, why) => {
+      const waitedMs = firstCandidateAt ? Math.max(0, Date.now() - firstCandidateAt) : 0;
+      logDebug(`[竞速] 结算: 源=${(val && val.source) || "未知"} rank=${candidateRank} 首候选=${firstCandidateAt ? Math.max(0, firstCandidateAt - enteredAt) : 0}ms 等待=${waitedMs}ms 原因=${why}`);
+      settle(val);
+    };
     const settle = (val) => {
       if (settled) return;
       settled = true;
@@ -115,7 +140,7 @@ function raceFirst(launchers, opts = {}) {
       });
     }
     const startOne = (i) => {
-      const item = launchers[i];
+      const item = orderedLaunchers[i];
       const h = (item && item.handler) || null;
       const run = typeof item === "function" ? item : (item && item.run);
       const isPrimary = isPrimaryLauncher(item);
@@ -135,28 +160,20 @@ function raceFirst(launchers, opts = {}) {
           const rank = (isPrimary ? 2 : 0) + (exactQuality ? 1 : 0);
           logDebug(`[竞速] 候选成功: 源=${source || "未知"} matchMode=${isPrimary ? "id" : "search"} 实交付档=${exactQuality ? "精确" : "降档"}`);
           const settledResult = publicResult(res, url, source);
-          if (rank === 3) return settle(settledResult);
+          if (!firstCandidateAt) firstCandidateAt = Date.now();
+          if (rank === 3) return settleWithLog(settledResult, "exact_first");
           if (rank > candidateRank) {
             candidate = settledResult;
             candidateRank = rank;
-            if (candidateRank === 2) clearWaiter();
           }
-          settleCandidateIfReady();
+          settleCandidateIfReady(false);
         },
         (e) => {
           pending -= 1;
           if (isPrimary) primaryPending -= 1;
           errs.push(e);
           if (settled) return;
-          if (candidate) {
-            if (candidateRank === 2) {
-              if (!primaryRemainingNow()) return settle(candidate);
-            } else if (candidateRank === 1) {
-              if (matchWaitMs <= 0 || !primaryRemainingNow()) return settle(candidate);
-            } else if (pending === 0 && started >= total) {
-              return settle(candidate);
-            }
-          }
+          if (candidate) settleCandidateIfReady(false);
           if (pending === 0 && started >= total) {
             logDebug(`[竞速] 候选全败: ${errs.length} 个: ${errs.map(x => String((x && x.message) || "")).join(" | ")}`);
             return fail({ allFailed: true, errors: errs });
@@ -174,7 +191,7 @@ function raceFirst(launchers, opts = {}) {
     budgetTimer = setTimeout(() => {
       budgetTimer = null;
       if (settled) return;
-      if (candidate) return settle(candidate);
+      if (candidate) return settleWithLog(candidate, "budget");
       fail(new Error(`${ERROR_CODES.BUDGET_EXHAUSTED}: 竞速预算耗尽(${budgetMs}ms)`));
     }, Math.max(deadline - Date.now(), 0));
   });

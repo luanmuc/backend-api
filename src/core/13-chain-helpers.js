@@ -47,7 +47,9 @@ async function suyinKuwoGetUrl(songInfo, quality, cancelToken = null) {
         // v1.0 P0：解析出的酷我CDN链接必须Range可播，否则视为签名过期死链(410)，不缓存、不计成功，继续下一源
         // v1.0 P0-3 (D2)：先升级 https 再校验，确保返回的 https 直链真实可播
         const httpsUrl = assertDeliverableUrl(upgradeToHttps(url), "溯音酷我");
-        if (!await isAudioPlayable(httpsUrl, 2500, cancelToken)) {
+        // v10.20.0（R180）：内层只负责 410/假链快速预筛并继续下一关键词，缩为 1 字节 Range + 1200ms；
+        // 外层 wrapExecute 仍会跑完整 32KB verifyDelivery（时长/片段判据不放松），避免双重长探针。
+        if (!await isAudioPlayable(httpsUrl, 1200, cancelToken, 0)) {
           // v6.0：CDN 410 签名死链改用 LINK_EXPIRED 码——失败缓存走 1min 差异化 TTL（旧用 NOT_FOUND 缓存 1h，恢复要等近1小时才重试该歌）
           const suyinExpiredErr = new Error(`${ERROR_CODES.LINK_EXPIRED}: 溯音酷我签名URL已过期(CDN 410)，不可播`);
           suyinExpiredErr.code = ERROR_CODES.LINK_EXPIRED; // v8.10.4：同上，必须设 code
@@ -82,12 +84,21 @@ function structuralSkipReason(source, quality, consumePlayDeadTrial) {
   return { reason: e.reason, code: e.code, untilMs: e.untilMs };
 }
 
-async function getUrlWithCrossPlatformFallback(platform, songInfo, quality, traceId, cancelToken = null) {
+// v10.20.0（R180）：刚验真且 exact 的跨平台缓存 60s 内免二次 2s 探活（临近 expiresAt 已由 getCrossFallbackCached 剔除）；verified=false/unknown/非 exact 仍每次探活。
+function freshCacheHit(crossCached) {
+  const r = crossCached && crossCached.result;
+  const freshAt = Number(crossCached && crossCached.verifiedAt || 0);
+  const age = Date.now() - freshAt;
+  return !!(r && r.verified !== false && r.qualityConfidence === 'exact' && freshAt > 0 && age >= 0 && age < 60 * 1000);
+}
+
+async function getUrlWithCrossPlatformFallback(platform, songInfo, quality, traceId, cancelToken = null, opts = null) {
   if (cancelToken) throwIfCanceledLocal(cancelToken);
+  // v10.19.4（R179）：严格等精确档的后台升级请求不读/不写跨平台缓存，也不跨源换歌，
+  // 只在当前平台音源链里给同档主源更长的结算窗口；失败就静默放弃，当前播放不受影响。
+  if (opts && opts.strictQuality === true) return getUrlWithFallback(platform, songInfo, quality, cancelToken, opts);
   // au 不参与跨平台：不读/写跨平台缓存，直接走主链
-  if (platform === "au" || !cfg("crossPlatformEnabled", true) || !songInfo?.name) {
-    return getUrlWithFallback(platform, songInfo, quality, cancelToken);
-  }
+  if (platform === "au" || !cfg("crossPlatformEnabled", true) || !songInfo?.name) return getUrlWithFallback(platform, songInfo, quality, cancelToken, opts);
   const crossCached = getCrossFallbackCached(platform, songInfo, quality);
   if (crossCached) {
     /* v9.1（缓存可用性，P0）：旧实现只判 TTL 就把 result 原样返回，一条已失效的 URL 会被
@@ -98,6 +109,7 @@ async function getUrlWithCrossPlatformFallback(platform, songInfo, quality, trac
      * getUrlWithCrossPlatformFallback 的签名只有 traceId），故用短超时封顶等待。 */
     const cachedUrl = crossCached.result && crossCached.result.url;
     if (cachedUrl && typeof cachedUrl === 'string') {
+      if (freshCacheHit(crossCached)) return { ...crossCached.result };
       let stillPlayable = false;
       try {
         stillPlayable = await isAudioPlayable(cachedUrl, 2000);
@@ -188,7 +200,7 @@ async function getUrlWithCrossPlatformFallback(platform, songInfo, quality, trac
       });
     };
 
-    const primaryTask = getUrlWithFallback(platform, songInfo, quality, primaryToken);
+    const primaryTask = getUrlWithFallback(platform, songInfo, quality, primaryToken, opts);
     primaryTask.then(r => {
       if (settled) return;
       settleOk({ ...r, sourcePlatform: r.sourcePlatform || actualDeliveryPlatform(r.subSource, platform) });

@@ -113,7 +113,7 @@ function buildCrossTargetInfo(candidate, original, targetPlatform) {
   return info;
 }
 
-async function getUrlWithFallback(platform, songInfo, quality, cancelToken = null) {
+async function getUrlWithFallback(platform, songInfo, quality, cancelToken = null, opts = null) {
   if (!platform || typeof platform !== "string" || !PLATFORM_QUALITIES[platform]) {
     throw new Error(`${ERROR_CODES.PARAM_ERROR}: 无效的平台参数`);
   }
@@ -150,7 +150,19 @@ async function getUrlWithFallback(platform, songInfo, quality, cancelToken = nul
     let cachedLow = !!cached.lowBitrate;
     let cachedConf = cached.qualityConfidence || "unknown";
     let cacheUnverified = false;
-    if (cfg("verifyOnCacheHit", true)) {
+    // v10.20.0（R180）：生产验真成功写入的 exact 条目 60s 内免二次 32KB 探针（临近 expiresAt 30s 仍复验）；
+    // 没有 verifiedAt 的旧条目/测试构造脏缓存、unknown/estimated、verified=false 一律照旧完整复验。
+    const CACHE_FRESH_VERIFY_MS = 60 * 1000;
+    const cachedSlotQ = String(cached.quality || quality || "128k").toLowerCase();
+    const cachedVerifiedAt = Number(cached.verifiedAt) || 0;
+    const cachedExpiresAt = Number(cached.expiresAt) || 0;
+    const freshExactHit = cfg("verifyOnCacheHit", true) &&
+      cachedVerifiedAt > 0 && Date.now() - cachedVerifiedAt >= 0 && Date.now() - cachedVerifiedAt < CACHE_FRESH_VERIFY_MS &&
+      cached.verified !== false && cachedConf === "exact" && cachedSlotQ === String(quality || "128k").toLowerCase() &&
+      !(cachedExpiresAt > 0 && cachedExpiresAt - Date.now() <= 30000);
+    if (freshExactHit) {
+      logDebug(`[缓存校验] ${songInfo?.name || ""} 音质[${quality || "128k"}] 刚验真 exact ${Math.round((Date.now() - cachedVerifiedAt) / 1000)}s，60s 内免二次探针`);
+    } else if (cfg("verifyOnCacheHit", true)) {
       try {
         const v = await verifyDelivery(cached.url, { platform, handlerId: cached.source || "", quality: cached.quality || quality, songInfo, identityStrict: !!(cached.source && SOURCE_HANDLERS[cached.source] && SOURCE_HANDLERS[cached.source].identityStrict) });
         if (v && v.ok === false) {
@@ -349,7 +361,11 @@ async function getUrlWithFallback(platform, songInfo, quality, cancelToken = nul
     const raceDeadline = Date.now() + budget;
     logDebug(`[${platform}][${q}] 音源链: ${chain.map(h => h.id).join(">")} (按健康排序)，预算 ${Math.round(raceDeadline - Date.now())}ms${isLast ? '（末档保底，可溢出总预算至' + Math.round((totalBudgetMs + floorMs) / 1000) + 's）' : ''}${emergencyProbe ? ' [应急探测]' : ''}`);
     try {
-      const raceRes = await fallbackRace(chain, platform, songInfo, selectedQuality, raceDeadline, { ...(emergencyProbe ? { escapeProbe: true } : {}), cancelToken });
+      const raceRes = await fallbackRace(chain, platform, songInfo, selectedQuality, raceDeadline, {
+        ...(emergencyProbe ? { escapeProbe: true } : {}),
+        ...(opts && Number(opts.waitForExactMs) > 0 ? { matchWaitMs: Number(opts.waitForExactMs) } : {}),
+        cancelToken,
+      });
       const { url, source } = raceRes;
       // v8.10.3：缓存槽必须与"实交付音质"一致——旧实现用请求音质的 key 写实交付音质的值，
       // 导致请求 flac 实给 128k 时，这条 128k 被存进 flac 槽并按 128k 的 6h TTL 生效，
@@ -368,7 +384,7 @@ async function getUrlWithFallback(platform, songInfo, quality, cancelToken = nul
       if (delMeta.unverified) {
         logInfo(`[${platform}] ${songInfo?.name || ""} 交付未验真（探针无结论），跳过源侧成功缓存（App 侧仅短 TTL 缓存供下一曲预取接力）`);
       } else {
-        setCachedUrl(writeKey, url, truthQ, source, actualDeliveryPlatform(source, platform), { lowBitrate, qualityConfidence: truthConfidence }); // v1.0：记录实际音质；v6.0：同存实际子源；v8.12：同存实际平台；v9.8：附加交付元数据
+        setCachedUrl(writeKey, url, truthQ, source, actualDeliveryPlatform(source, platform), { lowBitrate, qualityConfidence: truthConfidence, verifiedAt: Date.now() }); // v1.0：记录实际音质；v6.0：同存实际子源；v8.12：同存实际平台；v9.8：附加交付元数据；v10.20.0：记录验真时刻供 60s exact 缓存免重探
       }
       // v6.0：音质协商链降档日志（请求flac实际320k/128k时明示，配合 App 真实音质显示）
       if (truthQ !== reqQ) {

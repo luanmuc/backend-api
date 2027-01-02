@@ -1050,11 +1050,14 @@ const SONG = (i) => ({ name: `压力测试歌${i}`, singer: '周杰伦', duratio
     // verifyOnCacheHit=true：命中复验 → 片段脏缓存应被拒
     const mB = fresh(Object.assign({}, BASE_CFG, { verifyOnCacheHit: true, cacheTtlMs: 600000, cacheTtlHighQualityMs: 600000 }), ['suyinKuwo']);
     fetchFault = okJSON29; probeFault = ok128;
-    await mB.getUrlWithFallback('kw', S29, '128k');
+    const firstB = await mB.getUrlWithFallback('kw', S29, '128k');
+    // R180：刚验真 exact 的缓存 60s 内免重探；本用例验证 verifyOnCacheHit=true 的复验路径，
+    // 因此将 verifiedAt 置为 61s 前（超过 CACHE_FRESH_VERIFY_MS），仍必须复验并拒片段脏缓存。
+    mB.__debug.setCachedUrl(mB.__debug.buildCacheKey('kw', S29, '128k'), firstB.url, '128k', firstB.source || 'suyinKuwo', 'kw', { qualityConfidence: 'exact', verifiedAt: Date.now() - 61000 });
     probeFault = () => audio(mp3_128(5), 'audio/mpeg', 4315200);
     let eB = null;
     try { await mB.getUrlWithFallback('kw', S29, '128k'); } catch (e) { eB = e; }
-    rec('V29b', !!(eB && String(eB.code) === 'PREVIEW_FRAGMENT'), `verifyOnCacheHit=true 命中复验应拒片段脏缓存，实测 ${eB ? String(eB.code) : '仍交付(复验失效)'}`);
+    rec('V29b', !!(eB && String(eB.code) === 'PREVIEW_FRAGMENT'), `verifyOnCacheHit=true 命中复验应拒片段脏缓存（已超 R180 60s 免探期），实测 ${eB ? String(eB.code) : '仍交付(复验失效)'}`);
   }
 
   // ============ R5-D2 严格同档缓存（R165：请求档 ≠ 实交付档不得跨档命中） ============

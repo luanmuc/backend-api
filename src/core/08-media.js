@@ -319,12 +319,13 @@ function assertDeliverableUrl(url, sourceName) {
   return u;
 }
 
-async function isAudioPlayable(audioUrl, timeoutMs = 3000, cancelToken = null) {
+async function isAudioPlayable(audioUrl, timeoutMs = 3000, cancelToken = null, rangeEnd = 1023) {
+  const safeRangeEnd = Math.max(0, Math.floor(Number(rangeEnd) || 0));
   if (!audioUrl || typeof audioUrl !== "string" || !HTTP_URL_REGEX.test(audioUrl)) return false;
   try {
     const res = await httpRequest(audioUrl, {
       method: "GET",
-      headers: { "User-Agent": getMobileUserAgent(), "Range": "bytes=0-1023" },
+      headers: { "User-Agent": getMobileUserAgent(), "Range": `bytes=0-${safeRangeEnd}` },
       timeout: timeoutMs,
       follow_max: 5,
       cancelToken

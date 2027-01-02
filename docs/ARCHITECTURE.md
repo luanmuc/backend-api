@@ -1,6 +1,6 @@
 # 架构与调用链（ARCHITECTURE）
 
-> 单文件聚合音源：`lx-source.js`（12175 行 / 574531 bytes，v10.19.3）在 App 的 QuickJS 沙箱里运行，不是 Node。R178 同步修复 `13-chain-helpers.js` 跨平台兜底错误优先级：grace 抢先启动的跨平台请求若只留下搜索超时 `NETWORK_ERROR`，主链随后返回的 `PREVIEW_FRAGMENT`/`NOT_AUDIO` 等确定失败码必须保留（回归 `u-cross-platform` U16，16/0）。
+> 单文件聚合音源：`lx-source.js`（12204 行 / 577977 bytes，v10.20.0）在 App 的 QuickJS 沙箱里运行，不是 Node。R180 随机点歌秒播再优化：`20-race-first` 首批稳定排序 ID 主源优先于搜索/后批源，搜索+降档候选（rank 0）只等 `min(matchWaitMs, 300ms)`，rank 提升按首候选到达时间重算剩余窗口并重挂 waiter，`settleWithLog` 记录结算观测；`suyinKuwo` 内层 410/假链预筛改 1 字节 Range + 1200ms（外层仍完整 32KB `verifyDelivery`）；跨平台与主链刚验真 exact 同档缓存 60s 内免重探（`verifiedAt` 由生产缓存写入，`verified=false`/unknown/非 exact/临近过期 30s 仍复验）。R179 恢复手动随机点歌秒播与后台严格升级窗口（`info.waitForExactMs` ≤8000ms、`strictQuality` 不跨平台/单飞键 `|strict`）继续保留。
 > 本文只讲**边界、调用顺序、状态机**；逐段职责见 [`DEV_GUIDE.md`](./DEV_GUIDE.md)，历史取舍见 [`AUDIT_RESULTS.md`](./AUDIT_RESULTS.md)。
 
 > **v10.18.0 音质全流程修复（2027-01-01，本地未推送）**：①成功缓存与过期兜底均严格同档（`22-chain` 只查当前 `quality` 的 `cacheKey`，缓存验真 `realQ !== slotQ` 清条重取，过期兜底验真必须等于请求档）；②竞速降档候选延迟结算（`20-race-first`：仅 `ID+精确` 立即结算，`ID+降档`/`搜索+精确`/`搜索+降档` 按 rank 等主源批次/窗口/全部结束，失败同样等待）；③置信度不再误报精确（`15-verify`/`19-dispatch` 无码率证据返回 `unknown`、仅总字节+时长 `estimated`，`admit` 对 `probe.unverified` 输出 `unknown` 且不写缓存，始终写 `deliveryConfidenceMap`）；新增 `r165-quality-flow.js` 6/0、`playback-cache-repair.js` 6/0；产物 572539 bytes / 11890 行，`@version 10.18.0`，契约 19/19/0、默认开启 16，端点 37 / HostKeeper 27 不变。

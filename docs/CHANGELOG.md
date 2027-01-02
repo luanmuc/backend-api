@@ -1,5 +1,26 @@
 # 版本历史（CHANGELOG）
 
+## v10.20.0 — 随机点歌秒播再优化：竞速排序/搜索降档短窗 + 去重探针 + 缓存验真分级（2027-01-02，本地待推送）
+
+**范围**：在 v10.19.4 恢复 600ms 有界窗口的基础上继续压缩随机点歌首播等待与重复探针，不新增登记源/端点/配置键/错误码/事件字段（契约仍 **19 登记 / 19 上链 / 0 观察，默认开启 16**，端点 37 / HostKeeper 28 规则不变）。用户口径不变：首曲/随机点击允许先降档秒播，下一首靠预热拿高音质，播放中后台拿到更高真实档位由 App 保留进度切回。
+
+- **竞速排序与分档窗口**（`src/core/20-race-first.js`）：首批 launcher 稳定排序 `ID 主源(0) > 搜索主源(1) > 后批源(+2)`，同优先级保持调用方健康分顺序；rank 0（搜索+降档）只等 `min(matchWaitMs, searchDowngradeWaitMs)`（默认 300ms），rank 1/2 仍等 `matchWaitMs`；候选 rank 提升时按首候选到达时间重算剩余窗口并重挂 waiter（不重复吃满窗口，也不提前结算）。新增 `settleWithLog` 调试日志记录来源/rank/首候选耗时/等待耗时/原因（`exact_first`/`window`/`no_primary`/`budget`）。
+- **去重探针**（`src/core/13-chain-helpers.js`、`src/core/08-media.js`）：`suyinKuwo` 内层 410/假链预筛改为 1 字节 Range + 1200ms 超时（`isAudioPlayable(url, 1200, cancelToken, 0)`），失败仍继续下一关键词；外层 `wrapExecute` 完整 32KB `verifyDelivery` 保留（时长/片段判据不放松）。`isAudioPlayable` 第 4 可选参数 `rangeEnd=1023` 默认行为不变。
+- **缓存验真分级**（`src/core/22-chain.js`、`src/core/13-chain-helpers.js`、`src/core/07-net.js`、`src/core/33-cross-cache.js`）：主链成功缓存与跨平台缓存写入 `verifiedAt`；刚验真 `exact` 60s 内且 `verified !== false`、同档、非临近 `expiresAt` 30s 的条目免二次探针，跨平台缓存省 2s `isAudioPlayable`、主链省 32KB `verifyDelivery`；`verified=false`/`unknown`/非 exact/旧条目/测试构造缓存无 `verifiedAt` 一律照旧复验。`setCachedUrl` 仅在 `extra.verifiedAt` 为有限正数时写入该字段。
+- **版本与回归**：版本 `10.19.4 → 10.20.0`（`package.json`/`package-lock.json`/`00-header.js`/`legacy.js`/`02-config.js`）；`test/audit/r165-quality-flow.js` 新增 R180-1~4（搜索降档默认约 300ms、rank 提升按首候选重算窗口等来 ID 精确源、首批排序 ID 先于搜索、刚验真 exact 60s 内 0 探针而 120s 旧标记仍探针），**11/0**；`chain-golden.json` 重生成。
+- **回归/门禁适配**：`RF9` 的 6000 字符静态切片要求跨平台兜底函数保持紧凑，故将刚验真 exact 判定抽为模块级 `freshCacheHit(crossCached)` 并压缩早退分支；`stress-round4` 的 V29b 在构造「脏缓存」时把 `verifiedAt` 置为 61s 前以越过 R180 的 60s 免探期，继续验证 `verifyOnCacheHit=true` 超期仍复验并拒 `PREVIEW_FRAGMENT`；`test/mutation/run.js` 的 MU4 锚点同步新增 `verifiedAt: Date.now()` 参数，其余 21 个变异体保持原锚点。
+- **配套 App R180**：后台升级请求接入取消链路并通知源仓 `cancelMusicUrl`；下一首预热进行中当前歌后台升级让路；后台升级启动延迟 700→300ms；补升级耗时日志与竞速/升级观测打点。
+- **验证**：`npm run build` 产物 `@version 10.20.0`（577977 bytes / 12204 行）；`npm test` 74 脚本 rc=0；`r165-quality-flow.js` 11/0；`verify:bundle` 8/0；`self-check`、`docs-audit --dry-run` 硬失败 0、`manifest --check`、`source-inventory --check`、`api-surface` 通过；`test:stress` **S12/0 + T14/0 + V138/0**；`test:mutation --full --strict` **22 killed / 0 survived**。
+
+## v10.19.4 — 恢复手动随机点歌秒播 + 后台严格高音质升级窗口（2027-01-02，本地待推送）
+
+**范围**：修复 App v1.9.5-b9 真机反馈「播放列表里手动随机点任何一首歌都要卡 3~4 秒，不如之前秒播」。根因是 v10.18.0（R165）把降档候选改成无限等慢速同档主源：无预热的随机点歌必须等慢速星海解析（1.1~2.1s）+ 32KB Range 验真（1.4~1.6s）全部结束，快源已就绪也要被拖到 3 秒。v10.19.4 接受用户口径：首曲/随机点击先拿低音质开播，后面靠预热拿高音质；播放过程中后台再向音源仓要精确档，拿到更高真实档位由 App 保留进度切回。不新增登记源/端点/配置键/错误码/事件字段：契约仍 **19 登记 / 19 上链 / 0 观察，默认开启 16**；端点 37 / HostKeeper 28 规则不变。
+
+- **恢复秒播有界窗口**（`src/core/20-race-first.js`）：撤回 v10.18.0 的「rank 2 等全部同档主源结束 / rank 0 等全部候选结束」，恢复用户确认的 `raceMatchWaitMs`（默认 600ms）窗口语义：rank 3（ID+精确）仍立即首胜；rank 2/1/0 只要还有主源在飞或未启动批次就最多等一个 `matchWaitMs` 窗口，窗口内更高 rank 到达替换候选，到期立即结算候选开播；无主源剩余时立即结算。保留真实交付档标签（320K/128K 不冒充 FLAC）和试听片段拦截。
+- **后台严格高音质升级参数**（`src/core/42-action-router.js`、`src/core/13-chain-helpers.js`、`src/core/19-dispatch.js`、`src/core/22-chain.js`）：`musicUrl` 请求可带可选 `info.waitForExactMs`（正数，上限 8000ms）；>0 时源仓启用 `strictQuality`（不读写跨平台缓存、不跨平台换歌，只在本平台链内等待同档精确源，失败静默返回），单飞键加 `|strict` 后缀避免与普通秒播请求合并；`getUrlWithFallback`/`fallbackRace`/`raceFirst` 按请求把 `matchWaitMs` 覆盖为该窗口值。普通点歌不传该字段，仍走 600ms 默认窗口，不影响首播。
+- **回归**（`test/audit/r165-quality-flow.js`）：R165-1 改为「窗口内慢速真无损 150ms 仍反超快速降档 10ms（matchWaitMs=500）」；R165-2 保留分批窗口内反超；原 R165-3 改为 R179-1「2500ms 慢主源不得拖住 5ms 快降档，80ms 窗口后 <500ms 结算」；新增 R179-2「窗口内搜索降档等来 40ms ID 精确源仍优先精确档」；**7/0**。
+- **验证**：`npm run build` 产物 `@version 10.19.4`（574496 bytes / 12166 行）；`npm test` 全量通过（74 脚本）；`r165-quality-flow.js` 7/0；`verify-bundle`、`self-check`、`manifest --check`、`source-inventory --check`、`docs-audit`、`test:stress` **S12/0 + T14/0 + V138/0**、`test:mutation --full --strict` **22 killed / 0 survived**；`api-surface` 契约面一致。配套 App 侧 R179 在播放器起播后 700ms 后台请求严格精确档（等待 4500ms），拿到更高档且当前歌仍在播放时用 `getPosition()` 保留进度替换资源；暂停只清定时器不丢任务、恢复同一首继续升级，切歌/停止/失败静默清空或保持当前播放。
+
 ## v10.19.3 — 明确试听标记不参与试听版兜底 + flac24bit 单档预算收紧（2027-01-02，已推送并随 App v1.9.5-b9 发布）
 
 **范围**：修复用户播放页《只为见你一面（合唱律动版）》再次出现「酷我音乐 · 溯音酷我 · 试听版 00:04/00:06」的问题，并缩短首曲高音质降档耗时。不新增登记源/端点/配置键/错误码/事件字段：契约仍 **19 登记 / 19 上链 / 0 观察，默认开启 16**；端点 37 / HostKeeper 28 规则不变。
